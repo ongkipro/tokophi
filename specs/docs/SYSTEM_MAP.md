@@ -388,8 +388,11 @@ test, `provider-credentials.ts`), and the Mengantar/shipping actions (`saveMenga
 `setStoreShippingProvider`, `createSignupCode`, `setSignupCodeActive`, `retryStoreMengantar`, `rotateStoreMengantar`,
 `reconcileMengantarBooking`) through injected `log` deps. `impersonateStore` is owner-rank and logged.
 
-⚠️ **Still unlogged** (grepped 2026-11-30): `replyTicketAdmin`, `setTicketStatus` (support desk), and
-`syncCouriersFromKiriminaja` — which can switch couriers off (`platform_couriers.enabled = false`) with no audit line.
+**Every operator line names the operator** (O-02, 2026-11-30): `logStore(who, storeId, text)` /
+`logPlatform(who, text)` take the gated operator as a REQUIRED first argument and append " · oleh <email>"
+unless the sentence already names them; the injected-deps modules interpolate `operatorEmail` themselves.
+The support desk (`replyTicketAdmin`, `setTicketStatus`) and `syncCouriersFromKiriminaja` (incl. every
+courier it switches OFF) now log too. Guard: `apps/super-admin/lib/audit-operator.test.ts`.
 `testAutolarisConnection` creates a real Rp10.000 QRIS bill (`alTestConnection`).
 
 ---
@@ -572,7 +575,7 @@ What this file said before, and what the tree shows now.
 | §4.2 | callback auth = shared secret header or `?token=` | Header, signed `?cb=`, or the legacy `?token=`; cron is header-only. |
 | §4.3 | four roles | Six (`advertiser`, `cs` added, 0105); `admin` also lacks `integrations:write`, `landing:html`, `plugins:manage`. |
 | §5 | `getMrrSeries`, `getDeltas`; 34 gate call sites | Neither function exists; 50 call sites over 48 actions (+2 in `actions/affiliate-accounts.ts`); `/pengiriman`, `/kode-daftar`, `/affiliate` added. |
-| §5 | audit gaps: `createStore`, `setInvoiceStatus`, `invitePlatformAdmin`, `setStoreUserRole`, `saveGateways`, `saveCodAllowed` | All six now log; remaining gaps are the two ticket actions and `syncCouriersFromKiriminaja`. |
+| §5 | audit gaps: `createStore`, `setInvoiceStatus`, `invitePlatformAdmin`, `setStoreUserRole`, `saveGateways`, `saveCodAllowed` | All six now log; the two ticket actions and `syncCouriersFromKiriminaja` log since O-02 (2026-11-30), and every line names the operator. |
 | §6 | `/akun` demo page; virtual `promo-gajian` collection | Neither exists. |
 | §6 | two API routes, the storefront's only writes | + chat routes (404 while hidden), `search`, `csp-report`. |
 | §7 | landing JSON-LD deliberately has no `offers`/price | It publishes `offers` with the price from `@tokophi/lib/billing`. |
