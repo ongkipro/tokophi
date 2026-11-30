@@ -8,6 +8,16 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 09:25 UTC] — UI · UI-UNIFY phase 1: one token source for Seller + Super Admin; shadcn CLI points at the package (branch `feat/ui-unify-1-tokens`)
+Executor: Main Session. Owner: "kerjakan dan sempurnakan" (after the UI-UNIFY review). Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 1.
+- **Before:** `apps/super-admin/app/globals.css` lines 1–151 were a byte-identical copy of `packages/ui/src/styles/globals.css`; `apps/admin/app/globals.css` a near-identical copy plus its own rules; nothing imported the package file.
+- **Change:** both apps `@import "@tokophi/ui/styles.css"`; the package file carries `@source ".."` (same scope the apps used to point at). Seller keeps the storefront preview `@theme`, the thin page scrollbar (now its own `@layer base` rule) and `@utility scrollbar-none`. `packages/ui/components.json` (style `base-nova`) + `@/*` paths in `packages/ui/tsconfig.json`; `apps/admin/components.json` deleted (its aliases pointed at the deleted local copy, so `shadcn add` there would have recreated it).
+- **Equivalence (the gate):** compiled CSS from `next build`, before vs after: Super Admin **byte-identical**; Seller same length, same 2160 rules, and the only difference is the ORDER of custom-property declarations inside the theme layer (838 declarations, identical multiset; CSS with them removed is byte-identical). Browser (prod builds :3521/:3522, `/login`, light + dark): `--primary`, `--radius`, `--chart-1`, `--background`, `--border` and the submit button's computed background/radius identical across the two apps, 0 console errors.
+- **shadcn CLI finding:** 4.23 writes `import { cn } from "cn"` into every registry file (verified: also with `@/*` paths, with and without a `cn` dependency, and in 4.22.0) and runs `npm install cn`, which this repo refuses (`EALLOWSCRIPTS`). Workflow recorded in the review doc: `npx shadcn view <name>` → write the file under `packages/ui/src/components/ui/` with `import { cn } from "../../lib/utils"`. Proven by writing the registry `alert` that way: `packages/ui` `tsc` 0 (file then removed — Alert lands in phase 2 with its tone variants).
+- **Guard:** new `packages/ui/src/ui-library.test.ts` (8): each app imports the package stylesheet, redeclares none of its tokens, does not re-import tailwind or `@source` into the package; no shared component imports `"cn"`. Red 6/8 with `main`'s two `globals.css`; red on a planted `from "cn"` file; green after restore.
+- **Verification:** `vitest run test packages/ui` 229 files / 2228 passed (DB suites skipped); `build:admin` + `build:super` exit 0.
+- **Not changed:** no component, no colour, no copy. Nothing visible should move.
+
 ### [2026-11-30 08:42 UTC] — DEPLOY · #495 (O-01 gate refusals + UI-UNIFY review docs) live as `0f34f73c`
 Executor: Main Session. Owner: "rekomendasimu" / "kerjakan dan sempurnakan".
 - **Pre-checks:** PR #495 CI 7/7 on head `bd7a1029`; merged `0f34f73c`; CI on `main` `0f34f73c` success; Coolify queue `[]`; disk 29 %.

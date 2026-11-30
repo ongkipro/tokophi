@@ -1,8 +1,15 @@
+/* THE token source for every Next surface (Seller + Super Admin). Apps `@import "@tokophi/ui/styles.css"`
+   and add only what is genuinely theirs on top; never copy this block into an app again (UI-UNIFY phase 1,
+   2026-11-30: Super Admin carried a byte-identical copy and Seller a near-identical one). */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+
+/* The package scans ITS OWN source (`src/`, the same scope the apps used to point at), so an app that imports this file gets every class the shared
+   components use without pointing an `@source` into node_modules / a sibling workspace. */
+@source "..";
 
 @theme inline {
   --color-background: var(--background);
