@@ -3,6 +3,7 @@ import { schema } from "@tokophi/db";
 import { desc, eq, ne, sql } from "drizzle-orm";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import type { SearchItem } from "@/lib/search-model";
+import { derivedOrdersCount } from "@/lib/data/customers";
 
 export type { SearchItem } from "@/lib/search-model";
 
@@ -41,7 +42,7 @@ export async function loadSearchIndex(db: Tx): Promise<SearchItem[]> {
     .orderBy(desc(schema.orders.placedAt))
     .limit(80);
   const customers = await db
-    .select({ id: schema.customers.id, name: schema.customers.name, email: schema.customers.email, phone: schema.customers.phone, ordersCount: schema.customers.ordersCount })
+    .select({ id: schema.customers.id, name: schema.customers.name, email: schema.customers.email, phone: schema.customers.phone, ordersCount: derivedOrdersCount })
     .from(schema.customers);
 
   return [

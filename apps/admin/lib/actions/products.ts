@@ -8,6 +8,7 @@ import { productNumberProblem } from "@/lib/product-numbers";
 import { withTenant } from "@/lib/tenant";
 import { allocateProductNumber, allocateVariantSeq } from "@/lib/catalog-numbering";
 import { defaultInventoryLevelId, defaultLocationId } from "@/lib/inventory-location";
+import { gateDigest } from "@/lib/gate-error";
 
 export type VariantInput = {
   option1?: string | null;
@@ -15,6 +16,10 @@ export type VariantInput = {
   option3?: string | null;
   price: number;
   stock: number;
+  /** The stock this variant had when the editor LOADED it (O-04). Present on an edit; absent on a
+   *  create or a brand-new option combo. The save only writes stock the merchant changed, and only if
+   *  the row still holds this value — see `setInventory` in `updateProduct`. */
+  loadedStock?: number | null;
   sku?: string | null;
   // `product_variants.barcode` has existed since the table did, and the storefront's product feed
   // READS it — `validGtin()` in apps/storefront/src/lib/product-feed.ts turns it into `<g:gtin>`.
@@ -55,6 +60,8 @@ export type ProductInput = {
   widthCm?: number | null;
   heightCm?: number | null;
   stock: number;
+  /** Same as `VariantInput.loadedStock`, for a product with no variant matrix. */
+  loadedStock?: number | null;
   // real variants: option definitions (names + values) + one row per option-combo.
   // When empty/absent, the product has a single implicit "Default" variant (base price/stock).
   options?: { name: string; values: string[] }[];
@@ -71,7 +78,11 @@ const usesVariants = (i: ProductInput) => !!(i.variants && i.variants.length && 
 const variantRowsOf = (input: ProductInput): VariantInput[] =>
   usesVariants(input)
     ? input.variants!
-    : [{ option1: null, option2: null, option3: null, price: input.price, stock: input.stock, sku: input.sku ?? null, barcode: input.barcode ?? null }];
+    : [{ option1: null, option2: null, option3: null, price: input.price, stock: input.stock, loadedStock: input.loadedStock ?? null, sku: input.sku ?? null, barcode: input.barcode ?? null }];
+
+/** Thrown when an order (or another tab) changed stock while the editor was open — the transaction
+ *  rolls back and the merchant is told to reload, instead of their stale number silently winning. */
+const STOCK_CHANGED = "Stok berubah sejak halaman ini dibuka (ada pesanan atau perubahan lain). Muat ulang halaman, lalu simpan lagi.";
 
 
 // The auto-suggested google_category_id is an FK into product_taxonomy — GLOBAL reference data that
@@ -183,10 +194,33 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
       const [r] = await db.select({ id: schema.orderLineItems.id }).from(schema.orderLineItems).where(eq(schema.orderLineItems.variantId, vid)).limit(1);
       return !!r;
     };
-    const setInventory = async (variantId: string, available: number) => {
+    // ⚠️ STOCK IS NOT A FORM FIELD LIKE THE OTHERS (UI-REVIEW-1116 O-04). Orders decrement it while
+    // the editor is open, so writing the editor's number absolutely UN-COUNTED every sale in between
+    // and opened the door to overselling. Now:
+    //   · unchanged by the merchant (`stock === loadedStock`) → not written at all, so live orders stand;
+    //   · changed → compare-and-set: the UPDATE matches only if the row still holds `loadedStock`; if an
+    //     order got there first, nothing matches and the whole save rolls back with a clear sentence.
+    //   · no `loadedStock` (older client, or a row the editor never loaded) → the old absolute write,
+    //     so nothing that worked before breaks.
+    const setInventory = async (variantId: string, available: number, loaded: number | null | undefined) => {
       const invId = await defaultInventoryLevelId(db, variantId, sid);
-      if (invId) await db.update(schema.inventoryLevels).set({ available }).where(eq(schema.inventoryLevels.id, invId));
-      else if (locId) await db.insert(schema.inventoryLevels).values({ variantId, locationId: locId, available });
+      if (!invId) {
+        if (locId) await db.insert(schema.inventoryLevels).values({ variantId, locationId: locId, available });
+        return;
+      }
+      if (loaded == null) {
+        await db.update(schema.inventoryLevels).set({ available }).where(eq(schema.inventoryLevels.id, invId));
+        return;
+      }
+      if (available === loaded) return;
+      const hit = await db
+        .update(schema.inventoryLevels)
+        .set({ available })
+        .where(and(eq(schema.inventoryLevels.id, invId), eq(schema.inventoryLevels.available, loaded)))
+        .returning({ id: schema.inventoryLevels.id });
+      // A thrown Server Action error loses its message in production; the digest carries it
+      // (lib/gate-error.ts, O-01), so the editor's `refusalOr` shows this sentence, not "Gagal …".
+      if (!hit.length) throw Object.assign(new Error(STOCK_CHANGED), { digest: gateDigest(STOCK_CHANGED) });
     };
 
     const keptKeys = new Set<string>();
@@ -199,7 +233,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
       const match = existingByKey.get(key);
       if (match) {
         await db.update(schema.productVariants).set(fields).where(eq(schema.productVariants.id, match.id));
-        await setInventory(match.id, v.stock);
+        await setInventory(match.id, v.stock, v.loadedStock);
       } else {
         // A NEW option combo: take the next never-used seq from the product's high-water mark. The
         // matched branch above deliberately leaves `seq` alone — that is what keeps a live catalog item
@@ -211,7 +245,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
         const seq = await allocateVariantSeq(db, id);
         if (seq === null) throw new Error(`allocateVariantSeq: product ${id} not in this store`);
         const [nv] = await db.insert(schema.productVariants).values({ productId: id, storeId: sid, seq, ...fields }).returning();
-        await setInventory(nv.id, v.stock);
+        await setInventory(nv.id, v.stock, null);
       }
     }
     // drop variants no longer present — but keep any referenced by order history

@@ -163,11 +163,11 @@ buying never requires an account; the buyer account is the separate `apps/accoun
 **99 tables · 127 migrations `0000`–`0126`** (derived 2026-11-30: `grep -c 'pgTable(' packages/db/src/schema.ts` and
 `drizzle/meta/_journal.json`; `packages/db/src/doc-counts.test.ts` fails when this line goes stale). Domains:
 - **identity** — accounts, stores, store_stats, users, store_users, locations, store_counters, platform_admins, impersonation_grants, rate_limit_counters
-- **catalog** — products, product_variants, product_media, product_options, inventory_levels, collections (+ products/conditions), media, product_taxonomy
+- **catalog** — products, product_variants, product_media, product_options, inventory_levels (product save writes stock only when changed, compare-and-set on the loaded value — `updateProduct`, O-04), collections (+ products/conditions), media, product_taxonomy
 - **purchasing** — suppliers, purchase_orders, purchase_order_items, stock_transfers
 - **orders / money** — orders, order_line_items, order_financials, payments, fulfillments, shipment_bookings, ledger_entries, payouts, refunds, platform_payout
 - **shipping** — kiriminaja_areas, kelurahan, mengantar_areas, store_mengantar_accounts, shipping_aggregator, shipping_provider_config, platform_couriers, platform_cod, store_shipping_methods
-- **customers / CRM** — customers (`registered_at` NULL = Tamu), customer_addresses, checkout_sessions, customer_segments, reviews, leads, followups, wa_templates, wa_messages
+- **customers / CRM** — customers (`registered_at` NULL = Tamu; Seller totals/segment DERIVED from orders in `lib/data/customers.ts`, the stored `orders_count`/`total_spent_idr`/`segment` are seed-only — O-03), customer_addresses, checkout_sessions, customer_segments, reviews, leads, followups, wa_templates, wa_messages
 - **discounts** — discounts, discount_usages, flash_sales, flash_sale_items
 - **content / builder** — pages, blogs, articles, menus, menu_items, page_templates, promo_pages, landing_pages
 - **marketing** — ad_channels, ad_metrics, analytics_events, analytics_daily (retired), store_tracking_channels, tracking_event_deliveries

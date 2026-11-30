@@ -3867,10 +3867,13 @@
           "accountCustomerRows",
           "customerCols",
           "customerOrderRows",
+          "derivedOrdersCount",
+          "derivedSpentIdr",
           "getAccountCustomers",
           "getCustomer",
           "getCustomerOrders",
-          "getCustomers"
+          "getCustomers",
+          "segmentFor"
         ]
       },
       {
