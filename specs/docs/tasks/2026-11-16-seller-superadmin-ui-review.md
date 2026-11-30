@@ -108,12 +108,12 @@ The defects sit one layer down, in what a button **does** and what a number **co
     `replyTicketAdmin` and `setTicketStatus` log nothing.
   - **Fix:** `logStore(admin, storeId, text)` / `logPlatform(admin, text)` append `oleh <email>`, so leaving it out is a
     type error.
-- [ ] **O-03 ✔ Customer totals have no writer.** `customers.orders_count` / `total_spent_idr` / `segment` /
+- [x] **O-03 ✔ Customer totals have no writer.** **FIXED 2026-11-30 (`fix/o03-o04-customers-stock`):** `customerCols` derives orders count, total spent and last order from the store's non-`batal` orders (correlated subqueries, columns named not interpolated); `segmentFor` derives the segment with the seed's rule; the list sorts by derived spend; the search palette reads the derived count. On the production copy 9 of 34 demo customers with orders had stored 0 — e.g. "Thobroni Ali" now reads 1 pesanan · Rp435.090. Tests `customer-totals.test.ts` (DB), `customer-segment.test.ts`. `customers.orders_count` / `total_spent_idr` / `segment` /
   `last_order_at` are written only by the seed.
   - **Measured:** on the local clone, 13 of 37 customers that have orders show 0 pesanan / Rp0 / "Baru". This drives
     the Pelanggan list, the segment tabs, "Pelanggan VIP" and "Rata-rata Belanja".
   - **Fix:** derive from `orders` (correlated subquery in `customerCols`, non-`batal`).
-- [ ] **O-04 ✔ Product save overwrites live stock.** `updateProduct` writes `inventory_levels.available` absolutely,
+- [x] **O-04 ✔ Product save overwrites live stock.** **FIXED 2026-11-30 (`fix/o03-o04-customers-stock`):** the editor sends each variant's `loadedStock` (`lib/loaded-stock.ts`); `updateProduct` skips stock the merchant did not change and compare-and-sets the rest (`WHERE available = loaded`), rolling the whole save back with "Stok berubah sejak halaman ini dibuka … Muat ulang halaman, lalu simpan lagi." (carried in the gate digest so it survives production). A client without `loadedStock` keeps the old write. Test `products-stock-cas.test.ts` (DB, red 2/7 with the old absolute write). `updateProduct` writes `inventory_levels.available` absolutely,
   from the value loaded when the editor opened. Orders that arrived in between are un-counted, which leads to
   oversell.
   - **Fix:** send the loaded stock and skip unchanged rows, or compare-and-set like `updateStock` (`expected`).

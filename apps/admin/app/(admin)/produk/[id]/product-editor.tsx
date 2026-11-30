@@ -1,5 +1,6 @@
 "use client";
 import { refusalOr } from "@/lib/gate-error";
+import { loadedStock } from "@/lib/loaded-stock";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
@@ -166,6 +167,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const [valueDrafts, setValueDrafts] = React.useState<string[]>([]); // per-option "type new value" input
   const [bulkPrice, setBulkPrice] = React.useState("");
   const [bulkStock, setBulkStock] = React.useState("");
+  const loaded = React.useMemo(() => loadedStock(product), [product]); // O-04, lib/loaded-stock.ts
   // per-combo overrides keyed by "val1 / val2" → { price, stock, sku }
   const [variantMap, setVariantMap] = React.useState<Record<string, { price: string; stock: string; sku: string }>>(() => {
     const m: Record<string, { price: string; stock: string; sku: string }> = {};
@@ -175,7 +177,6 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
     });
     return m;
   });
-
   // REMOVED: a "Produk fisik" Switch. It had no column to land in, and it was the only control here
   // that DESTROYED data on its way past: `buildInput()` read `physical && weight ? … : null`, so
   // switching it off and pressing Simpan NULLed `weight_grams` and the three dimension columns —
@@ -268,13 +269,11 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
     setPoError("");
     setPoOpen(true);
   };
-
   const changePoOpen = (open: boolean) => {
     if (poPending) return;
     setPoOpen(open);
     if (!open) setPoError("");
   };
-
   const submitPurchaseOrder = () => {
     const quantity = Number(poQty);
     const unitCost = Number(poCost || seedCost);
@@ -355,6 +354,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
       widthCm: widthCm ? toNum(widthCm) : null,
       heightCm: heightCm ? toNum(heightCm) : null,
       stock: toNum(qty),
+      loadedStock: loaded.base,
       options: useVar ? parsedOptions.map((o) => ({ name: o.name, values: o.values })) : undefined,
       variants: useVar
         ? combos.map((c) => {
@@ -363,6 +363,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               option1: c[0] ?? null, option2: c[1] ?? null, option3: c[2] ?? null,
               price: toNum(String(ov?.price ?? price)),
               stock: toNum(String(ov?.stock ?? 0)),
+              loadedStock: loaded.byKey.get(comboKeyOf(c)) ?? null,
               sku: ov?.sku || null,
             };
           })
@@ -565,7 +566,6 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
     });
     toast.success("Harga & stok diterapkan ke semua varian.");
   };
-
   const seoTitleText = seoTitle || name || "Judul produk";
   const seoDescText =
     metaDesc || "Deskripsi meta produk akan tampil di sini pada hasil pencarian.";

@@ -101,7 +101,10 @@ suite("loadSearchIndex — the real query, through RLS", () => {
       expect(order.sub).toBe("Sari Dewi");
 
       const sari = idx.find((i) => i.label === "Sari Dewi")!;
-      expect(sari.meta).toEqual({ kind: "pelanggan", ordersCount: 4 });
+      // 1, not the stored `orders_count = 4` above: since O-03 (2026-11-30) the count is DERIVED from her
+      // actual non-cancelled orders in this store (SR-1). The stored column is seed-only and is left lying
+      // here on purpose, so a regression to reading it fails this line.
+      expect(sari.meta).toEqual({ kind: "pelanggan", ordersCount: 1 });
       expect(sari.keywords).toBe("6281234567890 081234567890"); // searchable…
       expect(JSON.stringify({ label: sari.label, sub: sari.sub, meta: sari.meta })).not.toMatch(/62812|0812/); // …never displayed
     });

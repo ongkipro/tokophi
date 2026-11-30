@@ -274,6 +274,7 @@ an API integration.
 | `registered_at` | timestamptz | **NULL = guest.** Buying **never** requires an account — a registration wall in front of an Indonesian checkout is the most reliable way to lose the sale. Guest is the *normal* case, not a defect, and the UI's `Tamu` badge is deliberately neutral (`components/admin/pelanggan/account-badge.tsx`) |
 | `password_hash` | text | scrypt `salt:hash`, same shape as `users`. 🔴 **No reader today** — there is no shopper login; the column is provisioned, not wired |
 | `last_order_at` | timestamptz | backfilled by 0044 from `max(orders.placed_at)`. Nothing else was inferred: **every pre-existing customer stayed a guest**, because none of them ever had an account to register with. Marking them "registered" would have been inventing a fact |
+| `orders_count` / `total_spent_idr` / `segment` | int / bigint / enum | ⚠️ **Seed-only, unread since 2026-11-30 (O-03).** No order path writes them, so they read "0 · Rp0 · baru" for real buyers. The Seller reads DERIVED values instead (`apps/admin/lib/data/customers.ts` `customerCols`: count + sum of the store's non-`batal` orders, `max(placed_at)`, segment via `segmentFor`). `last_order_at` is likewise overridden by the derived value. Dropping the columns is a later migration. |
 
 Local seed: **7 registered · 17 guest**. The identity that actually does the work is the **phone**:
 Indonesian shoppers hand over a WhatsApp number far more readily than an email, and WhatsApp is the

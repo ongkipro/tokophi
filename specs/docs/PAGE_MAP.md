@@ -331,7 +331,7 @@
 | `checkout.ts` | `digits` `getAbandonedCarts` `getCheckoutMetrics` |
 | `collections.ts` | `getCollectionDetail` `getCollections` |
 | `crm.ts` | `getFollowups` `getLeads` `getWaTemplates` |
-| `customers.ts` | `accountCustomerRows` `customerCols` `customerOrderRows` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` |
+| `customers.ts` | `accountCustomerRows` `customerCols` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
 | `dashboard.ts` | `LOW_STOCK` `RANGE_OPTIONS` `SALES_TILE_NOTE` `getActionQueue` `getActivities` `getChannels` `getConversionKpi` `getDeviceSplit` `getFunnel` `getMoneyTiles` `getRecentOrders` `getReturnSummary` `getSeries` `getStatusCounts` `getStuckMoney` `getSummary` `getTopProducts` `getVisitsKpi` `rangeDates` `rangeLabel` `shiftMonth` |
 | `day-bucket.ts` | `STORE_TZ` `dayKey` `dayOf` `hourOf` `midnightDaysAgo` `today` |
 | `discounts.ts` | `discountSavingsFor` `getDiscount` `getDiscountSavings` `getDiscounts` |

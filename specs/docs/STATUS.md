@@ -17,7 +17,7 @@
 > review; 25 fixes (report `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md`). **No migration** (still 127 ·
 > head `0126`). `npm run test:db` on a private `_test` DB: **271 files / 2688 tests passed** (+ new guards
 > `rank-floors.test.ts`, `product-numbers.test.ts`). 🔴→🟢 once merged: Dashboard "Status Pesanan" breakdown (was the 50 newest
-> orders only; Antrian Kerja + Uang tertahan were already fixed by #488). 🔴 still fake: Pelanggan totals/segment (no writer, O-03), Pemasaran channel cards (seed-only, O-06),
+> orders only; Antrian Kerja + Uang tertahan were already fixed by #488). 🔴 still fake: ~~Pelanggan totals/segment (no writer, O-03)~~ derived from orders since 2026-11-30 (`fix/o03-o04-customers-stock`), Pemasaran channel cards (seed-only, O-06),
 > Notifikasi switches (persist nothing). Local dev DB re-synced from production 2026-11-16 10:53 UTC (127 migrations,
 > 101 tables / 180,122 rows identical) — `tokophi-sync-prod` reconfigured for the dedicated host.
 

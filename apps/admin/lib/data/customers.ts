@@ -46,7 +46,8 @@ function toCustomer(r: {
     city: r.city ?? "",
     orders: r.ordersCount,
     spent: r.totalSpentIdr,
-    segment: r.segment,
+    // Derived from the same live figures, never the stored (seed-only) column — see `segmentFor`.
+    segment: segmentFor(r.ordersCount, r.totalSpentIdr),
     joinedDaysAgo: Math.round((Date.now() - r.createdAt.getTime()) / 86_400_000),
     tags: (r.tags as string[] | null) ?? undefined,
     notes: r.notes ?? undefined,
@@ -73,8 +74,38 @@ const accountLinkedAt = sql<Date | null>`(select min(l.created_at) from buyer_or
     join buyer_store_links l on l.buyer_id = c.buyer_id and l.store_id = c.store_id and l.status = 'active'
    where o.customer_id = "customers"."id" and c.store_id = "customers"."store_id")`.mapWith((v) => (v ? new Date(v) : null));
 
+// ── Totals, DERIVED from `orders` (UI-REVIEW-1116 O-03) ────────────────────────────────────────────
+// `customers.orders_count` / `total_spent_idr` / `segment` / `last_order_at` have NO writer outside the
+// seed: an order placed through `/api/public/order` never touches them. Measured on a production copy:
+// 13 of 37 customers with orders showed "0 pesanan · Rp0 · Baru". So the Pelanggan list, its segment
+// tabs, "Pelanggan VIP" and "Rata-rata Belanja" were reading the seed's numbers forever.
+// Now they are computed per row from the store's own orders — the same "not cancelled" rule every
+// money figure uses (`orders.status <> 'batal'`), `total_idr` as the buyer paid it. Column names are
+// written out, never interpolated (correlated-subquery scoping, see packages/db). The stored columns
+// stay (nothing reads them now); dropping them is a migration for another day.
+const ordersOf = sql`from orders o where o.customer_id = "customers"."id" and o.store_id = "customers"."store_id" and o.status <> 'batal'`;
+export const derivedOrdersCount = sql<number>`(select count(*)::int ${ordersOf})`.mapWith(Number);
+export const derivedSpentIdr = sql<number>`(select coalesce(sum(o.total_idr), 0)::bigint ${ordersOf})`.mapWith(Number);
+const derivedLastOrderAt = sql<Date | null>`(select max(o.placed_at) ${ordersOf})`.mapWith((v) => (v ? new Date(v) : null));
+
+/**
+ * The segment, from the same two figures (rule unchanged from the seed that used to stamp it):
+ * VIP above Rp6.000.000 spent, else loyal above 12 orders, else reguler above 3, else baru.
+ * Pure, so it is tested without a database (`customer-segment.test.ts`).
+ */
+export function segmentFor(orders: number, spentIdr: number): "baru" | "reguler" | "loyal" | "vip" {
+  return spentIdr > 6_000_000 ? "vip" : orders > 12 ? "loyal" : orders > 3 ? "reguler" : "baru";
+}
+
 /** Exported for the RLS test (customers-account.test.ts), which runs the same columns as tokophi_app. */
-export const customerCols = { ...getTableColumns(schema.customers), accountLinkedAt };
+export const customerCols = {
+  ...getTableColumns(schema.customers),
+  accountLinkedAt,
+  // Override the stored (seed-only) columns with the derived ones; `toCustomer` reads these names.
+  ordersCount: derivedOrdersCount,
+  totalSpentIdr: derivedSpentIdr,
+  lastOrderAt: derivedLastOrderAt,
+};
 
 export async function getCustomers(
   { limit = 50, offset = 0 }: { limit?: number; offset?: number } = {},
@@ -83,7 +114,7 @@ export async function getCustomers(
     const rows = await db
       .select(customerCols)
       .from(schema.customers)
-      .orderBy(desc(schema.customers.totalSpentIdr))
+      .orderBy(desc(derivedSpentIdr), desc(schema.customers.createdAt))
       .limit(limit)
       .offset(offset);
     return rows.map(toCustomer);
