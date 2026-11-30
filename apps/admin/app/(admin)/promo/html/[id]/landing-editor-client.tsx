@@ -7,9 +7,9 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Copy, Check, ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { useCan } from "@/components/admin/permissions";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { FormFieldsCard } from "@/components/admin/form-fields-card";
 import { saveLanding, deleteLanding } from "@/lib/actions/landing";
 import type { LandingEditor } from "@/lib/data/landing";

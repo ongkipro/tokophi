@@ -10,7 +10,7 @@ import {
 
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { IDR, num } from "@tokophi/lib/format";
 import { type PurchaseOrder, type POStatus } from "@/lib/types/domain";
 import { type POProduct } from "@/lib/data/purchases";

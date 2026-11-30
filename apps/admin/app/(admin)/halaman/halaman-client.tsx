@@ -13,13 +13,13 @@ import {
   FileText,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { PageStatusBadge } from "@/components/admin/halaman/status-badge";
 import { num } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
 import { toast } from "sonner";
 import { deletePage } from "@/lib/actions/pages";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { type CmsPage } from "@/lib/types/domain";
 
 import { Card, CardContent } from "@tokophi/ui/card";
@@ -40,7 +40,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@tokophi/ui/dropdown-menu";
-import { SearchInput } from "@/components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 
 // ---- status filter ----
 type StatusFilter = "semua" | "terbit" | "draft";

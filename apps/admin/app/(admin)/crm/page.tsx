@@ -13,7 +13,7 @@ import {
   CheckCircle2,
   BadgeCheck,
 } from "lucide-react";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";

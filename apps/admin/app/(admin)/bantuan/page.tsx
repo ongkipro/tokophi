@@ -1,5 +1,5 @@
 import { getMyTickets } from "@/lib/data/support";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { BantuanClient } from "./bantuan-client";
 
 export const dynamic = "force-dynamic";

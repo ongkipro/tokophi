@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { cn } from "@tokophi/ui/lib/utils";
+import { cn } from "../../lib/utils";
 
 /**
  * Data tables that survive a phone.

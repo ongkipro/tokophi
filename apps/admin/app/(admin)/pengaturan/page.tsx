@@ -15,7 +15,7 @@ import {
   Handshake,
 } from "lucide-react"
 
-import { PageHeader } from "@/components/admin/page-header"
+import { PageHeader } from "@tokophi/ui/admin/page-header"
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row"
 import {
   Card,

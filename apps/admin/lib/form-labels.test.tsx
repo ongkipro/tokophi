@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { puckFieldOverrides } from "./theme/puck-field-overrides";
 import { ToggleRow } from "../components/admin/pengaturan/toggle-row";
 import { FormFieldsCard } from "../components/admin/form-fields-card";
-import { SearchInput } from "../components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 
 // Every Seller form control is announced as SOMETHING.
 //

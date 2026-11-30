@@ -5,7 +5,7 @@ import { codeOnly, textWithoutComments } from "../../../test/source-code";
 
 // TASKS.md Epic 1 — "no silent destructive clicks". Six list screens deleted (or archived) a row
 // straight from a `DropdownMenuItem onClick={del}`: one mis-tap on a phone and the row was gone, with
-// the toast as the only record. Each now opens `ConfirmDelete` (components/admin/confirm-delete.tsx)
+// the toast as the only record. Each now opens `ConfirmDelete` (`@tokophi/ui/admin/confirm-delete`, moved from apps/admin 2026-11-30 — UI-UNIFY 3)
 // and the action runs from its `onConfirm` — never from an `onClick` anywhere in the file.
 //
 // This is a SOURCE test because the defect is the absence of a step between the click and the
@@ -104,7 +104,7 @@ describe("no list deletes without a confirm step", () => {
       // The import path is a string literal, which `codeOnly` makes inert — this one claim is about
       // WHICH module, so it reads the comment-stripped text (CLAUDE.md: choose per assertion).
       expect(textWithoutComments(source)).toMatch(
-        /import \{ ConfirmDelete \} from "@\/components\/admin\/confirm-delete"/,
+        /import \{ ConfirmDelete \} from "@tokophi\/ui\/admin\/confirm-delete"/,
       );
     });
   }

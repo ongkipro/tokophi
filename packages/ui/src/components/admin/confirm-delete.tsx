@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 
-import { Button } from "@tokophi/ui/button";
+import { Button } from "../ui/button";
 import {
   Dialog,
   DialogClose,
@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@tokophi/ui/dialog";
+} from "../ui/dialog";
 
 /**
  * The ONE confirm step in front of a destructive list action. Six list screens used to delete

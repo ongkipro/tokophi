@@ -2,7 +2,7 @@ import { ShieldCheck, TriangleAlert, Wallet, Undo2 } from "lucide-react";
 import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, NO_FIGURE, num, share } from "@tokophi/lib/format";
 import { Sparkline } from "../sparkline";
-import { DeltaBadge, KpiTile, deltaUp, pillClass } from "./kpi-tile";
+import { DeltaBadge, KpiTile, deltaUp, pillClass } from "@tokophi/ui/admin/kpi-tile";
 import type { MoneyTile, ReturnSummary } from "@/lib/data/dashboard";
 
 /**

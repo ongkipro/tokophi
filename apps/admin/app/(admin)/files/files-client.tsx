@@ -10,7 +10,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationLink, Paginati
 import { UploadCloud, Copy, Trash2, ImageIcon } from "lucide-react";
 import { uploadMedia, deleteMedia, type MediaItem } from "@/lib/actions/media";
 import { useCan } from "@/components/admin/permissions";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
 const MAX = 2 * 1024 * 1024;
 // The grid shows THUMBNAILS, never the originals. A cell is at most ~230 CSS px, but an original is

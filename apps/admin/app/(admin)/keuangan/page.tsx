@@ -3,7 +3,7 @@ import { ArrowRight, Wallet, Clock, TrendingUp, Truck, ReceiptText } from "lucid
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { getFinanceSummary } from "@/lib/data/finance";
 import { IDR, num, pct } from "@tokophi/lib/format";
 

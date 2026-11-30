@@ -131,6 +131,7 @@ tokophi/
     lib/          # @tokophi/lib — shared formatters (IDR/num/…)
 ```
 - **super-admin** imports shared code via `@tokophi/ui/<component>` + `@tokophi/lib/format`; Tailwind picks up the shared components via `@source` in its `globals.css`.
+- **Composed admin patterns live in `@tokophi/ui/admin/*`** (since 2026-11-30, UI-UNIFY 3): `page-header`, `empty-state`, `confirm-delete`, `responsive-table`, `search-input`, `tab-strip`, `list-pagination`, `kpi-tile` — usable by Seller AND Super Admin, domain-free by test (`packages/ui/src/ui-library.test.ts`). Both apps `@import "@tokophi/ui/styles.css"` (UI-UNIFY 1); never copy tokens into an app.
 - **admin's local `components/ui` was deleted on 2026-07-14 (`b14bdc9`)** — 108 admin files import `@tokophi/ui` and none import `@/components/ui` (re-verified 2026-09-08). Edit shared components in `packages/ui`; `apps/admin/lib` is still app-local by design (tenant/RBAC/data code, not a copy of `@tokophi/lib`).
 
 ## Run

@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { CHAT_ENABLED } from "@tokophi/lib/features";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { canReadChat, getThread, getThreads } from "@/lib/data/chat";
 import { ObrolanClient } from "./obrolan-client";
 

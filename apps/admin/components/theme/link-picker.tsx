@@ -10,7 +10,7 @@ import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@tokophi/ui/dialog";
-import { SearchInput } from "@/components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 
 type TabKey = "produk" | "kategori" | "halaman" | "url";
 const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [

@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Card } from "@tokophi/ui/card";
-import { cn } from "@tokophi/ui/lib/utils";
+import { Card } from "../ui/card";
+import { cn } from "../../lib/utils";
 import { pct } from "@tokophi/lib/format";
 
 /**

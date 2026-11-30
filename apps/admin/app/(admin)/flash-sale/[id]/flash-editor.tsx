@@ -7,10 +7,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trash2, Zap, Loader2 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { IDR } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { toast } from "sonner";
 import { createFlashSale, updateFlashSale, deleteFlashSale, type FlashInput } from "@/lib/actions/flash";
 import type { FlashSaleEditor } from "@/lib/data/flash";

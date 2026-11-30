@@ -1,8 +1,8 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { Input } from "@tokophi/ui/input";
-import { cn } from "@tokophi/ui/lib/utils";
+import { Input } from "../ui/input";
+import { cn } from "../../lib/utils";
 
 /**
  * The filter box that sits above every list screen.

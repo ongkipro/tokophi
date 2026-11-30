@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 10:55 UTC] — UI · UI-UNIFY phase 3: Seller's composed admin patterns moved to `@tokophi/ui/admin/*` (branch `feat/ui-unify-3-admin-kit`)
+Executor: Main Session. Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 3. Mechanical move; no visible change intended.
+- **Moved (`git mv`, history kept):** `apps/admin/components/admin/{page-header,empty-state,confirm-delete,responsive-table,search-input,tab-strip,list-pagination}.tsx` and `dashboard/kpi-tile.tsx` → `packages/ui/src/components/admin/`. Inside the package, imports are relative (`../../lib/utils`, `../ui/<name>`).
+- **Package:** export `"./admin/*"`; dependency `@tokophi/lib` (`num`, `pct`); peer `next >=16` (`next/link` in `empty-state`, `responsive-table`). Seller: 48 files' import lines rewritten to `@tokophi/ui/admin/<name>`, no re-export shims. `no-silent-delete.test.ts` now pins the new `ConfirmDelete` path; `super-admin/lib/list-page.ts` comment points at the new file; `AGENTS.md` Monorepo section names the new layer. PAGE_MAP regenerated.
+- **Guard:** `packages/ui/src/ui-library.test.ts` "the shared package stays domain-free" (comment-stripped text, every file in `packages/ui/src`): no `@tokophi/db`, no `@/`, no relative path out of the package, no `next/headers|server|navigation`, no `server-only`, no `"use server"`. Each of the five planted imports turned it red; a comment naming `@tokophi/db` did not.
+- **Equivalence:** compiled CSS vs `main` — Seller **byte-identical** (216 786 bytes); Super Admin +16 rules from the moved components now in its scan scope, **0 of 1167 existing selectors lost or changed**. Rendered: admin production builds of `main` (:3531) and this branch (:3532) on a private clone, owner session, 8 routes (`/`, `/produk`, `/produk/kategori`, `/pesanan`, `/pelanggan`, `/saldo`, `/analitik`, `/diskon`) × 1440/390 — per-element box, colour, font, padding, radius identical on 15 of 16; `/saldo` differs in one 16↔18 px icon that ALSO differs when `main` is compared with itself (a render flake, not this change). 0 page errors.
+- **Verification:** `npm run test:db` (ai-testdb) **278 files / 2747 tests**; `tsc` admin / super-admin / `packages/ui` 0; `build:admin` + `build:super` exit 0; `verify-source-size` ok.
+
 ### [2026-11-30 10:05 UTC] — UI · UI-UNIFY phase 2: measured status tones, Badge/Alert variants (branch `feat/ui-unify-2-tones`)
 Executor: Main Session. Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 2. Additive only — no call site uses the new variants yet.
 - **Tokens:** `--success` oklch(0.49 0.15 150) / dark (0.72 0.16 150); `--warning` (0.52 0.14 65) / (0.76 0.15 70); `--info` (0.5 0.15 250) / (0.72 0.14 245); mapped as `--color-success|warning|info`. Lightness searched, not picked: the highest L whose text keeps ≥ 4.5:1 on its own `/10` (light) or `/20` (dark) fill, then a margin.

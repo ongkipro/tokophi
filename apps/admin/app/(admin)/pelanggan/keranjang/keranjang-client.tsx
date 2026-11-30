@@ -8,8 +8,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ShoppingCart, TrendingDown, RotateCcw, Phone, MessageCircle,Check } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
-import { EmptyState } from "@/components/admin/empty-state";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Separator } from "@tokophi/ui/separator";
@@ -20,7 +20,7 @@ import { useCan } from "@/components/admin/permissions";
 import { recordCartContact } from "@/lib/actions/checkout";
 import type { AbandonedCart, CheckoutMetrics } from "@/lib/data/checkout";
 import { IDR, num, share, timeAgo } from "@tokophi/lib/format";
-import { SearchInput } from "@/components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 
 // `share()` (@tokophi/lib/format) is the part-of-a-whole formatter. The one-liner that used to live
 // here said the right thing in its comment — not `pct()`, because an abandonment rate is a share and

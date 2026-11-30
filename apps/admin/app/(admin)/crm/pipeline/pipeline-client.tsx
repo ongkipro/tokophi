@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { IDR, NO_FIGURE, share, waLink, fillTemplate } from "@tokophi/lib/format";
 import {
   type Lead,
@@ -53,7 +53,7 @@ import { useStoreName } from "@/components/admin/store-context";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useCan } from "@/components/admin/permissions";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { createLead, setLeadStage, deleteLead } from "@/lib/actions/crm";
 
 // Board columns (kalah is intentionally excluded — still counted for closing rate).

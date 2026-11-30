@@ -14,9 +14,9 @@ import {
   MessageSquare,Trash2,
   Clock,
 } from "lucide-react";
-import { PageHeader } from "@/components/admin/page-header";
-import { EmptyState } from "@/components/admin/empty-state";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { Card } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
@@ -38,7 +38,7 @@ import {
 import { type Review, type ReviewStatus } from "@/lib/types/domain";
 import { num } from "@tokophi/lib/format";
 import { cn } from "@tokophi/ui/lib/utils";
-import { SearchInput } from "@/components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 import { useCan } from "@/components/admin/permissions";
 
 // Render a 1..5 rating as filled/empty stars.

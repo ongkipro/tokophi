@@ -5,7 +5,7 @@ import type { DayPoint, Product } from "@/lib/types/domain";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Separator } from "@tokophi/ui/separator";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { DateRangeSwitcher } from "@/components/admin/date-range-switcher";
 import { KpiCard } from "@/components/admin/kpi-card";
 import { SalesChart } from "@/components/admin/sales-chart";

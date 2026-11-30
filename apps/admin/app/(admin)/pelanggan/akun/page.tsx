@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
 import { getAccountCustomers } from "@/lib/data/customers";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { num, timeAgo } from "@tokophi/lib/format";
 

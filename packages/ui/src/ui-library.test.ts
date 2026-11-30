@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { codeOnly } from "../../../test/source-code";
+import { codeOnly, textWithoutComments } from "../../../test/source-code";
 
 // UI-UNIFY phase 1 (2026-11-30). `@tokophi/ui` is THE design-system source for both Next surfaces.
 // Two regressions this pins, both of which a build would not notice:
@@ -56,4 +56,40 @@ describe("shared components resolve cn from the package", () => {
     const offenders = files.filter((p) => /from\s+["']cn["']/.test(codeOnly(read(p)))).map((p) => relative(REPO, p));
     expect(offenders).toEqual([]);
   });
+});
+
+// UI-UNIFY phase 3 (2026-11-30). `@tokophi/ui/admin/*` holds the composed admin patterns MOVED out of
+// apps/admin so Super Admin can use them. They must stay DOMAIN-FREE, or the package turns into a back
+// door that drags a tenant's data layer into both apps: no DB types, no app aliases, no server modules,
+// no RBAC/session. `next/link` is the one framework import allowed (a peer dependency).
+describe("the shared package stays domain-free", () => {
+  const all: string[] = [];
+  const walkAll = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walkAll(p);
+      else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) all.push(p);
+    }
+  };
+  walkAll(__dirname);
+  const FORBIDDEN: [RegExp, string][] = [
+    [/from\s+["']@tokophi\/db(?:\/[^"']*)?["']/, "@tokophi/db"],
+    [/from\s+["']@\//, "an app alias (@/)"],
+    [/from\s+["'](?:\.\.\/){3,}(?:apps|packages)\//, "a relative path out of the package"],
+    [/from\s+["']next\/(?:headers|server|navigation)["']/, "a Next server/navigation module"],
+    [/["']server-only["']/, "server-only"],
+    [/["']use server["']/, "a server action"],
+  ];
+
+  it("scans the whole package source", () => {
+    expect(all.some((p) => p.includes(`${join("components", "admin")}`))).toBe(true);
+  });
+  for (const [re, what] of FORBIDDEN) {
+    it(`no file imports ${what}`, () => {
+      // WHICH MODULE is a claim about string literals, which `codeOnly` blanks, so this reads the
+      // comment-stripped TEXT (CLAUDE.md: choose per assertion) — a comment naming a module cannot trip it.
+      const offenders = all.filter((p) => re.test(textWithoutComments(read(p)))).map((p) => relative(REPO, p));
+      expect(offenders).toEqual([]);
+    });
+  }
 });

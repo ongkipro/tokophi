@@ -1,4 +1,4 @@
-import { cn } from "@tokophi/ui/lib/utils";
+import { cn } from "../../lib/utils";
 
 /**
  * A tab strip that survives a phone.

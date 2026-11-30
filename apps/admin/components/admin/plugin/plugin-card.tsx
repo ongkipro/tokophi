@@ -10,7 +10,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Switch } from "@tokophi/ui/switch";
 import { useCan } from "@/components/admin/permissions";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import {
   getPluginCard,

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, X, Copy, Check, ExternalLink, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { useCan } from "@/components/admin/permissions";
 import { FormFieldsCard } from "@/components/admin/form-fields-card";
 import { savePromoPage, generatePromoContent } from "@/lib/actions/promo";

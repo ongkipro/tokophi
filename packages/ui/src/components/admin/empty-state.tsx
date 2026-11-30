@@ -4,9 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { Inbox, SearchX, TriangleAlert } from "lucide-react";
 
-import { Button } from "@tokophi/ui/button";
-import { Card } from "@tokophi/ui/card";
-import { cn } from "@tokophi/ui/lib/utils";
+import { Button } from "../ui/button";
+import { Card } from "../ui/card";
+import { cn } from "../../lib/utils";
 
 /**
  * The three states a list can be empty in. They are DIFFERENT SENTENCES, and collapsing them is the

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, Clock, CheckCircle2 } from "lucide-react";
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { getFinanceSummary, getEarnings, getChannelMix, type Period } from "@/lib/data/finance";
 import { getReconciliationMismatches } from "@/lib/data/reconciliation";
 import { IDR, num } from "@tokophi/lib/format";
