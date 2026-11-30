@@ -319,6 +319,16 @@ export function getActionQueue(
       tone: "urgent",
     },
     {
+      // SOM-1b: confirming receipt of a manual bank transfer IS the seller's move.
+      key: "transfer",
+      label: "Menunggu konfirmasi transfer",
+      count: orderCounts.menungguTransfer ?? 0,
+      href: "/pesanan?tab=belum_bayar&bayar=transfer",
+      hint: "cek mutasi rekening & tandai lunas",
+      done: "Tidak ada transfer menunggu konfirmasi",
+      tone: "warn",
+    },
+    {
       // The BUYER's move, not the seller's: shown for follow-up, never added to the "perlu
       // ditindaklanjuti" total (`waiting`).
       key: "baru",

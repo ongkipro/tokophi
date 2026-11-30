@@ -885,7 +885,8 @@
             "mengantar",
             "orders",
             "payments",
-            "shipping"
+            "shipping",
+            "transfer-payment"
           ],
           "gate": [],
           "clientGates": [],
@@ -4544,6 +4545,12 @@
           "setTrackingChannel",
           "switchToStableCatalogIds",
           "testTrackingConnection"
+        ]
+      },
+      {
+        "module": "transfer-payment.ts",
+        "exports": [
+          "markTransferPaid"
         ]
       },
       {

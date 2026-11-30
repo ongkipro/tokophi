@@ -395,7 +395,13 @@ export async function getOrderList(params: OrderListParams = {}): Promise<OrderL
  * tab it links to said 25, "Pesanan baru" counted `baru` including UNPAID ones, and both capped out
  * silently at 50. `value` is what "Uang tertahan" names: rupiah in orders the seller can ship now.
  */
-export type DashboardOrderCounts = { perluDikirim: number; perluDikirimValue: number; belumBayar: number };
+export type DashboardOrderCounts = {
+  perluDikirim: number;
+  perluDikirimValue: number;
+  belumBayar: number;
+  /** SOM-1b: live unpaid orders with a pending manual bank transfer awaiting seller confirmation. */
+  menungguTransfer?: number;
+};
 
 export async function getDashboardOrderCounts(): Promise<DashboardOrderCounts> {
   return withCurrentTenant(async (db) => {
@@ -403,13 +409,28 @@ export async function getDashboardOrderCounts(): Promise<DashboardOrderCounts> {
       select
         count(*) filter (where ${TAB_WHERE.perlu_dikirim})::int                          as "perluDikirim",
         coalesce(sum(o.total_idr) filter (where ${TAB_WHERE.perlu_dikirim}), 0)::bigint as "perluDikirimValue",
-        count(*) filter (where ${TAB_WHERE.belum_bayar})::int                            as "belumBayar"
+        count(*) filter (where ${TAB_WHERE.belum_bayar})::int                            as "belumBayar",
+        count(*) filter (
+          where ${TAB_WHERE.belum_bayar}
+            and exists (
+              select 1 from payments p
+               where p.order_id = o.id
+                 and p.method = 'transfer'
+                 and p.status = 'menunggu'
+            )
+        )::int                                                                           as "menungguTransfer"
       from orders o
-    `)) as unknown as { perluDikirim: number; perluDikirimValue: number | string; belumBayar: number }[];
+    `)) as unknown as {
+      perluDikirim: number;
+      perluDikirimValue: number | string;
+      belumBayar: number;
+      menungguTransfer: number;
+    }[];
     return {
       perluDikirim: row?.perluDikirim ?? 0,
       perluDikirimValue: Number(row?.perluDikirimValue ?? 0),
       belumBayar: row?.belumBayar ?? 0,
+      menungguTransfer: row?.menungguTransfer ?? 0,
     };
   });
 }
