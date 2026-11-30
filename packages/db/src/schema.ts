@@ -1139,6 +1139,12 @@ export const shipmentBookings = pgTable(
     shippingDeltaIdr: money().notNull().default(0),
     sellerDebitIdr: money().notNull().default(0),
     platformMarginIdr: money().notNull().default(0),
+    // SOM-7b (0130): Mengantar partner share breakdown at booking time (shipping tariff only).
+    mgNormalPriceIdr: money(),
+    mgSellerPriceIdr: money(),
+    mgChargeIdr: money(),
+    mgPlatformShareIdr: money(),
+    mgShareEstimated: boolean().notNull().default(true),
     failureNote: text(),
     acceptedAt: ts(),
     voidedAt: ts(),
@@ -2290,6 +2296,28 @@ export const storeMengantarAccounts = pgTable(
     updatedAt: ts().notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.storeId, t.env], name: "store_mengantar_accounts_pk" })],
+);
+
+// 0130 (SOM-7b / ADR 0023): Super Admin basis-point rules for Mengantar partner share per courier
+// with effective date and source ('estimasi' until confirmed in writing). Platform owner pool only
+// (RLS enabled, no tenant policy).
+export const platformMengantarShares = pgTable(
+  "platform_mengantar_shares",
+  {
+    id: pk(),
+    courier: text().notNull(),
+    partnerBaseBps: integer().notNull().default(0),
+    partnerExtraBps: integer().notNull().default(0),
+    platformTakeBps: integer().notNull().default(0),
+    effectiveFrom: ts().notNull().defaultNow(),
+    source: text().notNull().default("estimasi"),
+    updatedBy: uuid().references(() => platformAdmins.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("platform_mengantar_shares_courier_eff_idx").on(t.courier, t.effectiveFrom),
+    index("platform_mengantar_shares_updated_by_idx").on(t.updatedBy),
+  ],
 );
 
 // KEL-001 / ADR 0021 (migration 0120): first-party plugins a store has activated — AdsBookCMS

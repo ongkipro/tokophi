@@ -239,3 +239,111 @@ export async function listStrandedMengantar(env: string): Promise<StrandedOrderR
   `)) as unknown as (Omit<StrandedOrderRow, "placedAt"> & { placedAt: string | Date })[];
   return rows.map((r) => ({ ...r, placedAt: new Date(r.placedAt) }));
 }
+
+// ─── SOM-7b (ADR 0023 §3): Mengantar partner share configuration & summary ──────────────────────
+
+export type MengantarShareRuleRow = {
+  id: string;
+  courier: string;
+  partnerBaseBps: number;
+  partnerExtraBps: number;
+  platformTakeBps: number;
+  effectiveFrom: Date;
+  source: string;
+  createdAt: Date;
+};
+
+export type MengantarShareSummary = {
+  acceptedCount: number;
+  estimatedShareIdr: number;
+  negativeCount: number;
+};
+
+/** Latest effective rule per courier (most recent `effective_from` first), plus full recent history. */
+export async function listMengantarShareRules(): Promise<MengantarShareRuleRow[]> {
+  const rows = (await db.execute(sql`
+    select distinct on (courier)
+           id::text, courier, partner_base_bps as "partnerBaseBps",
+           partner_extra_bps as "partnerExtraBps", platform_take_bps as "platformTakeBps",
+           effective_from as "effectiveFrom", source, created_at as "createdAt"
+      from platform_mengantar_shares
+     order by courier, effective_from desc, created_at desc
+  `)) as unknown as (Omit<MengantarShareRuleRow, "effectiveFrom" | "createdAt"> & {
+    effectiveFrom: string | Date;
+    createdAt: string | Date;
+  })[];
+  return rows.map((r) => ({
+    ...r,
+    effectiveFrom: new Date(r.effectiveFrom),
+    createdAt: new Date(r.createdAt),
+  }));
+}
+
+/** Aggregate accepted Mengantar bookings' estimated partner share + negative-share alert count. */
+export async function mengantarShareSummary(): Promise<MengantarShareSummary> {
+  const [row] = (await db.execute(sql`
+    select count(*)::int as "acceptedCount",
+           coalesce(sum(mg_platform_share_idr), 0)::bigint as "estimatedShareIdr",
+           count(*) filter (where mg_platform_share_idr < 0)::int as "negativeCount"
+      from shipment_bookings
+     where status = 'accepted' and mg_normal_price_idr is not null
+  `)) as unknown as { acceptedCount: number; estimatedShareIdr: string | number; negativeCount: number }[];
+  return {
+    acceptedCount: Number(row?.acceptedCount ?? 0),
+    estimatedShareIdr: Number(row?.estimatedShareIdr ?? 0),
+    negativeCount: Number(row?.negativeCount ?? 0),
+  };
+}
+
+export type SaveShareRuleInput = {
+  courier: string;
+  partnerBaseBps: number;
+  partnerExtraBps: number;
+  platformTakeBps: number;
+  effectiveFrom?: string | null;
+  source?: string | null;
+};
+
+const COURIER_RE = /^[a-z0-9_-]{2,24}$/;
+
+export async function saveMengantarShareRuleInDb(
+  adminId: string | null,
+  input: SaveShareRuleInput,
+): Promise<{ ok: true; courier: string; partnerBaseBps: number; partnerExtraBps: number; platformTakeBps: number; source: string; effectiveFrom: Date } | { ok: false; message: string }> {
+  const courier = String(input.courier ?? "").trim().toLowerCase();
+  if (!COURIER_RE.test(courier)) return { ok: false, message: "Kode kurir tidak valid (gunakan huruf kecil, mis. jne, jnt, spx)." };
+  const bps = [
+    ["Diskon dasar partner", Number(input.partnerBaseBps)],
+    ["Diskon ekstra partner", Number(input.partnerExtraBps)],
+    ["Bagian platform", Number(input.platformTakeBps)],
+  ] as const;
+  for (const [label, v] of bps) {
+    if (!Number.isInteger(v) || v < 0 || v > 10_000) {
+      return { ok: false, message: `${label} harus bilangan bulat 0–10000 basis poin (100 bps = 1%).` };
+    }
+  }
+  const effectiveFrom = input.effectiveFrom?.trim() ? new Date(input.effectiveFrom.trim()) : new Date();
+  if (Number.isNaN(effectiveFrom.getTime())) return { ok: false, message: "Tanggal berlaku tidak valid." };
+  const source = input.source?.trim() === "terkonfirmasi" ? "terkonfirmasi" : "estimasi";
+
+  const [written] = await db
+    .insert(schema.platformMengantarShares)
+    .values({
+      courier,
+      partnerBaseBps: Number(input.partnerBaseBps),
+      partnerExtraBps: Number(input.partnerExtraBps),
+      platformTakeBps: Number(input.platformTakeBps),
+      effectiveFrom,
+      source,
+      updatedBy: adminId,
+    })
+    .returning({
+      courier: schema.platformMengantarShares.courier,
+      partnerBaseBps: schema.platformMengantarShares.partnerBaseBps,
+      partnerExtraBps: schema.platformMengantarShares.partnerExtraBps,
+      platformTakeBps: schema.platformMengantarShares.platformTakeBps,
+      source: schema.platformMengantarShares.source,
+      effectiveFrom: schema.platformMengantarShares.effectiveFrom,
+    });
+  return { ok: true, ...written };
+}

@@ -838,5 +838,61 @@ suite("Bayar ongkir — the seller pays from THEIR OWN Mengantar wallet", () => 
     expect((await order(o.id)).mg_is_paid).toBeNull();
     expect((await order(lost.id)).mg_is_paid).toBeNull();
   });
-}
-);
+});
+
+suite("SOM-7b — Mengantar partner share snapshot persisted per booking (real Postgres)", () => {
+  it("records normal, seller price, Mengantar charge, and estimated platform share on shipment_bookings, and alerts on negative share", async () => {
+    const s = await newStore();
+    await client`delete from platform_mengantar_shares where courier = 'jne'`;
+    // Positive share rule for JNE (synthetic round bps only — never real commercial terms):
+    // fakeProvider JNE estimate: price=18000, estimatedSpecialPrice=15000 (cost=15000).
+    // base=2000 bps (20%), extra=500 bps (5%), take=1000 bps (10%) → sellerBase=1000 → sellerPrice=ceil(18000*0.9*0.95)=15390 → share=390.
+    const [rulePos] = await client<{ id: string }[]>`
+      insert into platform_mengantar_shares (courier, partner_base_bps, partner_extra_bps, platform_take_bps, effective_from, source)
+      values ('jne', 2000, 500, 1000, now() - interval '1 hour', 'estimasi') returning id`;
+    try {
+      const o1 = await newOrder(s);
+      const p1 = fakeProvider();
+      const r1 = await mod.bookMengantar(s, { orderNumber: o1.number, service: "jne", serviceType: "JNE", serviceName: "JNE", cost: 18000 }, opts(p1.fetch));
+      expect(r1.ok).toBe(true);
+      const [b1] = await client<{
+        mg_normal_price_idr: string;
+        mg_seller_price_idr: string;
+        mg_charge_idr: string;
+        mg_platform_share_idr: string;
+        mg_share_estimated: boolean;
+      }[]>`
+        select mg_normal_price_idr, mg_seller_price_idr, mg_charge_idr, mg_platform_share_idr, mg_share_estimated
+          from shipment_bookings where order_id = ${o1.id}`;
+      expect(Number(b1.mg_normal_price_idr)).toBe(18000);
+      expect(Number(b1.mg_seller_price_idr)).toBe(15390);
+      expect(Number(b1.mg_charge_idr)).toBe(15000);
+      expect(Number(b1.mg_platform_share_idr)).toBe(390);
+      expect(b1.mg_share_estimated).toBe(true);
+
+      // Negative share case: rule gives seller 3000 bps (30%) base with 0 take → sellerPrice=12600 vs charge=15000 → share=-2400 (NEVER clamped) + platform_activity alert.
+      const [ruleNeg] = await client<{ id: string }[]>`
+        insert into platform_mengantar_shares (courier, partner_base_bps, partner_extra_bps, platform_take_bps, effective_from, source)
+        values ('jne', 3000, 0, 0, now() - interval '1 minute', 'estimasi') returning id`;
+      try {
+        const o2 = await newOrder(s);
+        const p2 = fakeProvider();
+        const r2 = await mod.bookMengantar(s, { orderNumber: o2.number, service: "jne", serviceType: "JNE", serviceName: "JNE", cost: 18000 }, opts(p2.fetch));
+        expect(r2.ok).toBe(true);
+        const [b2] = await client<{ mg_platform_share_idr: string; mg_seller_price_idr: string }[]>`
+          select mg_platform_share_idr, mg_seller_price_idr from shipment_bookings where order_id = ${o2.id}`;
+        expect(Number(b2.mg_seller_price_idr)).toBe(12600);
+        expect(Number(b2.mg_platform_share_idr)).toBe(-2400);
+        const alerts = await client<{ kind: string; text: string }[]>`
+          select kind, text from platform_activity where store_id = ${s} and kind = 'admin' and text like '%[mengantar-share-negative]%'`;
+        expect(alerts.length).toBeGreaterThanOrEqual(1);
+        expect(alerts[0].text).toContain(o2.number);
+      } finally {
+        await client`delete from platform_mengantar_shares where id = ${ruleNeg.id}`;
+        await client`delete from platform_activity where store_id = ${s} and kind = 'admin' and text like '%[mengantar-share-negative]%'`;
+      }
+    } finally {
+      await client`delete from platform_mengantar_shares where id = ${rulePos.id}`;
+    }
+  });
+});

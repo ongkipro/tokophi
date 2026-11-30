@@ -3,7 +3,7 @@ import { KeyRound, Ticket } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
-import { listMengantarAccounts, listStrandedMengantar, listUnknownMengantar } from "@/lib/mengantar-ops";
+import { listMengantarAccounts, listMengantarShareRules, listStrandedMengantar, listUnknownMengantar, mengantarShareSummary } from "@/lib/mengantar-ops";
 import { getProviderStatus } from "@/lib/data";
 import { readinessSteps } from "@/lib/mengantar-overview";
 import { clearsRank } from "@/lib/platform-rank";
@@ -26,7 +26,13 @@ export default async function PengirimanPage() {
   if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
   const providers = await getProviderStatus();
   const env = providers.mengantar.env;
-  const [accounts, unknown, stranded] = await Promise.all([listMengantarAccounts(env), listUnknownMengantar(), listStrandedMengantar(env)]);
+  const [accounts, unknown, stranded, shareRules, shareSummary] = await Promise.all([
+    listMengantarAccounts(env),
+    listUnknownMengantar(),
+    listStrandedMengantar(env),
+    listMengantarShareRules(),
+    mengantarShareSummary(),
+  ]);
   const role = gate.admin.role;
   const canCodes = clearsRank(role, SHIPPING_PROVIDER_MIN_RANK);
   return (
@@ -48,6 +54,8 @@ export default async function PengirimanPage() {
         accounts={accounts}
         unknown={unknown}
         stranded={stranded}
+        shareRules={shareRules}
+        shareSummary={shareSummary}
         steps={readinessSteps(providers)}
         env={env}
         isOwner={role === "owner"}

@@ -1,6 +1,7 @@
 import "server-only";
 import { db, schema } from "@tokophi/db";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { computeMengantarPartnerShare } from "@tokophi/lib/mengantar-partner-share";
 import { withTenant } from "@/lib/tenant";
 import { openFailureMessage, openStoreMengantar, storePickupAddressId, refreshStoreMengantarKey, type MgOpen } from "@tokophi/db/mengantar-account";
 import {
@@ -493,6 +494,36 @@ export async function bookMengantar(
       .where(eq(schema.orderFinancials.orderId, locked.id))
       .limit(1);
     const shippingCharged = Number(money?.shippingCharged ?? o.shipping ?? 0);
+    // SOM-7b (ADR 0023 §3): resolve active Super Admin partner-share basis-point rule (owner pool,
+    // `platform_mengantar_shares` has RLS with no tenant policy) and persist the breakdown snapshot.
+    const nowAt = new Date(opts.now ?? Date.now());
+    const [shareRule] = await db
+      .select({
+        partnerBaseBps: schema.platformMengantarShares.partnerBaseBps,
+        partnerExtraBps: schema.platformMengantarShares.partnerExtraBps,
+        platformTakeBps: schema.platformMengantarShares.platformTakeBps,
+        source: schema.platformMengantarShares.source,
+      })
+      .from(schema.platformMengantarShares)
+      .where(
+        and(
+          eq(schema.platformMengantarShares.courier, picked.rate.code),
+          lte(schema.platformMengantarShares.effectiveFrom, nowAt),
+        ),
+      )
+      .orderBy(desc(schema.platformMengantarShares.effectiveFrom), desc(schema.platformMengantarShares.createdAt))
+      .limit(1);
+    const normalPriceIdr = Math.max(0, Math.round(picked.mg.price));
+    const mengantarChargeIdr = picked.mg.cost === null ? null : Math.max(0, Math.round(picked.mg.cost));
+    const share = computeMengantarPartnerShare({
+      normalPriceIdr,
+      mengantarChargeIdr,
+      partnerBaseBps: shareRule?.partnerBaseBps ?? 0,
+      partnerExtraBps: shareRule?.partnerExtraBps ?? 0,
+      platformTakeBps: shareRule?.platformTakeBps ?? 0,
+    });
+    const shareEstimated = (shareRule?.source ?? "estimasi") === "estimasi";
+
     await tx.insert(schema.shipmentBookings).values({
       id: bookingId,
       storeId,
@@ -508,7 +539,19 @@ export async function bookMengantar(
       shippingDeltaIdr: serverCost - shippingCharged,
       sellerDebitIdr: 0,
       platformMarginIdr: 0,
+      mgNormalPriceIdr: share.normalPriceIdr,
+      mgSellerPriceIdr: share.sellerPriceIdr,
+      mgChargeIdr: share.mengantarChargeIdr,
+      mgPlatformShareIdr: share.platformShareIdr,
+      mgShareEstimated: shareEstimated,
     });
+    if (share.negativeShare) {
+      await db.insert(schema.platformActivity).values({
+        kind: "admin",
+        storeId,
+        text: `[mengantar-share-negative] Peringatan bagi hasil Mengantar negatif pada pesanan ${input.orderNumber} (${picked.rate.code}): estimasi share Rp${share.platformShareIdr} (harga seller Rp${share.sellerPriceIdr}, tagihan Mengantar Rp${share.mengantarChargeIdr}).`,
+      });
+    }
     return { ok: true as const, orderId: locked.id };
   });
   if (!reservation.ok) return reservation;

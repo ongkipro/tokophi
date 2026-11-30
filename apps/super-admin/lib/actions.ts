@@ -42,7 +42,7 @@ import {
 } from "./store-shipping-provider";
 import { saveMengantarPartnerWith, saveMengantarProductionOriginWith, switchShippingProviderWith, type MengantarDeps } from "./mengantar-credentials";
 import { planChannelSync } from "./payment-channel-sync";
-import { reconcileUnknownBookingWith, type ReconcileInput } from "./mengantar-ops";
+import { reconcileUnknownBookingWith, saveMengantarShareRuleInDb, type ReconcileInput, type SaveShareRuleInput } from "./mengantar-ops";
 import { saveCredentials, saveOrderPrefix, switchKiriminajaEnv, testStoredKey, type CredentialDeps, type ProviderId } from "./provider-credentials";
 // Audit helpers — every operator line NAMES the operator (UI-REVIEW-1116 O-02). `who` is REQUIRED, so
 // a new call site that forgets it is a type error, not an anonymous line: 25 of 34 writes used to say
@@ -890,6 +890,20 @@ export async function rotateStoreMengantar(storeId: string): Promise<{ ok: boole
   await logStore(gate.admin, storeId, `Kunci akun Mengantar toko diperbarui oleh ${gate.admin.email}: ${r.state} — ${r.message}`);
   revalidatePath("/pengiriman");
   return { ok: r.state === "connected", message: r.message };
+}
+
+/** OWNER: add/update a per-courier Mengantar partner share rule (basis points + effective date). Audited. */
+export async function saveMengantarShareRule(input: SaveShareRuleInput): Promise<{ ok: boolean; message: string }> {
+  const gate = await platformGate("owner");
+  if (!gate.ok) return { ok: false, message: gate.error };
+  const r = await saveMengantarShareRuleInDb(isUuid(gate.admin.adminId) ? gate.admin.adminId : null, input);
+  if (!r.ok) return r;
+  await logPlatform(
+    gate.admin,
+    `Aturan bagi hasil Mengantar (${r.courier}) disimpan oleh ${gate.admin.email}: base ${r.partnerBaseBps} bps, extra ${r.partnerExtraBps} bps, platform ${r.platformTakeBps} bps (${r.source}, berlaku ${r.effectiveFrom.toISOString()}).`,
+  );
+  revalidatePath("/pengiriman");
+  return { ok: true, message: `Aturan bagi hasil ${r.courier.toUpperCase()} tersimpan (${r.source}).` };
 }
 
 // ---- ADR 0019: per-store shipping provider + signup codes ----

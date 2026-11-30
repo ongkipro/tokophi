@@ -205,6 +205,9 @@ const INDEX_CENSUS: Record<string, Census> = {
   // index parsial yang sama bentuknya.
   invoices_one_live_code_discount: "sql-only: unique parsial (store_id) where code_discount_idr > 0 and status = 'menunggu' — paling banyak SATU tagihan berpotongan yang hidup per toko",
   store_plugins_active_idx: "sql-only: index parsial (plugin) where enabled and broken_at is null — daftar toko yang disapu cron plugin (0120, KEL-001)",
+  // 0130 (SOM-7b, Mengantar partner share rules).
+  platform_mengantar_shares_courier_eff_idx: "drizzle",
+  platform_mengantar_shares_updated_by_idx: "drizzle",
 };
 
 /** Nama index → tabel, DITURUNKAN dari berkas migrasi. Tidak pernah ditulis tangan. */

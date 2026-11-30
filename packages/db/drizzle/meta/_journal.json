@@ -911,6 +911,13 @@
       "when": 1787600008000,
       "tag": "0129_mengantar_registration_email",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1787600009000,
+      "tag": "0130_mengantar_partner_share",
+      "breakpoints": true
     }
   ]
 }
