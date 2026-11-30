@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 08:20 UTC] — REVIEW · UI-UNIFY: Seller + Super Admin as one library (read-only agent review + main-session spot check)
+Executor: one read-only review agent (report) + Main Session (verification). Owner: "jalankan agent untuk review admin dashboard ui ux dan super admin jadi 1 kesatuan librari … pastikan pakai shadcn".
+- **Report:** `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` (verdict, architecture options A–E, findings with file:line, 8-phase plan, 4 owner decisions). Static review at `3b1ce65a`; nothing rendered — contrast figures are computed, visual claims marked "needs browser check".
+- **Recommendation:** grow `@tokophi/ui` (no new package): primitives at `@tokophi/ui/<name>`, domain-free composed admin patterns at `@tokophi/ui/admin/*` MOVED from `apps/admin/components/admin/`; app shells stay separate (different data, separately contract-tested).
+- **Spot-checked by the main session (true at `3b1ce65a`):** `apps/super-admin/app/globals.css` lines 1–151 = `packages/ui/src/styles/globals.css` byte for byte, and neither app imports the package stylesheet; `apps/admin/components.json` → `@/components/ui`, `@/lib/utils` (both absent), no `packages/ui/components.json`; raw palette classes 1084 in the two apps (agent counted 1123 with a wider pattern) vs 0 in `packages/ui`; `bits.tsx` STATUS_STYLES uses `text-amber-600` on `bg-amber-500/12`; `store-detail.tsx` "Hapus" calls `removeStoreUser` directly from `onClick`.
+- **Not done:** no code change. Task line `UI-UNIFY` added to TASKS.md.
+
 ### [2026-11-30 07:56 UTC] — DEPLOY · #493 (UI-REVIEW-1116) + #494 (Update Log) live as `3b1ce65a` (REV-1130)
 Executor: Main Session. Owner: "rekomendasimu" (deploy first, then O-01).
 - **Pre-checks (DEPLOY.md step 1):** CI on `main` `3b1ce65a` success; `tokophi-coolify /api/v1/deployments` → `[]`; disk 24 %; `ops/tokophi-probe.sh` exit 0.
