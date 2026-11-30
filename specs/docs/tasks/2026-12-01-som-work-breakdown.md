@@ -1,6 +1,6 @@
 # SOM work breakdown — PR-sized steps, in execution order (2026-12-01)
 
-**Owner (2026-12-01):** "review, dan breakdown pekerjaan dalam md" — then build in stages. This file splits the
+**Owner (2026-12-01):** "review, dan breakdown pekerjaan dalam md" — then build in stages. **Agent entry point (rules + step prompts): `2026-12-01-som-agent-handoff.md`.** This file splits the
 tasks of `2026-12-01-seller-owned-money-plan.md` (SOM-0…SOM-10) into **PR-sized steps**. Each step is one branch,
 one PR, merged and deployed serially (`AGENTS.md` → merges are serialised), and verified per `DEPLOY.md` step 4.
 Specs: `specs/decisions/0023-…md` (ADR), `specs/docs/PAYMENT_PLUGIN_SPEC.md` (payments),
@@ -14,7 +14,7 @@ Legend: **Size** S < 1 day · M 1–3 days · L > 3 days. **Gate** = what must b
 | Step | State |
 |---|---|
 | SOM-0 docs (ADR 0023, plan, payment spec, readiness) | PR #509 open |
-| MGO-1 production Partner origin field in Super Admin (migration 0127) | PR #510 open — built and verified, not deployed |
+| MGO-1 production Partner origin field in Super Admin (migration 0127) | PR #510 — built and verified; owner fills Partner ID + Partner Secret ("partner key") + origin after deploy |
 
 ## Review findings that shape the order
 
