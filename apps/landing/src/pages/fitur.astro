@@ -30,15 +30,16 @@ const groups = [
   {
     id: "penjualan",
     nav: "Penjualan",
-    title: "Checkout dan pembayaran yang sudah tersambung.",
-    lede: "Tidak perlu mendaftar payment gateway sendiri. Pembeli membayar di checkout toko Anda, lalu hasilnya masuk ke saldo toko.",
+    title: "Checkout dan pembayaran langsung ke rekening Anda.",
+    lede: "Bawaan toko memakai Transfer Bank langsung ke rekening Anda tanpa biaya admin. QRIS & Virtual Account tersedia lewat plugin payment gateway akun Anda sendiri.",
     screen: { name: "storefront-checkout-qris", kind: "phone" as const, frames: ["storefront-checkout-kecamatan", "storefront-checkout-qris", "storefront-checkout-va", "storefront-checkout-cod"] as const, alt: "Checkout toko demo di ponsel, berganti otomatis: kecamatan dipilih, lalu bayar dengan QRIS, Virtual Account (Permata, BCA, BNI, BRI, Mandiri), atau COD" },
     items: [
       { title: "Checkout tanpa akun", body: "Pembeli tidak perlu membuat akun. Begitu kecamatan tujuan dipilih, ongkir langsung tampil, dan harga selalu dihitung ulang di server." },
-      { title: "QRIS dan Virtual Account", body: `QRIS dan Virtual Account ${VA_BANKS.join(", ")}. Biaya QRIS ${FEES.qris}, Virtual Account ${FEES.va}, dibayar pembeli.` },
+      { title: "Transfer bank langsung ke rekening Anda", body: "Isi rekening bank di Pengaturan → Rekening. Pembeli melihat nomor rekening dan nominal tepat di halaman pesanan, lalu Anda menandai lunas satu klik." },
+      { title: "QRIS & Virtual Account lewat plugin", body: `Aktifkan plugin payment gateway dengan akun Anda sendiri untuk menawarkan QRIS (${FEES.qris}) dan Virtual Account ${VA_BANKS.join(", ")} (${FEES.va}).` },
       { title: `COD lewat ${COD.courier}`, body: `Bayar di tempat untuk alamat di ${COD.provinces.length} provinsi di Pulau Jawa, sampai ${COD.cap} per pesanan. Biayanya ${FEES.cod}, dibayar pembeli. Aktifkan atau matikan sesuai kebutuhan toko.` },
       { title: "PPN toko", body: "Bila toko Anda memungut PPN, pilih apakah harga produk sudah termasuk pajak atau belum." },
-      { title: "Saldo dan penarikan", body: `Setiap pesanan selesai menambah saldo, dengan mutasi per pesanan. Tarik ke rekening mulai ${MIN_PAYOUT}, tanpa biaya.` },
+      { title: "Riwayat saldo dan pencairan", body: `Dana transfer bank langsung ke rekening Anda; saldo dari riwayat transaksi lama tetap tercatat dan dapat ditarik mulai ${MIN_PAYOUT} tanpa biaya.` },
     ],
   },
   {

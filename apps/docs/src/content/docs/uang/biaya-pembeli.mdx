@@ -6,12 +6,13 @@ routes: ["/pesanan", "/pesanan/[id]"]
 verified: 2026-10-12
 ---
 
-Setiap metode pembayaran punya biaya transaksi. Biaya ini **ditambahkan ke total belanja pembeli**, jadi Anda tidak menanggungnya dan tidak ada yang dipotong dari hasil penjualan Anda. Setelah membaca ini Anda bisa menjelaskan ke pembeli dari mana angka itu berasal.
+Pembeli transfer langsung ke rekening Anda tanpa biaya admin. Untuk metode gateway (QRIS & Virtual Account lewat plugin AutoLaris akun Anda sendiri atau kanal gateway aktif) dan COD, biaya transaksi **ditambahkan ke total belanja pembeli**, jadi Anda tidak menanggungnya dan tidak ada yang dipotong dari hasil penjualan Anda.
 
 ## Tarif per metode
 
 | Metode | Biaya | Dihitung dari |
 |---|---|---|
+| Transfer Bank (rekening toko) | Rp0 | Tanpa biaya admin — pembeli transfer langsung ke rekening Anda |
 | QRIS | 0,7% | Harga barang setelah diskon |
 | Virtual Account BCA | Rp6.500 | Per transaksi |
 | Virtual Account bank lain | Rp3.000 | Per transaksi |
@@ -19,7 +20,7 @@ Setiap metode pembayaran punya biaya transaksi. Biaya ini **ditambahkan ke total
 
 Tabel yang sama, beserta harga langganan dan aturan penarikan, ada di [Biaya dan harga](/referensi/biaya/#biaya-yang-dibayar-pembeli). PPN barang yang Anda tagihkan tidak pernah ikut menjadi dasar perhitungan biaya.
 
-Daftar metode yang muncul di checkout diatur oleh TokoΦ untuk semua toko. Anda tidak bisa menambah, mematikan, atau memindahkan biaya ini ke toko Anda. Yang bisa Anda atur hanya menerima COD atau tidak, lewat **Pengaturan → Pengiriman** (lihat [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/)).
+Untuk menawarkan **Transfer Bank**, lengkapi rekening di **Pengaturan → Rekening** lalu aktifkan tombol **Terima Transfer Bank di checkout**. Setelah pembeli mentransfer dan mengirim bukti lewat WhatsApp, Anda menandai pesanan lunas lewat tombol **Tandai lunas** di detail pesanan. Untuk menerima COD, atur lewat **Pengaturan → Pengiriman** (lihat [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/)).
 
 ## Contoh hitungan
 

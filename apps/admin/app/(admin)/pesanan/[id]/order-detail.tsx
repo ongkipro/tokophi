@@ -23,6 +23,7 @@ import {
   Undo2,
   AlertTriangle,
   Mail,
+  MessageCircle,
   Phone,
 } from "lucide-react";
 
@@ -60,7 +61,7 @@ import { useStoreName } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { ProductThumb } from "@/components/admin/product-thumb";
-import { IDR, timeAgo } from "@tokophi/lib/format";
+import { IDR, timeAgo, waLink } from "@tokophi/lib/format";
 import type { Order, OrderStatus } from "@/lib/types/domain";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
@@ -1453,6 +1454,32 @@ export function OrderDetail({
                   <CheckCircle2 className="size-4" /> Tandai lunas
                 </Button>
               )}
+              {canMarkTransferPaid && buyer?.phone && (() => {
+                const dest = payment?.transferDestination;
+                const destLine = dest
+                  ? ` ke rekening ${dest.bank} ${dest.account} a.n. ${dest.holder}`
+                  : "";
+                const msg =
+                  `Halo kak ${buyer.name}, pesanan ${order.id} di ${storeName} sebesar ${IDR(payment?.total ?? money.total)}` +
+                  ` menunggu transfer${destLine}. Setelah transfer, balas pesan ini dengan bukti transfer ya.`;
+                return (
+                  <Button
+                    nativeButton={false}
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-1.5"
+                    render={
+                      <a
+                        href={waLink(buyer.phone, msg)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                  >
+                    <MessageCircle className="size-4" /> Kirim instruksi via WhatsApp
+                  </Button>
+                );
+              })()}
               {canBill && canWrite && (
                 <Button
                   variant="outline"

@@ -9,6 +9,7 @@ import { getStoreName } from "@/lib/data/store";
 import { getActivityFeed } from "@/lib/data/activity";
 import { getSession } from "@/lib/auth";
 import { getMengantarDashboardNotice } from "@/lib/actions/mengantar";
+import { getBankTransferDashboardNotice } from "@/lib/actions/rekening";
 import { DashboardClient } from "./dashboard-client";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 // their existing uses; `returns` feeds the retur rate (orders.status = 'retur', migration 0039).
 export default async function DashboardPage() {
   const session = await getSession();
-  const [days, hours, products, orders, orderTotals, reviews, tickets, returns, storeName, activities, channels, productSales, funnel, mengantarNotice, orderCounts] =
+  const [days, hours, products, orders, orderTotals, reviews, tickets, returns, storeName, activities, channels, productSales, funnel, mengantarNotice, bankTransferNotice, orderCounts] =
     await Promise.all([
       getDailyStats(),
       getHourlyStats(), // real intraday buckets for the "Hari ini"/"Kemarin" ranges
@@ -35,6 +36,7 @@ export default async function DashboardPage() {
       getFunnelDaily(),
       // A banner must never take the dashboard down with it: any failure reads as "no banner".
       getMengantarDashboardNotice().catch(() => null),
+      getBankTransferDashboardNotice().catch(() => null),
       getDashboardOrderCounts(), // Antrian Kerja + Uang tertahan — the Pesanan tab predicates, whole table
     ]);
   // No "pengunjung online" ticker: nothing tracks concurrent sessions. Pengunjung/Konversi are
@@ -57,6 +59,7 @@ export default async function DashboardPage() {
       storeName={storeName ?? undefined}
       ownerName={session?.name}
       mengantarNotice={mengantarNotice}
+      bankTransferNotice={bankTransferNotice}
     />
   );
 }

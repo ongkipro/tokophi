@@ -972,3 +972,43 @@ export async function storeCodPolicy(storeId: string): Promise<StoreCodPolicy> {
 export async function storeCodEnabled(storeId: string): Promise<boolean> {
   return (await storeCodPolicy(storeId)).enabled;
 }
+
+export type StoreManualTransferOffer = { enabled: boolean; bankName: string | null };
+
+/**
+ * SOM-1c (ADR 0023): manual bank transfer is offered at checkout ONLY when this store enabled
+ * `store_payment_methods(method='transfer')` AND holds a complete bank account in `store_settings`.
+ * Never exposes `bankAccount` or `bankHolder` before an order is placed.
+ */
+export async function storeManualTransferOffer(storeId: string): Promise<StoreManualTransferOffer> {
+  return cached(`store:transfer:${storeId}`, async () => {
+    const [[pm], [ss]] = await Promise.all([
+      db
+        .select({ enabled: schema.storePaymentMethods.enabled })
+        .from(schema.storePaymentMethods)
+        .where(
+          and(
+            eq(schema.storePaymentMethods.storeId, storeId),
+            eq(schema.storePaymentMethods.method, "transfer"),
+          ),
+        )
+        .limit(1),
+      db
+        .select({
+          bankName: schema.storeSettings.bankName,
+          bankAccount: schema.storeSettings.bankAccount,
+          bankHolder: schema.storeSettings.bankHolder,
+        })
+        .from(schema.storeSettings)
+        .where(eq(schema.storeSettings.storeId, storeId))
+        .limit(1),
+    ]);
+    const bankName = ss?.bankName?.trim() ?? "";
+    const bankAccount = ss?.bankAccount?.trim() ?? "";
+    const bankHolder = ss?.bankHolder?.trim() ?? "";
+    if (!pm?.enabled || !bankName || !bankAccount || !bankHolder) {
+      return { enabled: false, bankName: null };
+    }
+    return { enabled: true, bankName };
+  });
+}

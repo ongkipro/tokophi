@@ -61,9 +61,13 @@ Kurir dijadwalkan menjemput **besok pukul 10.00 WIB** di alamat jemput Anda.
 
 ## Uang
 
+### Bagaimana cara menerima pembayaran Transfer Bank langsung ke rekening saya?
+
+Isi nama bank, nomor rekening, dan nama pemilik di **Pengaturan → Rekening**, lalu pastikan tombol **Terima Transfer Bank di checkout** aktif. Setelah pembeli mentransfer dan mengirim bukti lewat WhatsApp, cocokkan mutasi rekening Anda lalu klik **Tandai lunas** di detail pesanan. Dana tidak masuk ke Saldo TokoΦ karena langsung masuk ke rekening bank Anda.
+
 ### Kenapa saldo saya belum bisa ditarik?
 
-Dana pesanan baru bisa ditarik setelah pesanan berstatus **Selesai**. Sebelum itu dana ada di **Dana dalam proses**. Pastikan juga rekening sudah diisi dan saldo minimal Rp200.000.
+Halaman **Saldo** mencatat dana dari riwayat transaksi gateway/COD platform (bukan Transfer Bank langsung ke rekening Anda). Dana di sana baru bisa ditarik setelah pesanan berstatus **Selesai** dan minimal Rp200.000.
 
 ### Berapa lama penarikan sampai ke rekening?
 

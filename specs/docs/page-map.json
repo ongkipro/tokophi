@@ -684,7 +684,8 @@
             "support"
           ],
           "actions": [
-            "mengantar"
+            "mengantar",
+            "rekening"
           ],
           "gate": [
             "session"
@@ -865,6 +866,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/actions/users.test.ts",
+            "apps/admin/lib/bank-readiness.test.ts",
             "apps/admin/lib/mengantar-readiness.test.ts"
           ],
           "whatItIs": "'Pengaturan' — store profile, pickup address ('Alamat': kecamatan + kelurahan → the courier's ids), shipping ('Pengiriman'/'Jasa Kirim' per service, COD opt-in), 'Layanan Pembeli' (return window + complaint-resolution days a buyer reads in the Akun TokoΦ, ADR 0016), domains, users/roles. Payment channels are NOT here (platform decision)."
@@ -2589,6 +2591,7 @@
           ],
           "lib": [
             "cart-variant",
+            "checkout-payments",
             "public-api"
           ],
           "locals": true,
@@ -3115,7 +3118,9 @@
           "db": false,
           "gate": [],
           "setHtml": false,
-          "tests": [],
+          "tests": [
+            "apps/storefront/src/lib/transfer-copy-guard.test.ts"
+          ],
           "whatItIs": "Payment channels, COD rules, couriers, payout, and the who-pays-which-fee table, all from code constants."
         },
         {
@@ -4424,7 +4429,9 @@
       {
         "module": "rekening.ts",
         "exports": [
-          "getBankAccount"
+          "getBankAccount",
+          "getBankTransferDashboardNotice",
+          "setManualTransferEnabled"
         ]
       },
       {
@@ -4926,6 +4933,7 @@
           "storeCodEnabled",
           "storeCodPolicy",
           "storeFreeShip",
+          "storeManualTransferOffer",
           "storeTaxSettings"
         ]
       },
@@ -5063,6 +5071,12 @@
           "parseCursor",
           "rateLimit",
           "readVisitorToken"
+        ]
+      },
+      {
+        "module": "checkout-payments.ts",
+        "exports": [
+          "buildCheckoutPayGroups"
         ]
       },
       {

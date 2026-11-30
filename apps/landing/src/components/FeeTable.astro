@@ -3,11 +3,11 @@ import { FEES, MIN_PAYOUT, PRICE } from "../lib/offer";
 
 const rows = [
   { what: "Langganan TokoΦ", who: "Anda", how: `${PRICE.monthly}/bulan, atau ${PRICE.annual}/tahun. Tidak ada potongan dari hasil penjualan barang.` },
-  { what: "Biaya QRIS", who: "Pembeli", how: `${FEES.qris}, ditambahkan otomatis di checkout.` },
-  { what: "Biaya Virtual Account", who: "Pembeli", how: `${FEES.va}, ditambahkan otomatis di checkout.` },
+  { what: "Transfer bank ke rekening toko", who: "Tidak ada", how: "Tanpa biaya admin. Pembeli mentransfer langsung ke rekening bank toko Anda." },
+  { what: "QRIS & Virtual Account (plugin)", who: "Sesuai akun plugin", how: `Opsional lewat plugin payment gateway milik Anda sendiri (tarif standar QRIS ${FEES.qris}, Virtual Account ${FEES.va} bila diaktifkan).` },
   { what: "Biaya COD", who: "Pembeli", how: `${FEES.cod}.` },
-  { what: "Ongkos kirim", who: "Pembeli", how: "Sesuai tarif kurir dan layanan yang dipilih pembeli saat checkout. Anda tidak perlu menalangi ongkir." },
-  { what: "Penarikan saldo", who: "Tidak ada", how: `Tanpa biaya. Minimal ${MIN_PAYOUT} per penarikan, ditransfer ke rekening yang terdaftar.` },
+  { what: "Ongkos kirim", who: "Pembeli", how: "Sesuai tarif kurir dan layanan yang dipilih pembeli saat checkout." },
+  { what: "Pencairan saldo lama", who: "Tidak ada", how: `Penjualan transfer bank masuk langsung ke rekening Anda. Riwayat saldo yang sudah tercatat tetap bisa ditarik mulai ${MIN_PAYOUT} tanpa biaya.` },
 ] as const;
 ---
 
@@ -27,7 +27,7 @@ const rows = [
       ))}
     </tbody>
   </table>
-  <p class="fees-note">Yang Anda terima dari setiap pesanan adalah nilai barang setelah diskon, ditambah PPN barang bila toko Anda memungutnya. Ongkir dan biaya pembayaran dipakai untuk membayar kurir dan penyedia pembayaran.</p>
+  <p class="fees-note">Pembeli transfer langsung ke rekening Anda tanpa ditampung TokoΦ. Ongkir dan biaya COD/gateway hanya dipakai untuk kurir dan penyedia pembayaran terkait.</p>
 </div>
 
 <style>
