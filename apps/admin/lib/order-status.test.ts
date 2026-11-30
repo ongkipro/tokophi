@@ -90,9 +90,8 @@ suite("applyOrderStatusChange", () => {
         sql`select kind, status, amount_idr::bigint as amount
               from ledger_entries where order_id = ${order.id}`,
       );
-      expect(ledger).toHaveLength(1);
-      expect(ledger[0]).toMatchObject({ kind: "sale", status: "available" });
-      expect(Number(ledger[0].amount)).toBe(125_000);
+      // SOM-6a (ADR 0023): COD delivery marks payment/order paid with zero platform ledger rows.
+      expect(ledger).toHaveLength(0);
     });
   });
 });

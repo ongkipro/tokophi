@@ -40,12 +40,12 @@ export default async function KeuanganPage() {
       <div className="grid gap-3 sm:grid-cols-2">
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Wallet className="size-4" /> Saldo tersedia
+            <Wallet className="size-4" /> Saldo tersedia (riwayat)
           </p>
           <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.balance.available)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Sudah bisa ditarik ke rekening.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Riwayat saldo platform terdahulu — pesanan baru langsung masuk ke rekening penjual.</p>
           <Button size="sm" variant="outline" className="mt-3" nativeButton={false} render={<Link href="/saldo" />}>
-            Tarik saldo <ArrowRight className="ml-1 size-3.5" />
+            Lihat riwayat saldo <ArrowRight className="ml-1 size-3.5" />
           </Button>
         </Card>
         <Card className="p-5">

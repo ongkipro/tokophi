@@ -1004,21 +1004,16 @@ export async function createShipment(input: { orderNumber: string; service: stri
       .where(eq(schema.orderFinancials.orderId, locked.id))
       .limit(1);
     const shippingCharged = Number(money?.shippingCharged ?? o.shipping ?? 0);
-    const sellerDebit = Math.max(0, serverCost - shippingCharged);
-    const platformMargin = Math.max(0, shippingCharged - serverCost);
-    const orderDebit = Math.min(sellerDebit, Number(money?.goodsProceeds ?? 0));
-    const balanceDebit = sellerDebit - orderDebit;
-    const [balance] = (await db.execute(sql`
-      select coalesce(sum(amount_idr), 0)::bigint as available
-        from ledger_entries
-       where store_id = ${storeId} and status = 'available'
-    `)) as unknown as { available: string | number }[];
-    if (balanceDebit > Number(balance?.available ?? 0)) {
+    // SOM-6a (ADR 0023): TokoΦ's platform ledger is read-only — no `shipping-order-debit` or
+    // `shipping-balance-debit` rows are written. If a chosen service costs more than the buyer's
+    // shipping charge, refuse cleanly instead of debiting a frozen balance.
+    if (serverCost > shippingCharged) {
       return {
         ok: false as const,
-        error: `Saldo Seller tidak cukup untuk selisih ongkir Rp${sellerDebit.toLocaleString("id-ID")}.`,
+        error: `Tarif layanan ini (Rp${serverCost.toLocaleString("id-ID")}) melebihi ongkir pesanan (Rp${shippingCharged.toLocaleString("id-ID")}). Pilih layanan dengan tarif yang sama atau lebih rendah.`,
       };
     }
+    const platformMargin = Math.max(0, shippingCharged - serverCost);
 
     await db.insert(schema.shipmentBookings).values({
       id: bookingId,
@@ -1032,34 +1027,9 @@ export async function createShipment(input: { orderNumber: string; service: stri
       shippingChargedIdr: shippingCharged,
       shippingActualIdr: serverCost,
       shippingDeltaIdr: serverCost - shippingCharged,
-      sellerDebitIdr: sellerDebit,
+      sellerDebitIdr: 0,
       platformMarginIdr: platformMargin,
     });
-    if (orderDebit > 0) {
-      await db.insert(schema.ledgerEntries).values({
-        storeId,
-        orderId: locked.id,
-        shipmentBookingId: bookingId,
-        component: "shipping-order-debit",
-        kind: "adjustment",
-        status: "pending",
-        amountIdr: -orderDebit,
-        note: `Selisih ongkir ${input.orderNumber}`,
-      });
-    }
-    if (balanceDebit > 0) {
-      await db.insert(schema.ledgerEntries).values({
-        storeId,
-        orderId: locked.id,
-        shipmentBookingId: bookingId,
-        component: "shipping-balance-debit",
-        kind: "adjustment",
-        status: "available",
-        amountIdr: -balanceDebit,
-        note: `Selisih ongkir ${input.orderNumber}`,
-        availableAt: new Date(),
-      });
-    }
     return { ok: true as const, providerReference };
   });
   if (!reservation.ok) return reservation;
@@ -1208,17 +1178,6 @@ export async function createShipment(input: { orderNumber: string; service: stri
           failureNote: (r.error ?? "Provider menolak booking").slice(0, 500),
         })
         .where(eq(schema.shipmentBookings.id, bookingId));
-      await db.execute(sql`
-        insert into ledger_entries
-          (store_id, order_id, shipment_booking_id, component, kind, status, amount_idr, note, available_at)
-        select store_id, order_id, shipment_booking_id, component || '-reversal', 'adjustment',
-               status, -amount_idr, 'Pembatalan reservasi ongkir ' || ${input.orderNumber},
-               case when status = 'available' then now() end
-          from ledger_entries
-         where shipment_booking_id = ${bookingId}
-           and component in ('shipping-order-debit', 'shipping-balance-debit')
-        on conflict do nothing
-      `);
     });
     const e = (r.error ?? "").toLowerCase();
     // KiriminAja's rejections are actionable — surface WHAT to fix, not just that it failed.

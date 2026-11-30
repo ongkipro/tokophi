@@ -25,14 +25,20 @@
   order). `setOrderStatus` is a server action taking `status` straight from the client, so the UI
   hiding a button is not the boundary. `selesai → retur` stays legal: a delivered parcel can still
   come back, and that path reverses the sale correctly.
-- **`creditSaleForPayment` excludes `batal` AND `retur`.** Dropping `retur` is how a payment landing
-  after a return credited the full sale as immediately withdrawable: the claw-back had already run
-  and found nothing to reverse, the order is terminal so nothing re-runs it, and `pay/callback`
-  transitions on "status differs" — so a `gagal` payment on a still-live VA can reach `berhasil` long
-  after the return. Stock restored **and** the merchant keeps the money.
-- **A double-credit is a DB impossibility, not a code convention** — three partial unique indexes
-  (`ledger_one_sale_per_payment`, `ledger_one_sale_per_order`, `ledger_one_retur_per_order`) plus
-  `on conflict do nothing` on every writer. The balance is DERIVED (`Σ amount_idr` by status); there
+- **Ledger, payouts, and refunds are FROZEN READ-ONLY for new orders (SOM-6a, 2026-12-01).**
+  Buyer payments now go directly to the seller (direct bank transfer, COD, or per-store payment
+  plugin; platform AutoLaris is subscription-only per SOM-5). `creditSaleForPayment`,
+  `settleOrderLedger`, `creditSalesForOrder`, and `refundUncreditedPayment` are explicit no-ops;
+  `applyOrderStatusChange` calls `collectCodOnDelivery` on `selesai` (updating `payments.status` +
+  `orders.financial_status` only, zero `ledger_entries` writes) and writes zero `refunds` rows on
+  `batal`/`retur`; `requestPayoutInTenant` and `savePayoutPolicy` return closed errors;
+  `createShipment` writes `sellerDebitIdr: 0` with zero `ledger_entries` debits. Historic rows in
+  `ledger_entries`, `payouts`, and `refunds` stay intact and readable under Seller `/saldo` and
+  Super Admin `/pencairan` (**Riwayat**), and terminal CAS transitions (`payout-transition.ts`,
+  `refund-transition.ts`) remain wired only to settle pre-existing open rows. Guarded by
+  `apps/admin/lib/som-ledger-readonly.test.ts`.
+- **Historic double-credit indexes remain intact** (`ledger_one_sale_per_payment`, `ledger_one_sale_per_order`,
+  `ledger_one_retur_per_order`). Historic balances remain DERIVED (`Σ amount_idr` by status); there
   is no stored-balance column and there must not be.
 - **⚠️ NOTHING THAT SUMS THE BALANCE MAY JOIN `orders`, and a `payout` entry is why.** Its `order_id`
   is NULL by design — it belongs to a withdrawal, not an order — so an inner join silently drops every

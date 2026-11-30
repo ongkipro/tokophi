@@ -8,15 +8,14 @@ import { canOpenPath } from "./route-roles";
  * operations; revenue, the operator trail and release notes are monitoring; billing and platform
  * settings are configuration. `Dashboard` is the home and sits above the groups unlabelled.
  */
-export type NavGroup = "Operasional" | "Pantau" | "Konfigurasi";
+export type NavGroup = "Operasional" | "Pantau" | "Konfigurasi" | "Riwayat";
 export type NavItem = { label: string; href: string; icon: LucideIcon; group?: NavGroup };
 
-export const NAV_GROUPS: NavGroup[] = ["Operasional", "Pantau", "Konfigurasi"];
+export const NAV_GROUPS: NavGroup[] = ["Operasional", "Pantau", "Konfigurasi", "Riwayat"];
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
   { label: "Toko", href: "/toko", icon: Store, group: "Operasional" },
-  { label: "Pencairan", href: "/pencairan", icon: Banknote, group: "Operasional" },
   { label: "Pengiriman", href: "/pengiriman", icon: Truck, group: "Operasional" },
   { label: "Tiket", href: "/tiket", icon: LifeBuoy, group: "Operasional" },
   { label: "Affiliate", href: "/affiliate", icon: Handshake, group: "Operasional" },
@@ -26,6 +25,7 @@ export const NAV: NavItem[] = [
   { label: "Paket & Billing", href: "/paket", icon: CreditCard, group: "Konfigurasi" },
   { label: "Kode Daftar", href: "/kode-daftar", icon: Ticket, group: "Konfigurasi" },
   { label: "Pengaturan", href: "/pengaturan", icon: Settings, group: "Konfigurasi" },
+  { label: "Pencairan", href: "/pencairan", icon: Banknote, group: "Riwayat" },
 ];
 
 /**

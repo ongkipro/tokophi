@@ -9,24 +9,28 @@
 > `apps/admin/lib/ledger-credit.ts` (what the seller can withdraw).
 > Boundary: `/api/public/order` prices every order server-side; `checkout.astro` only mirrors it.
 
-## 0. The money map — one line per flow (state after Finance Overhaul II, 2026-09-17)
+## 0. The money map — one line per flow (updated after SOM-5 / SOM-6a, 2026-12-01)
 
-Rewritten from the 2026-09-16 audit's §1 table (`specs/docs/tasks/2026-09-16-finance-pricing-audit.md`)
-into the state the code is in after Tasks 8.24–8.31. Each row names the engine, where it is enforced,
-where the figure is stored and where it is shown — so a number on a screen can be traced to a row.
+> **Seller-Owned Money (ADR 0023 · SOM-1–SOM-6a):** Buyer order money no longer flows through a
+> TokoΦ platform account. Orders settle directly to the seller via direct bank transfer (`transfer`,
+> Rp0 platform fee), COD, or a per-store payment plugin. Platform AutoLaris is **TokoΦ subscription
+> invoices only** (`SOM-5`). `ledger_entries`, `payouts`, and `refunds` are **frozen read-only** for
+> new orders (`SOM-6a`): historic rows remain readable and Super Admin can finish existing open rows,
+> while no new sale credit, claw-back, shipping debit, payout request, or refund obligation is written.
 
 | flow | engine (pure) | enforced at | stored in | shown on |
 |---|---|---|---|---|
 | Order total | `order-finance.ts` `calculateOrderFinance` | `/api/public/order` (server re-prices everything; `checkout.astro` mirrors) | `orders.{subtotal,shipping,tax,discount,total}_idr` + `order_financials` (frozen) | checkout summary, `/checkout/sukses`, order detail |
 | COD fee | same — `max(Rp2.500, 3% × (omset + ongkir))` + PPN 11% on the fee (8.29) | same | `order_financials.cod_fee_*` — **inside `orders.total_idr`** | checkout "Biaya COD" + "PPN biaya COD" |
-| Gateway fee (QRIS/VA/e-wallet/retail) | `payment-fees.ts` `paymentFee` (`base` is part of the fee) | **computed and BILLED by us** (8.25 a): `/api/public/order` and the seller re-bill `createOrderPayment` both submit `order payable + fee` via `alCreateOrder`; the provider's fee nets against settlement | `payments.{amount_idr, admin_fee, total}` — all ours; `order_financials.expected_gateway_fee_idr` | checkout "Biaya admin", `/checkout/sukses`, `/keuangan/rekonsiliasi` |
+| Direct bank transfer (`transfer`, SOM-1a–1c) | Rp0 fee (`provider='manual'`, `+24h` expiry, immutable snapshot of store bank account) | `/api/public/order` → Seller confirms via `markTransferPaid` (`orders:write`) | `payments.{method='transfer', provider='manual', transfer_destination}` | checkout, `/checkout/sukses`, order detail `"Tandai lunas"` |
+| Payment-plugin gateway fee (SOM-3 / SOM-5) | per-store payment plugin (platform AutoLaris removed from orders in SOM-5) | `/api/public/order` (post-commit) & `/api/public/pay/retry` | `payments.{amount_idr, admin_fee, total, provider}` | checkout, `/checkout/sukses` |
 | Goods PPN | `tax.ts` `computeTax` (store `tax_enabled`, inclusive/exclusive) | order API | `orders.tax_idr`, `order_financials.included_sales_tax_idr` | checkout, order detail |
-| Shipping | `shipping-quote.ts` (one price producer) → `createShipment` re-quotes; delta reconciled | booking | `shipment_bookings.{charged,actual,seller_debit,platform_margin}` + ledger `shipping-*-debit` (KiriminAja only — a Mengantar booking is paid from the seller's own Mengantar wallet, §2a) | order detail "Cek Ongkir" refusal, `/saldo` |
-| Seller entitlement | view `order_seller_entitlements` (0102/0104/0116) = goods + added PPN − shipping debit (+ buyer-paid shipping on a Mengantar order, §2a) | — | derived | `/keuangan`, `/keuangan/penghasilan` — **collected money only** (`financial_status='dibayar'`, 8.28) |
-| Ledger | `ledger-credit.ts` (`sale` on `payments.berhasil`; COD at `selesai`; release at `platform_payout.release_on`; `retur`/`batal` claw back the sale entry) | `applyOrderStatusChange` → `settleOrderLedger` | `ledger_entries` (balance = Σ by status; 3 partial unique indexes) | `/saldo`, Super Admin float |
-| Refund to the buyer (8.31) | `refund-transition.ts` (CAS `menunggu → diproses → selesai/gagal`, never the ledger) | `applyOrderStatusChange` on `batal`/`retur` writes one open row per `berhasil` non-COD payment, same txn as the claw-back; the pay callback's `refundUncreditedPayment` writes one for a payment the ledger did not credit (double payment, PAID on a closed order — PAY-RETRY) | `refunds` (0112, partial unique `refunds_one_open_per_payment`) | order detail "Pengembalian dana", Super Admin `/pencairan` refund queue, dashboard "Refund ke pembeli" tile |
-| Payout | `payout.ts` (min from `platform_payout` — Rp200.000 on production, advisory lock, negative `payout` entry at request) → Super Admin `processPayout` → `markPayoutPaidInTxn` (CAS `diproses→selesai`) → `rejectPayout` (exact reversal) | Super Admin | `payouts`, `ledger_entries` | `/saldo`, `/pencairan` |
-| Subscription | `billing.ts` (`quote`, `computeBilling`, `subscriptionCharge`) | **ONE creator** `createSubscriptionInvoice` (`@tokophi/db/subscription-invoice`, 8.24) called by the billing cron · merchant `/akun/langganan` · Super Admin manual | `invoices.{amount,tax}_idr`, `stores.{trial_ends_at,current_period_end,first_invoice_paid,comped}` | `/akun/langganan`, `/faktur/[number]`, Super Admin `/`, `/toko/[id]` |
+| Shipping | `shipping-quote.ts` (one price producer) → `createShipment` re-quotes; refuses `serverCost > shippingCharged` without ledger debit (SOM-6a) | booking | `shipment_bookings.{charged,actual,seller_debit=0,platform_margin}` — **no new `ledger_entries` debits** | order detail "Cek Ongkir" refusal |
+| Seller entitlement | view `order_seller_entitlements` (0102/0104/0116) = goods + added PPN − historic shipping debit (+ buyer-paid shipping on Mengantar) | — | derived | `/keuangan`, `/keuangan/penghasilan` — **collected money only** (`financial_status='dibayar'`, 8.28) |
+| Ledger (frozen read-only, SOM-6a) | `ledger-credit.ts` (`creditSaleForPayment`, `settleOrderLedger`, `creditSalesForOrder`, `refundUncreditedPayment` are explicit no-ops; `collectCodOnDelivery` marks `payments.berhasil` / `orders.dibayar` only) | `applyOrderStatusChange` + `som-ledger-readonly.test.ts` | `ledger_entries` (historic rows preserved, balance = Σ by status) | `/saldo` (Riwayat), Super Admin `/pencairan` (Riwayat) |
+| Refund to the buyer (frozen read-only, SOM-6a) | `refund-transition.ts` (CAS `menunggu → diproses → selesai/gagal` for existing open rows only) | no new rows inserted on `batal`/`retur` (`applyOrderStatusChange`) | `refunds` (historic rows preserved) | order detail historic rows, Super Admin `/pencairan` (Riwayat) |
+| Payout (frozen read-only, SOM-6a) | `payout.ts` (`requestPayoutInTenant` closed); `payout-transition.ts` (CAS `diproses→selesai/gagal` for existing open rows only); `savePayoutPolicy` closed | Seller & Super Admin | `payouts`, `ledger_entries` (historic rows preserved) | `/saldo` (Riwayat), `/pencairan` (Riwayat) |
+| Subscription | `billing.ts` (`quote`, `computeBilling`, `subscriptionCharge`) | **ONE creator** `createSubscriptionInvoice` (`@tokophi/db/subscription-invoice`, 8.24) via platform AutoLaris; callback settles `invoices` only | `invoices.{amount,tax}_idr`, `stores.{trial_ends_at,current_period_end,first_invoice_paid,comped}` | `/akun/langganan`, `/faktur/[number]`, Super Admin `/`, `/toko/[id]` |
 | Comp ("Gratiskan N bulan") | `comp-invoice.ts` — a Rp0 `dibayar` invoice with `kind='comp'` (0113, 8.26) | Super Admin `compStore` | `invoices` (partial unique `invoices_one_comp_per_grant`) | `/akun/langganan` as "Gratis"; **excluded from MRR / "Pelanggan berbayar"** (`subscription-kpi.ts`) |
 | Demo money | `stores.is_demo` (0113, 8.27; the seed flags its anchor store) | every Super Admin KPI read in `data.ts` filters it out | `stores.is_demo` | nowhere on the platform dashboard — it is flagged, not purged |
 | PPN on subscription | global toggle `platform_finance.subscription_ppn_enabled` (**OFF** on prod since 2026-08-24) | the one creator at creation time | stored `tax_idr` | faktur renders the stored figure only ✅ |
@@ -191,9 +195,22 @@ Platform   : 20.000 ongkir (vs courier cost) + 3.600 COD fee (+ remits the 396 f
 Same store on QRIS: fee = 0,7% × 100.000 = Rp700 (the 11.000 PPN and the ongkir are NOT in the
 base). On VA BCA: flat Rp6.500 whatever the amounts.
 
-## 4. The ledger (what the seller can withdraw)
+## 4. The ledger (frozen read-only history — SOM-6a, 2026-12-01)
 
-- `creditSaleForPayment` books `goods_proceeds_idr + (orders.tax_idr − included_sales_tax_idr)` —
+> **SOM-6a status:** Buyer order money no longer enters a TokoΦ-held ledger (`ledger_entries`),
+> new payout requests (`requestPayoutInTenant`) are closed, new payout policy edits (`savePayoutPolicy`)
+> are closed, shipping bookings no longer write `shipping-order-debit` / `shipping-balance-debit` /
+> reversal entries, and order cancellations/returns no longer create platform `refunds` obligations.
+> Existing historic rows in `ledger_entries`, `payouts`, and `refunds` are preserved intact and
+> viewable under Seller **Riwayat → Saldo (Riwayat)** (`/saldo`) and Super Admin **Riwayat → Pencairan**
+> (`/pencairan`). Terminal compare-and-swap transitions (`payout-transition.ts` and
+> `refund-transition.ts`) remain active solely so Super Admin can finish any pre-existing open rows.
+> `collectCodOnDelivery` still marks a delivered COD order's payment `berhasil` and
+> `orders.financial_status = 'dibayar'`, without writing any `ledger_entries` row.
+
+Historical mechanics (preserved for existing pre-SOM-6a rows):
+
+- `creditSaleForPayment` (now an explicit no-op) previously booked `goods_proceeds_idr + (orders.tax_idr − included_sales_tax_idr)` —
   omset plus the ADDED goods PPN, derived from stored facts, never recomputed. Inclusive stores get
   no add-back (the expression cancels). **LEGACY orders (no `order_financials`) credit
   `greatest(subtotal − discount, 0)` — goods only, from the order's own columns** (0104; the old
@@ -252,7 +269,10 @@ base). On VA BCA: flat Rp6.500 whatever the amounts.
 - `packages/lib/src/payment-fees.test.ts` — per-bank VA flats, QRIS omset base, base-field
   authority, no negative fee.
 - `packages/lib/src/billing.test.ts` — `subscriptionCharge` on/off.
-- `apps/admin/lib/ledger-credit.test.ts` — added-PPN credit, inclusive no-double-credit, plus the
-  standing sale/claw-back suite (real Postgres).
+- `apps/admin/lib/ledger-credit.test.ts` — verifies SOM-6a read-only no-ops on `creditSaleForPayment`,
+  `settleOrderLedger`, `creditSalesForOrder`, and `refundUncreditedPayment`, plus `collectCodOnDelivery`
+  status updates without writing ledger rows (real Postgres).
+- `apps/admin/lib/som-ledger-readonly.test.ts` — source-code guard + real-Postgres guard proving no
+  order/shipping/payout runtime path inserts into `ledger_entries`, `payouts`, or `refunds`.
 
 **If this file disagrees with the code, the code wins — and this file is a bug. Fix it.**

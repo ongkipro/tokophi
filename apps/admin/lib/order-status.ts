@@ -1,6 +1,6 @@
 import { schema } from "@tokophi/db";
 import { and, eq, sql } from "drizzle-orm";
-import { settleOrderLedger, type Db } from "./ledger-credit";
+import { collectCodOnDelivery, type Db } from "./ledger-credit";
 import { onOrderStatusForAffiliate } from "./affiliate-attribution";
 import { defaultInventoryLevelId } from "./inventory-location";
 import type { OrderStatusRefusal } from "./order-status-refusal";
@@ -119,25 +119,8 @@ export async function applyOrderStatusChange(
       .update(schema.payments)
       .set({ status: "gagal" })
       .where(and(eq(schema.payments.orderId, order.id), eq(schema.payments.status, "menunggu")));
-    // ── THE BUYER'S MONEY GETS A ROW (0112, Task 8.31) ──────────────────────────────────────────
-    // A payment that already reached `berhasil` is money we HOLD. Failing `menunggu` payments above
-    // and clawing back the seller's sale below (`settleOrderLedger`) settled our side; nothing said
-    // the buyer was owed anything. Written HERE, in the same transaction as the claw-back, so an
-    // order cannot be cancelled with the seller's credit reversed and the buyer's debt unrecorded.
-    // Never COD (collected at the door — a refused parcel collected nothing). One OPEN row per
-    // payment: the partial unique index makes a replayed cancellation a no-op, not a doubled debt.
-    // `amount_idr` is what the buyer paid TO US (pre-gateway-fee); the gateway's admin fee is theirs.
-    await db.execute(sql`
-      insert into refunds (store_id, order_id, payment_id, amount_idr, reason)
-      select p.store_id, p.order_id, p.id, p.amount_idr,
-             ${status === "retur" ? "Retur — " + (returnReason?.trim() || "Pembeli menolak paket") : "Pesanan dibatalkan"}
-        from payments p
-       where p.order_id = ${order.id}
-         and p.status = 'berhasil'
-         and p.method not in ('cod', 'transfer')
-         and coalesce(p.provider, '') <> 'manual'
-      on conflict do nothing
-    `);
+    // SOM-6a (ADR 0023): TokoΦ no longer holds buyer order funds or writes platform `refunds` rows.
+    // Any refund for a paid order is handled directly by the seller outside the platform ledger.
   }
 
   await db
@@ -149,10 +132,11 @@ export async function applyOrderStatusChange(
     )
     .where(eq(schema.orders.id, order.id));
 
-  // ── Saldo (ledger, migrations 0040 + 0041) ────────────────────────────────
-  // The order's money moves with its status — booked/released/clawed back — inside THIS transaction,
-  // so the book can never disagree with the order it describes.
-  await settleOrderLedger(db, { storeId, orderId: order.id, status, prevStatus: order.status });
+  // SOM-6a (ADR 0023): ledger credits and claw-backs are retired (read-only history). Delivered COD
+  // orders still flip `payments.status = 'berhasil'` and `orders.financial_status = 'dibayar'`.
+  if (status === "selesai") {
+    await collectCodOnDelivery(db, order.id);
+  }
   // Affiliate commission (0125, F-A7): voided with the order, or its hold window started — same txn.
   await onOrderStatusForAffiliate(db, { storeId, orderId: order.id, status });
 

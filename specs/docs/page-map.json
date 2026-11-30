@@ -899,7 +899,7 @@
             "apps/admin/lib/uuid-guard.test.ts",
             "packages/lib/src/autolaris-submit.test.ts"
           ],
-          "whatItIs": "Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service with the cost delta reconciled to the seller ledger, label, tracking."
+          "whatItIs": "Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service without exceeding buyer-charged shipping (SOM-6a: no ledger debit), label, tracking."
         },
         {
           "url": "/pesanan/massal",
@@ -1278,7 +1278,7 @@
           "tests": [
             "apps/admin/lib/seller-entity-links.test.ts"
           ],
-          "whatItIs": "'Saldo' — pending/available balance derived from the ledger, payout requests (never joins `orders` when summing)."
+          "whatItIs": "'Saldo (Riwayat)' (SOM-6a) — read-only historical ledger/payout view under Riwayat; new withdrawals are closed and buyer payments go directly to sellers."
         },
         {
           "url": "/tema/[id]",
@@ -2084,7 +2084,7 @@
           "tests": [
             "apps/super-admin/lib/route-roles.test.ts"
           ],
-          "whatItIs": "'Pencairan' — seller payout queue; complete = compare-and-swap `diproses → selesai`."
+          "whatItIs": "'Pencairan' (Riwayat, SOM-6a) — read-only payout policy & historical payout/refund queue; new payout requests and refunds are closed while terminal CAS settlement (`diproses → selesai/gagal`) stays open for existing rows."
         },
         {
           "url": "/pengaturan",

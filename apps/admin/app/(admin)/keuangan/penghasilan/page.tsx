@@ -78,7 +78,7 @@ export default async function PenghasilanPage({
           <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.balance.available)}</p>
           <p className="mt-1 text-xs text-muted-foreground">Pesanan selesai — dananya sudah jadi saldo.</p>
           <Button size="sm" variant="outline" className="mt-3" nativeButton={false} render={<Link href="/saldo" />}>
-            Ke Saldo Saya <ArrowRight className="ml-1 size-3.5" />
+            Lihat riwayat saldo <ArrowRight className="ml-1 size-3.5" />
           </Button>
         </Card>
         <Card className="p-5">

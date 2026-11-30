@@ -64,7 +64,6 @@ export const NAV_GROUPS: NavGroup[] = [
         children: [
           { label: "Ringkasan", href: "/keuangan" },
           { label: "Penghasilan", href: "/keuangan/penghasilan" },
-          { label: "Saldo Saya", href: "/saldo" },
         ],
       },
       {
@@ -135,6 +134,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Blog", href: "/blog", icon: Newspaper },
       { label: "Files", href: "/files", icon: FolderOpen },
       { label: "Navigasi", href: "/navigasi", icon: ListTree },
+    ],
+  },
+  {
+    label: "Riwayat",
+    items: [
+      // SOM-6a (ADR 0023): platform ledger is read-only history; buyer payments go straight to sellers.
+      { label: "Saldo (Riwayat)", href: "/saldo", icon: Wallet },
     ],
   },
   {

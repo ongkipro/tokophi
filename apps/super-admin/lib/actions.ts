@@ -1608,21 +1608,7 @@ export async function setSubscriptionPpn(enabled: boolean): Promise<{ ok: boolea
 export async function savePayoutPolicy(input: { releaseOn: "selesai" | "dikirim"; minPayoutIdr: number }): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate();
   if (!gate.ok) return gate;
-  if (input.releaseOn !== "selesai" && input.releaseOn !== "dikirim") return { ok: false, error: "Pilihan pelepasan dana tidak valid." };
-  const min = Math.floor(Number(input.minPayoutIdr));
-  if (!Number.isFinite(min) || min < 0) return { ok: false, error: "Minimum penarikan tidak valid." };
-
-  // Single-row table — and it may never have been seeded, so upsert rather than assume.
-  const [existing] = await db.select({ id: schema.platformPayout.id }).from(schema.platformPayout).limit(1);
-  if (existing) {
-    await db.update(schema.platformPayout).set({ releaseOn: input.releaseOn, minPayoutIdr: min }).where(eq(schema.platformPayout.id, existing.id));
-  } else {
-    await db.insert(schema.platformPayout).values({ releaseOn: input.releaseOn, minPayoutIdr: min });
-  }
-  await logPlatform(gate.admin, 
-    `Kebijakan pencairan diubah — dana dilepas saat pesanan "${input.releaseOn}", minimum penarikan ${rupiah(min)}` +
-      (input.releaseOn === "dikirim" ? " ⚠️ (berisiko: retur & COD belum tentu tertagih)" : ""),
-  );
-  revalidatePath("/pencairan");
-  return { ok: true };
+  void input;
+  // SOM-6a (ADR 0023): payout policy edits are closed in read-only history mode.
+  return { ok: false, error: "Kebijakan pencairan sudah ditutup (mode riwayat)." };
 }
