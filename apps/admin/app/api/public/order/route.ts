@@ -8,13 +8,7 @@ import {
   type PaymentMethodOffer,
 } from "@/lib/plugins/registry";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { alCreateOrder, autolarisConfigured } from "@tokophi/lib/autolaris";
 import { calculateOrderFinance } from "@tokophi/lib/order-finance";
-import {
-  PAYMENT_FEES,
-  paymentFee,
-  type FeeKind,
-} from "@tokophi/lib/payment-fees";
 import {
   normalizePhone,
   normalizeName,
@@ -40,7 +34,6 @@ import { getCodPolicy } from "@/lib/cod";
 import { quoteShipping, findRate } from "@/lib/shipping-quote";
 import { computeTax } from "@tokophi/lib/tax";
 import { IDR } from "@tokophi/lib/format";
-import { payCallbackUrl } from "@tokophi/lib/pay-callback";
 import { claimSecret, issueClaimToken } from "@tokophi/lib/claim-token";
 import { applyDiscount } from "@/lib/promo";
 import { activeFlashPrices } from "@/lib/flash";
@@ -320,40 +313,11 @@ async function handle(req: Request) {
   const channelCode = body.channelCode ?? "cod";
   const isCod = channelCode === "cod";
   const isTransfer = channelCode === "transfer";
-  // The channel must be one the PLATFORM turned on — `platform_payment_channels` where
-  // `enabled AND active` (ADR 0004: channels are a platform decision, super-admin owned). This used
-  // to test `AUTOLARIS_KNOWN_CHANNELS`, which is the DISCOVERY roster of everything AutoLaris might
-  // support, not our decision — 9 of its 15 codes are switched off in the DB right now.
-  //
-  // The hole that opened: POST channelCode:"ALFAMART" passed this gate, the order was written and
-  // stock decremented, THEN alCreatePayment came back rc=07 — and the response is a 200 carrying
-  // `payError`, so checkout.astro treats it as settled and renders the success page. The shopper is
-  // told the order worked; the merchant gets a pending order with no payment row and no way for
-  // anyone to pay it. Same doctrine as COD: hiding a method in the storefront is UX, THIS is the
-  // boundary. The storefront already reads exactly this list (`enabledPaymentChannels`).
-  // The row is also what NAMES the channel in the response — the DB is the authority now, so the
-  // label the shopper reads comes from the same row that authorised the payment.
-  // SOM-1a: `transfer` is a store-level manual method, gated below after the store is resolved.
-  let payChannel: { code: string; label: string; kind: string } | null = null;
-  if (!isCod && !isTransfer) {
-    const [ch] = await db
-      .select({
-        channel: schema.platformPaymentChannels.channel,
-        label: schema.platformPaymentChannels.label,
-        kind: schema.platformPaymentChannels.kind,
-      })
-      .from(schema.platformPaymentChannels)
-      .where(
-        and(
-          eq(schema.platformPaymentChannels.channel, channelCode),
-          eq(schema.platformPaymentChannels.enabled, true),
-          eq(schema.platformPaymentChannels.active, true),
-        ),
-      )
-      .limit(1);
-    if (ch) payChannel = { code: ch.channel, label: ch.label, kind: ch.kind };
-  }
-
+  // SOM-5 (ADR 0023): TokoΦ's platform AutoLaris key is NEVER used on buyer order paths.
+  // Accepted methods are:
+  //   · `cod`      — gated by store/platform COD rules below;
+  //   · `transfer` — direct bank transfer to the seller's bank account (SOM-1a);
+  //   · an active, unbroken payment plugin channel for THIS store (SOM-3, ADR 0021 amendment).
   // resolve store (per-client storefront → one store). Fail CLOSED on a missing slug — the storefront
   // always sends STORE_SLUG, so an absent one is a misconfigured/stray request; defaulting it to a
   // hardcoded demo store (the old `|| "batik-nusantara"`) silently attributed such orders to that shop.
@@ -370,17 +334,11 @@ async function handle(req: Request) {
     )
     .limit(1);
   if (!store) return storeUnavailable();
-  // SOM-3 (ADR 0021 amendment): an active, unbroken payment plugin for THIS store may offer
-  // checkout channels (e.g. QRIS/VA with the store's own account). Dormant stores cost one indexed
-  // read of `store_plugins` and return `[]`.
   let pluginOffer: PaymentMethodOffer | null = null;
   if (!isCod && !isTransfer) {
     const offers = await listPluginPaymentMethods(store.id);
     pluginOffer = offers.find((o) => o.code === channelCode) ?? null;
-    if (pluginOffer) {
-      payChannel = { code: pluginOffer.code, label: pluginOffer.label, kind: pluginOffer.kind };
-    }
-    if (!payChannel) return bad("Metode pembayaran tidak tersedia.", "payment");
+    if (!pluginOffer) return bad("Metode pembayaran tidak tersedia.", "payment");
   }
   if (isTransfer && !(await readTransferDestination(db, store.id))) {
     return bad("Metode pembayaran tidak tersedia.", "payment");
@@ -820,27 +778,8 @@ async function handle(req: Request) {
   const tax = computeTax(Math.max(0, subtotal - voucherPriceOff), taxSettings);
 
   const paymentKind = isCod ? "cod" : "prepaid";
-  const baseFinance = calculateOrderFinance({
-    subtotalIdr: subtotal,
-    goodsDiscountIdr: voucherPriceOff,
-    shippingListIdr: shippingCost,
-    shippingDiscountIdr: shipOff,
-    salesTaxLiabilityIdr: tax.taxIdr,
-    salesTaxAddedIdr: tax.addToTotal,
-    paymentKind,
-  });
-  const gatewayKind = payChannel?.kind as FeeKind | undefined;
-  // Fee base per the schedule's own `base` field (owner ruling 2026-08-24): QRIS is 0,7% of the
-  // GOODS OMSET; VA is flat PER BANK (the channel code carries the bank — VABCA Rp6.500, others
-  // Rp3.000). Both candidate bases are handed over; payment-fees.ts decides which one it reads.
-  const expectedGatewayFee =
-    !isCod && !isTransfer && !pluginOffer && gatewayKind && gatewayKind in PAYMENT_FEES
-      ? paymentFee(
-          gatewayKind,
-          { omsetIdr: subtotal - voucherPriceOff, payableIdr: baseFinance.orderPayableIdr },
-          payChannel?.code,
-        )
-      : 0;
+  // SOM-5 (ADR 0023): TokoΦ never charges a platform payment-admin fee on buyer orders.
+  // Transfer bank is Rp0; payment plugins run on the seller's own gateway account (Rp0 platform fee).
   const finance = calculateOrderFinance({
     subtotalIdr: subtotal,
     goodsDiscountIdr: voucherPriceOff,
@@ -849,7 +788,7 @@ async function handle(req: Request) {
     salesTaxLiabilityIdr: tax.taxIdr,
     salesTaxAddedIdr: tax.addToTotal,
     paymentKind,
-    gatewayFeeIdr: expectedGatewayFee,
+    gatewayFeeIdr: 0,
   });
   const total = finance.orderPayableIdr;
 
@@ -927,7 +866,6 @@ async function handle(req: Request) {
         : channelCode === "DANA"
           ? "dana"
           : "va";
-  const alConfigured = autolarisConfigured();
   // PAY-RETRY — the shopper's one-order secret for "Bayar ulang" (lib/pay-retry.ts). Gateway prepaid
   // only: COD and manual bank transfers have no gateway instruction to renew. Minted here, stored as
   // a hash ON the order row inside the write txn, and handed back to the browser once in this
@@ -1248,24 +1186,6 @@ async function handle(req: Request) {
           adminFee: 0,
           total,
         });
-      } else if (alConfigured) {
-        await tx.insert(schema.payments).values({
-          orderId: ord.id,
-          storeId: store.id,
-          method: payMethod,
-          amountIdr: total,
-          status: "menunggu",
-          provider: "autolaris",
-          reffId: ord.number,
-          channelCode,
-          // Task 8.25 (a): WE collect the gateway fee. `admin_fee` is OUR scheduled fee and `total` is
-          // what the shopper was shown and will be billed (`buyerPayable`) — written here, at insert,
-          // never overwritten from the provider's echo later. The provider nets ITS fee against
-          // settlement (`submit` endpoint); the difference between the two fees is platform margin
-          // or absorption, and is reported, not charged.
-          adminFee: finance.gatewayFeeIdr,
-          total: finance.buyerPayableIdr,
-        });
       }
 
       // Record the voucher redemption ATOMIC with the order. `discountUsages` has no store_id — the
@@ -1553,10 +1473,10 @@ async function handle(req: Request) {
     );
   }
 
-  // SOM-3 (ADR 0021 amendment): start payment through an active payment plugin STRICTLY AFTER the
-  // order transaction commits (pinned by `payment-hook-position.test.ts`). Dormant stores return
-  // `{ handled: false }` with zero effect. A plugin failure fails ONLY the payment method and keeps
-  // the committed order intact.
+  // SOM-3 + SOM-5 (ADR 0021 amendment / ADR 0023): start payment through an active payment plugin
+  // STRICTLY AFTER the order transaction commits (pinned by `payment-hook-position.test.ts`).
+  // Platform AutoLaris keys are NEVER used on buyer order paths. A plugin failure fails ONLY the
+  // payment method and keeps the committed order intact.
   const pluginPay = await runPluginStartPayment(store.id, channelCode, {
     orderId: order.id,
     orderNumber: order.number,
@@ -1566,14 +1486,20 @@ async function handle(req: Request) {
     totalIdr: total,
     customer: { name, phone, email: email || null },
   });
-  if (pluginPay.handled) {
-    if (!pluginPay.ok) {
+  if (!pluginPay.handled || !pluginPay.ok) {
+    // PAY-RETRY: an explicit provider refusal marks the shell `gagal` so the shopper or Seller can
+    // retry; an unknown transport error leaves `menunggu` (no duplicate live bill on top).
+    const isUnknown = pluginPay.handled && pluginPay.outcome === "unknown";
+    if (!isUnknown) {
+      const sellerReason =
+        pluginPay.handled ? (pluginPay.sellerReason ?? pluginPay.error) : "Metode ini sedang tidak tersedia.";
       try {
         await db
           .update(schema.payments)
           .set({
             status: "gagal",
-            requestError: pluginPay.error.slice(0, 500),
+            requestState: "failed",
+            requestError: sellerReason.slice(0, 500) || null,
             requestUpdatedAt: new Date(),
           })
           .where(
@@ -1584,183 +1510,6 @@ async function handle(req: Request) {
           );
       } catch (err) {
         console.error("[order] failed to mark plugin payment gagal for", order.number, err);
-      }
-      return NextResponse.json(
-        {
-          ok: false,
-          orderCreated: true,
-          orderNumber: order.number,
-          error:
-            "Metode ini sedang tidak tersedia. Silakan gunakan Transfer Bank atau hubungi penjual.",
-          code: "payment_start_failed",
-          payError: pluginPay.error,
-          payToken,
-          subtotal,
-          lines,
-          shipping: shippingCost,
-          tax: tax.taxIdr,
-          discount: discountIdr,
-          total,
-          buyerPayable: finance.buyerPayableIdr,
-          tracking,
-        },
-        { status: 503, headers: CORS },
-      );
-    }
-
-    const inst = pluginPay.instruction;
-    const expiresAtDate = inst.expiresAt ? new Date(inst.expiresAt) : null;
-    const validExpiresAt =
-      expiresAtDate && !Number.isNaN(expiresAtDate.getTime()) ? expiresAtDate : null;
-    await db
-      .update(schema.payments)
-      .set({
-        provider: inst.provider,
-        trxId: inst.externalId ?? null,
-        virtualAccount: inst.virtualAccount ?? null,
-        qr: inst.qr ?? null,
-        url: inst.url ?? null,
-        paymentCode: inst.paymentCode ?? null,
-        amountIdr: inst.amountIdr,
-        adminFee: inst.adminFeeIdr,
-        total: inst.totalIdr,
-        expiresAt: validExpiresAt,
-        requestUpdatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(schema.payments.orderId, order.id),
-          eq(schema.payments.status, "menunggu"),
-        ),
-      );
-
-    return NextResponse.json(
-      {
-        ok: true,
-        orderNumber: order.number,
-        claimToken,
-        payToken,
-        subtotal,
-        lines,
-        shipping: shippingCost,
-        tax: tax.taxIdr,
-        discount: discountIdr,
-        goodsDiscount: finance.goodsDiscountIdr,
-        shippingDiscount: finance.shippingDiscountIdr,
-        total,
-        buyerPayable: inst.totalIdr,
-        tracking,
-        payment: {
-          channel: {
-            code: inst.channelCode,
-            label: inst.channelLabel,
-            kind: inst.channelKind,
-          },
-          virtualAccount: inst.virtualAccount ?? undefined,
-          qr: inst.qr ?? undefined,
-          qrImage: inst.qrImage ?? undefined,
-          paymentCode: inst.paymentCode ?? undefined,
-          url: inst.url ?? undefined,
-          amount: inst.amountIdr,
-          admin: inst.adminFeeIdr,
-          total: inst.totalIdr,
-          expiresAt: validExpiresAt?.toISOString() ?? inst.expiresAt ?? undefined,
-        },
-      },
-      { headers: CORS },
-    );
-  }
-
-  // AutoLaris: the pending payment row already exists (written in the txn); the gateway call below
-  // enriches it. If AutoLaris isn't configured, no row was written and there is nothing to enrich.
-  if (!alConfigured) {
-    return NextResponse.json(
-      {
-        ok: false,
-        orderCreated: true,
-        orderNumber: order.number,
-        error:
-          "Pesanan sudah tercatat, tetapi pembayaran belum dapat dibuat. Jangan kirim ulang pesanan ini.",
-        code: "payment_start_failed",
-        payError: "Pembayaran belum dikonfigurasi.",
-        payToken,
-        subtotal,
-        lines,
-        shipping: shippingCost,
-        tax: tax.taxIdr,
-        discount: discountIdr,
-        total,
-        buyerPayable: finance.buyerPayableIdr,
-        tracking,
-      },
-      { status: 503, headers: CORS },
-    );
-  }
-  // THIS is where the double charge came from. `alCreatePayment` does an unguarded `await res.json()`
-  // (packages/lib/src/autolaris.ts), so a network blip or a gateway's HTML 502 page THROWS rather
-  // than returning `{ok:false}` — and by this line the order, its line items and the stock decrement
-  // are already committed. The throw escaped as a CORS-less 500, the shopper read "Gagal terhubung ke
-  // server.", pressed Bayar again, and bought the same cart twice.
-  //
-  // A throw and an rc=07 are the same event to a shopper: the payment did not start. So they take the
-  // same exit — the `payError` path that already existed, one line below. The order stands (it is
-  // real and paid-for-later), nothing is written twice, and the merchant sees an order with no
-  // payment row instead of two orders.
-  // ── Task 8.25 (a) — THE SHOPPER PAYS EXACTLY THE NUMBER THE CHECKOUT SHOWED ─────────────────
-  // `alCreateOrder` is the `submit` endpoint: `total = grand_total`, the provider's own admin fee is
-  // NOT added to what the buyer pays — it nets against settlement (see the header comment on
-  // `alCreateOrder`). So we submit `buyerPayable` (= order payable + OUR scheduled gateway fee, the
-  // figure the checkout summary carries), the VA/QR asks for that exact amount, and the provider's
-  // `biaya_admin` becomes evidence for the margin report, never a surprise on the bill.
-  // `create_payment` used to be called with the PRE-fee `total`: the provider then added its own
-  // fee (0,7 % of the whole amount incl. ongkir for QRIS), so the shopper saw one number and was
-  // billed another — measured on production, `PHI-768771328ISC`: shown Rp1.323, billed Rp1.372.
-  let pay: Awaited<ReturnType<typeof alCreateOrder>>;
-  // A THROW is an UNKNOWN outcome (the vendor may have created the bill before the socket died); an
-  // answer with `rc != 00` is a REFUSAL (nothing was created). PAY-RETRY treats them differently.
-  let payThrew = false;
-  try {
-    pay = await alCreateOrder({
-      reffId: order.number,
-      channelCode,
-      amount: finance.buyerPayableIdr,
-      customerName: name,
-      customerPhone: phone,
-      customerEmail: email || "order@tokophi.id",
-      // SIGNED for THIS order — the endpoint fails closed and a bare URL was a 401 on every real
-      // payment. The reference must be the one stored on the payment row (`payments.reff_id`), because
-      // the callback binds the signature to the row it resolves. Both are `order.number`.
-      callbackUrl: payCallbackUrl(order.number),
-      // One line carrying the whole amount — the proven shape the subscription and re-bill paths
-      // already use (the provider's `order_details` is CMS display, not pricing).
-      items: [{ name: `Pesanan ${order.number}`, qty: 1, unitPrice: finance.buyerPayableIdr }],
-    });
-  } catch (err) {
-    console.error("[order] alCreateOrder threw for", order.number, err);
-    payThrew = true;
-    pay = { ok: false, error: PAY_START_FAILED };
-  }
-  if (!pay.ok) {
-    // The order and its pending payment shell already exist. Report a PARTIAL FAILURE, not success:
-    // checkout keeps the order context and the session id prevents a second order on retry.
-    console.error(
-      "[order] payment gateway refused for",
-      order.number,
-      "—",
-      pay.error,
-    );
-    // PAY-RETRY: a REFUSED bill is not a live one. Left `menunggu` it read as a pending instruction
-    // nobody could pay — blocking the Seller's re-bill (`createOrderPayment` refused while any row was
-    // `menunggu`) and now the shopper's retry. A THROWN call stays `menunggu` on purpose: the bill may
-    // exist, and `instructionState` presumes an unknown one payable (no second bill on top of it).
-    if (!payThrew) {
-      try {
-        await db
-          .update(schema.payments)
-          .set({ status: "gagal", requestError: (pay.error ?? "").slice(0, 500) || null, requestUpdatedAt: new Date() })
-          .where(and(eq(schema.payments.orderId, order.id), eq(schema.payments.status, "menunggu")));
-      } catch (err) {
-        console.error("[order] could not mark the refused bill gagal for", order.number, err);
       }
     }
     return NextResponse.json(
@@ -1782,57 +1531,43 @@ async function handle(req: Request) {
         buyerPayable: finance.buyerPayableIdr,
         tracking,
       },
-      { status: 502, headers: CORS },
+      { status: pluginPay.handled ? 502 : 503, headers: CORS },
     );
   }
-  // Enrich the pending payment row (created atomically in the txn) with the gateway's VA/trxId/fees.
-  // If this UPDATE were to fail, the order still has its payment row (pending) and the callback can
-  // still match it by reffId — no orphaned order, no double bill on retry.
-  // What the shopper pays is OUR figure, fixed above at insert. The provider's echo is evidence only:
-  // `providerFee` is what AutoLaris nets from the platform for this bill (margin/absorption report),
-  // and a `grand_total` that differs from what we submitted is a contract violation worth a log line
-  // — never a reason to change the number the shopper already agreed to.
-  const providerFee = Math.max(0, Math.round(pay.admin ?? 0));
-  const providerTotal = pay.total == null ? finance.buyerPayableIdr : Math.round(pay.total);
-  const feeMismatch = providerTotal !== finance.buyerPayableIdr;
-  if (feeMismatch) {
-    console.warn("[order] provider grand_total differs from buyerPayable", order.number, "ours", finance.buyerPayableIdr, "theirs", providerTotal);
-  }
-  // PAY-RETRY: the provider's expiry is PERSISTED now (it used to reach the browser once and be lost),
-  // because "may this order get a new instruction?" is a server question. Unparseable → NULL, which
-  // readers bound conservatively — and logged, so a vendor format change is visible, not silent.
-  const expiresAt = pay.expiresAt ? new Date(pay.expiresAt) : null;
-  if (!expiresAt) console.warn("[order] provider returned no parseable expiry for", order.number);
+
+  const inst = pluginPay.instruction;
+  const expiresAtDate = inst.expiresAt ? new Date(inst.expiresAt) : null;
+  const validExpiresAt =
+    expiresAtDate && !Number.isNaN(expiresAtDate.getTime()) ? expiresAtDate : null;
   await db
     .update(schema.payments)
     .set({
-      trxId: pay.trxId,
-      virtualAccount: pay.virtualAccount,
-      qr: pay.qr,
-      url: pay.url,
-      paymentCode: pay.paymentCode,
-      expiresAt,
+      provider: inst.provider,
+      trxId: inst.externalId ?? null,
+      virtualAccount: inst.virtualAccount ?? null,
+      qr: inst.qr ?? null,
+      url: inst.url ?? null,
+      paymentCode: inst.paymentCode ?? null,
+      amountIdr: inst.amountIdr,
+      adminFee: inst.adminFeeIdr,
+      total: inst.totalIdr,
+      expiresAt: validExpiresAt,
+      requestUpdatedAt: new Date(),
     })
-    .where(eq(schema.payments.orderId, order.id));
-  const qrImage = await qrImageDataUrl(pay.qr, order.number);
-  // `payChannel` is set by the gate above for every non-COD order, and the COD path returned long
-  // before here — so the `??` is unreachable. It exists because this line runs AFTER the payment was
-  // created, and it must not be the thing that throws. It used to be
-  // `AUTOLARIS_KNOWN_CHANNELS.find(...)!` — a non-null assertion against a roster this endpoint no
-  // longer validates against, so a channel enabled in the DB but missing from that list would 500
-  // with the shopper's money already in flight and the order already written.
-  const channel = payChannel ?? {
-    code: channelCode,
-    label: channelCode,
-    kind: "va",
-  };
+    .where(
+      and(
+        eq(schema.payments.orderId, order.id),
+        eq(schema.payments.status, "menunggu"),
+      ),
+    );
+  const qrImage = inst.qrImage ?? (await qrImageDataUrl(inst.qr ?? null, order.number));
+
   return NextResponse.json(
     {
       ok: true,
       orderNumber: order.number,
       claimToken,
-      // The ongkir + total the SERVER decided, echoed back so a stale quote in the browser cannot leave
-      // the shopper believing a number the order does not contain.
+      payToken,
       subtotal,
       lines,
       shipping: shippingCost,
@@ -1841,29 +1576,23 @@ async function handle(req: Request) {
       goodsDiscount: finance.goodsDiscountIdr,
       shippingDiscount: finance.shippingDiscountIdr,
       total,
-      gatewayFeeExpected: finance.gatewayFeeIdr,
-      // The fee the shopper pays IS the scheduled fee now (8.25 a); `providerFee` is the vendor's.
-      gatewayFeeActual: finance.gatewayFeeIdr,
-      providerFee,
-      buyerPayable: finance.buyerPayableIdr,
-      feeMismatch,
+      buyerPayable: inst.totalIdr,
       tracking,
-      payToken,
       payment: {
         channel: {
-          code: channel.code,
-          label: channel.label,
-          kind: channel.kind,
+          code: inst.channelCode,
+          label: inst.channelLabel,
+          kind: inst.channelKind,
         },
-        virtualAccount: pay.virtualAccount,
-        qr: pay.qr,
-        qrImage,
-        paymentCode: pay.paymentCode,
-        url: pay.url,
-        amount: total,
-        admin: finance.gatewayFeeIdr,
-        total: finance.buyerPayableIdr,
-        expiresAt: expiresAt?.toISOString() ?? null,
+        virtualAccount: inst.virtualAccount ?? undefined,
+        qr: inst.qr ?? undefined,
+        qrImage: qrImage ?? undefined,
+        paymentCode: inst.paymentCode ?? undefined,
+        url: inst.url ?? undefined,
+        amount: inst.amountIdr,
+        admin: inst.adminFeeIdr,
+        total: inst.totalIdr,
+        expiresAt: validExpiresAt?.toISOString() ?? inst.expiresAt ?? undefined,
       },
     },
     { headers: CORS },

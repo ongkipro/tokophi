@@ -8,16 +8,11 @@ process.env.DATABASE_URL ??=
   process.env.TEST_DATABASE_URL ?? "postgresql://none:none@127.0.0.1:1/none";
 
 /**
- * Task 4.13 / SEC-16 — the two halves this endpoint has to get right at the same time.
+ * Task 4.13 / SEC-16 + SOM-5 — subscription callback authentication and identity binding.
  *
- * 1. EXACTLY ONE IDENTITY. Zero identifiers and an ambiguous match are both refusals now, on the
- *    payment half AND on the subscription-invoice half. They used to be a silent `{ok:true}` and an
- *    unguarded multi-row update respectively.
- * 2. A REUSABLE CREDENTIAL ONLY VIA A HEADER — plus a per-payment SIGNATURE, which is bound to the
- *    row it names. The legacy `?token=` door stays open on purpose and is pinned here as such.
- *
- * The suite drives the real handler with real `Request`s. Only the database and the two money-side
- * effects are mocked; every auth and identity decision under test is the shipped code.
+ * 1. EXACTLY ONE IDENTITY on subscription invoices (`invoices.kind = 'subscription'`).
+ * 2. A REUSABLE CREDENTIAL ONLY VIA A HEADER — plus a per-invoice SIGNATURE (`?cb=`), bound to
+ *    the invoice row it names. The legacy `?token=` door stays open on purpose and is pinned here.
  */
 const SECRET = "the-platform-callback-secret";
 
@@ -51,8 +46,6 @@ vi.mock("@tokophi/db", async (importOriginal) => {
   const actual = await importOriginal<typeof DbModule>();
   return { ...actual, db: h.db };
 });
-vi.mock("@/lib/ledger-credit", () => ({ creditSaleForPayment: vi.fn(async () => undefined) }));
-vi.mock("@/lib/tracking-events", () => ({ releasePurchase: vi.fn(async () => undefined) }));
 vi.mock("@tokophi/lib/cache", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tokophi/lib/cache")>();
   return { ...actual, rateLimit: () => ({ ok: true, remaining: 60 }) };
@@ -75,7 +68,7 @@ function callback(
   });
 }
 
-/** An EXPIRED callback is the shortest complete path: no order sync, no tracking, no ledger. */
+/** An EXPIRED callback is the shortest complete path (no store extension transaction). */
 const expired = (ref = "INV-4711") => ({ trx_id: "TRX-1", reff_id: ref, status: "EXPIRED" });
 
 beforeEach(() => {
@@ -97,36 +90,24 @@ afterEach(() => {
 
 describe("POST /api/public/pay/callback — authentication", () => {
   it("accepts the shared secret in the x-callback-token header", async () => {
-    h.state.selects = [[{ id: "p1", orderId: "o1", amountIdr: 125_000, reffId: "INV-4711" }], []];
-    h.state.updates = [[{ id: "p1", orderId: "o1" }]];
+    h.state.selects = [[{ id: "inv1", amountIdr: 178_500, reffId: "INV-4711" }]];
+    h.state.updates = [[{ storeId: "s1", periodMonths: 1 }]];
     const res = await POST(callback(expired(), { header: SECRET }));
     expect(res.status).toBe(200);
   });
 
-  it("accepts the per-payment signature we now mint, and binds it to the row it names", async () => {
-    h.state.selects = [[{ id: "p1", orderId: "o1", amountIdr: 125_000, reffId: "INV-4711" }], []];
-    h.state.updates = [[{ id: "p1", orderId: "o1" }]];
+  it("accepts the per-invoice signature we mint, and binds it to the row it names", async () => {
+    h.state.selects = [[{ id: "inv1", amountIdr: 178_500, reffId: "INV-4711" }]];
+    h.state.updates = [[{ storeId: "s1", periodMonths: 1 }]];
     const res = await POST(callback(expired(), { query: `?cb=${encodeURIComponent(signed("INV-4711"))}` }));
     expect(res.status).toBe(200);
   });
 
-  it("🔴 a valid signature may NOT act on a payment it does not name", async () => {
-    // The replay a bare "is this signed?" check would have allowed: one leaked callback URL, pointed
-    // at somebody else's payment. The row resolved carries a different reff_id, so it is refused.
-    h.state.selects = [[{ id: "p9", orderId: "o9", amountIdr: 9_000, reffId: "INV-9999" }]];
+  it("🔴 a valid signature may NOT act on a subscription invoice it does not name", async () => {
+    h.state.selects = [[{ id: "inv9", amountIdr: 305_250, reffId: "SUB-otherstore-77" }]];
     const res = await POST(callback(expired(), { query: `?cb=${encodeURIComponent(signed("INV-4711"))}` }));
     expect(res.status).toBe(403);
     await expect(res.json()).resolves.toMatchObject({ ok: false });
-    expect(h.db.update).not.toHaveBeenCalled();
-  });
-
-  it("🔴 the same binding protects a subscription invoice", async () => {
-    h.state.selects = [
-      [], // no payment row
-      [{ id: "inv9", amountIdr: 305_250, reffId: "SUB-otherstore-77" }],
-    ];
-    const res = await POST(callback(expired(), { query: `?cb=${encodeURIComponent(signed("INV-4711"))}` }));
-    expect(res.status).toBe(403);
     expect(h.db.update).not.toHaveBeenCalled();
   });
 
@@ -155,23 +136,10 @@ describe("POST /api/public/pay/callback — authentication", () => {
     expect(res.status).toBe(401);
   });
 
-  /**
-   * 🔴 A KNOWINGLY-OPEN DOOR, PINNED WITH ITS REASON — do not "fix" this test by deleting it.
-   *
-   * AutoLaris echoes `callback_url` and attaches no headers of its own. Until the vendor confirms it
-   * can send `X-Callback-Token` (or its own signature), refusing `?token=` would 401 every genuine
-   * payment: the shopper pays, the order never reaches `dibayar`, and nobody finds out until a
-   * merchant complains. What IS closed is the minting side — `payCallbackUrl()` no longer produces
-   * one (see `packages/lib/src/pay-callback.test.ts`), so this door only serves bills raised before
-   * that change plus whatever the vendor sends.
-   *
-   * When the vendor confirms the header, DELETE the `query-token` branch in `authorizeCallback` and
-   * this test together — and the assertion below is what tells you the branch is really gone.
-   */
   it("the legacy ?token= door still opens, and every use is logged as deprecated", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    h.state.selects = [[{ id: "p1", orderId: "o1", amountIdr: 125_000, reffId: "INV-4711" }], []];
-    h.state.updates = [[{ id: "p1", orderId: "o1" }]];
+    h.state.selects = [[{ id: "inv1", amountIdr: 178_500, reffId: "INV-4711" }]];
+    h.state.updates = [[{ storeId: "s1", periodMonths: 1 }]];
 
     const res = await POST(callback(expired(), { query: `?token=${encodeURIComponent(SECRET)}` }));
 
@@ -188,8 +156,8 @@ describe("POST /api/public/pay/callback — authentication", () => {
 });
 
 describe("POST /api/public/pay/callback — exactly one identity", () => {
-  it("refuses a callback that names no payment, instead of answering ok", async () => {
-    const res = await POST(callback({ status: "PAID", amount: 125_000 }, { header: SECRET }));
+  it("refuses a callback that names no invoice, instead of answering ok", async () => {
+    const res = await POST(callback({ status: "PAID", amount: 178_500 }, { header: SECRET }));
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({ error: "missing transaction identifier" });
     expect(h.db.select).not.toHaveBeenCalled();
@@ -201,25 +169,11 @@ describe("POST /api/public/pay/callback — exactly one identity", () => {
     expect(h.db.select).not.toHaveBeenCalled();
   });
 
-  it("refuses an ambiguous payment match rather than updating several rows", async () => {
+  it("refuses an ambiguous SUBSCRIPTION INVOICE match rather than updating several rows", async () => {
     h.state.selects = [[
-      { id: "p1", orderId: "o1", amountIdr: 125_000, reffId: "INV-4711" },
-      { id: "p2", orderId: "o2", amountIdr: 125_000, reffId: "INV-4712" },
+      { id: "inv1", amountIdr: 305_250, reffId: "SUB-a-1" },
+      { id: "inv2", amountIdr: 305_250, reffId: "SUB-b-1" },
     ]];
-    const res = await POST(callback(expired(), { header: SECRET }));
-    expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toMatchObject({ error: "ambiguous payment match" });
-    expect(h.db.update).not.toHaveBeenCalled();
-  });
-
-  it("refuses an ambiguous SUBSCRIPTION INVOICE match — the half that had no guard at all", async () => {
-    h.state.selects = [
-      [], // no payment row
-      [
-        { id: "inv1", amountIdr: 305_250, reffId: "SUB-a-1" },
-        { id: "inv2", amountIdr: 305_250, reffId: "SUB-b-1" },
-      ],
-    ];
     const res = await POST(callback(expired(), { header: SECRET }));
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({ error: "ambiguous invoice match" });

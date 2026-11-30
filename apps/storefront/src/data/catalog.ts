@@ -795,15 +795,12 @@ export const randomProducts = (list: Product[]) => {
 // Note the asymmetry this fixes: the merchant's own SUBSCRIPTION payment (admin
 // `lib/actions/payment-settings.ts`) already filtered on `enabled && active` — so we were protecting
 // our own invoice while exposing the shopper's checkout. Backwards.
+// SOM-5 (ADR 0023): TokoΦ's platform AutoLaris key is strictly for merchant subscription invoices
+// and is no longer offered on shopper checkouts. Shoppers pay by direct bank transfer to the
+// seller's bank account (or COD where allowed); optional QRIS/VA channels will arrive per-store
+// via the AutoLaris payment plugin (SOM-4).
 export async function enabledPaymentChannels(): Promise<{ code: string; label: string; kind: string }[]> {
-  return cached("platform:payment-channels", async () => {
-    const rows = await db
-      .select()
-      .from(schema.platformPaymentChannels)
-      .where(and(eq(schema.platformPaymentChannels.enabled, true), eq(schema.platformPaymentChannels.active, true)))
-      .orderBy(asc(schema.platformPaymentChannels.id));
-    return rows.map((r) => ({ code: r.channel, label: r.label, kind: r.kind }));
-  });
+  return [];
 }
 
 /**

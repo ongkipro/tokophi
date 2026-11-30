@@ -23,9 +23,9 @@ export const CRON_JOBS: { job: string; label: string; what: string }[] = [
   // ⚠️ Missing from this card since the sidecar shipped — a cron nobody lists is a cron nobody
   // misses, which is the sentence the test below exists to enforce. Found 2026-09-11.
   { job: "order-expiry", label: "Kedaluwarsa pesanan", what: "membatalkan pesanan prabayar yang tidak dibayar & memulihkan stok" },
-  // Observe-only: reads AutoLaris `advice` for every live bill and records the answer distribution.
-  // It settles NOTHING (see the route) — the card shows that it is looking, not that money moved.
-  { job: "payment-advice", label: "Rekonsiliasi pembayaran", what: "membaca status tagihan prabayar di gateway (hanya mengamati)" },
+  // Observe-only (SOM-5): reads AutoLaris `advice` for pending TokoΦ subscription invoices only.
+  // It settles NOTHING (see the route) — buyer order payments are never swept with the platform key.
+  { job: "payment-advice", label: "Rekonsiliasi langganan", what: "membaca status tagihan langganan di gateway (hanya mengamati)" },
   // KEL-001: retries + leads for first-party plugins (Kelola). Idle (0 stores) until a merchant connects one.
   { job: "plugins", label: "Plugin toko", what: "mengirim pesanan & lead ke plugin yang diaktifkan merchant" },
 ];

@@ -69,8 +69,8 @@ const ROLE_OPTIONS = ["admin", "support", "owner"];
 
 type SectionId = "pembayaran" | "kurir" | "keuangan" | "tim";
 const SECTIONS: { id: SectionId; label: string; desc: string; icon: ReactNode }[] = [
-  { id: "pembayaran", label: "Pembayaran", desc: "AutoLaris & COD", icon: <CreditCard /> },
-  { id: "kurir", label: "Kurir", desc: "Agregator KiriminAja", icon: <Truck /> },
+  { id: "pembayaran", label: "Pembayaran langganan TokoΦ", desc: "AutoLaris langganan & COD", icon: <CreditCard /> },
+  { id: "kurir", label: "Kurir", desc: "Agregator pengiriman", icon: <Truck /> },
   { id: "keuangan", label: "Keuangan", desc: "PPN langganan", icon: <Receipt /> },
   { id: "tim", label: "Tim Platform", desc: "Operator", icon: <Users /> },
 ];
@@ -320,7 +320,7 @@ export function PengaturanClient({
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="size-4 text-muted-foreground" /> Pembayaran
+                  <CreditCard className="size-4 text-muted-foreground" /> Pembayaran langganan TokoΦ
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-0">
@@ -329,18 +329,15 @@ export function PengaturanClient({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-sm">
                       <CreditCard className="size-4 text-emerald-600 dark:text-emerald-400" />
-                      <span>Agregator pembayaran: <span className="font-medium">{autoGateway?.name ?? "AutoLaris"}</span> · <span className="font-medium">{activeChannels}</span>/{channels.length} channel aktif</span>
+                      <span>Agregator pembayaran langganan: <span className="font-medium">{autoGateway?.name ?? "AutoLaris"}</span> · <span className="font-medium">{activeChannels}</span>/{channels.length} channel aktif</span>
                     </div>
                     {/* ⚠️ NO "Aktif" BADGE HERE, DELIBERATELY (owner ruling, 2026-08-20). It used to
                         render from `autoGateway?.on`, i.e. `platform_payment_gateways.enabled` — a
-                        column NO payment path consults. Checkout gates on `autolarisConfigured()`
+                        column NO payment path consults. Subscription billing gates on `autolarisConfigured()`
                         (the env key) plus `platform_payment_channels.enabled`, so the badge could
                         read "Aktif" over a PSP that cannot take a single rupiah, and could vanish
-                        while payments kept flowing. There is no Switch for it either, so it was a
-                        status light wired to nothing. The channel counter beside it IS the enforced
-                        fact and stays. If a platform-wide PSP kill-switch is ever wanted, it has to
-                        be ENFORCED at `api/public/order` and `actions/payments.ts` first — the way
-                        `platform_cod.enabled` is — and only then surfaced. */}
+                        while invoices kept flowing. The channel counter beside it IS the enforced
+                        fact and stays. */}
                     <div className="flex shrink-0 items-center gap-2">
                       <Button variant="outline" size="sm" className="gap-1.5" disabled={chanSyncing} onClick={syncChannels}>
                         <Plug className="size-3.5" /> {chanSyncing ? "Menyinkron…" : "Sync"}
@@ -359,7 +356,7 @@ export function PengaturanClient({
                 {/* Task 8.33 — the PSP key itself (one environment). Owner-only input; the action gates. */}
                 <AutolarisKey status={providers.autolaris} canEdit={me.role === "owner"} encryptionAvailable={providers.encryptionAvailable} />
                 <p className="mb-3 text-xs text-muted-foreground">
-                  Hanya channel <b>Aktif di AutoLaris</b> yang bisa di-on-kan — sisanya terkunci sampai diaktifkan di akun AutoLaris. Klik <b>Sync</b> untuk cek ulang status langsung ke AutoLaris. Toggle = ditawarkan ke merchant untuk checkout.
+                  Kunci dan channel AutoLaris ini <b>hanya untuk tagihan langganan TokoΦ</b> — tidak lagi dipakai pada checkout pesanan pembeli (pembeli transfer langsung ke rekening penjual atau lewat plugin pembayaran milik penjual). Hanya channel <b>Aktif di AutoLaris</b> yang bisa di-on-kan.
                 </p>
 
                 {/* COD — platform-managed, standalone */}

@@ -1487,8 +1487,10 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": true,
-          "tests": [],
-          "whatItIs": "Every 15 min asks the PSP's advice endpoint for each live bill — observe only, settles nothing."
+          "tests": [
+            "apps/admin/lib/no-platform-autolaris-in-orders.test.ts"
+          ],
+          "whatItIs": "Every 15 min asks the PSP's advice endpoint for each pending TokoΦ subscription invoice — observe only, settles nothing (buyer orders excluded, SOM-5)."
         },
         {
           "url": "/api/cron/plugins",
@@ -1668,8 +1670,8 @@
           "tests": [
             "apps/admin/lib/commerce-lifecycle.test.ts",
             "apps/admin/lib/destination-kelurahan.test.ts",
-            "apps/admin/lib/fee-truth.test.ts",
             "apps/admin/lib/inventory-location.test.ts",
+            "apps/admin/lib/no-platform-autolaris-in-orders.test.ts",
             "apps/admin/lib/plugins/order-hook-position.test.ts",
             "apps/admin/lib/plugins/payment-hook-position.test.ts",
             "apps/admin/lib/public-guard.test.ts",
@@ -1677,7 +1679,7 @@
             "apps/storefront/src/lib/order-forms-affiliate-ref.test.ts",
             "packages/lib/src/provider-label.test.ts"
           ],
-          "whatItIs": "THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD, writes the order + payment."
+          "whatItIs": "THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment."
         },
         {
           "url": "/api/public/pay/callback",
@@ -1698,11 +1700,11 @@
           "dynamic": true,
           "ownerDb": true,
           "tests": [
-            "apps/admin/app/api/public/pay/retry/route.test.ts",
-            "apps/admin/lib/commerce-lifecycle.test.ts",
-            "apps/admin/lib/fee-truth.test.ts"
+            "apps/admin/app/api/public/pay/callback/route.retry.test.ts",
+            "apps/admin/lib/fee-truth.test.ts",
+            "apps/admin/lib/no-platform-autolaris-in-orders.test.ts"
           ],
-          "whatItIs": "PSP payment callback — signed per-payment `?cb=`, exactly one identity, credits the ledger on `berhasil`."
+          "whatItIs": "PSP subscription payment callback (SOM-5) — signed per-invoice `?cb=`, settles TokoΦ `invoices` (`kind='subscription'`) only; never mutates buyer `payments`."
         },
         {
           "url": "/api/public/pay/retry",
@@ -1723,9 +1725,10 @@
           "dynamic": true,
           "ownerDb": true,
           "tests": [
+            "apps/admin/lib/no-platform-autolaris-in-orders.test.ts",
             "apps/admin/lib/pay-retry.test.ts"
           ],
-          "whatItIs": "\"Bayar ulang\" (PAY-RETRY) — a NEW bill for the SAME order once the last one expired or failed; one-order token, row-locked, never two live bills."
+          "whatItIs": "\"Bayar ulang\" (PAY-RETRY) — a NEW plugin payment bill for the SAME order once the last one expired or failed; one-order token, row-locked, never two live bills; refuses transfer & platform channels."
         },
         {
           "url": "/api/public/promo",

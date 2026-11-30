@@ -3,12 +3,13 @@
 import { schema } from "@tokophi/db";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { alCreateOrder, autolarisConfigured, type AlPayment } from "@tokophi/lib/autolaris";
-import { payCallbackUrl } from "@tokophi/lib/pay-callback";
-import { PAYMENT_FEES, paymentFee, type FeeKind } from "@tokophi/lib/payment-fees";
 import { requireCapability } from "@/lib/rbac";
 import { withTenant } from "@/lib/tenant";
 import { blocksNewBill, instructionState } from "@/lib/pay-retry";
+import {
+  listPluginPaymentMethods,
+  runPluginRetryPayment,
+} from "@/lib/plugins/registry";
 
 export type CreateOrderPaymentResult =
   | { ok: true; paymentId: string }
@@ -335,23 +336,11 @@ export async function createOrderPayment(
       };
     }
 
-    // THE PLATFORM BILLS THE FEE IT SHOWS (Task 8.25 a) — same contract as `/api/public/order`:
-    // the PSP is handed order payable + OUR fee as the grand total and nets its own fee against
-    // settlement. A re-issued bill that submitted `order.total` alone under-billed by the fee and
-    // `reconciliation.ts` flagged every one of them. The channel's kind is a platform fact
-    // (`platform_payment_channels`, no store_id — cross-tenant by design, readable under RLS).
-    const [channel] = await db
-      .select({ kind: schema.platformPaymentChannels.kind })
-      .from(schema.platformPaymentChannels)
-      .where(
-        and(
-          eq(schema.platformPaymentChannels.channel, channelCode),
-          eq(schema.platformPaymentChannels.enabled, true),
-          eq(schema.platformPaymentChannels.active, true),
-        ),
-      )
-      .limit(1);
-    if (!channel || !(channel.kind in PAYMENT_FEES)) {
+    // SOM-5 (ADR 0023): seller order re-bill uses active store payment plugins ONLY — never the
+    // platform's AutoLaris subscription key or `platform_payment_channels`.
+    const pluginOffers = await listPluginPaymentMethods(storeId);
+    const offer = pluginOffers.find((o) => o.code === channelCode) ?? null;
+    if (!offer) {
       return {
         kind: "result" as const,
         result: {
@@ -361,15 +350,8 @@ export async function createOrderPayment(
         } satisfies CreateOrderPaymentResult,
       };
     }
-    const gatewayFee = paymentFee(
-      channel.kind as FeeKind,
-      {
-        omsetIdr: order.goodsProceeds ?? Math.max(0, order.subtotal - order.discount),
-        payableIdr: order.orderPayable ?? order.total,
-      },
-      channelCode,
-    );
-    const buyerPayable = order.total + gatewayFee;
+    const gatewayFee = 0;
+    const buyerPayable = order.total;
 
     // Every prepaid row still `menunggu` is dead by the check above — say so (same as the shopper's
     // retry), so the order screen never shows a dead QR as "Menunggu".
@@ -399,9 +381,7 @@ export async function createOrderPayment(
         adminFee: gatewayFee,
         total: buyerPayable,
         status: "menunggu",
-        provider: "autolaris",
-        // AutoLaris' reff_id is the same caller-stable identity, not the order number. Its callback
-        // still resolves this exact persisted value, while a retry cannot mint a second remote intent.
+        provider: offer.pluginId,
         reffId: requestKey,
         channelCode,
         requestKey,
@@ -435,6 +415,7 @@ export async function createOrderPayment(
     return {
       kind: "owner" as const,
       paymentId: inserted.id,
+      pluginId: offer.pluginId,
       order,
       gatewayFee,
       buyerPayable,
@@ -454,46 +435,39 @@ export async function createOrderPayment(
     );
   }
 
-  if (!autolarisConfigured()) {
-    return finishFailedRequest(
-      storeId,
-      claim.paymentId,
-      "Payment gateway belum dikonfigurasi oleh platform.",
-    );
-  }
-
-  let providerResult: AlPayment;
-  try {
-    // AL-ORDER (owner ruling 2026-08-24): create a DIGITAL order (`courir_id=1`) instead of a bare
-    // H2H payment, so it appears in the AutoLaris CMS as an order with AutoLaris acting as gateway
-    // only (all shipping is KiriminAja). Same reff/callback contract; see alCreateOrder's header.
-    providerResult = await alCreateOrder({
+  const retryRes = await runPluginRetryPayment(
+    storeId,
+    claim.pluginId,
+    channelCode,
+    {
+      orderId: claim.order.id,
+      orderNumber: claim.order.number,
       reffId: requestKey,
-      channelCode,
-      // Grand total = order payable + OUR fee; the PSP nets its own against settlement.
-      amount: claim.buyerPayable,
-      customerName: claim.order.name ?? "Pelanggan",
-      customerPhone: claim.order.phone ?? "081200000000",
-      customerEmail: claim.order.email ?? "order@tokophi.id",
-      // Signed for THIS bill. `requestKey` is what lands in `payments.reff_id` below, and the
-      // callback binds the signature to that column.
-      callbackUrl: payCallbackUrl(requestKey),
-    });
-  } catch {
+      amountIdr: claim.order.total,
+      adminFeeIdr: claim.gatewayFee,
+      totalIdr: claim.buyerPayable,
+      customer: {
+        name: claim.order.name ?? "Pelanggan",
+        phone: claim.order.phone ?? "081200000000",
+        email: claim.order.email ?? "order@tokophi.id",
+      },
+    },
+  );
+
+  if (!retryRes.ok) {
     return finishFailedRequest(
       storeId,
       claim.paymentId,
-      "Gagal menghubungi payment gateway.",
+      retryRes.sellerReason ?? retryRes.error ?? "Gagal membuat tagihan.",
     );
   }
 
-  if (!providerResult.ok) {
-    return finishFailedRequest(
-      storeId,
-      claim.paymentId,
-      providerResult.error ?? "Gagal membuat tagihan.",
-    );
-  }
+  const inst = retryRes.instruction;
+  const parsedExpiresAt = inst.expiresAt ? new Date(inst.expiresAt) : null;
+  const expiresAt =
+    parsedExpiresAt && !Number.isNaN(parsedExpiresAt.getTime())
+      ? parsedExpiresAt
+      : null;
 
   await withTenant(storeId, async (db) => {
     const [updated] = await db
@@ -502,18 +476,15 @@ export async function createOrderPayment(
         requestState: "accepted",
         requestError: null,
         requestUpdatedAt: new Date(),
-        trxId: providerResult.trxId,
-        // OUR figures, written at insert and repeated here — never the provider's. The paid
-        // callback accepts `payments.total`; a provider figure that differs is a reconciliation
-        // finding, not a bill.
-        adminFee: claim.gatewayFee,
-        total: claim.buyerPayable,
-        virtualAccount: providerResult.virtualAccount,
-        qr: providerResult.qr,
-        url: providerResult.url,
-        paymentCode: providerResult.paymentCode,
-        // PAY-RETRY (0118): kept, so the next "is a bill live?" question has an answer.
-        expiresAt: providerResult.expiresAt ? new Date(providerResult.expiresAt) : null,
+        provider: inst.provider,
+        trxId: inst.externalId ?? null,
+        adminFee: inst.adminFeeIdr,
+        total: inst.totalIdr,
+        virtualAccount: inst.virtualAccount ?? null,
+        qr: inst.qr ?? null,
+        url: inst.url ?? null,
+        paymentCode: inst.paymentCode ?? null,
+        expiresAt,
       })
       .where(
         and(

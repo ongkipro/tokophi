@@ -269,10 +269,31 @@ export async function listPluginPaymentMethods(
   }
 }
 
+/**
+ * Thrown by a payment plugin's `startPayment` or `retryPayment` when the payment provider
+ * explicitly refused to create a bill (so nothing remote exists and the attempt may be marked
+ * `gagal` and retried). Unexpected throws (e.g. network timeouts) have an unknown outcome.
+ */
+export class PluginPaymentRefusedError extends Error {
+  readonly sellerReason: string;
+  constructor(sellerReason: string) {
+    super(sellerReason);
+    this.name = "PluginPaymentRefusedError";
+    this.sellerReason = sellerReason;
+  }
+}
+
 export type StartPluginPaymentResult =
   | { handled: false }
   | { handled: true; ok: true; pluginId: string; instruction: PluginPaymentInstruction }
-  | { handled: true; ok: false; pluginId: string; error: string };
+  | {
+      handled: true;
+      ok: false;
+      pluginId: string;
+      outcome: "refused" | "unknown";
+      error: string;
+      sellerReason?: string;
+    };
 
 /**
  * SOM-3: start payment through the active, unbroken plugin that owns `channelCode`.
@@ -295,20 +316,29 @@ export async function runPluginStartPayment(
     const instruction = await plugin.startPayment({ storeId }, order, channelCode);
     return { handled: true, ok: true, pluginId: plugin.id, instruction };
   } catch (e) {
+    const refused = e instanceof PluginPaymentRefusedError;
     console.error("[plugins] startPayment failed", {
       plugin: plugin.id,
       storeId,
       orderNumber: order.orderNumber,
       channelCode,
+      outcome: refused ? "refused" : "unknown",
       error: e instanceof Error ? e.message : String(e),
     });
-    return { handled: true, ok: false, pluginId: plugin.id, error: "Metode ini sedang tidak tersedia." };
+    return {
+      handled: true,
+      ok: false,
+      pluginId: plugin.id,
+      outcome: refused ? "refused" : "unknown",
+      error: "Metode ini sedang tidak tersedia.",
+      sellerReason: refused ? e.sellerReason : undefined,
+    };
   }
 }
 
 export type RetryPluginPaymentResult =
   | { ok: true; instruction: PluginPaymentInstruction }
-  | { ok: false; error: string };
+  | { ok: false; outcome: "refused" | "unknown"; error: string; sellerReason?: string };
 
 /**
  * SOM-3: retry an expired/failed plugin payment (Bayar ulang) for an active, unbroken store plugin.
@@ -324,20 +354,27 @@ export async function runPluginRetryPayment(
   const active = await enabledFor(storeId, opts?.plugins);
   const plugin = active.find((p) => p.id === pluginId);
   if (!plugin?.retryPayment) {
-    return { ok: false, error: "Metode ini sedang tidak tersedia." };
+    return { ok: false, outcome: "refused", error: "Metode ini sedang tidak tersedia." };
   }
   try {
     const instruction = await plugin.retryPayment({ storeId }, order, channelCode);
     return { ok: true, instruction };
   } catch (e) {
+    const refused = e instanceof PluginPaymentRefusedError;
     console.error("[plugins] retryPayment failed", {
       plugin: plugin.id,
       storeId,
       orderNumber: order.orderNumber,
       channelCode,
+      outcome: refused ? "refused" : "unknown",
       error: e instanceof Error ? e.message : String(e),
     });
-    return { ok: false, error: "Metode ini sedang tidak tersedia." };
+    return {
+      ok: false,
+      outcome: refused ? "refused" : "unknown",
+      error: "Metode ini sedang tidak tersedia.",
+      sellerReason: refused ? e.sellerReason : undefined,
+    };
   }
 }
 

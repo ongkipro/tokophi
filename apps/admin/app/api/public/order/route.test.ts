@@ -65,21 +65,46 @@ vi.mock("@/lib/data/areas", () => ({
 vi.mock("@/lib/cod", () => ({
   getCodPolicy: vi.fn(async () => ({ reason: () => null })),
 }));
-// The prepaid path ends at the payment gateway. These suites never reach it: "not configured" makes
-// the route answer 503 `orderCreated` AFTER the order row is written, which is exactly the row the
-// Mengantar stamp test reads. No network, no AutoLaris key.
-// PAY-RETRY adds two cases that DO reach a (stubbed) gateway — `gateway.mode` switches it per test and
-// is reset to "off" after each, so every other case keeps the never-called contract above.
-const gateway = vi.hoisted(() => ({ mode: "off" as "off" | "refuse" | "throw" }));
-vi.mock("@tokophi/lib/autolaris", async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
+// SOM-5: Buyer order paths never import or call platform AutoLaris. Prepaid non-transfer channels
+// arrive through active per-store payment plugins (`@/lib/plugins/registry`). `gateway.mode` toggles
+// the test plugin's response per test:
+//   · "off"    → plugin offers `mgChannel` at preflight, returns `{ handled: false }` (503 after commit)
+//   · "refuse" → explicit provider refusal (`outcome: "refused"`, marks shell `gagal`, 502)
+//   · "throw"  → unknown transport error (`outcome: "unknown"`, leaves shell `menunggu`, 502)
+const gateway = vi.hoisted(() => ({
+  mode: "off" as "off" | "refuse" | "throw",
+  pluginStores: new Set<string>(),
+}));
+vi.mock("@/lib/plugins/registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/plugins/registry")>();
   return {
     ...actual,
-    autolarisConfigured: () => gateway.mode !== "off",
-    alCreateOrder: vi.fn(async () => {
-      if (gateway.mode === "refuse") return { ok: false, error: "rc=07 kata-kata vendor" };
-      if (gateway.mode === "throw") throw new TypeError("fetch failed");
-      throw new Error("AutoLaris must not be called from this suite");
+    listPluginPaymentMethods: vi.fn(async (storeId: string) =>
+      gateway.pluginStores.has(storeId)
+        ? [{ pluginId: "test-pay", code: mgChannel, label: "QRIS (test)", kind: "qris" as const }]
+        : [],
+    ),
+    runPluginStartPayment: vi.fn(async () => {
+      if (gateway.mode === "refuse") {
+        return {
+          handled: true as const,
+          ok: false as const,
+          pluginId: "test-pay",
+          outcome: "refused" as const,
+          error: "Metode ini sedang tidak tersedia.",
+          sellerReason: "rc=07 kata-kata vendor",
+        };
+      }
+      if (gateway.mode === "throw") {
+        return {
+          handled: true as const,
+          ok: false as const,
+          pluginId: "test-pay",
+          outcome: "unknown" as const,
+          error: "Metode ini sedang tidak tersedia.",
+        };
+      }
+      return { handled: false as const };
     }),
   };
 });
@@ -359,7 +384,11 @@ beforeAll(async () => {
   for (const key of ["mgPrepaid", "mgCod", "mgGone", "mgRefused", "kaStamp", "alRefused", "alThrew"]) {
     await addStore(key, { status: "active", approvedAt, suspendedAt: null });
   }
-  // A platform channel only THIS run can name, removed in afterAll — the table is platform-wide.
+  for (const key of ["mgPrepaid", "mgGone", "mgRefused", "alRefused", "alThrew"]) {
+    gateway.pluginStores.add(fixtures[key]!.id);
+  }
+  // SOM-5 proof: even with a live row in `platform_payment_channels`, a store with no active
+  // payment plugin MUST be refused (400) before any order is written.
   await client`
     insert into platform_payment_channels (channel, label, kind, enabled, active)
     values (${mgChannel}, 'QRIS (test)', 'qris', true, true)
@@ -1058,5 +1087,18 @@ suite("POST /api/public/order — manual bank transfer (SOM-1a, 0128)", () => {
       expect(body.field).toBe("payment");
       expect(await mutationState(fixture.id)).toEqual(before);
     }
+  });
+
+  it("SOM-5: refuses a platform_payment_channels code (400) when the store has no active payment plugin", async () => {
+    const fixture = fixtures.transferOff!;
+    const before = await mutationState(fixture.id);
+    const res = await POST(
+      orderRequest("transferOff", { channelCode: mgChannel, sessionId: "", ip: "198.51.100.244" }),
+    );
+    const body = (await res.json()) as { ok?: boolean; field?: string };
+    expect(res.status).toBe(400);
+    expect(body.ok).toBe(false);
+    expect(body.field).toBe("payment");
+    expect(await mutationState(fixture.id)).toEqual(before);
   });
 });

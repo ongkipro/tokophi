@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-11-30 21:45 UTC — SOM-5 (A4) on `feat/som-a4-remove-order-autolaris` (stacked PR open, NOT merged, NOT deployed):** platform AutoLaris key removed from all buyer order paths (`api/public/order`, `pay/retry`, `pay/callback` order half, `cron/payment-advice` order half, `lib/actions/payments.ts`, storefront `enabledPaymentChannels()`); kept exclusively for TokoΦ subscription invoices (`invoices.kind='subscription'`), Super Admin relabelled `"Pembayaran langganan TokoΦ"`. `npm run test:db` on isolated `_test` DB: **291 files / 2819 tests passed (0 skipped)**; `npm run verify -w @tokophi/storefront` **8/8 green**.
+>
 > **⏸ 2026-11-30 14:29 UTC — CHECKPOINT (session paused):** production on **`ecd956ed`**, verified — O-02 (audit lines name the operator), O-03 (customer totals derived from orders), O-04 (product save compare-and-sets stock). All seven web containers healthy, `migrate`/`seed` Exited (0), probe exit 0, seven hosts 200, disk 52 %. Next: `specs/docs/tasks/2026-11-30-review-followup.md` § CHECKPOINT.
 >
 > **2026-11-30 12:47 UTC — production on `4e6f028b`:** UI-UNIFY 1–4b live (one token source; tone tokens; `@tokophi/ui/admin/*`; Super Admin on the shared PageHeader/KpiTile/EmptyState with a 3-up dashboard; confirm before destructive operator actions; real tabs), O-01 (gate refusals as toasts) and **Next.js 16.4.6** (7 medium advisories closed). No migration (127). Disk 34 % after cleanup. BUILD-LOG 2026-11-30 12:47.

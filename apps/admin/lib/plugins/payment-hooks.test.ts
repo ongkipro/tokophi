@@ -118,6 +118,7 @@ describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & fail
       });
       expect(await runPluginRetryPayment(storeId, "noop-pay", "TEST_QRIS", SAMPLE_ORDER, { plugins: [noopPay] })).toEqual({
         ok: false,
+        outcome: "refused",
         error: "Metode ini sedang tidak tersedia.",
       });
     }
@@ -181,13 +182,20 @@ describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & fail
       handled: true,
       ok: false,
       pluginId: "noop-pay",
+      outcome: "unknown",
       error: "Metode ini sedang tidak tersedia.",
+      sellerReason: undefined,
     });
 
     const retryRes = await runPluginRetryPayment(activeStoreId, "noop-pay", "TEST_VA", SAMPLE_ORDER, {
       plugins: [throwingStart],
     });
-    expect(retryRes).toEqual({ ok: false, error: "Metode ini sedang tidak tersedia." });
+    expect(retryRes).toEqual({
+      ok: false,
+      outcome: "unknown",
+      error: "Metode ini sedang tidak tersedia.",
+      sellerReason: undefined,
+    });
 
     const cbRes = await runPluginCallback("noop-pay", new Request("https://example.invalid/cb"), "handle-1", {
       plugins: [throwingStart],

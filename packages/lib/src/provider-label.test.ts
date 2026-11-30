@@ -45,7 +45,6 @@ const CLIENT_SURFACES = ["apps/admin/", "apps/storefront/", "apps/landing/"];
 // Every remaining prose-shaped match, NAMED, with the reason it is not client-visible. An entry
 // must still match something — an allowance that matches nothing is a hole that reads like a rule.
 const ALLOWED: { snippet: string; why: string }[] = [
-  { snippet: 'provider : "autolaris"', why: "the stored value of payments.provider — a row the code reads back, never a label" },
   { snippet: '"[shipping] cannot build a KiriminAja order_id"', why: "console.error — a server log, not a screen" },
 ];
 
