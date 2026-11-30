@@ -4613,6 +4613,7 @@
           "saveGateways",
           "saveMengantarPartner",
           "saveMengantarProductionOrigin",
+          "saveMengantarShareRule",
           "savePaymentChannels",
           "savePayoutPolicy",
           "saveProviderCredentials",
@@ -4774,9 +4775,12 @@
         "exports": [
           "RECONCILE_REASON_MIN",
           "listMengantarAccounts",
+          "listMengantarShareRules",
           "listStrandedMengantar",
           "listUnknownMengantar",
-          "reconcileUnknownBookingWith"
+          "mengantarShareSummary",
+          "reconcileUnknownBookingWith",
+          "saveMengantarShareRuleInDb"
         ]
       },
       {
