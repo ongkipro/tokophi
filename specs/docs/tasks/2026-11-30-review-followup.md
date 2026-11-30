@@ -57,7 +57,7 @@ Report: `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md` in that wor
 ## Phase 3 — REV-1130-3 · Worktree hygiene
 
 - [x] (2026-11-30: removed with plain `git worktree remove` + `git branch -d`, both refuse on unmerged/dirty) Remove worktrees `tokophi-kelola` and `tokophi-streamline`: both are clean and 0 commits ahead of `main`. Check first that no process has either one as its cwd.
-- [ ] Remove `tokophi-ui-review` only after 2a (snapshot + bundle verified).
+- [x] (2026-11-30, after #493 merged: every stranded file outside the 12 conflict/artefact files compared byte-identical with `origin/main`, 0 differ; backup tar verified) Remove `tokophi-ui-review`, then `tokophi-uirport`; local branches `fix/seller-superadmin-review-1116` (0 own commits) and `fix/ui-review-1116-port` (merged) deleted.
 - [ ] The 3 kept local branches (`feat/seller-release-h2`, `feat/autolaris-auto-confirm`, `fix/landing-review-r8`) and the 162 unmerged remote branches: **listed only**. Deleting a remote branch needs the owner's explicit command.
 
 ## Phase 4 — REV-1130-4 · Deploy state + uptime cadence
