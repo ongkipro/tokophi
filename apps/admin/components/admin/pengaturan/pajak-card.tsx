@@ -28,7 +28,10 @@ export function PajakCard() {
 
   const save = () =>
     start(async () => {
-      const r = await saveTaxSettings({ enabled, ratePct: Number(rate.replace(/[^0-9.]/g, "")) || 0, inclusive });
+      // The rate is a WHOLE percent (the column is an integer). The field keeps digits only, so the
+      // number on screen is the number saved: "11,5" used to be stripped to 115 here, clamped to 100
+      // on the server, and saved as PPN 100% under a success toast.
+      const r = await saveTaxSettings({ enabled, ratePct: Number(rate) || 0, inclusive });
       if (r.ok) toast.success("Pengaturan pajak disimpan.");
       else toast.error(r.error ?? "Gagal menyimpan.");
     });
@@ -57,7 +60,7 @@ export function PajakCard() {
             className="max-w-40 tabular-nums"
             inputMode="numeric"
             value={rate}
-            onChange={(e) => setRate(e.target.value)}
+            onChange={(e) => setRate(e.target.value.replace(/\D/g, "").slice(0, 3))}
             disabled={!canWrite || !enabled}
           />
           <p className="text-xs text-muted-foreground">Tarif PPN umum di Indonesia saat ini 11%.</p>

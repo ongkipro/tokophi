@@ -24,6 +24,25 @@ Executor: Main Session. Owner: "update update log di dalam superadmin".
 - **Guards after the doc edits:** `vitest run test apps/super-admin packages/lib/src/provider-label.test.ts` → 225 files / 2203 passed (48 files DB-skipped), incl. doc-counts and page-map-fresh.
 - **Files:** `apps/super-admin/lib/data/dev-logs.ts`, `specs/docs/TASKS.md`, `specs/docs/tasks/2026-11-30-review-followup.md`, `CHANGELOG.md`, `BUILD-LOG.md`.
 
+### [2026-11-30 11:40 UTC] — FIX · REV-1130-2: UI-REVIEW-1116 rescued onto `main` (branch `fix/ui-review-1116-port`)
+Executor: Main Session. Owner: "buat task lengkapnya … kemudian jalankan task dan development bertahap". Plan: `specs/docs/tasks/2026-11-30-review-followup.md`.
+- **Preserved first:** the uncommitted tree of worktree `tokophi-ui-review` (49 files on base `d6db6598`) archived to `/data/backups/tokophi-worktrees/uir-1116-20261130.{tracked.patch,tar.gz,untracked.list,base}`. That worktree was not modified.
+- **Port:** new worktree `tokophi-uirport` from `origin/main` `18c22d33`; `git apply --3way` + the 7 untracked files. Conflicts in 6 files:
+  - **Dashboard:** #488 had shipped `getDashboardOrderCounts()` (Pesanan tab predicates) for the same 50-row bug. Resolution = ONE producer per number. Antrian Kerja + "Uang tertahan" stay on #488's counts; `getOrderTotals()` is narrowed to the "Status Pesanan · Seluruh pesanan" breakdown (`byStatus` + `total`, explicit `store_id` filter), the only figure #488 did not cover. `getOrders({ limit: 6 })` feeds "Pesanan Terbaru" only.
+  - BUILD-LOG / STATUS: both sides kept; the STATUS line now says where the work came from. PAGE_MAP regenerated.
+  - `apps/super-admin/next-env.d.ts` dropped (a build artefact, not a fix).
+- **Verification:**
+  - `npm run test:db` on an `ai-testdb` clone (`uirport_test`): **275 files / 2713 tests passed, 0 skipped**.
+  - `tsc --noEmit` admin 0 / super-admin 0; `lint -w @tokophi/admin` 0 errors (12 warnings, same as `main`); `verify-source-size` ok; `build:admin` + `build:super` exit 0 (with a `DATABASE_URL`, as in CI).
+  - Mutation proofs on copies: `rank-floors.test.ts` **red 6/6** against `main`'s `actions.ts`, green 6/6 on the fix; `product-numbers.test.ts` **red 2/3** with `productNumberProblem` short-circuited to `null`.
+  - Browser (Playwright, admin production build on :3517, PRIVATE clone `tokophi_uirport` of the 2026-11-16 production copy, throwaway `AUTH_SECRET`, temp session for the demo owner; server killed by its own PID afterwards):
+    - Dashboard at 1440 + 390: "41 Perlu dikirim" = sidebar badge 41 = SQL 41; Status Pesanan 9/34/33/135/0/11 = 222 = SQL total; "Rp 14.482.055 tertahan di 41 pesanan"; no horizontal overflow; 0 console errors.
+    - **UIR-01:** new product with Harga typed `150.000` → `product_variants.price_idr = 150000` (was Rp150).
+    - **UIR-02:** PPN switched on, `11,5` typed (field holds `115`) → toast "Tarif PPN harus angka bulat antara 0 dan 100.", DB unchanged (`off / 11`).
+    - **UIR-04:** "Tandai selesai" on `PHI-4970` opens "Tandai pesanan selesai? … Dana pesanan ini dilepas ke Saldo …"; Escape leaves the order `dikirim`.
+    - Only console noise: 404 on `/api/uploads/*.webp` (the worktree has no uploads mirror).
+- **Outcome:** committed `5286f181`, PR #493, CI 7/7 green, merged `851c3a2a` (owner: "jalankan bertahap rekomendasimu"). NOT deployed — production deploy waits for the owner's explicit go. Clone `tokophi_uirport` kept; drop with `dropdb`.
+
 ### [2026-11-25 10:40 UTC] — OPS · L2 uptime probe scheduled (BACKLOG P1.8) after the 2026-11-22 incident
 Executor: Main Session. Owner: "lanjut dan sempurnakan yang belum, pastikan tokophi live dulu".
 - **Live re-check first:** apex/`www`/`app./login`/`rich./login`/`toko.`/`toko./checkout`/`panduan.`/`batiknusantara.tokophi.id`/`affiliate./masuk` 200/301; Playwright on `toko.tokophi.com` 0 console errors; `op:"rates"` for the demo store to Banyumanik returned JNE Rp11.000 + SPX Rp15.000 (live KiriminAja).
@@ -5541,3 +5560,47 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Landed:** `offsite-ok 2026-11-16T07:16:50Z bucket=volumdev-backups retention=30d`; `/offsite-state/last-ok` = 1794813410 (07:16:50) read inside `super-admin` → the Super Admin backup tile turns OK; every container `(healthy)` incl. `backup-offsite` (unhealthy since 2026-11-15). **R-22 closed:** first `.globals.sql` offsite (4 files, e.g. `tokophi-20261116-052718.globals.sql` beside its `.dump`); 106 objects total.
 - **Bucket lock (`postgres/`, 29 d) proven by refusal, with an incident in the test:** the overwrite probe targeted "the newest `.globals.sql`", but none existed offsite yet, so the target name was EMPTY and the probe re-uploaded the whole prefix with identical bytes. Every object younger than 29 d was refused (`409 ObjectLockedByBucketPolicy`) — the lock works. 8 dumps from 2026-10-16…18 (older than 29 d, unlocked) were rewritten with their own bytes (content intact) but their server time became 2026-11-16, so they are now locked until ~2026-12-15. Effect: the hourly prune logs `Couldn't delete … 409` for them until then; `rclone delete` is not `&&`-chained, so each round still ends `offsite-ok` (observed 07:16:50). ~20 MB extra storage for a month. Lesson: a probe that writes must refuse an empty target name.
 - **Firewall:** old SSH rule `118.99.113.0/32` (#11) deleted on the owner's word ("hapus boleh"); only `182.253.122.67/32` (#12) remains for port 22.
+
+### [2026-11-16 10:20 UTC] — REVIEW + FIX · UI-REVIEW-1116 Seller + Super Admin (buttons, actions, system, UX) — branch `fix/seller-superadmin-review-1116`, not committed
+
+- **Executor:** Main Session (+ six read-only review agents, findings re-checked before use). Owner: "review button function action | sistem | tampilan ui ux dashboard seller dan super admin … buat report jika ada yang kurang juga perbaikan".
+- **Report:** `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md`. It holds 26 fixes (UIR-01…26), 25 open findings (O-01…O-25), 2 environment findings and 6 owner decisions.
+- **Fixed — Seller:**
+  - money: product price/number parsing (P0) and the PPN rate clamp;
+  - counts: Dashboard counts over all orders (`getOrderTotals`);
+  - confirmations: order cancel/complete (list + detail), product archive (`produk/[id]/archive-product.tsx`), team-member removal;
+  - data loss: kategori "Otomatis" save no longer empties the category;
+  - forms and uploads: 2 MB uploads (`serverActions.bodySizeLimit`), login/signup keep input after a refusal, blog author + SEO fields;
+  - honesty and gating: Langganan honest under an operator lock or pending review; Alamat and Ulasan gated by capability; team-card roles;
+  - small fixes: Tema selection per tab, `/crm` with no templates, Saldo dialog, faktur `gagal`, Tiptap duplicate link.
+- **Fixed — Super Admin:** the support rank can work the ticket desk; owner hand-over needs owner rank and roles are whitelisted at runtime; role labels; the double toast; Pengiriman dialogs keep input on failure; Indonesian `error.tsx` / `not-found.tsx`; store detail fits 390 px.
+- **Fixed — docs:** the operator-password-reset claim in `AGENTS.md` and `rules/super-admin.md`.
+- **Files:**
+  - Seller pages/components: `apps/admin/app/(admin)/{page.tsx,dashboard-client.tsx,pesanan/pesanan-client.tsx,pesanan/[id]/order-detail.tsx,produk/[id]/product-editor.tsx,produk/[id]/archive-product.tsx (new),produk/kategori/[id]/collection-editor.tsx,blog/[id]/article-editor.tsx,saldo/saldo-client.tsx,tema/tema-client.tsx,crm/page.tsx,pelanggan/ulasan/ulasan-client.tsx,akun/langganan/page.tsx}`, `apps/admin/app/{login/login-form.tsx,daftar/daftar-form.tsx,faktur/[number]/page.tsx}`, `apps/admin/components/admin/pengaturan/{pajak-card,pengguna-card,sender-address-card}.tsx`.
+  - Seller server code: `apps/admin/lib/{actions/products.ts,actions/tax.ts,actions/articles.ts,actions/collections.ts,data/orders.ts,data/dashboard.ts,data/articles.ts,types/domain.ts,product-numbers.ts (new)}`, `apps/admin/next.config.ts`.
+  - Super Admin: `apps/super-admin/lib/actions.ts`, `apps/super-admin/app/(platform)/{error.tsx (new),not-found.tsx (new),toko/[id]/store-detail.tsx,pengiriman/pengiriman-client.tsx}`.
+  - Shared UI: `packages/ui/src/components/ui/rich-text-editor.tsx`.
+  - Tests: `apps/admin/lib/product-numbers.test.ts` (new), `apps/super-admin/lib/rank-floors.test.ts` (new), `apps/admin/lib/no-silent-delete.test.ts`.
+  - Scripts and docs: `scripts/verify-source-size.mjs` (product editor ceiling 1580 → 1562, extracted), `specs/docs/PAGE_MAP.md` + `page-map.json` (regenerated), `AGENTS.md`, `specs/docs/rules/super-admin.md`, `specs/docs/{TASKS,STATUS}.md`, `CHANGELOG.md`.
+- **Verification:**
+  - `npm run test:db` on a private `_test` DB, final tree: **271 files / 2688 tests passed**.
+  - `rank-floors.test.ts`: red 6/6 against `main`'s `actions.ts`, green on the fix.
+  - `npm run build:admin` and `npm run build:super` pass. `tsc --noEmit` clean on both apps. ESLint: 0 errors, the same 12 warnings as `main`. `verify-source-size` passes.
+  - Browser (Playwright/Chromium, private clone `tokophi_uireview` migrated to head, throw-away `AUTH_SECRET`): 16/16 + 10/10 + 1/1 + 2/2 + 4/4 + 2/2 scripted checks pass (the last pair: the cancel dialog's copy for a paid-online vs a COD order).
+  - Crawl of 170 renders (73 routes × 1440/390 + front doors), before vs after: 0 dead links, 0 page-level overflow, Tiptap warnings 8 → 0, console/page errors (excluding 404 noise) 11 → 5. The 5 remaining are pre-existing hydration mismatches plus a dev LCP hint caused by the test upload.
+- **Environment found (ENV-1):** the shared local `tokophi` DB has 117 migrations applied against the repo's 127. On `main`, the Seller Dashboard, Pesanan and Keuangan 500 locally (`relation "affiliates" does not exist`). **Owner action:** `tokophi-sync-prod`. The shared DB was not touched.
+- **Not done:** O-01…O-25 (report §B). The biggest is O-01: about 30 handlers let a thrown gate error replace the page. No commit, no PR, no deploy.
+
+### [2026-11-16 11:05 UTC] — OPS · `tokophi-sync-prod` reconfigured for the dedicated host; local DB = production again (ENV-1)
+
+- **Executor:** Main Session. Owner ran `tokophi-sync-prod`, got "disabled – volumdev retired 2026-10-28; reconfigure for tokophi-new first", then approved "pasang + jalankan".
+- **Cause of ENV-1:** the script had been guarded off since 2026-11-05, still pointing at the retired host. So the shared local `tokophi` DB stopped at 117 migrations, and `main`'s Seller Dashboard / Pesanan / Keuangan answered 500 locally (`relation "affiliates" does not exist`).
+- **Change (device-local, `~/.local/bin/tokophi-sync-prod`, not in this repo):**
+  - targets SSH alias `tokophi-new-ops` (overridable via `TOKOPHI_SSH_TARGET`) with `sudo docker`;
+  - resolves the container (`postgres-<app uuid>*`) and the uploads volume mountpoint at run time instead of hard-coding them;
+  - a remote preflight (passwordless sudo, rsync, container, volume) runs before anything local is touched;
+  - uploads are pulled with `--rsync-path="sudo rsync"`;
+  - the guarded original is kept in `~/.config/ai-local/backups/tokophi-sync-prod.guarded-20261116`.
+  - Production is only read.
+- **Run:** 101 tables / 180,122 rows identical to production; local migrations 127 = repo journal; 391 upload files mirrored; previous DB kept as `tokophi_pre_sync_20261116_175350`; backups in `/data/backups/tokophi-local`.
+- **Verification:** the `main` checkout's Seller app against the synced DB: `/`, `/pesanan`, `/keuangan`, `/affiliate` → 200; 0 missing-relation errors in the server log; `git status` clean.

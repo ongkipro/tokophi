@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -32,6 +32,7 @@ import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@/components/admin/tab-strip";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { ResponsiveTable, DataCard, DataRow } from "@/components/admin/responsive-table";
 import {
   DropdownMenu,
@@ -106,14 +107,36 @@ export function PesananClient({
       if (res.applied) toast.success(`${o.id} — ${label}`);
       else toast.error(`${o.id} — ${orderStatusRefusalMessage(res.reason)}`);
       router.refresh(); // refresh either way: on a refusal this is what corrects the stale row
+      setConfirm(null);
     });
   }
+
+  // `batal` and `selesai` are TERMINAL (`applyOrderStatusChange`): batal restocks, fails the pending
+  // payment and claws back the sale; selesai releases the money to Saldo (and books COD as collected).
+  // Both ran on one click — "Selesaikan" even sits directly on the mobile card. They now ask first;
+  // `diproses` stays one click because it is reversible in effect (nothing is paid out or undone).
+  const [confirm, setConfirm] = useState<{ o: OrderListRow; to: "batal" | "selesai" } | null>(null);
+  const request = (o: OrderListRow, to: "diproses" | "dikirim" | "selesai" | "batal", label: string) =>
+    to === "batal" || to === "selesai" ? setConfirm({ o, to }) : advance(o, to, label);
 
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd = Math.min(page * pageSize, total);
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
+      <ConfirmDelete
+        open={confirm !== null}
+        onOpenChange={(open) => { if (!open) setConfirm(null); }}
+        title={confirm?.to === "selesai" ? `Selesaikan ${confirm.o.id}?` : `Batalkan ${confirm?.o.id ?? "pesanan"}?`}
+        description={
+          confirm?.to === "selesai"
+            ? `Tandai selesai hanya kalau paket sudah diterima pembeli. Dana ${IDR(confirm.o.sellerEntitlement)} dilepas ke Saldo dan status ini tidak bisa dikembalikan (selain lewat retur).`
+            : cancelCopy(confirm?.o)
+        }
+        confirmLabel={confirm?.to === "selesai" ? "Ya, selesaikan" : "Ya, batalkan pesanan"}
+        onConfirm={() => confirm && advance(confirm.o, confirm.to, confirm.to === "selesai" ? "diselesaikan" : "dibatalkan")}
+        pending={pending}
+      />
       <PageHeader title="Pesanan Saya" desc="Kelola pesanan yang masuk dan status pengirimannya.">
         <Button
           variant="outline"
@@ -249,7 +272,7 @@ export function PesananClient({
 
                     <TableCell className="py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <RowAction o={o} canWrite={canWrite} pending={pending} onAdvance={advance} />
+                        <RowAction o={o} canWrite={canWrite} pending={pending} onAdvance={request} />
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             render={
@@ -268,7 +291,7 @@ export function PesananClient({
                                 <DropdownMenuItem
                                   variant="destructive"
                                   disabled={pending}
-                                  onClick={() => advance(o, "batal", "dibatalkan")}
+                                  onClick={() => setConfirm({ o, to: "batal" })}
                                 >
                                   <XCircle className="size-4" /> Batalkan
                                 </DropdownMenuItem>
@@ -305,7 +328,7 @@ export function PesananClient({
                     badge={<OrderStatusBadge status={o.status} />}
                     // `h-11` only here: this branch renders below `md`, so the desktop table's rows
                     // keep their compact 28px buttons.
-                    actions={<RowAction o={o} canWrite={canWrite} pending={pending} onAdvance={advance} className="h-11 px-4" />}
+                    actions={<RowAction o={o} canWrite={canWrite} pending={pending} onAdvance={request} className="h-11 px-4" />}
                     media={<OrderProductCell lines={o.lines} lineCount={o.lineCount} />}
                   >
                     <DataRow label="Pembeli">
@@ -490,6 +513,18 @@ function RowAction({
       <CheckCircle2 className="size-4" /> Selesaikan
     </Button>
   );
+}
+
+// What `applyOrderStatusChange(…, "batal")` does to THIS order, read off `lib/order-status.ts`:
+// restock, a still-unpaid bill fails, a payment already received (non-COD) becomes a refund row owed
+// to the buyer, and a booked shipment is NOT cancelled with it.
+function cancelCopy(o: OrderListRow | undefined): string {
+  if (!o) return "";
+  const parts = ["Pesanan dibatalkan dan stok dikembalikan."];
+  parts.push(o.paid && o.paymentMethod !== "cod" ? "Pembeli sudah membayar — dananya dicatat untuk dikembalikan ke pembeli." : "Tagihan yang belum dibayar ditutup.");
+  if (o.courier || o.awb) parts.push("Pengiriman yang sudah dibooking TIDAK ikut dibatalkan — batalkan dulu dari halaman detail pesanan.");
+  parts.push("Status ini tidak bisa dikembalikan.");
+  return parts.join(" ");
 }
 
 function EmptyState({ tab, filtered }: { tab: OrderTab; filtered: boolean }) {

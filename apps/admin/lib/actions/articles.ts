@@ -17,6 +17,9 @@ export type ArticleInput = {
   /** Which blog the article belongs to. Omitted / unknown → the store's first blog. */
   blogId?: string;
   published: boolean;
+  /** `articles.seo_title` / `seo_desc` — the storefront's `blog/[handle].astro` already prefers them. */
+  seoTitle?: string;
+  seoDesc?: string;
 };
 
 /**
@@ -56,6 +59,8 @@ const fields = (i: ArticleInput, currentPublishedAt: Date | null) => ({
   excerpt: i.excerpt || null,
   author: i.author || null,
   imageUrl: i.imageUrl || null,
+  seoTitle: i.seoTitle?.trim() || null,
+  seoDesc: i.seoDesc?.trim() || null,
   status: (i.published ? "terbit" : "draft") as "terbit" | "draft",
   publishedAt: publishedAtFor(i.published, currentPublishedAt),
 });

@@ -401,12 +401,17 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                 </span>
               </button>
 
+              {/* Not selectable for a collection that is not already otomatis: nothing evaluates the
+                  conditions yet (lib/actions/collections.ts → syncChildren), so choosing it promised
+                  products that never arrived. Same "belum tersedia" convention as Impor on /produk. */}
               <button
                 type="button"
                 onClick={() => setType("otomatis")}
                 aria-pressed={type === "otomatis"}
+                disabled={collection?.type !== "otomatis"}
+                title={collection?.type !== "otomatis" ? "Kategori otomatis belum tersedia" : undefined}
                 className={cn(
-                  "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors",
+                  "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                   type === "otomatis"
                     ? "border-primary bg-primary/5 ring-1 ring-primary/30"
                     : "hover:bg-muted/50"
@@ -427,7 +432,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                     <Zap className="size-3.5 text-primary" /> Otomatis
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Produk yang cocok dengan kondisi ditambahkan otomatis
+                    Belum tersedia — kondisi disimpan, tetapi produk belum ditambahkan otomatis. Anggota kategori tidak diubah.
                   </span>
                 </span>
               </button>
@@ -612,7 +617,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                 </>
               ) : (
                 <p className="rounded-lg border bg-muted/30 px-3 py-6 text-center text-sm text-muted-foreground">
-                  Produk yang cocok dengan kondisi di atas ditambahkan otomatis di toko.
+                  Kondisi ini disimpan, tetapi belum dijalankan — produk di kategori ini tidak berubah otomatis.
                 </p>
               )}
             </CardContent>

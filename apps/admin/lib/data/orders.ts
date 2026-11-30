@@ -4,6 +4,7 @@ import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import { likeContains } from "@tokophi/lib/like";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import type { Order } from "@/lib/types/domain";
+import type { OrderTotals } from "@/lib/data/dashboard";
 import { latestPaymentFirst } from "@/lib/data/order-payment";
 import { commissionState } from "@/lib/commission-state";
 
@@ -426,6 +427,29 @@ export async function getDashboardOrderCounts(): Promise<DashboardOrderCounts> {
  * waiting on the buyer. A badge that counts work you cannot do is a badge that teaches people to
  * ignore badges.
  */
+/**
+ * The Dashboard's "Status Pesanan · Seluruh pesanan" breakdown, counted over EVERY order of the store.
+ *
+ * ⚠️ It used to be a filter over `getOrders()` — whose default is the 50 newest rows — so on the demo
+ * store (222 orders) the breakdown summed to 50. A count is a COUNT query, not a filter over a page.
+ * (Antrian Kerja + "Uang tertahan" are `getDashboardOrderCounts()` above, not this.)
+ */
+export async function getOrderTotals(): Promise<OrderTotals> {
+  return withCurrentTenant(async (db, storeId) => {
+    // Explicit store filter on top of RLS: a count that silently spans tenants on an owner-role
+    // connection is the failure mode this file must never have.
+    const rows = (await db.execute(sql`
+      select o.status::text as status, count(*)::int as n
+      from orders o
+      where o.store_id = ${storeId}
+      group by o.status
+    `)) as unknown as { status: Order["status"]; n: number }[];
+    const byStatus: OrderTotals["byStatus"] = { baru: 0, diproses: 0, dikirim: 0, selesai: 0, retur: 0, batal: 0 };
+    for (const r of rows) if (r.status in byStatus) byStatus[r.status] = r.n;
+    return { byStatus, total: rows.reduce((a, r) => a + r.n, 0) };
+  });
+}
+
 export async function getPerluDikirimCount(): Promise<number> {
   return withCurrentTenant(async (db) => {
     const [row] = (await db.execute(sql`

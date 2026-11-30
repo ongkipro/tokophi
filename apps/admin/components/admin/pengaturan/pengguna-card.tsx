@@ -16,12 +16,15 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator,
 } from "@tokophi/ui/dropdown-menu";
 import { useCan } from "@/components/admin/permissions";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ROLE_LABEL } from "@/lib/rbac-policy";
 import {
   getStoreUsers, inviteStoreUser, setStoreUserRole, removeStoreUser,
   type StoreUserRow, type ManageableRole, type InviteResult,
 } from "@/lib/actions/users";
 
-const ROLE_LABEL: Record<string, string> = { owner: "Pemilik", admin: "Admin", staff: "Staf", gudang: "Staf Gudang" };
+// ROLE_LABEL comes from `lib/rbac-policy` — the local copy here knew four of the six roles, so an
+// Advertiser / Customer Service member rendered an EMPTY badge and toasts said "advertiser" / "cs".
 const ROLE_BADGE: Record<string, "default" | "secondary" | "outline"> = {
   owner: "default", admin: "secondary", staff: "outline", gudang: "outline",
   advertiser: "outline", cs: "outline",
@@ -44,6 +47,9 @@ export function PenggunaCard() {
   const [rows, setRows] = React.useState<StoreUserRow[] | null>(null);
   const [inviteOpen, setInviteOpen] = React.useState(false);
   const [pending, start] = React.useTransition();
+  // Who is about to lose access. "Keluarkan" used to run straight from the menu item — one
+  // mis-tap and a team member was locked out (TASKS Epic 1: no silent destructive clicks).
+  const [removing, setRemoving] = React.useState<{ userId: string; email: string } | null>(null);
 
   const load = React.useCallback(() => {
     getStoreUsers().then(setRows).catch(() => setRows([]));
@@ -61,6 +67,7 @@ export function PenggunaCard() {
       const r = await removeStoreUser(userId);
       if (r.ok) { toast.success("Anggota dikeluarkan."); load(); }
       else toast.error(r.error ?? "Gagal mengeluarkan anggota.");
+      setRemoving(null);
     });
 
   return (
@@ -110,7 +117,7 @@ export function PenggunaCard() {
                       <DropdownMenuItem key={r.role} onClick={() => changeRole(m.userId, r.role)}>{r.label}</DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onClick={() => remove(m.userId)}>Keluarkan</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onClick={() => setRemoving({ userId: m.userId, email: m.email })}>Keluarkan</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -122,11 +129,23 @@ export function PenggunaCard() {
         <div className="mt-1 rounded-lg border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground">
           <p className="mb-1.5 font-medium text-foreground">Peran</p>
           <ul className="grid gap-1">
-            <li><span className="font-medium text-foreground">Owner</span> — akses penuh termasuk penagihan &amp; hapus toko.</li>
-            <li><span className="font-medium text-foreground">Admin</span> — kelola produk, pesanan, dan pengaturan.</li>
-            <li><span className="font-medium text-foreground">Staf</span> — akses terbatas untuk operasional harian.</li>
+            {/* Rendered from MANAGEABLE so this box cannot disagree with the picker again: it said
+                "Admin — … dan pengaturan" (Admin has no settings:write) and listed 3 of 6 roles. */}
+            <li><span className="font-medium text-foreground">{ROLE_LABEL.owner}</span> — akses penuh, termasuk pengaturan toko, rekening, dan tagihan langganan.</li>
+            {MANAGEABLE.map((r) => (
+              <li key={r.role}><span className="font-medium text-foreground">{r.label}</span> — {r.desc}</li>
+            ))}
           </ul>
         </div>
+        <ConfirmDelete
+          open={removing !== null}
+          onOpenChange={(open) => { if (!open) setRemoving(null); }}
+          title="Keluarkan anggota?"
+          description={`${removing?.email ?? "Anggota ini"} langsung kehilangan akses ke Dashboard Seller toko ini. Akunnya tidak dihapus — Anda bisa mengundangnya lagi kapan saja.`}
+          confirmLabel="Ya, keluarkan"
+          onConfirm={() => removing && remove(removing.userId)}
+          pending={pending}
+        />
       </CardContent>
       <CardFooter className="justify-end">
         <p className="mr-auto text-xs text-muted-foreground">

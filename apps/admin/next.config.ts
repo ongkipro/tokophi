@@ -26,6 +26,13 @@ const nextConfig: NextConfig = {
   },
   transpilePackages: ["@tokophi/db", "@tokophi/lib", "@tokophi/sections", "@tokophi/ui"],
   serverExternalPackages: ["postgres", "sharp"],
+  experimental: {
+    // Every image upload (product photos, Files, logo, category image) is a Server Action. Next's
+    // default body limit is 1 MB, while the UI and `MAX_BYTES` (lib/image-store.ts) promise 2 MB — so
+    // a 1–2 MB photo passed the client check and died with a 413 ("gagal diunggah"). 3 MB leaves room
+    // for the multipart envelope; `MAX_BYTES` stays the real boundary.
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   // The whole merchant admin (app.tokophi.com) must stay out of search engines: login, /daftar,
   // the Akun/credential screens, printable /faktur/*, every /api/* route and every uploaded file.
   // `headers()` matches BEFORE the filesystem, so this covers API routes, /public assets and

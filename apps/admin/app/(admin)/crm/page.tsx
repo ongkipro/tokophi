@@ -231,10 +231,14 @@ export default async function CrmPage() {
                 // `link: ""` — see `followup-client.tsx`. A follow-up row carries no checkout
                 // session, so no recovery link exists here; without this an unknown `{{link}}` would
                 // go out to a customer verbatim.
-                const message = fillTemplate(tpl.body, {
+                // `tpl?.` — with every template deleted, `WA_TEMPLATES[0]` is undefined and `tpl.body`
+                // threw during render: the whole /crm page went 500. `total` is mapped like
+                // `followup-client.tsx` does, or `{{total}}` reached the buyer verbatim.
+                const message = fillTemplate(tpl?.body ?? "", {
                   nama: f.customer,
                   produk: f.context,
                   no_pesanan: f.context,
+                  total: f.context,
                   toko: storeName ?? "Toko",
                   link: "",
                 });

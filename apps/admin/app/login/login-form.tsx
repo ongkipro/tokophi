@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useTransition, type FormEvent } from "react";
 import { signIn } from "@/lib/actions/auth";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
@@ -8,6 +8,17 @@ import { GoogleButton } from "@/app/daftar/google-button";
 
 export function LoginForm({ googleEnabled, notice }: { googleEnabled: boolean; notice?: string }) {
   const [state, action, pending] = useActionState(signIn, {});
+  const [, startTransition] = useTransition();
+  // ⚠️ `onSubmit` + `startTransition`, NOT `<form action={action}>`. React 19 RESETS every uncontrolled
+  // field after a form action settles — including when it settles with `{ error }`. On this form that
+  // wiped the email after a wrong password, and on a 2FA account it wiped email AND password the moment
+  // the code field appeared, while the second submit needs all three. Dispatching the same action
+  // from `onSubmit` keeps the values (native `required` validation still runs before `onSubmit`).
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
   return (
     <div className="flex flex-col gap-4">
       {googleEnabled && (
@@ -20,7 +31,7 @@ export function LoginForm({ googleEnabled, notice }: { googleEnabled: boolean; n
           </div>
         </>
       )}
-      <form action={action} className="flex flex-col gap-4">
+      <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
           {/* ⚠️ NO `defaultValue`. It pre-filled the seeded owner's address, so this page published
