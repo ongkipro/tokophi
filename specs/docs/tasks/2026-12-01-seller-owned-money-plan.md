@@ -7,6 +7,8 @@ is cleaned out ("sistem … ini kita bersihkan"). "Update md dulu" — this file
 **Decision record:** `specs/decisions/0023-mengantar-shipping-autolaris-payment.md` (Proposed). **Evidence:**
 `2026-12-01-mengantar-only-readiness.md`. **Task line:** `TASKS.md` → `SHIP-MENGANTAR-ONLY`.
 
+PR-sized steps in execution order (waves A–D, gates, proofs): `2026-12-01-som-work-breakdown.md`.
+
 ## 1. Approach — build the new path first, then delete the old one (recommended)
 
 Not "delete then rebuild": a store must be able to take an order on every day of the move. Each slice below

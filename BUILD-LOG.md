@@ -15,6 +15,7 @@ Executor: Main Session. Owner: "mengantar untuk pengiriman, autolaris untuk pemb
 - The per-courier partner percentages are NOT in this repository (public); device-local only. Rule also in the `mengantar-api` skill.
 - Owner rulings later the same day: a store's Mengantar account is always a NEW account created through TokoΦ (an email already registered on Mengantar must use a different email); COD settlement/payout stays in the seller's Mengantar account, TokoΦ only syncs it for display; deactivating a seller follows the store lifecycle (§9 of the readiness doc).
 - Partner API review (one read-only agent, re-checked by the main session): all four Partner capabilities are built and sandbox-proven; production is blocked by O2. The 2026-11-25 private docs now name a production Partner origin (`MENGANTAR_ORIGINS.production.partner` is still null); registration at signup is buildable today (three TokoΦ gates in `mengantar-account.ts`); per-seller share/rebate/partner webhook do not exist. Recorded in readiness §8, questions 8–11 added to §7.
+- Work breakdown (owner: "review, dan breakdown pekerjaan dalam md"): `specs/docs/tasks/2026-12-01-som-work-breakdown.md` — PR-sized steps in waves A (payments leave the platform) · B (AutoLaris plugin) · C (Mengantar for every store, incl. MGO-1 = PR #510) · D (COD on Mengantar, KiriminAja out), each with gate and proof.
 - No code, migration, DB write, provider write or deploy.
 
 ### [2026-11-30 14:29 UTC] — DEPLOY · O-02 (#506) and O-03/O-04 (#507) live as `ecd956ed`
