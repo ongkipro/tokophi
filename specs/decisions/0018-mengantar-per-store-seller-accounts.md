@@ -114,3 +114,5 @@ the Seller "Akun Mengantar" card, Super Admin `/pengiriman`, `/api/public/{ongki
   KiriminAja fallback stays. That ruling is a new ADR superseding the fallback part of this one.
 - Design and contract notes: `specs/docs/tasks/2026-11-05-mengantar-integration-analysis.md`; KiriminAja flow
   backup: `specs/docs/tasks/2026-11-05-kiriminaja-shipping-flow-backup.md`; ops: `specs/docs/DEPLOY.md`.
+
+**Dated note 2026-12-01:** ADR 0023 (proposed) makes this ADR's per-store seller account the only shipping model, adds a platform share of the partner discount (seller price − Mengantar's actual charge), turns the non-goal "removing KiriminAja" into its phase 4, and answers the open D11 question: the KiriminAja fallback stays until then.
