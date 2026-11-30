@@ -18,6 +18,8 @@ import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
 import { BILLING } from "@tokophi/lib/billing";
 import type { SubStats, Conversion, FinanceStats } from "@/lib/data";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 
 const INV_TABS: { key: "semua" | Invoice["status"]; label: string }[] = [
   { key: "semua", label: "Semua" },
@@ -76,22 +78,12 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Paket &amp; Billing</h1>
-        <p className="text-sm text-muted-foreground">Satu paket, semua fitur. Kelola langganan &amp; tagihan platform.</p>
-      </div>
+      <PageHeader title="Paket & Billing" desc="Satu paket, semua fitur. Kelola langganan & tagihan platform." />
 
       {/* summary cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {summary.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground"><s.icon className="size-4" /></span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{s.value}</div>
-            <p className="mt-1 text-xs text-muted-foreground">{s.hint}</p>
-          </Card>
+          <KpiTile key={s.label} icon={s.icon} label={s.label} value={s.value} caption={s.hint} />
         ))}
       </div>
 

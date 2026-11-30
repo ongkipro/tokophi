@@ -2,6 +2,7 @@ import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { getAllTickets } from "@/lib/data";
 import { TiketClient } from "./tiket-client";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,7 @@ export default async function TiketPage() {
   const tickets = await getAllTickets();
   return (
     <div className="mx-auto max-w-[1100px] space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Tiket Support</h1>
-        <p className="text-sm text-muted-foreground">Semua tiket bantuan dari merchant. Balas &amp; tutup di sini.</p>
-      </div>
+      <PageHeader title="Tiket Support" desc="Semua tiket bantuan dari merchant. Balas & tutup di sini." />
       <TiketClient tickets={tickets} />
     </div>
   );

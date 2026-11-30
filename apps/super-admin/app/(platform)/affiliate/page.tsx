@@ -1,4 +1,4 @@
-import { Handshake, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { db } from "@tokophi/db";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
@@ -8,6 +8,7 @@ import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { num } from "@tokophi/lib/format";
 import { AffiliateAccountsClient } from "./affiliate-accounts-client";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -30,20 +31,14 @@ export default async function AffiliateAccountsPage({ searchParams }: { searchPa
 
   return (
     <div className="mx-auto max-w-[1100px] space-y-5">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <Handshake className="size-6 text-muted-foreground" aria-hidden /> Akun Affiliate
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Akun yang dipakai affiliate untuk masuk ke area affiliate TokoΦ. Reset kata sandi hanya untuk pemilik akun yang
-            menghubungi kami dari email akunnya; kata sandi baru tampil sekali dan semua sesinya dicabut.
-          </p>
-        </div>
+      <PageHeader
+        title="Akun Affiliate"
+        desc="Akun yang dipakai affiliate untuk masuk ke area affiliate TokoΦ. Reset kata sandi hanya untuk pemilik akun yang menghubungi kami dari email akunnya; kata sandi baru tampil sekali dan semua sesinya dicabut."
+      >
         <Badge variant="outline" className="w-fit tabular-nums">
           {num(total)} akun{q ? " (tersaring)" : ""}
         </Badge>
-      </div>
+      </PageHeader>
 
       <form method="get" action="/affiliate" className="flex flex-wrap items-end gap-2" role="search" aria-label="Cari akun affiliate">
         <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">

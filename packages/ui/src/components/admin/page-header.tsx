@@ -1,4 +1,4 @@
-export function PageHeader({ title, desc, children }: { title: string; desc?: string; children?: React.ReactNode }) {
+export function PageHeader({ title, desc, children }: { title: string; desc?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 flex-1">

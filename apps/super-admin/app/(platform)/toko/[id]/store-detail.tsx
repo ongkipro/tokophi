@@ -36,6 +36,7 @@ import {
 } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 
 const BAR_TONE: Record<StoreHealth["verdict"], string> = { sehat: "bg-emerald-500", perhatian: "bg-amber-500", bermasalah: "bg-destructive" };
 // Every `store_users.role`. Two were missing, so "Tambah pengguna" rendered two blank role buttons
@@ -188,7 +189,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   const stats = [
     { label: "GMV (di luar batal)", value: IDR(store.gmv, { compact: true }), icon: Wallet },
     { label: "Total pesanan", value: num(store.orders), icon: ShoppingBag },
-    { label: "Pesanan 30 hari", value: num(store.orders30d), icon: Activity, hot: store.orders30d > 0 },
+    { label: "Pesanan 30 hari", value: num(store.orders30d), icon: Activity },
     { label: "Produk aktif", value: num(store.products), icon: Package },
     {
       label: "Order terakhir",
@@ -261,15 +262,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
       {/* stat cards */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
-              <span className={cn("flex size-8 items-center justify-center rounded-lg", s.hot ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
-                <s.icon className="size-4" />
-              </span>
-            </div>
-            <div className={cn("mt-3 text-2xl font-bold tracking-tight tabular-nums", s.hot && "text-primary")}>{s.value}</div>
-          </Card>
+          <KpiTile key={s.label} icon={s.icon} label={s.label} value={s.value} />
         ))}
       </div>
 

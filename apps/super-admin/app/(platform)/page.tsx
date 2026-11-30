@@ -41,6 +41,7 @@ import {
 } from "@/lib/data";
 import { getBackupHealth } from "@/lib/backup-health";
 import type { BackupState } from "@/lib/backup-verdict";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -135,13 +136,7 @@ export default async function PlatformDashboard() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Ringkasan performa seluruh platform</p>
-        </div>
-      </div>
+      <PageHeader title="Dashboard" desc="Ringkasan performa seluruh platform" />
 
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">

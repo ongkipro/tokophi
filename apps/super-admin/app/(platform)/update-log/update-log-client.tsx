@@ -16,6 +16,7 @@ import {
 import { num } from "@tokophi/lib/format";
 import { DEV_LOGS, type DevLogCategory, type DevLogSurface } from "@/lib/data/dev-logs";
 import { UPDATE_LOG_PAGE_SIZE, filterChanged, pageSlice } from "@/lib/list-page";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 // Labels only — no per-category colours or icons. The category is a word the operator reads, and a
 // tinted badge per kind added noise without adding meaning (2026-11-03 review: "hindari AI slop").
@@ -125,16 +126,12 @@ export function UpdateLogClient() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-      <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Update Log</h1>
-          <p className="text-sm text-muted-foreground">Riwayat perubahan platform: masalahnya, perbaikannya, dan buktinya.</p>
-        </div>
+      <PageHeader title="Update Log" desc="Riwayat perubahan platform: masalahnya, perbaikannya, dan buktinya.">
         <p className="text-sm text-muted-foreground tabular-nums">
           Terbaru <span className="font-mono font-medium text-foreground">{LATEST.version}</span> · {formatDate(LATEST.date)} ·{" "}
           {num(DEV_LOGS.length)} catatan
         </p>
-      </header>
+      </PageHeader>
 
       <div className="space-y-3">
         <div className="relative">

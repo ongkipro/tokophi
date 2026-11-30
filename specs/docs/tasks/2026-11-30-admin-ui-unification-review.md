@@ -148,6 +148,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 - **Risk:** low. A pure move; the path-pinning tests above are the known traps.
 
 ### Phase 4a — Super Admin adopts header, tiles, empties (M)
+- **PART 1 DONE 2026-11-30 (branch `feat/ui-unify-4a-sa-adopt`): headers + tiles.** `PageHeader` on all 12 Super Admin index pages (`rg "<h1"` in `(platform)` now finds only the two detail pages, `error.tsx`, `not-found.tsx`); the decorative title icons on Log Sistem / Akun Affiliate dropped. `KpiTile` replaces the hand-rolled `gap-0 p-5` tiles on Toko, Analitik, Paket and the store page (`rg 'gap-0 p-5'` → 0); the tinted icon squares are gone (UX-08). `PageHeader.desc` widened to `ReactNode` and `KpiTile.badge` made optional (both used by Super Admin; Seller unchanged). **Left for part 2:** EmptyState for the ~14 empties (UX-09); the Dashboard's dense 6-up `size="sm"` KPI row kept as is (a different, deliberate density — revisit with the owner).
 - **Scope:** `PageHeader` on the 13 index/list headers in UX-06. `KpiTile` replaces the 5 tile shapes (UX-07),
   dropping the tinted icon squares (UX-08). `EmptyState` for the ~14 empties (UX-09), using `kind="filter"`
   where the screen already tells the cases apart.

@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 11:45 UTC] — UI · UI-UNIFY phase 4a part 1: Super Admin uses the shared PageHeader + KpiTile (branch `feat/ui-unify-4a-sa-adopt`)
+Executor: Main Session. Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 4a. **First phase with a visible change** (Super Admin only).
+- **Headers:** `@tokophi/ui/admin/page-header` on Dashboard, Toko, Pengiriman, Kode Daftar, Tiket, Pencairan, Analitik, Paket, Pengaturan, Log Sistem, Akun Affiliate, Update Log; right-hand actions/badges passed as children. Decorative title icons (Log Sistem `ScrollText`, Akun Affiliate `Handshake`) removed. `rg "<h1"` in `(platform)` → only `toko/[id]`, `tiket/[id]`, `error.tsx`, `not-found.tsx`.
+- **Tiles:** `@tokophi/ui/admin/kpi-tile` replaces the hand-rolled `gap-0 p-5` cards on Toko (4), Analitik (4), Paket (4) and the store page (5); the tinted icon squares (emerald/amber/destructive/primary) are gone, per the 2026-11-03 restraint ruling. `rg 'gap-0 p-5'` → 0.
+- **Shared components (backward compatible):** `PageHeader.desc` `string` → `ReactNode` (Pencairan/Pengaturan descriptions carry emphasis); `KpiTile.badge` optional (a plain count has no verdict). Seller call sites unchanged; admin `tsc` 0.
+- **Rendered** (super-admin production builds of `main` :3541 and this branch :3542, private clone `tokophi_uiu4`, temp owner-operator session, both servers killed by PID afterwards): 12 routes × 1440/390 — same `h1` text, 24 px, same x/y, one `h1` per page, 0 horizontal overflow, 0 console errors on both. Update Log title goes 600 → 700 weight (it was the one header that differed). Screenshots compared for Toko, Analitik, Paket, store page, Log Sistem, Pengiriman at both widths.
+- **Verification:** super-admin `tsc` 0, eslint 0 errors; `build:super` exit 0; guards below.
+- **Not in this PR:** EmptyState for Super Admin empties (part 2); the Dashboard's 6-up `size="sm"` KPI row (deliberately dense; owner call).
+
 ### [2026-11-30 10:55 UTC] — UI · UI-UNIFY phase 3: Seller's composed admin patterns moved to `@tokophi/ui/admin/*` (branch `feat/ui-unify-3-admin-kit`)
 Executor: Main Session. Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 3. Mechanical move; no visible change intended.
 - **Moved (`git mv`, history kept):** `apps/admin/components/admin/{page-header,empty-state,confirm-delete,responsive-table,search-input,tab-strip,list-pagination}.tsx` and `dashboard/kpi-tile.tsx` → `packages/ui/src/components/admin/`. Inside the package, imports are relative (`../../lib/utils`, `../ui/<name>`).

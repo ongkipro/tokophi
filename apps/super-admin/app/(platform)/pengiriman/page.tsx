@@ -9,6 +9,7 @@ import { readinessSteps } from "@/lib/mengantar-overview";
 import { clearsRank } from "@/lib/platform-rank";
 import { SHIPPING_PROVIDER_MIN_RANK } from "@/lib/store-shipping-provider";
 import { PengirimanClient } from "./pengiriman-client";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -30,16 +31,10 @@ export default async function PengirimanPage() {
   const canCodes = clearsRank(role, SHIPPING_PROVIDER_MIN_RANK);
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Pengiriman · Mengantar</h1>
-          <p className="max-w-3xl text-sm text-muted-foreground">
-            Toko memakai KiriminAja kecuali dipindah ke Mengantar (halaman toko atau kode daftar). Toko Mengantar mendapat akun Mengantar
-            sendiri ({env}), dibuat dengan email pemiliknya setelah ia setuju, dan membayar ongkir dari saldo Mengantar-nya. COD selalu lewat
-            KiriminAja.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+      <PageHeader
+        title="Pengiriman · Mengantar"
+        desc={`Toko memakai KiriminAja kecuali dipindah ke Mengantar (halaman toko atau kode daftar). Toko Mengantar mendapat akun Mengantar sendiri (${env}), dibuat dengan email pemiliknya setelah ia setuju, dan membayar ongkir dari saldo Mengantar-nya. COD selalu lewat KiriminAja.`}
+      >
           {canCodes && (
             <Button variant="outline" size="sm" className="gap-1.5" nativeButton={false} render={<Link href="/kode-daftar" />}>
               <Ticket className="size-3.5" /> Kode daftar
@@ -48,8 +43,7 @@ export default async function PengirimanPage() {
           <Button variant="outline" size="sm" className="gap-1.5" nativeButton={false} render={<Link href="/pengaturan?section=kurir" />}>
             <KeyRound className="size-3.5" /> Kredensial &amp; saklar
           </Button>
-        </div>
-      </div>
+      </PageHeader>
       <PengirimanClient
         accounts={accounts}
         unknown={unknown}

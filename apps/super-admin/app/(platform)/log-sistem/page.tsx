@@ -1,4 +1,4 @@
-import { ScrollText, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { getActivityLog, getStoreOptions } from "@/lib/data";
@@ -19,6 +19,7 @@ import {
   PaginationPrevious,
 } from "@tokophi/ui/pagination";
 import { dateTimeShort, num, timeAgo } from "@tokophi/lib/format";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -57,17 +58,12 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-[1100px] space-y-5">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <ScrollText className="size-6 text-muted-foreground" aria-hidden /> Log Sistem
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Jejak audit platform: setiap tindakan operator dan peristiwa sistem, terbaru di atas. Tindakan pada satu toko juga tampil di halaman toko tersebut.
-          </p>
-        </div>
+      <PageHeader
+        title="Log Sistem"
+        desc="Jejak audit platform: setiap tindakan operator dan peristiwa sistem, terbaru di atas. Tindakan pada satu toko juga tampil di halaman toko tersebut."
+      >
         <Badge variant="outline" className="w-fit tabular-nums">{num(total)} catatan{filtered ? " (tersaring)" : ""}</Badge>
-      </div>
+      </PageHeader>
 
       {/* Filter — a GET form; the URL is the state. `page` is deliberately NOT carried: a new filter starts at page 1. */}
       <form method="get" action="/log-sistem" className="flex flex-wrap items-end gap-2" role="search" aria-label="Saring log">

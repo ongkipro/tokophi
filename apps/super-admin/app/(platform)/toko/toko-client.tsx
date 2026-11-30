@@ -62,6 +62,8 @@ import { SEGMENT_META, type StoreSegment } from "@tokophi/lib/billing";
 import { impersonateStore, liftSuspension, createStore, setStoreComped, approveStore } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 
 type StatusFilter = "semua" | Store["status"];
 type HealthFilter = "semua" | HealthVerdict;
@@ -120,10 +122,10 @@ export function TokoClient({
   const stats = useMemo(() => {
     const by = (v: HealthVerdict) => stores.filter((s) => verdictOf(s.id) === v).length;
     return [
-      { label: "Total toko", value: stores.length, icon: StoreIcon, tint: "bg-muted text-muted-foreground" },
-      { label: "Sehat", value: by("sehat"), icon: HeartPulse, tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-      { label: "Perhatian", value: by("perhatian"), icon: AlertTriangle, tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-      { label: "Bermasalah", value: by("bermasalah"), icon: CircleAlert, tint: "bg-destructive/12 text-destructive" },
+      { label: "Total toko", value: stores.length, icon: StoreIcon },
+      { label: "Sehat", value: by("sehat"), icon: HeartPulse },
+      { label: "Perhatian", value: by("perhatian"), icon: AlertTriangle },
+      { label: "Bermasalah", value: by("bermasalah"), icon: CircleAlert },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stores, healthById]);
@@ -223,11 +225,7 @@ export function TokoClient({
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Toko</h1>
-  
-        </div>
+      <PageHeader title="Toko">
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger render={<Button className="gap-1.5"><Plus className="size-4" /> Tambah toko</Button>} />
           <DialogContent className="sm:max-w-md">
@@ -261,20 +259,12 @@ export function TokoClient({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </PageHeader>
 
       {/* stat cards */}
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
-              <span className={`flex size-8 items-center justify-center rounded-lg ${s.tint}`}>
-                <s.icon className="size-4" />
-              </span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{num(s.value)}</div>
-          </Card>
+          <KpiTile key={s.label} icon={s.icon} label={s.label} value={num(s.value)} />
         ))}
       </div>
 
