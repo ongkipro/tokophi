@@ -915,7 +915,7 @@ booking, tracking and cancel follow the order, never the switch. KiriminAja ther
    (`packages/lib/src/provider-config.ts`); until it is filled, production onboarding is refused.
 2. The dedicated host's egress IP on Mengantar's **allow-list** (the IP lives in device-local ops
    notes, SSH alias `tokophi-new-ops`; never in this public repo).
-3. The **Terms/Privacy URLs** the Seller consent line cites (decision O8).
+3. ~~The **Terms/Privacy URLs** the Seller consent line cites (decision O8)~~ — **answered 2026-11-11**: the consent line links Mengantar's live Terms + Privacy (`TASKS.md` SHIP-MENGANTAR).
 4. ~~Owner approval of the **area import** on production~~ — **approved and DONE 2026-11-12** (step 2 below).
 
 **Steps, in order — each one owner-approved, production writes included:**
