@@ -32,6 +32,8 @@ export type MengantarReadinessInput = {
   hasPickupArea: boolean;
   /** `store_settings.sender_kecamatan_id` is set (the pickup address was saved at all). */
   hasPickupAddress: boolean;
+  /** SOM-7c: store is suspended/closed on TokoΦ — new Mengantar calls are paused while in-transit parcels continue tracking. */
+  suspended?: boolean;
 };
 
 export type MengantarReadiness =
@@ -39,6 +41,13 @@ export type MengantarReadiness =
   | { active: false; reason: string; fix: "alamat" | "akun" | null };
 
 export function mengantarReadiness(i: MengantarReadinessInput): MengantarReadiness {
+  if (i.suspended) {
+    return {
+      active: false,
+      reason: "Toko sedang ditangguhkan oleh TokoΦ — cek ongkir dan pembuatan pengiriman Mengantar dijeda sementara; paket yang sedang dikirim tetap dilacak.",
+      fix: null,
+    };
+  }
   if (!i.storeOnMengantar) return { active: false, reason: `Toko ini memakai pengiriman standar TokoΦ — ${STANDARD}.`, fix: null };
   if (!i.switchOn || !i.envNamed) {
     return { active: false, reason: "TokoΦ belum mengaktifkan Mengantar untuk checkout. Ongkir memakai pengiriman standar TokoΦ.", fix: null };
@@ -84,6 +93,13 @@ function accountNotReady(state: string, code: string | null): MengantarReadiness
     case "rotating":
       return { active: false, reason: `Akun Mengantar toko sedang diproses. Sementara itu ${STANDARD}.`, fix: null };
     case "blocked":
+      if (code === "SELLER_DEACTIVATED") {
+        return {
+          active: false,
+          reason: `Akun Mengantar toko dinonaktifkan oleh Mengantar — checkout Mengantar dijeda sementara sampai akun diaktifkan kembali. Sementara itu ${STANDARD}.`,
+          fix: null,
+        };
+      }
       return { active: false, reason: `Akun Mengantar toko perlu ditinjau tim TokoΦ — hubungi dukungan TokoΦ. Sementara itu ${STANDARD}.`, fix: null };
     case "email_taken":
       return {

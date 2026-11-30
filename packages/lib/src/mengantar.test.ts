@@ -9,6 +9,7 @@ import {
   mgCreateOrder,
   mgEstimate,
   mgEtd,
+  mgInvoices,
   mgPayUnpaid,
   mgPickupAddresses,
   mgPickupSlot,
@@ -462,6 +463,39 @@ describe("tracking, balance, test connection", () => {
     expect(await mgBalance(m.opts)).toEqual({ ok: true, data: { balance: 1250000 } });
     expect(new URL(m.calls[0].url).searchParams.get("size")).toBe("1");
     expect(await mgBalance(mockFetch(json(200, { success: true, data: { balance: 5 } })).opts)).toEqual({ ok: true, data: { balance: null } });
+  });
+
+  it("SOM-7c: mgInvoices parses balance + recent invoice/COD rows read-only and redacts failures", async () => {
+    const m = mockFetch(
+      json(200, {
+        success: true,
+        balance: 450000,
+        data: [
+          { _id: "inv1", invoice_number: "INV-001", status: "PAID", amount: 150000, type: "COD_PAYOUT", createdAt: "2026-12-01T01:00:00Z" },
+          { id: "inv2", code: "INV-002", status: "PENDING", total: 22000, category: "SHIPPING", date: "2026-12-01T02:00:00Z" },
+        ],
+      }),
+    );
+    const r = await mgInvoices({ ...m.opts, page: 1, size: 5 });
+    expect(r).toEqual({
+      ok: true,
+      data: {
+        balance: 450000,
+        invoices: [
+          { id: "inv1", code: "INV-001", status: "PAID", amount: 150000, type: "COD_PAYOUT", createdAt: "2026-12-01T01:00:00Z" },
+          { id: "inv2", code: "INV-002", status: "PENDING", amount: 22000, type: "SHIPPING", createdAt: "2026-12-01T02:00:00Z" },
+        ],
+      },
+    });
+    expect(m.calls[0].init.method).toBe("GET");
+    expect(new URL(m.calls[0].url).searchParams.get("size")).toBe("5");
+
+    const empty = await mgInvoices(mockFetch(json(200, { success: true, balance: 0, data: { list: [] } })).opts);
+    expect(empty).toEqual({ ok: true, data: { balance: 0, invoices: [] } });
+
+    const err = await mgInvoices(mockFetch(json(400, { success: false, message: `bad ${m.opts.cfg.key}` })).opts);
+    expect(err.ok).toBe(false);
+    if (!err.ok) expect(err.error).not.toContain(m.opts.cfg.key);
   });
 
   it("M14: statusCategory decides over a plain sandbox status string", () => {

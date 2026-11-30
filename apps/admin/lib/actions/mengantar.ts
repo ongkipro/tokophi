@@ -12,7 +12,8 @@ import {
   type MgAccountStatus,
 } from "@tokophi/db/mengantar-account";
 import { eq } from "drizzle-orm";
-import { mengantarStoreBalance, payMengantarUnpaid } from "@/lib/mengantar-shipping";
+import { mengantarStoreWalletSummary, payMengantarUnpaid } from "@/lib/mengantar-shipping";
+import type { MgInvoice } from "@tokophi/lib/mengantar";
 import { getProviderConfig } from "@tokophi/lib/provider-config";
 import { schema } from "@tokophi/db";
 import { withTenant } from "@/lib/tenant";
@@ -27,6 +28,10 @@ import { can } from "@/lib/rbac-policy";
 
 export type MengantarCardState = Omit<MgAccountStatus, "retryAfterAt" | "connectedAt" | "updatedAt"> & {
   balance: number | null;
+  /** SOM-7c: read-only recent shipping & COD settlement invoices from Mengantar (never a withdraw action). */
+  invoices: MgInvoice[] | null;
+  /** SOM-7c: store is suspended/closed on TokoΦ → new Mengantar calls paused. */
+  suspended: boolean;
   connectedAt: string | null;
   /** Whether THIS store's checkout quotes through Mengantar now, and the first reason it does not. */
   checkout: MengantarReadiness;
@@ -38,8 +43,8 @@ export type MengantarCardState = Omit<MgAccountStatus, "retryAfterAt" | "connect
 const canRegister = (m: { partnerBase: string | null; partnerId: string | null; partnerSecret: string | null }) => !!(m.partnerBase && m.partnerId && m.partnerSecret);
 
 /** One computation for every screen that says whether checkout uses Mengantar (card + Jasa Kirim). */
-async function readinessFor(storeId: string, state: string, lastErrorCode: string | null, storeOnMengantar: boolean): Promise<MengantarReadiness> {
-  const [cfg, [pickup]] = await Promise.all([
+async function readinessFor(storeId: string, state: string, lastErrorCode: string | null, storeOnMengantar: boolean): Promise<{ readiness: MengantarReadiness; suspended: boolean }> {
+  const [cfg, [pickup], [st]] = await Promise.all([
     getProviderConfig(),
     withTenant(storeId, (db) =>
       db
@@ -47,17 +52,29 @@ async function readinessFor(storeId: string, state: string, lastErrorCode: strin
         .from(schema.storeSettings)
         .limit(1),
     ),
+    withTenant(storeId, (db) =>
+      db
+        .select({ status: schema.stores.status, suspendedAt: schema.stores.suspendedAt })
+        .from(schema.stores)
+        .where(eq(schema.stores.id, storeId))
+        .limit(1),
+    ),
   ]);
-  return mengantarReadiness({
-    storeOnMengantar,
-    switchOn: cfg.shipping === "mengantar",
-    envNamed: cfg.mengantar.envSource === "env",
-    canRegister: canRegister(cfg.mengantar),
-    state,
-    lastErrorCode,
-    hasPickupAddress: pickup?.kecamatan != null,
-    hasPickupArea: !!pickup?.area?.trim(),
-  });
+  const suspended = !st || st.suspendedAt !== null || st.status === "suspended";
+  return {
+    suspended,
+    readiness: mengantarReadiness({
+      storeOnMengantar,
+      switchOn: cfg.shipping === "mengantar",
+      envNamed: cfg.mengantar.envSource === "env",
+      canRegister: canRegister(cfg.mengantar),
+      state,
+      lastErrorCode,
+      hasPickupAddress: pickup?.kecamatan != null,
+      hasPickupArea: !!pickup?.area?.trim(),
+      suspended,
+    }),
+  };
 }
 
 /**
@@ -69,7 +86,7 @@ export async function getShippingViaMengantar(): Promise<boolean> {
   if (!session) return false;
   if ((await storeShippingProvider(session.storeId)) !== "mengantar") return false; // ADR 0019
   const s = await mengantarAccountStatus(session.storeId);
-  return (await readinessFor(session.storeId, s.state, s.lastErrorCode, true)).active;
+  return (await readinessFor(session.storeId, s.state, s.lastErrorCode, true)).readiness.active;
 }
 
 /**
@@ -84,7 +101,7 @@ export async function getMengantarDashboardNotice(): Promise<MengantarNotice | n
   // ADR 0019 / ADR 0004: a store on the default provider sees no Mengantar banner — it has nothing to connect.
   if ((await storeShippingProvider(session.storeId)) !== "mengantar") return null;
   const s = await mengantarAccountStatus(session.storeId);
-  return mengantarNotice(await readinessFor(session.storeId, s.state, s.lastErrorCode, true), canFix);
+  return mengantarNotice((await readinessFor(session.storeId, s.state, s.lastErrorCode, true)).readiness, canFix);
 }
 
 /**
@@ -96,8 +113,8 @@ export async function getMengantarCard(): Promise<MengantarCardState | null> {
   const { storeId } = await requireCapability("settings:write");
   const onMg = (await storeShippingProvider(storeId)) === "mengantar";
   const s = await mengantarAccountStatus(storeId);
-  const [balance, checkout, cfg] = await Promise.all([
-    s.state === "connected" ? mengantarStoreBalance(storeId) : Promise.resolve(null),
+  const [wallet, r, cfg] = await Promise.all([
+    s.state === "connected" ? mengantarStoreWalletSummary(storeId) : Promise.resolve({ balance: null, invoices: null }),
     readinessFor(storeId, s.state, s.lastErrorCode, onMg),
     getProviderConfig(),
   ]);
@@ -112,8 +129,10 @@ export async function getMengantarCard(): Promise<MengantarCardState | null> {
     lastErrorCode: s.lastErrorCode,
     lastError: s.lastError,
     connectedAt: s.connectedAt ? s.connectedAt.toISOString() : null,
-    balance,
-    checkout,
+    balance: wallet.balance,
+    invoices: wallet.invoices,
+    suspended: r.suspended,
+    checkout: r.readiness,
     canRegister: canRegister(cfg.mengantar),
   };
 }

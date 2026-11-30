@@ -89,7 +89,7 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
           {ownAccount
             ? "Pengiriman non-COD tokomu memakai akun Mengantar milikmu sendiri."
             : "Pengiriman non-COD tokomu memakai akun Mengantar milik toko sendiri, dibuat oleh TokoΦ."}{" "}
-          Ongkir ke kurir dibayar dari saldo Mengantar toko; ongkir yang dibayar pembeli masuk ke saldo TokoΦ-mu.
+          Ongkir ke kurir dibayar dari saldo Mengantar toko; pembayaran pesanan dari pembeli masuk langsung ke rekening toko.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
@@ -146,6 +146,49 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
                   : "Masuk ke aplikasi Mengantar lewat “Lupa Password” dengan email di atas untuk mengisi saldo, melihat pengiriman, atau menarik dana."}
               </p>
             )}
+            <div data-mengantar-invoices className="space-y-2 rounded-lg border bg-muted/20 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-foreground">Tagihan &amp; pencairan COD Mengantar</span>
+                <Badge variant="outline" className="text-[11px]">Baca-saja</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Ringkasan saldo, tagihan ongkir, dan pencairan COD ditarik baca-saja dari akun Mengantar toko. Penarikan dana dilakukan langsung di dashboard Mengantar.
+              </p>
+              {state === "connected" && card.invoices && card.invoices.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b text-muted-foreground">
+                        <th className="py-1.5 pr-3 font-medium">Referensi</th>
+                        <th className="py-1.5 pr-3 font-medium">Jenis</th>
+                        <th className="py-1.5 pr-3 font-medium">Status</th>
+                        <th className="py-1.5 text-right font-medium">Nominal</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {card.invoices.map((inv) => (
+                        <tr key={inv.id}>
+                          <td className="py-1.5 pr-3 font-mono">{inv.code ?? inv.id}</td>
+                          <td className="py-1.5 pr-3 text-muted-foreground">{inv.type ?? "—"}</td>
+                          <td className="py-1.5 pr-3">
+                            <Badge variant="outline" className="text-[11px]">{inv.status ?? "—"}</Badge>
+                          </td>
+                          <td className="py-1.5 text-right tabular-nums">{inv.amount == null ? "—" : IDR(inv.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {state === "connected"
+                    ? card.suspended
+                      ? "Sinkronisasi dijeda selama toko ditangguhkan."
+                      : "Belum ada catatan tagihan atau pencairan COD dari Mengantar."
+                    : "Hubungkan akun Mengantar untuk melihat ringkasan tagihan dan pencairan COD."}
+                </p>
+              )}
+            </div>
             {awaitingConsent ? (
               <p className="text-xs text-muted-foreground">
                 Akun Mengantar toko ini belum dibuat karena menunggu persetujuanmu sebagai pemilik toko. Tekan “Hubungkan Mengantar” — sekali saja.

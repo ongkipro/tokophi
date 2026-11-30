@@ -598,3 +598,59 @@ suite("partner docs audit — refusals, the shared budget, the email Mengantar k
   });
 });
 
+suite("SOM-7c — store suspension & Mengantar seller deactivation lifecycle (real Postgres)", () => {
+  it("suspended store refuses openStoreMengantar (0 outbound calls) while allowSuspendedStore allows in-transit tracking; lifting suspension resumes", async () => {
+    const { storeId, ext, email } = await newStore();
+    const sellerId = `susp-${runId}`;
+    const p = fakePartner({
+      register: { status: 201, body: { success: true, data: { sellerId, email, apiKey: `API-SUSP-${runId}` } } },
+      list: listed(ext, sellerId),
+    });
+    expect((await acct.connectStoreMengantar(storeId, opts(p.fetch))).state).toBe("connected");
+    expect((await acct.openStoreMengantar(storeId)).ok).toBe(true);
+
+    // Suspend the store via suspended_at → quotes/bookings/wallet sync must refuse immediately
+    await client`update stores set suspended_at = now() where id = ${storeId}`;
+    expect(await acct.openStoreMengantar(storeId)).toEqual({ ok: false, reason: "store_suspended" });
+
+    // In-transit tracking passes { allowSuspendedStore: true } and still succeeds
+    const tracked = await acct.openStoreMengantar(storeId, { mgEnv: "sandbox", mgSellerId: sellerId }, { allowSuspendedStore: true });
+    expect(tracked.ok).toBe(true);
+
+    // Status = 'suspended' also pauses new calls
+    await client`update stores set suspended_at = null, status = 'suspended' where id = ${storeId}`;
+    expect(await acct.openStoreMengantar(storeId)).toEqual({ ok: false, reason: "store_suspended" });
+
+    // Lifting suspension resumes normal Mengantar access
+    await client`update stores set suspended_at = null, status = 'active' where id = ${storeId}`;
+    expect((await acct.openStoreMengantar(storeId)).ok).toBe(true);
+  });
+
+  it("syncMengantarSellerStates flips connected → blocked (SELLER_DEACTIVATED) when Mengantar disables seller, and restores connected when re-enabled", async () => {
+    const { storeId, ext, email } = await newStore();
+    const sellerId = `deact-${runId}`;
+    const pConn = fakePartner({
+      register: { status: 201, body: { success: true, data: { sellerId, email, apiKey: `API-DEACT-${runId}` } } },
+      list: listed(ext, sellerId, true),
+    });
+    expect((await acct.connectStoreMengantar(storeId, opts(pConn.fetch))).state).toBe("connected");
+
+    // Mark updated_at oldest so bounded sync picks this store first
+    await client`update store_mengantar_accounts set updated_at = '2020-01-01T00:00:00Z' where store_id = ${storeId}`;
+
+    const pOff = fakePartner({ list: listed(ext, sellerId, false) });
+    const s1 = await acct.syncMengantarSellerStates({ limit: 5, partner: { cfg: PCFG, fetch: pOff.fetch } });
+    expect(s1.deactivated).toBeGreaterThanOrEqual(1);
+    expect(await row(storeId)).toMatchObject({ state: "blocked", last_error_code: "SELLER_DEACTIVATED" });
+    expect(await acct.openStoreMengantar(storeId)).toEqual({ ok: false, reason: "not_connected" });
+
+    // Re-enabled by Mengantar → restores connected cleanly
+    await client`update store_mengantar_accounts set updated_at = '2020-01-01T00:00:00Z' where store_id = ${storeId}`;
+    const pOn = fakePartner({ list: listed(ext, sellerId, true) });
+    const s2 = await acct.syncMengantarSellerStates({ limit: 5, partner: { cfg: PCFG, fetch: pOn.fetch } });
+    expect(s2.restored).toBeGreaterThanOrEqual(1);
+    expect(await row(storeId)).toMatchObject({ state: "connected", last_error_code: null });
+    expect((await acct.openStoreMengantar(storeId)).ok).toBe(true);
+  });
+});
+

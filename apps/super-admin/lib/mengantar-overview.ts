@@ -73,6 +73,14 @@ function describe(r: MgAccountFacts): Omit<MgAccountView, "action"> {
     case "email_taken":
       return { label: "Email sudah dipakai", tone: "problem", bucket: "problem", hint: "Email ini sudah terdaftar di Mengantar. Pemilik toko perlu mengisi email lain khusus untuk TokoΦ di Pengaturan Seller → Akun Mengantar." };
     case "blocked":
+      if (code === "SELLER_DEACTIVATED") {
+        return {
+          label: "Dinonaktifkan Mengantar",
+          tone: "problem",
+          bucket: "problem",
+          hint: r.lastError ?? "Akun seller dinonaktifkan oleh Mengantar; checkout Mengantar toko ini dijeda sampai diaktifkan kembali.",
+        };
+      }
       return { label: "Diblokir", tone: "problem", bucket: "problem", hint: r.lastError ?? "Akun dinonaktifkan oleh Mengantar." };
     case "failed":
       return { label: "Ditolak", tone: "problem", bucket: "problem", hint: r.lastError ?? "Pendaftaran ditolak Mengantar." };

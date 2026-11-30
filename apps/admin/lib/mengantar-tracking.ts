@@ -143,7 +143,7 @@ export async function sweepMengantarTracking(opts?: MgPullOptions): Promise<MgSw
   for (const o of rows) {
     try {
       const k = `${o.storeId}:${o.mgEnv}:${o.mgSellerId}`;
-      if (!accounts.has(k)) accounts.set(k, openStoreMengantar(o.storeId, o));
+      if (!accounts.has(k)) accounts.set(k, openStoreMengantar(o.storeId, o, { allowSuspendedStore: true }));
       const acc = await accounts.get(k)!;
       if (!acc.ok) {
         sum.accountMissing++;
@@ -194,7 +194,7 @@ export async function trackMengantar(storeId: string, orderNumber: string, opts?
   );
   const ref = o?.mgOrderCode ?? o?.mgOrderId ?? null;
   if (!o?.mgOrderId) return { ok: false, message: "Pesanan ini belum punya pengiriman.", history: [] };
-  const acc = await openStoreMengantar(storeId, o);
+  const acc = await openStoreMengantar(storeId, o, { allowSuspendedStore: true });
   if (!acc.ok) return { ok: false, kaOrderId: ref, awb: o.awb, history: [], message: openFailureMessage(acc.reason) };
   const pull = pullMengantar(o, { ...opts, cfg: acc.cfg });
   if (!pull) return { ok: false, message: "Pesanan ini belum punya pengiriman.", history: [] };

@@ -949,6 +949,44 @@ export const mgTrackByOrderId = (orderId: string, opts?: MgCallOptions) => track
 
 // ─── Wallet & health ────────────────────────────────────────────────────────────────────────────
 
+export type MgInvoice = {
+  id: string;
+  code: string | null;
+  status: string | null;
+  amount: number | null;
+  type: string | null;
+  createdAt: string | null;
+};
+
+/** `GET /invoices?page=1&size=10` — read-only wallet balance + recent shipping/COD settlement invoices. */
+export async function mgInvoices(
+  opts?: MgCallOptions & { page?: number; size?: number },
+): Promise<MgResult<{ balance: number | null; invoices: MgInvoice[] }>> {
+  const page = Math.max(1, Math.floor(opts?.page ?? 1));
+  const size = Math.min(50, Math.max(1, Math.floor(opts?.size ?? 10)));
+  const r = await mg("GET", `/invoices?${new URLSearchParams({ page: String(page), size: String(size) })}`, opts);
+  if (!r.ok) return fail(r);
+  const raw = r.body.data;
+  const rows: Record<string, unknown>[] = Array.isArray(raw)
+    ? raw.filter(isObj)
+    : isObj(raw) && Array.isArray(raw.list)
+      ? raw.list.filter(isObj)
+      : isObj(raw) && Array.isArray(raw.invoices)
+        ? raw.invoices.filter(isObj)
+        : isObj(raw) && Array.isArray(raw.data)
+          ? raw.data.filter(isObj)
+          : [];
+  const invoices: MgInvoice[] = rows.map((row, i) => ({
+    id: str(row._id) ?? str(row.id) ?? str(row.invoice_id) ?? str(row.invoiceId) ?? `inv-${i + 1}`,
+    code: str(row.invoice_number) ?? str(row.invoiceNo) ?? str(row.code) ?? str(row.reference) ?? null,
+    status: str(row.status) ?? str(row.payment_status) ?? null,
+    amount: num(row.amount) ?? num(row.total) ?? num(row.nominal) ?? num(row.net_amount) ?? null,
+    type: str(row.type) ?? str(row.category) ?? str(row.description) ?? null,
+    createdAt: str(row.createdAt) ?? str(row.created_at) ?? str(row.date) ?? null,
+  }));
+  return { ok: true, data: { balance: num(r.body.balance), invoices } };
+}
+
 /** `GET /invoices?size=1` → THE STORE'S wallet `balance` (IDR, top-level per the docs, M20). `null` = not in the answer. */
 export async function mgBalance(opts?: MgCallOptions): Promise<MgResult<{ balance: number | null }>> {
   const r = await mg("GET", `/invoices?${new URLSearchParams({ page: "1", size: "1" })}`, opts);

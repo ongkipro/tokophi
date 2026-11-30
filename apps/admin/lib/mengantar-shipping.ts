@@ -9,11 +9,13 @@ import {
   mgCancel,
   mgCreateOrder,
   mgEstimate,
+  mgInvoices,
   mgPayUnpaid,
   mgPickupSlot,
   mgPickupSlots,
   mgPickupModeFromEnv,
   MG_PICKUP_LEAD_MS,
+  type MgInvoice,
   type MgPickupMode,
   earliestPickupSlot,
   nextPickupStart,
@@ -844,6 +846,41 @@ export async function payMengantarUnpaid(storeId: string, orderNumber: string, o
   }
   const paid = await settle(true);
   return { ok: true, message: `Ongkir dibayar dari saldo Mengantar toko (${paid.length} pesanan). Resi terbit lewat pelacakan.` };
+}
+
+export type MengantarWalletSummary = {
+  balance: number | null;
+  invoices: MgInvoice[] | null;
+};
+
+const WALLET_CACHE_MS = 60_000;
+
+/**
+ * SOM-7c: read-only wallet balance + recent shipping/COD settlement invoices from Mengantar
+ * (`GET /invoices?page=1&size=5`), cached 60 s per store when using default transport.
+ * Refuses suspended stores via `openStoreMengantar` with zero outbound calls.
+ */
+export async function mengantarStoreWalletSummary(
+  storeId: string,
+  opts: MgShippingOptions = {},
+): Promise<MengantarWalletSummary> {
+  const cacheKey = `mg:wallet:${storeId}`;
+  if (!opts.fetch) {
+    const cached = cacheGet<MengantarWalletSummary>(cacheKey);
+    if (cached) return cached;
+  }
+  const acc = await openStoreMengantar(storeId);
+  if (!acc.ok) return { balance: null, invoices: null };
+  try {
+    const r = await mgInvoices({ ...callFor(acc.cfg, opts), page: 1, size: 5 });
+    const out: MengantarWalletSummary = r.ok
+      ? { balance: r.data.balance, invoices: r.data.invoices }
+      : { balance: null, invoices: null };
+    if (!opts.fetch && r.ok) cacheSet(cacheKey, out, WALLET_CACHE_MS);
+    return out;
+  } catch {
+    return { balance: null, invoices: null };
+  }
 }
 
 /** The store's Mengantar wallet balance for Pengaturan (a read with the store's own key). `null` = unreadable. */
