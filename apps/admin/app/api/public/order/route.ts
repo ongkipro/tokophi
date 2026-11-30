@@ -799,27 +799,10 @@ async function handle(req: Request) {
   // any row is written. The province is the one DERIVED from the district id (above), and `total` is
   // the one WE priced — both were client claims once, and both were the hole.
   if (isCod) {
-    // COD never travels Mengantar (owner O4): the quote above was made with `cod: true`, which always
-    // routes to the default provider. This names the rule at the boundary as well, so a future change
-    // to the quote dispatch cannot quietly open it.
-    if (quote.provider === "mengantar") {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "COD tidak tersedia untuk layanan dan tujuan ini.",
-          code: "cod_not_allowed",
-        },
-        { status: 403, headers: CORS },
-      );
-    }
-    // `rate.cod` is the EFFECTIVE flag for THIS destination — KiriminAja's live answer for this
-    // actual route (shipping-quote.ts) × the platform's `codAllowed` × the store's switch. It was
-    // computed here and then never read: the gate below consults `policy.reason()`, which is built
-    // purely from STORED config (platform_couriers.services[].codAllowed), so it cannot know that
-    // the courier refuses COD to this particular district. The ongkir response already carries the
-    // false flag and the checkout hides the option — but that is the UX layer, and a direct POST of
-    // channelCode:"cod" sailed through because key("spx","1") is on the allow-list. The result is a
-    // parcel booked COD on a service that will not collect COD there.
+    // SOM-8 (ADR 0023): COD travels through Mengantar when the store quotes on Mengantar, subject to
+    // the exact same boundary: live provider route COD capability (`rate.cod`, where Mengantar's
+    // `unsupported_cod` / `coverage_cod: false` always wins) AND `getCodPolicy(store.id)` (platform
+    // kill-switch + cap + province allow-list + store `cod_enabled` + per-courier allow-list).
     if (!rate.cod) {
       return NextResponse.json(
         {
@@ -830,12 +813,13 @@ async function handle(req: Request) {
         { status: 403, headers: CORS },
       );
     }
-    const policy = await getCodPolicy(store.id);
+    const policy = await getCodPolicy(store.id, { provider: quote.provider });
     const reason = policy.reason({
       courier: svcCode,
       serviceType: svcType,
       total,
       province: provinsi,
+      providerRateCod: rate.cod,
     });
     if (reason) {
       return NextResponse.json(

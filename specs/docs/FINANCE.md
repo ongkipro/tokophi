@@ -112,8 +112,7 @@ booking unpaid until the seller presses "Bayar ongkir"). So on an order stamped
   `seller_entitlement_idr`. One expression, two readers — `ledger-credit.test.ts` pins them together.
 - What Mengantar charges the seller (its own price / volume discount) is between the seller and Mengantar;
   the difference to what the buyer paid is the seller's, not the platform's.
-- **COD never travels Mengantar** (owner O4): a COD order is always quoted and booked through the default
-  provider (KiriminAja), so the COD fee / remittance rules above are unchanged.
+- **COD travels Mengantar (SOM-8 / ADR 0023):** on Mengantar stores, COD is enabled per store (`store_settings.cod_enabled`) and per courier (`store_settings.cod_couriers`, defaulting to `['spx']`; seller toggles other couriers on/off), bounded by `platform_cod` (kill-switch + cap + province allow-list) and Mengantar's per-route capability (`!unsupported_cod && coverage_cod !== false`). COD cash settles directly into the seller's own Mengantar wallet (never TokoΦ's ledger).
 - KiriminAja orders (and every store without a connected Mengantar account — owner O6 fallback) keep the
   rule above: shipping is platform money, the service delta is debited from the seller.
 - A cancelled / returned Mengantar order reverses the WHOLE sale credit (goods + shipping) like any other

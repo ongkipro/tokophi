@@ -151,11 +151,9 @@ async function handle(req: Request) {
         billableWeight: q.billableGrams,
         weightFallback: q.weightFallback,
         codEnabled: q.codEnabled,
-        // D12: these rates came through a route that never carries COD (every rate `cod:false`), so a
-        // COD-enabled store must be RE-QUOTED with `cod: true` when the shopper picks COD. A neutral
-        // boolean on purpose — the provider's name never reaches the shopper (ADR 0004). Whether COD is
-        // actually allowed is still the store/platform policy, which the checkout already holds.
-        codRequote: q.provider === "mengantar" && body.cod !== true,
+        // SOM-8: Mengantar now quotes COD directly with per-courier `cod` flags, so no legacy
+        // KiriminAja re-quote round-trip is needed when the shopper picks COD.
+        codRequote: false,
         origin: q.origin,
         originFrom: q.originFrom,
         originName: q.originName,

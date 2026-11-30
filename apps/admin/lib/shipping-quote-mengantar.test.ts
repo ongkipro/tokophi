@@ -48,7 +48,12 @@ vi.mock("@tokophi/lib/kiriminaja", () => ({
 }));
 vi.mock("@/lib/shipping-weight", () => ({ weightForCart: h.weightForCart }));
 vi.mock("@/lib/cod", () => ({
-  getCodPolicy: vi.fn(async () => ({ enabled: true, allows: () => true, reason: () => null })),
+  getCodPolicy: vi.fn(async () => ({
+    enabled: true,
+    allows: (c?: string | null) => c === "spx",
+    allowsCourier: (c?: string | null, ok = true) => ok && c === "spx",
+    reason: () => null,
+  })),
 }));
 
 const { quoteShipping, mengantarRates, kaServiceGroups, mgEstimateCacheKey, findRate } = await import("./shipping-quote");
@@ -172,7 +177,7 @@ describe("quoteShipping — switch = mengantar", () => {
     expect(url.searchParams.get("weight")).toBe("2");
     expect(url.searchParams.has("COD_AMOUNT")).toBe(false);
     expect(h.weightForCart.mock.calls[0][2]).toHaveLength(3);
-    expect(q).toMatchObject({ ok: true, provider: "mengantar", codEnabled: false, billableGrams: 2000 });
+    expect(q).toMatchObject({ ok: true, provider: "mengantar", codEnabled: true, billableGrams: 2000 });
     expect(q).toMatchObject({ destinationAreaId: current.rep });
     // With THIS store's own key, opened for THIS store.
     expect(url.pathname.startsWith(`/api/public/${FAKE_KEY}/`)).toBe(true);
@@ -188,14 +193,14 @@ describe("quoteShipping — switch = mengantar", () => {
     expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("weight")).toBe("1");
   });
 
-  it("maps MgRate → QuotedRate: normalised courier, estimate key as type, PRICE (never the special price), cod forced false", async () => {
+  it("maps MgRate → QuotedRate: normalised courier, estimate key as type, PRICE (never the special price), and effective COD flag from policy × route", async () => {
     config("mengantar");
     const q = await quoteShipping({ storeId: STORE, destinationId: 324, items: CART });
     if (!q.ok) throw new Error(q.error);
     expect(q.rates).toEqual([
       { name: "JNE", code: "jne", type: "JNE", cost: 18000, etd: "2-3", cod: false, group: "regular" },
       { name: "J&T Express", code: "jnt", type: "JT", cost: 17000, etd: "", cod: false, group: "regular" },
-      { name: "Shopee Express (SPX)", code: "spx", type: "spx", cost: 12000, etd: "", cod: false, group: "regular" },
+      { name: "Shopee Express (SPX)", code: "spx", type: "spx", cost: 12000, etd: "", cod: true, group: "regular" },
     ]);
     // Cargo and `unsupported` keys never surface; the order API can find what the checkout showed.
     expect(findRate(q.rates, "jnt", "JT")?.cost).toBe(17000);
@@ -285,14 +290,26 @@ describe("quoteShipping — switch = mengantar", () => {
     expect(q).toMatchObject({ ok: true, provider: "kiriminaja" });
   });
 
-  it("O4/O6: a COD quote ALWAYS goes to KiriminAja, even for a connected store, without opening its account", async () => {
+  it("SOM-8: a COD quote on a connected Mengantar store routes through Mengantar with COD_AMOUNT and honors policy × unsupported_cod", async () => {
     config("mengantar", true);
-    h.kaShippingPrice.mockResolvedValue(KA_SPX);
-    const q = await quoteShipping({ storeId: STORE, destinationId: 336, items: CART, cod: true });
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(h.open).not.toHaveBeenCalled();
-    expect(q).toMatchObject({ ok: true, provider: "kiriminaja" });
-    if (q.ok) expect(q.rates[0]).toMatchObject({ code: "spx", cod: true });
+    answer({
+      success: true,
+      data: {
+        JNE: { price: 18000, estimatedSpecialPrice: 15300, unsupported_cod: false },
+        spx: { price: 12000, estimatedSpecialPrice: 10000, unsupported_cod: false },
+        SiCepat: { price: 14000, estimatedSpecialPrice: 12000, unsupported_cod: true },
+      },
+    });
+    const q = await quoteShipping({ storeId: STORE, destinationId: 336, items: CART, itemValue: 150000, cod: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(h.open).toHaveBeenCalledWith(STORE);
+    expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("COD_AMOUNT")).toBe("150000");
+    expect(q).toMatchObject({ ok: true, provider: "mengantar", codEnabled: true });
+    if (q.ok) {
+      expect(q.rates.find((r) => r.code === "spx")?.cod).toBe(true);
+      expect(q.rates.find((r) => r.code === "jne")?.cod).toBe(false);
+      expect(q.rates.find((r) => r.code === "sicepat")?.cod).toBe(false);
+    }
   });
 
   it("caches per (provider, account, origin, destination, kg) — and never caches an empty answer", async () => {
@@ -352,10 +369,10 @@ describe("quoteShipping — ADR 0019 dispatch truth table (switch × store × CO
     // Switch ON, store on KiriminAja: KiriminAja — EVEN WITH a connected account (moved back by an operator).
     { sw: "mengantar", store: "kiriminaja", cod: false, connected: true, want: "kiriminaja", opened: false },
     { sw: "mengantar", store: "kiriminaja", cod: false, connected: false, want: "kiriminaja", opened: false },
-    // Switch ON, store on Mengantar: Mengantar only when connected and not COD.
+    // Switch ON, store on Mengantar: Mengantar for both prepaid AND COD when connected (SOM-8).
     { sw: "mengantar", store: "mengantar", cod: false, connected: true, want: "mengantar", opened: true },
     { sw: "mengantar", store: "mengantar", cod: false, connected: false, want: "kiriminaja", opened: true },
-    { sw: "mengantar", store: "mengantar", cod: true, connected: true, want: "kiriminaja", opened: false },
+    { sw: "mengantar", store: "mengantar", cod: true, connected: true, want: "mengantar", opened: true },
   ];
   let dest = 400;
   for (const r of table) {
@@ -367,8 +384,8 @@ describe("quoteShipping — ADR 0019 dispatch truth table (switch × store × CO
       expect(h.open.mock.calls.length > 0).toBe(r.opened);
       expect(fetchMock.mock.calls.length > 0).toBe(r.want === "mengantar");
       expect(h.kaShippingPrice.mock.calls.length > 0).toBe(r.want === "kiriminaja");
-      // The store's provider is only consulted once the platform switch and COD allow Mengantar at all.
-      expect(h.storeProvider.mock.calls.length > 0).toBe(r.sw === "mengantar" && !r.cod);
+      // The store's provider is consulted whenever the platform switch is Mengantar (prepaid & COD).
+      expect(h.storeProvider.mock.calls.length > 0).toBe(r.sw === "mengantar");
       if (h.storeProvider.mock.calls.length) expect(h.storeProvider).toHaveBeenCalledWith(STORE);
     });
   }

@@ -17,6 +17,8 @@ import {
   saveStoreServices,
   getCodEnabled,
   setCodEnabled,
+  getStoreCodCouriers,
+  saveStoreCodCouriers,
   getFreeShip,
   setFreeShip,
   type PlatformService,
@@ -45,6 +47,7 @@ export function JasaKirimCard() {
   const [services, setServices] = React.useState<PlatformService[]>([]);
   const [on, setOn] = React.useState<Record<string, boolean>>({});
   const [cod, setCod] = React.useState(false);
+  const [codCourierOn, setCodCourierOn] = React.useState<Record<string, boolean>>({ spx: true });
   const [freeShip, setFreeShipOn] = React.useState(false); // PROMO P1 — automatic free shipping
   const [freeShipMin, setFreeShipMin] = React.useState(""); // Rp threshold as a string (input)
   const [open, setOpen] = React.useState<Record<string, boolean>>({});
@@ -53,10 +56,11 @@ export function JasaKirimCard() {
   React.useEffect(() => {
     let alive = true;
     (async () => {
-      const [platform, mine, codOn, fs, mg] = await Promise.all([
+      const [platform, mine, codOn, savedCodCouriers, fs, mg] = await Promise.all([
         getPlatformServices(),
         getStoreServices(),
         getCodEnabled(),
+        getStoreCodCouriers().catch(() => ["spx"]),
         getFreeShip(),
         getShippingViaMengantar().catch(() => false),
       ]);
@@ -72,6 +76,7 @@ export function JasaKirimCard() {
         : Object.fromEntries(platform.map((p) => [key(p), true]));
       setOn(picked);
       setCod(codOn);
+      setCodCourierOn(Object.fromEntries(savedCodCouriers.map((c) => [c.toLowerCase(), true])));
       setOpen(Object.fromEntries(GROUPS.map((g) => [g.key, true])));
       setLoading(false);
     })();
@@ -80,8 +85,15 @@ export function JasaKirimCard() {
     };
   }, []);
 
+  const platformCouriers = React.useMemo(
+    () => [...new Set(services.map((s) => s.courier.toLowerCase()))].sort(),
+    [services],
+  );
   const codCapable = services.filter((s) => s.codAllowed);
-  const codCouriers = [...new Set(codCapable.map((s) => courierName(s.courier)))];
+  const activeCodCourierCodes = platformCouriers.filter((c) => codCourierOn[c]);
+  const codCouriers = activeCodCourierCodes.length
+    ? activeCodCourierCodes.map((c) => courierName(c))
+    : [...new Set(codCapable.map((s) => courierName(s.courier)))];
 
   const save = () =>
     start(async () => {
@@ -90,13 +102,15 @@ export function JasaKirimCard() {
         toast.error("Pilih minimal satu layanan — tanpa itu pembeli tidak bisa checkout.");
         return;
       }
-      const [a, b, c] = await Promise.all([
+      const pickedCodCouriers = platformCouriers.filter((c) => codCourierOn[c]);
+      const [a, b, c, d] = await Promise.all([
         saveStoreServices(picked),
         setCodEnabled(cod),
+        saveStoreCodCouriers(pickedCodCouriers),
         setFreeShip({ enabled: freeShip, minIdr: Number((freeShipMin || "").replace(/[^\d]/g, "")) || 0 }),
       ]);
-      if (a.ok && b.ok && c.ok) toast.success("Jasa kirim disimpan.");
-      else toast.error(a.error ?? b.error ?? "Gagal menyimpan.");
+      if (a.ok && b.ok && c.ok && d.ok) toast.success("Jasa kirim disimpan.");
+      else toast.error(a.error ?? b.error ?? c.error ?? "Gagal menyimpan.");
     });
 
   if (loading) {
@@ -125,7 +139,9 @@ export function JasaKirimCard() {
       <Card>
         <CardHeader>
           <CardTitle>Bayar di Tempat (COD)</CardTitle>
-          <CardDescription>Pembeli membayar tunai saat paket tiba. Dana diteruskan ke saldo Anda setelah kurir menyetor.</CardDescription>
+          <CardDescription>
+            Pembeli membayar tunai saat paket tiba. Dana COD masuk ke saldo akun Mengantar toko setelah kurir menyetor.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {/* 20 switches on this one card had NO accessible name at all — measured in Chromium
@@ -138,18 +154,40 @@ export function JasaKirimCard() {
               <label htmlFor="cod-enabled" className="block text-sm font-medium">Aktifkan COD</label>
               <div className="text-xs text-muted-foreground">
                 {codCouriers.length
-                  ? `Tersedia lewat ${codCouriers.join(", ")}.`
-                  : "Belum ada layanan yang mendukung COD."}
+                  ? `Aktif lewat ${codCouriers.join(", ")}.`
+                  : "Pilih minimal satu kurir COD di bawah."}
               </div>
             </div>
-            <Switch id="cod-enabled" checked={cod} onCheckedChange={setCod} disabled={!canWrite || !codCapable.length} />
+            <Switch id="cod-enabled" checked={cod} onCheckedChange={setCod} disabled={!canWrite || !platformCouriers.length} />
           </div>
+          {cod && platformCouriers.length > 0 && (
+            <div className="space-y-2 rounded-lg border p-3">
+              <div className="text-xs font-medium text-foreground">Kurir COD yang diizinkan (Mengantar)</div>
+              <p className="text-xs text-muted-foreground">
+                SPX aktif secara bawaan untuk toko baru. Aktifkan kurir lain sesuai kebutuhan; jika kurir tidak mendukung COD pada rute tujuan pembeli, opsi COD tetap disembunyikan otomatis di checkout.
+              </p>
+              <div className="divide-y rounded-lg border">
+                {platformCouriers.map((c) => (
+                  <div key={c} data-cod-courier={c} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <label htmlFor={`cod-courier-${c}`} className="text-sm font-medium">
+                      {courierName(c)}
+                    </label>
+                    <Switch
+                      id={`cod-courier-${c}`}
+                      checked={!!codCourierOn[c]}
+                      onCheckedChange={(v) => setCodCourierOn((prev) => ({ ...prev, [c]: v }))}
+                      disabled={!canWrite}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {cod && (
             <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-primary" />
               <span>
-                COD hanya muncul di checkout untuk layanan berlabel <span className="font-medium text-foreground">COD</span> di bawah.
-                Bila pembeli menolak paket, ongkos retur mengikuti ketentuan kurir — karena itu tidak semua layanan dibuka untuk COD.
+                Bila pembeli menolak paket, ongkos retur mengikuti ketentuan kurir dan akun Mengantar toko.
               </span>
             </div>
           )}
@@ -204,10 +242,9 @@ export function JasaKirimCard() {
             <div data-jasa-kirim-mengantar className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               <span>
-                Pesanan non-COD toko ini dikirim lewat <span className="font-medium text-foreground">Mengantar</span>. Kurir yang ditawarkan ke
+                Pesanan toko ini (prepaid maupun COD) dikirim lewat <span className="font-medium text-foreground">Mengantar</span>. Kurir yang ditawarkan ke
                 pembeli adalah kurir yang layanan <span className="font-medium text-foreground">Reguler</span> atau{" "}
-                <span className="font-medium text-foreground">Hemat</span>-nya aktif di bawah. Same Day, Next Day dan Kargo tidak tersedia lewat
-                Mengantar; pesanan COD tetap memakai semua layanan yang aktif.
+                <span className="font-medium text-foreground">Hemat</span>-nya aktif di bawah; opsi COD muncul untuk kurir yang kamu aktifkan di kartu COD di atas bila rute tujuan mendukung COD.
               </span>
             </div>
           )}

@@ -87,8 +87,8 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
         </CardTitle>
         <CardDescription>
           {ownAccount
-            ? "Pengiriman non-COD tokomu memakai akun Mengantar milikmu sendiri."
-            : "Pengiriman non-COD tokomu memakai akun Mengantar milik toko sendiri, dibuat oleh TokoΦ."}{" "}
+            ? "Pengiriman tokomu (prepaid & COD) memakai akun Mengantar milikmu sendiri."
+            : "Pengiriman tokomu (prepaid & COD) memakai akun Mengantar milik toko sendiri, dibuat oleh TokoΦ."}{" "}
           Ongkir ke kurir dibayar dari saldo Mengantar toko; pembayaran pesanan dari pembeli masuk langsung ke rekening toko.
         </CardDescription>
       </CardHeader>
@@ -110,7 +110,7 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
                 <p className="font-medium">{card.checkout.active ? "Dipakai di checkout" : "Belum dipakai di checkout"}</p>
                 <p className="text-xs text-muted-foreground">
                   {card.checkout.active
-                    ? "Ongkir pesanan non-COD toko ini dihitung dan dikirim lewat Mengantar. COD tetap memakai pengiriman standar TokoΦ."
+                    ? "Ongkir dan pengiriman pesanan toko ini (prepaid maupun COD) dihitung dan dikirim lewat Mengantar."
                     : card.checkout.reason}
                 </p>
                 {card.checkout.fix === "alamat" && onOpenAlamat && (

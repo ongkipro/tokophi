@@ -603,6 +603,45 @@ export async function setCodEnabled(on: boolean): Promise<{ ok: boolean; error?:
   return { ok: true };
 }
 
+/** SOM-8: per-store Mengantar COD courier allow-list (`store_settings.cod_couriers`, defaults to `['spx']`). */
+export async function getStoreCodCouriers(): Promise<string[]> {
+  if (!(await getSession())) return ["spx"];
+  return withCurrentTenant(async (db) => {
+    const [s] = await db.select({ codCouriers: schema.storeSettings.codCouriers }).from(schema.storeSettings).limit(1);
+    return Array.isArray(s?.codCouriers) ? s.codCouriers : ["spx"];
+  });
+}
+
+export async function saveStoreCodCouriers(couriers: string[]): Promise<{ ok: boolean; error?: string }> {
+  const { storeId } = await requireCapability("settings:write");
+  const platformRows = await db
+    .select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled })
+    .from(schema.platformCouriers);
+  const valid = new Set(
+    platformRows
+      .filter((r) => r.enabled && !isInstantCourier(r.courier))
+      .map((r) => r.courier.trim().toLowerCase()),
+  );
+  const clean = [
+    ...new Set(
+      (Array.isArray(couriers) ? couriers : [])
+        .map((c) => String(c ?? "").trim().toLowerCase())
+        .filter((c) => c && (valid.size === 0 || valid.has(c))),
+    ),
+  ];
+  await withTenant(storeId, (tx) =>
+    tx
+      .insert(schema.storeSettings)
+      .values({ storeId, codCouriers: clean })
+      .onConflictDoUpdate({
+        target: schema.storeSettings.storeId,
+        set: { codCouriers: clean },
+      }),
+  );
+  revalidatePath("/pengaturan");
+  return { ok: true };
+}
+
 /** Automatic free shipping (PROMO P1, store_settings.free_ship_*). subtotal ≥ minIdr ⇒ ongkir gratis. */
 export async function getFreeShip(): Promise<{
   enabled: boolean;

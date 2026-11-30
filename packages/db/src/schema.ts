@@ -2082,11 +2082,15 @@ export const storeSettings = pgTable("store_settings", {
   paymentChannels: text().array(),
   // Who bears the payment-gateway fee on storefront transactions: seller | buyer | split.
   paymentFeeBearer: text().notNull().default("seller"),
-  // COD (bayar di tempat) — one switch for the whole store, surfaced on the Pengiriman page.
-  // OFF by default: COD ties up the merchant's cash until the courier settles, so it is an opt-in.
-  // Which SERVICES may carry it is not a merchant choice — KiriminAja reports a per-service `cod`
-  // flag (see kaServices()), and the platform narrows that further. See ADR/BACKLOG.
+  // COD (bayar di tempat) — store-level opt-in switch (`codEnabled`) plus per-courier allow-list
+  // (`codCouriers`, migration 0131 / SOM-8: defaults to ['spx'], seller toggles other couriers in
+  // Pengaturan -> Pengiriman). Mengantar's per-route `!unsupported_cod && coverage_cod !== false`
+  // and `platform_cod` (kill-switch + cap + provinces) always win.
   codEnabled: boolean().notNull().default(false),
+  codCouriers: text("cod_couriers")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['spx']::text[]`),
   /** Working days after receipt the store accepts a return request (2–90, check in 0123; floor = PP 80/2019 Pasal 69(1)). NULL = not declared. */
   returnWindowDays: integer(),
   /** Working days within which the store commits to resolve a complaint (1–60, check in 0124; PP 80/2019 Pasal 27(2)(e)). NULL = not declared. */

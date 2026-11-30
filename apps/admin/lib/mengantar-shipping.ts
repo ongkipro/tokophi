@@ -31,6 +31,7 @@ import {
 import { DEFAULT_SHIPPING_PROVIDER, type MengantarConfig, type ShippingProvider } from "@tokophi/lib/provider-config";
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { isInstantCourier } from "@tokophi/lib/couriers";
+import { getCodPolicy } from "@/lib/cod";
 import { kaServiceGroups, mengantarRates, type QuotedRate } from "@/lib/shipping-quote";
 import { resolveMengantarDestinationFallback } from "@/lib/data/areas";
 import { weightForOrder } from "@/lib/shipping-weight";
@@ -175,7 +176,12 @@ type PricedRate = { rate: QuotedRate; mg: MgRate };
  * (`mengantarRates`): seller origin, the kecamatan representative as the PRICE destination (what the
  * checkout quoted), and the order's own Σ-lines weight in kg. Never cached — a booking prices now.
  */
-async function orderRates(storeId: string, ctx: NonNullable<OrderCtx>, call: Call, mode: MgPickupMode): Promise<{ ok: true; rates: PricedRate[] } | { ok: false; error: string }> {
+async function orderRates(
+  storeId: string,
+  ctx: NonNullable<OrderCtx>,
+  call: Call,
+  mode: MgPickupMode,
+): Promise<{ ok: true; rates: PricedRate[]; codEnabled: boolean } | { ok: false; error: string }> {
   const { s, o, pkg } = ctx;
   if (!o || !pkg) return { ok: false, error: "Pesanan tidak ditemukan." };
   const origin = s?.senderMengantarAreaId?.trim();
@@ -184,30 +190,41 @@ async function orderRates(storeId: string, ctx: NonNullable<OrderCtx>, call: Cal
   const priceDest = await resolveMengantarDestinationFallback(o.shipDistrictId, null, call);
   if (!priceDest) return { ok: false, error: "Ongkir belum tersedia untuk kecamatan tujuan ini." };
 
-  const platformRows = await db.select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled, services: schema.platformCouriers.services }).from(schema.platformCouriers);
+  const [platformRows, picked, codPolicy] = await Promise.all([
+    db.select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled, services: schema.platformCouriers.services }).from(schema.platformCouriers),
+    withTenant(storeId, (tx) =>
+      tx
+        .select({ courier: schema.storeShippingMethods.courier, service: schema.storeShippingMethods.service })
+        .from(schema.storeShippingMethods)
+        .where(eq(schema.storeShippingMethods.enabled, true)),
+    ),
+    getCodPolicy(storeId, { provider: "mengantar" }),
+  ]);
   const platformOn = platformRows.filter((p) => p.enabled && !isInstantCourier(p.courier)).map((p) => p.courier);
-  const picked = await withTenant(storeId, (tx) =>
-    tx
-      .select({ courier: schema.storeShippingMethods.courier, service: schema.storeShippingMethods.service })
-      .from(schema.storeShippingMethods)
-      .where(eq(schema.storeShippingMethods.enabled, true)),
-  );
 
+  const codAmount = o.isCod ? Math.max(1, Math.round(Number(o.total || 0))) : undefined;
   let r: MgResult<MgRate[]>;
   try {
-    r = await mgEstimate({ originId: origin, destinationId: priceDest.areaId, kg: pkg.billableGrams / 1000 }, call);
+    r = await mgEstimate({ originId: origin, destinationId: priceDest.areaId, kg: pkg.billableGrams / 1000, ...(codAmount ? { codAmount } : {}) }, call);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : `Gagal mengambil tarif dari Mengantar.` };
   }
   if (!r.ok) return { ok: false, error: r.error || `Gagal mengambil tarif dari Mengantar.` };
   const all = r.data;
-  const quoted = mengantarRates(all, { platformOn, merchant: s?.couriers ?? null, picked, kaGroups: kaServiceGroups(platformRows), pickupMode: mode });
+  const quoted = mengantarRates(all, {
+    platformOn,
+    merchant: s?.couriers ?? null,
+    picked,
+    kaGroups: kaServiceGroups(platformRows),
+    pickupMode: mode,
+    codPolicy,
+  });
   const rates: PricedRate[] = [];
   for (const q of quoted) {
     const mg = all.find((m) => m.key === q.type);
     if (mg) rates.push({ rate: q, mg });
   }
-  return { ok: true, rates };
+  return { ok: true, rates, codEnabled: codPolicy.enabled };
 }
 
 /** `getShippingRates` for a Mengantar order — the seller's "Cek Ongkir" list and the bulk loop's re-quote. */
@@ -225,17 +242,16 @@ export async function mengantarOrderRates(
     ok: true,
     origin: ctx.s?.senderKecamatanName ?? "",
     destination: ctx.o?.city ?? "",
-    // COD never travels this provider (owner O4/O6).
-    codEnabled: false,
-    rates: q.rates.map(({ rate }) => ({
+    codEnabled: q.codEnabled,
+    rates: q.rates.map(({ rate, mg }) => ({
       service: rate.name,
       code: rate.code,
       type: rate.type,
       cost: rate.cost,
       etd: rate.etd,
-      cod: false,
+      cod: rate.cod,
       group: rate.group,
-      codFee: { amount: null, pct: null, minimum: null },
+      codFee: { amount: mg.codFee ?? null, pct: null, minimum: null },
       insurance: 0,
       forceInsurance: false,
     })),
@@ -410,8 +426,7 @@ export async function bookMengantar(
   if (input.cod !== undefined && !!input.cod !== !!o.isCod) {
     return { ok: false, error: o.isCod ? `Pesanan ${o.number} dibayar COD — resi harus dibuat dengan penagihan COD.` : `Pesanan ${o.number} sudah dibayar di muka — resi tidak boleh menagih COD lagi.` };
   }
-  if (o.isCod) return { ok: false, error: `Pesanan COD ${o.number} tidak bisa dikirim lewat Mengantar — COD selalu lewat pengiriman standar TokoΦ.` };
-  if (!o.hasSuccessfulPayment) {
+  if (!o.isCod && !o.hasSuccessfulPayment) {
     return { ok: false, error: `Pesanan ${o.number} belum dibayar. Pengiriman prepaid hanya dapat dibuat setelah pembayaran berhasil.` };
   }
   if (shipmentLocked(o.status)) return { ok: false, error: `Pesanan sudah ${o.status} — tidak bisa dibuatkan pengiriman.` };
@@ -441,6 +456,9 @@ export async function bookMengantar(
   if (!q.ok) return { ok: false, error: q.error };
   const picked = q.rates.find((r) => r.rate.code === input.service && r.rate.type === input.serviceType);
   if (!picked) return { ok: false, error: "Layanan ini tidak tersedia pada tarif terbaru. Pilih layanan lain." };
+  if (o.isCod && !picked.rate.cod) {
+    return { ok: false, error: "Kurir ini tidak mendukung COD untuk alamat tujuan pesanan ini." };
+  }
   const serverCost = Math.max(0, Math.round(picked.rate.cost));
   if (input.cost !== undefined && serverCost !== Math.max(0, Math.round(input.cost))) {
     return { ok: false, error: `Tarif berubah menjadi Rp${serverCost.toLocaleString("id-ID")}. Periksa dan konfirmasi ulang sebelum booking.` };
@@ -573,7 +591,10 @@ export async function bookMengantar(
         // The SAME kg the quote priced: Σ every line, 1 kg floor (adsbookcms A1 not inherited).
         weight: (ctx.pkg?.billableGrams ?? 1000) / 1000,
         quantity: totalQty,
-        goodsValue: Number(o.subtotal || o.total || 0),
+        // SOM-8: `COD` and `goodsValue` are mutually exclusive in Mengantar `POST /order`.
+        ...(o.isCod
+          ? { COD: Math.max(1, Math.round(Number(o.total || 0))) }
+          : { goodsValue: Number(o.subtotal || o.total || 0) }),
         destinationMark: o.number,
         ...(picked.mg.shipment.cargo ? { cargo: true } : {}),
       },
@@ -592,9 +613,13 @@ export async function bookMengantar(
     }
     created = leased.value;
   } catch (error) {
-    if (error instanceof MengantarPosCodIneligibleError || error instanceof MengantarNotWhitelistedError) {
-      // Definitive refusals from the provider: nothing was created.
-      if (error instanceof MengantarNotWhitelistedError) await refreshStoreMengantarKey(storeId);
+    if (error instanceof MengantarPosCodIneligibleError) {
+      const msg = "COD Pos Indonesia belum tersedia untuk akun Mengantar baru. Pilih kurir COD lain atau hubungi dukungan.";
+      await releaseReservation(storeId, bookingId, msg);
+      return { ok: false, error: msg };
+    }
+    if (error instanceof MengantarNotWhitelistedError) {
+      await refreshStoreMengantarKey(storeId);
       await releaseReservation(storeId, bookingId, error.message);
       return { ok: false, error: error.message };
     }

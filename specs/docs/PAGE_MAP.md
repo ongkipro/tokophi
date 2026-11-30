@@ -405,7 +405,7 @@
 | `reviews.ts` | `deleteReview` `replyToReview` `setReviewStatus` |
 | `security.ts` | `changePassword` `disable2FA` `enable2FA` `getSecurity` `setup2FA` |
 | `segments.ts` | `createSegment` `deleteSegment` `updateSegment` |
-| `shipping.ts` | `cancelShipment` `createShipment` `fillDemoResi` `getCodEnabled` `getFreeShip` `getPlatformServices` `getSenderAddress` `getShippingRates` `getStoreServices` `kelurahanOptions` `saveSenderAddress` `saveStoreServices` `searchArea` `setCodEnabled` `setFreeShip` `trackShipment` |
+| `shipping.ts` | `cancelShipment` `createShipment` `fillDemoResi` `getCodEnabled` `getFreeShip` `getPlatformServices` `getSenderAddress` `getShippingRates` `getStoreCodCouriers` `getStoreServices` `kelurahanOptions` `saveSenderAddress` `saveStoreCodCouriers` `saveStoreServices` `searchArea` `setCodEnabled` `setFreeShip` `trackShipment` |
 | `store-profile.ts` | `getStoreProfile` `removeStoreFavicon` `removeStoreLogo` `saveStoreFavicon` `saveStoreLogo` `saveStoreProfile` |
 | `store.ts` | `switchStore` |
 | `support.ts` | `closeTicket` `createTicket` `replyTicket` |

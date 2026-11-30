@@ -18,6 +18,7 @@ const h = vi.hoisted(() => {
     beforeQuote: null as null | ((storeId: string) => Promise<void>),
     // SHIP-MENGANTAR: a per-store quote override, so a fixture can be priced "by Mengantar".
     quotes: new Map<string, unknown>(),
+    codPolicies: new Map<string, { reason: (req: { courier?: string | null; providerRateCod?: boolean }) => string | null }>(),
   };
   const quoteShipping = vi.fn(async (input: { storeId: string }) => {
     await state.beforeQuote?.(input.storeId);
@@ -63,7 +64,7 @@ vi.mock("@/lib/data/areas", () => ({
   resolveDestinationKelurahan: vi.fn(async () => null),
 }));
 vi.mock("@/lib/cod", () => ({
-  getCodPolicy: vi.fn(async () => ({ reason: () => null })),
+  getCodPolicy: vi.fn(async (storeId: string) => h.state.codPolicies.get(storeId) ?? { reason: () => null }),
 }));
 // SOM-5: Buyer order paths never import or call platform AutoLaris. Prepaid non-transfer channels
 // arrive through active per-store payment plugins (`@/lib/plugins/registry`). `gateway.mode` toggles
@@ -801,15 +802,41 @@ suite("POST /api/public/order — Mengantar quote (SHIP-MENGANTAR phase 1)", () 
     expect(o.pay_token_hash).not.toContain(body.payToken);
   });
 
-  it("refuses a COD request on a Mengantar quote with 403 and writes nothing", async () => {
+  it("SOM-8: accepts COD on a Mengantar quote when rate.cod is true and courier is enabled, and refuses when courier is disabled or rate.cod is false", async () => {
     const f = fixtures.mgCod!;
-    // Even a quote that (wrongly) claims COD for the rate must not open COD under Mengantar.
+    await client`update stores set shipping_provider = 'mengantar' where id = ${f.id}`;
+    await client`update store_settings set cod_enabled = true, cod_couriers = array['spx']::text[] where store_id = ${f.id}`;
+    h.state.codPolicies.set(f.id, {
+      reason: ({ courier, providerRateCod }) =>
+        providerRateCod === false
+          ? "Layanan pengiriman yang dipilih tidak mendukung COD untuk rute ini."
+          : courier !== "spx"
+            ? "Kurir yang dipilih belum diaktifkan untuk COD oleh toko ini."
+            : null,
+    });
+
+    // 1. Disabled courier (`jne` not in store_settings.cod_couriers) → 403 cod_not_allowed, zero writes
     h.state.quotes.set(f.id, { ...mgQuote, codEnabled: true, rates: mgQuote.rates.map((r) => ({ ...r, cod: true })) });
     const before = await mutationState(f.id);
-    const res = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "spx", serviceType: "spx" } }));
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ ok: false, code: "cod_not_allowed" });
+    const rOff = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "jne", serviceType: "JNE" } }));
+    expect(rOff.status).toBe(403);
+    expect(await rOff.json()).toMatchObject({ ok: false, code: "cod_not_allowed" });
     expect(await mutationState(f.id)).toEqual(before);
+
+    // 2. Live route refusal (`rate.cod === false`) on enabled courier `spx` → 403 cod_not_allowed, zero writes
+    h.state.quotes.set(f.id, { ...mgQuote, codEnabled: true, rates: mgQuote.rates.map((r) => ({ ...r, cod: false })) });
+    const rRoute = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "spx", serviceType: "spx" } }));
+    expect(rRoute.status).toBe(403);
+    expect(await rRoute.json()).toMatchObject({ ok: false, code: "cod_not_allowed" });
+    expect(await mutationState(f.id)).toEqual(before);
+
+    // 3. Enabled courier `spx` with `rate.cod === true` → 200 and order stamped shipping_provider='mengantar'
+    h.state.quotes.set(f.id, { ...mgQuote, codEnabled: true, rates: mgQuote.rates.map((r) => ({ ...r, cod: r.code === "spx" })) });
+    const rOk = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "spx", serviceType: "spx" } }));
+    expect(rOk.status).toBe(200);
+    const saved = await client<{ shipping_provider: string | null; courier: string | null }[]>`
+      select shipping_provider, courier from orders where store_id = ${f.id}`;
+    expect(saved).toEqual([{ shipping_provider: "mengantar", courier: "spx" }]);
   });
 
   it("rejects a service missing from the fresh Mengantar quote (no silent re-pick)", async () => {

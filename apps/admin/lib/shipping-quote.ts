@@ -9,7 +9,7 @@ import { openStoreMengantar, refreshStoreMengantarKey, storeShippingProvider } f
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { courierName, isInstantCourier, isInstantService } from "@tokophi/lib/couriers";
 import { resolveArea, mengantarDestination, resolveMengantarDestinationFallback } from "@/lib/data/areas";
-import { getCodPolicy } from "@/lib/cod";
+import { getCodPolicy, type CodPolicy } from "@/lib/cod";
 import { weightForCart, type CartItemRef } from "@/lib/shipping-weight";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -177,9 +177,9 @@ export async function quoteShipping(input: QuoteInput): Promise<Quote> {
   // reads as sandbox, and quoting real checkouts there would book parcels no courier collects. The
   // Super Admin switch checks its own process; this is the check that holds where orders are priced
   // (and it also covers a provider chosen by the `SHIPPING_PROVIDER` env with no DB row).
-  if (cfg.shipping === "mengantar" && !input.cod && cfg.mengantar.envSource !== "env") {
+  if (cfg.shipping === "mengantar" && cfg.mengantar.envSource !== "env") {
     console.warn("[shipping/quote] shipping provider is mengantar but MENGANTAR_ENV is not set in this process — quoting the default provider");
-  } else if (cfg.shipping === "mengantar" && !input.cod && (await storeShippingProvider(input.storeId)) === "mengantar") {
+  } else if (cfg.shipping === "mengantar" && (await storeShippingProvider(input.storeId)) === "mengantar") {
     // The store's own provider is read BEFORE its account is opened: a KiriminAja store never touches
     // its sealed key, connected or not.
     const acc = await openStoreMengantar(input.storeId);
@@ -332,10 +332,17 @@ const MG_PRICE_TTL = 10 * 60 * 1000;
  * every price input: origin, destination, kg. No dimensions — Mengantar does not take them. No COD
  * amount — phase 1 never sends `COD_AMOUNT`.
  */
-export function mgEstimateCacheKey(cfg: Pick<MengantarConfig, "base" | "key">, originId: string, destinationId: string, kg: number): string {
+export function mgEstimateCacheKey(
+  cfg: Pick<MengantarConfig, "base" | "key">,
+  originId: string,
+  destinationId: string,
+  kg: number,
+  codAmount?: number,
+): string {
   // Per SELLER: each store's key is its own account with its own volume discount — never one shared entry.
   const fp = createHash("sha256").update(`${cfg.base}\n${cfg.key}`).digest("hex").slice(0, 12);
-  return `mengantar:estimate:${fp}:${originId}:${destinationId}:${kg}`;
+  const codSuffix = codAmount && codAmount > 0 ? `:cod=${Math.round(codAmount)}` : "";
+  return `mengantar:estimate:${fp}:${originId}:${destinationId}:${kg}${codSuffix}`;
 }
 
 export type MgScope = {
@@ -353,6 +360,8 @@ export type MgScope = {
   kaGroups?: ReadonlyMap<string, string>;
   /** The booking mode the order will be booked in; couriers it cannot book are not quoted (`mgUnbookableInMode`). */
   pickupMode: MgPickupMode;
+  /** SOM-8: COD policy for this store — `rate.cod` is true iff `r.cod` (Mengantar route capability) ∧ `codPolicy.allowsCourier(code, r.cod)`. */
+  codPolicy?: Pick<CodPolicy, "allowsCourier" | "enabled"> | null;
 };
 
 /** Mengantar sells these KiriminAja classes; Same Day / Next Day / Kargo have no Mengantar equivalent. */
@@ -417,7 +426,9 @@ export function mengantarRates(rates: MgRate[], scope: MgScope): QuotedRate[] {
       // the integrator discount) is never a shopper price (analysis §1.3 trap 6).
       cost: r.price,
       etd: r.etd,
-      cod: false, // phase 1: COD via Mengantar is CLOSED regardless of the provider's flag
+      // SOM-8: effective COD flag on Mengantar — Mengantar's live per-route flag (`r.cod`, where
+      // `unsupported_cod: true` or `coverage_cod: false` is always false) × store & platform policy.
+      cod: Boolean(r.cod && scope.codPolicy?.allowsCourier(code, r.cod)),
       group: r.group,
     });
   }
@@ -429,21 +440,24 @@ async function quoteMengantar(input: QuoteInput, mg: MengantarConfig): Promise<Q
     return { ok: false, error: "Tujuan belum dipilih." };
   }
 
-  const platformRows = await db
-    .select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled, services: schema.platformCouriers.services })
-    .from(schema.platformCouriers);
+  const [platformRows, settingsRows, codPolicy] = await Promise.all([
+    db
+      .select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled, services: schema.platformCouriers.services })
+      .from(schema.platformCouriers),
+    db
+      .select({
+        kecamatanId: schema.storeSettings.senderKecamatanId,
+        kecamatanName: schema.storeSettings.senderKecamatanName,
+        mengantarAreaId: schema.storeSettings.senderMengantarAreaId,
+        couriers: schema.storeSettings.couriers,
+      })
+      .from(schema.storeSettings)
+      .where(eq(schema.storeSettings.storeId, input.storeId))
+      .limit(1),
+    getCodPolicy(input.storeId, { provider: "mengantar" }),
+  ]);
   const platformOn = platformRows.filter((p) => p.enabled && !isInstantCourier(p.courier)).map((p) => p.courier);
-
-  const [settings] = await db
-    .select({
-      kecamatanId: schema.storeSettings.senderKecamatanId,
-      kecamatanName: schema.storeSettings.senderKecamatanName,
-      mengantarAreaId: schema.storeSettings.senderMengantarAreaId,
-      couriers: schema.storeSettings.couriers,
-    })
-    .from(schema.storeSettings)
-    .where(eq(schema.storeSettings.storeId, input.storeId))
-    .limit(1);
+  const settings = settingsRows[0];
 
   // ORIGIN — the seller's own Mengantar area id, nothing else. No store-city fuzzy fallback here: a
   // Mengantar quote from a guessed origin would be a price for a pickup we cannot book.
@@ -471,13 +485,17 @@ async function quoteMengantar(input: QuoteInput, mg: MengantarConfig): Promise<Q
   // Σ of EVERY line (weightForCart), with the 1 kg floor, in KG — never the first line alone
   // (adsbookcms A1). The booking must send this same figure.
   const kg = pkg.billableGrams / 1000;
+  const codAmount = input.cod ? Math.max(1, Math.round(input.itemValue || 100_000)) : undefined;
 
-  const cacheKey = mgEstimateCacheKey(mg, origin, priceDest.areaId, kg);
+  const cacheKey = mgEstimateCacheKey(mg, origin, priceDest.areaId, kg, codAmount);
   let all = cacheGet<MgRate[]>(cacheKey);
   if (!all) {
     let r: Awaited<ReturnType<typeof mgEstimate>>;
     try {
-      r = await mgEstimate({ originId: origin, destinationId: priceDest.areaId, kg }, { cfg: mg });
+      r = await mgEstimate(
+        { originId: origin, destinationId: priceDest.areaId, kg, ...(codAmount ? { codAmount } : {}) },
+        { cfg: mg },
+      );
     } catch (e) {
       // A refused store key falls back silently here (O6) — so without this the store would stay on the
       // default provider forever after the seller regenerated their key. Not awaited: the shopper waits
@@ -493,7 +511,14 @@ async function quoteMengantar(input: QuoteInput, mg: MengantarConfig): Promise<Q
     if (all.length > 0) cacheSet(cacheKey, all, MG_PRICE_TTL);
   }
 
-  let rates = mengantarRates(all, { platformOn, merchant: settings?.couriers ?? null, picked, kaGroups: kaServiceGroups(platformRows), pickupMode: mgPickupModeFromEnv() });
+  let rates = mengantarRates(all, {
+    platformOn,
+    merchant: settings?.couriers ?? null,
+    picked,
+    kaGroups: kaServiceGroups(platformRows),
+    pickupMode: mgPickupModeFromEnv(),
+    codPolicy,
+  });
   // `couriers` is a LATENCY scope for KiriminAja. Mengantar answers every courier in one call, so here
   // it only keeps the response the same shape the checkout expects (fast pair first, the rest on
   // "Pilih ekspedisi lain"). It narrows; it can never widen past the policy above.
@@ -508,7 +533,7 @@ async function quoteMengantar(input: QuoteInput, mg: MengantarConfig): Promise<Q
     grams: pkg.grams,
     billableGrams: pkg.billableGrams,
     weightFallback: pkg.missing,
-    codEnabled: false,
+    codEnabled: codPolicy.enabled,
     provider: "mengantar",
     destinationAreaId: dest.areaId,
     origin: settings?.kecamatanId ?? 0,
