@@ -412,97 +412,120 @@ export function PengaturanClient({
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-0">
-                <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-sm">
-                      <Truck className="size-4 text-emerald-600 dark:text-emerald-400" />
-                      <span>Agregator pengiriman: <span className="font-medium">{aggregator.provider}</span> · <span className="font-medium">{couriers.filter((c) => c.on).length}</span>/{couriers.length} kurir aktif</span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {/* N35 — WHICH KEY is live, on the card itself. Production is the one that books
-                          a real parcel and bills a merchant, so it is the one that gets the loud
-                          colour; the label is the raw env value, not a prettified synonym, because
-                          it is the string an operator will compare against `.env`. */}
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "border-transparent",
-                          aggregator.env === "production"
-                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                            : "bg-muted text-muted-foreground",
-                        )}
-                        title={aggregator.env === "production" ? "Kunci produksi — pemesanan nyata, ditagihkan." : "Kunci sandbox — tidak ada paket yang benar-benar dikirim."}
-                      >
-                        {aggregator.env}
-                      </Badge>
-                      {/* ⚠️ NO "Aktif" BADGE HERE, DELIBERATELY (Task 8.12, 2026-09-09 — the same ruling
-                          as the payment banner above, 2026-08-20). It used to render from
-                          `aggregator.enabled`, i.e. `shipping_aggregator.enabled` — a column NO
-                          shipping path consults. `shipping-quote.ts`, `api/public/ongkir` and
-                          `actions/shipping.ts` gate on `platform_couriers.enabled` ∩
-                          `store_shipping_methods.enabled` (+ `platform_cod.enabled` for COD), so a
-                          green "Aktif" sat directly beside the red "Ditolak" of a real upstream 401 —
-                          the control plane saying "on" over an aggregator that cannot price a single
-                          parcel. There is no Switch for it either, so it was a status light wired to
-                          nothing. The courier counter and the probe badge beside it ARE the enforced
-                          and the measured facts and stay. If a platform-wide aggregator kill-switch is
-                          ever wanted, it has to be ENFORCED at `shipping-quote.ts` first — the way
-                          `platform_cod.enabled` is — and only then surfaced. */}
-                      {/* Task 8.3 — the LIVE state, not the key's presence. Glyph + word, never colour
-                          alone; the time is when the cached probe last ran (≤5 min old), not now. */}
-                      <KaProbeBadge probe={kaProbe} />
-                      {/* Task 8.16 — the platform's prepaid float AT KiriminAja, read live (cached
-                          5 min). It is the money a booking spends, and it used to be visible nowhere:
-                          a refusal for an empty float read like any other rejection. `null` renders
-                          as "—" with the reason, never Rp0 — a Term-of-Payment account HAS no wallet,
-                          and printing zero there would say the platform is broke. */}
-                      <KaBalanceBadge balance={kaBalance} />
-                      <Button variant="outline" size="sm" className="gap-1.5" disabled={pinging} onClick={testConn}>
-                        <Plug className="size-3.5" /> {pinging ? "Menguji…" : "Test koneksi"}
-                      </Button>
-                    </div>
-                  </div>
-                  {kaProbe.state !== "ok" && (
-                    <p className="mt-2 text-xs text-red-600 dark:text-red-400" data-ka-probe-detail>
-                      {/* The vendor's own sentence, verbatim — a 401 here names the IP the allow-list dropped. */}
-                      {kaProbe.detail}
-                    </p>
-                  )}
-                  {ping && (
-                    <p className={`mt-2 text-xs ${ping.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
-                      {ping.ok ? "✓ " : "✕ "}{ping.message}
-                    </p>
-                  )}
-                </div>
-                {/* Task 8.33 — the keys themselves, per environment, and the switch. Owner-only
-                    affordances are drawn only for an owner; the action's gate is the boundary. */}
-                <KiriminajaKeys status={providers.kiriminaja} canEdit={me.role === "owner"} encryptionAvailable={providers.encryptionAvailable} />
+                {/* ADR 0023 (owner 2026-12-01): Mengantar is the provider being filled in now, so its fields come FIRST.
+                    Everything KiriminAja-only folds into one closed section below: it still serves the stores that have
+                    not moved and every COD order until SOM-8/SOM-9, so it is collapsed, not deleted. */}
                 <MengantarKeys status={providers.mengantar} canEdit={me.role === "owner"} encryptionAvailable={providers.encryptionAvailable} />
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="max-w-xl text-xs text-muted-foreground">
-                    Kurir &amp; layanan datang langsung dari <b>KiriminAja</b> — bukan daftar yang kita tulis sendiri.
-                    Aktifkan yang ditawarkan ke semua toko; merchant lalu memilih layanan mana yang ia pakai.
-                    Centang <b>COD</b> untuk layanan yang boleh menerima bayar-di-tempat.
-                  </p>
-                  <Button variant="outline" size="sm" className="gap-1.5 shrink-0" disabled={syncing} onClick={syncRoster}>
-                    <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> {syncing ? "Menyinkronkan…" : "Sync dari KiriminAja"}
-                  </Button>
-                </div>
+                <details className="mb-3 rounded-lg border bg-muted/20 p-3" data-legacy-provider="kiriminaja">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    KiriminAja — penyedia lama (dipensiunkan){" "}
+                    <span className="font-normal text-muted-foreground">· masih melayani toko yang belum pindah ke Mengantar dan semua COD</span>
+                    {(kaProbe.state === "refused" || kaProbe.state === "unreachable") && (
+                      <span className="ml-2 font-medium text-red-600 dark:text-red-400" data-ka-summary-alert={kaProbe.state}>
+                        · ⚠ {kaProbe.word}
+                      </span>
+                    )}
+                  </summary>
+                  <div className="mt-3">
+                  <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 text-sm">
+                        <Truck className="size-4 text-emerald-600 dark:text-emerald-400" />
+                        <span>Agregator pengiriman: <span className="font-medium">{aggregator.provider}</span> · <span className="font-medium">{couriers.filter((c) => c.on).length}</span>/{couriers.length} kurir aktif</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* N35 — WHICH KEY is live, on the card itself. Production is the one that books
+                            a real parcel and bills a merchant, so it is the one that gets the loud
+                            colour; the label is the raw env value, not a prettified synonym, because
+                            it is the string an operator will compare against `.env`. */}
+                        <Badge
+                          variant="secondary"
+                          className={cn(
+                            "border-transparent",
+                            aggregator.env === "production"
+                              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                              : "bg-muted text-muted-foreground",
+                          )}
+                          title={aggregator.env === "production" ? "Kunci produksi — pemesanan nyata, ditagihkan." : "Kunci sandbox — tidak ada paket yang benar-benar dikirim."}
+                        >
+                          {aggregator.env}
+                        </Badge>
+                        {/* ⚠️ NO "Aktif" BADGE HERE, DELIBERATELY (Task 8.12, 2026-09-09 — the same ruling
+                            as the payment banner above, 2026-08-20). It used to render from
+                            `aggregator.enabled`, i.e. `shipping_aggregator.enabled` — a column NO
+                            shipping path consults. `shipping-quote.ts`, `api/public/ongkir` and
+                            `actions/shipping.ts` gate on `platform_couriers.enabled` ∩
+                            `store_shipping_methods.enabled` (+ `platform_cod.enabled` for COD), so a
+                            green "Aktif" sat directly beside the red "Ditolak" of a real upstream 401 —
+                            the control plane saying "on" over an aggregator that cannot price a single
+                            parcel. There is no Switch for it either, so it was a status light wired to
+                            nothing. The courier counter and the probe badge beside it ARE the enforced
+                            and the measured facts and stay. If a platform-wide aggregator kill-switch is
+                            ever wanted, it has to be ENFORCED at `shipping-quote.ts` first — the way
+                            `platform_cod.enabled` is — and only then surfaced. */}
+                        {/* Task 8.3 — the LIVE state, not the key's presence. Glyph + word, never colour
+                            alone; the time is when the cached probe last ran (≤5 min old), not now. */}
+                        <KaProbeBadge probe={kaProbe} />
+                        {/* Task 8.16 — the platform's prepaid float AT KiriminAja, read live (cached
+                            5 min). It is the money a booking spends, and it used to be visible nowhere:
+                            a refusal for an empty float read like any other rejection. `null` renders
+                            as "—" with the reason, never Rp0 — a Term-of-Payment account HAS no wallet,
+                            and printing zero there would say the platform is broke. */}
+                        <KaBalanceBadge balance={kaBalance} />
+                        <Button variant="outline" size="sm" className="gap-1.5" disabled={pinging} onClick={testConn}>
+                          <Plug className="size-3.5" /> {pinging ? "Menguji…" : "Test koneksi"}
+                        </Button>
+                      </div>
+                    </div>
+                    {kaProbe.state !== "ok" && (
+                      <p className="mt-2 text-xs text-red-600 dark:text-red-400" data-ka-probe-detail>
+                        {/* The vendor's own sentence, verbatim — a 401 here names the IP the allow-list dropped. */}
+                        {kaProbe.detail}
+                      </p>
+                    )}
+                    {ping && (
+                      <p className={`mt-2 text-xs ${ping.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                        {ping.ok ? "✓ " : "✕ "}{ping.message}
+                      </p>
+                    )}
+                  </div>
+                  {/* Task 8.33 — the keys themselves, per environment, and the switch. Owner-only
+                      affordances are drawn only for an owner; the action's gate is the boundary. */}
+                  <KiriminajaKeys status={providers.kiriminaja} canEdit={me.role === "owner"} encryptionAvailable={providers.encryptionAvailable} />
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="max-w-xl text-xs text-muted-foreground">
+                      Kurir &amp; layanan datang langsung dari <b>KiriminAja</b> — bukan daftar yang kita tulis sendiri.
+                      Aktifkan yang ditawarkan ke semua toko; merchant lalu memilih layanan mana yang ia pakai.
+                      Centang <b>COD</b> untuk layanan yang boleh menerima bayar-di-tempat.
+                    </p>
+                    <Button variant="outline" size="sm" className="gap-1.5 shrink-0" disabled={syncing} onClick={syncRoster}>
+                      <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> {syncing ? "Menyinkronkan…" : "Sync dari KiriminAja"}
+                    </Button>
+                  </div>
 
-                {/* Klaim "retur gratis di SPX" BELUM diverifikasi tertulis dari KiriminAja/SPX
-                    (Task 5.19 / F-S9 — specs/docs/REQUIREMENTS.md). Jangan hapus caveat ini sampai
-                    ada bukti tertulis dan ADR-nya ditulis; operator memakai baris ini untuk
-                    keputusan allow/deny COD per layanan, jadi ini tidak boleh dibaca sebagai fakta. */}
-                <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
-                  <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <span>
-                    KiriminAja mendukung COD di hampir semua layanan <b>Reguler</b>. Yang membedakan adalah <b>ongkos retur</b> bila
-                    pembeli menolak paket — <b>diyakini</b> gratis di SPX, ditagihkan ke merchant di kurir lain, tapi ini{" "}
-                    <b>belum diverifikasi tertulis</b> dari KiriminAja/SPX. Buka COD hanya pada layanan yang risikonya Anda terima
-                    sampai ada konfirmasi resmi.
-                  </span>
-                </div>
+                  {/* Klaim "retur gratis di SPX" BELUM diverifikasi tertulis dari KiriminAja/SPX
+                      (Task 5.19 / F-S9 — specs/docs/REQUIREMENTS.md). Jangan hapus caveat ini sampai
+                      ada bukti tertulis dan ADR-nya ditulis; operator memakai baris ini untuk
+                      keputusan allow/deny COD per layanan, jadi ini tidak boleh dibaca sebagai fakta. */}
+                  <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+                    <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>
+                      KiriminAja mendukung COD di hampir semua layanan <b>Reguler</b>. Yang membedakan adalah <b>ongkos retur</b> bila
+                      pembeli menolak paket — <b>diyakini</b> gratis di SPX, ditagihkan ke merchant di kurir lain, tapi ini{" "}
+                      <b>belum diverifikasi tertulis</b> dari KiriminAja/SPX. Buka COD hanya pada layanan yang risikonya Anda terima
+                      sampai ada konfirmasi resmi.
+                    </span>
+                  </div>
 
+                  </div>
+                </details>
+                {/* Toggle kurir (`platform_couriers.enabled`) + `services[].group` dipakai Mengantar maupun KiriminAja;
+                    centang COD (`services[].codAllowed`) masih khusus jalur KiriminAja sampai SOM-8 selesai. */}
+                <p className="mb-1 text-xs text-muted-foreground">
+                  Saklar kurir berlaku untuk <b>Mengantar</b> maupun KiriminAja; merchant lalu memilih layanan yang dipakai.
+                  Centang <b>COD</b> per layanan mengatur bayar-di-tempat yang saat ini masih berjalan lewat KiriminAja
+                  (catatan ongkos retur ada di bagian penyedia lama di atas).
+                </p>
                 {couriers.map((c, i) => (
                   <div key={c.key}>
                     {i > 0 && <Separator />}
