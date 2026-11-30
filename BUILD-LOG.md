@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 07:56 UTC] — DEPLOY · #493 (UI-REVIEW-1116) + #494 (Update Log) live as `3b1ce65a` (REV-1130)
+Executor: Main Session. Owner: "rekomendasimu" (deploy first, then O-01).
+- **Pre-checks (DEPLOY.md step 1):** CI on `main` `3b1ce65a` success; `tokophi-coolify /api/v1/deployments` → `[]`; disk 24 %; `ops/tokophi-probe.sh` exit 0.
+- **Deploy:** manual `POST /api/v1/deploy?uuid=qbd85i0yfaugxctv8pb15djw` → `ickrugxlgjl7bg1pcjryjext`, build started 07:46:32 UTC, `finished` ≈07:53 (queued ~16 min before that).
+- **Landed:** admin, super-admin, storefront, landing, docs, account, affiliate all on `…_<app>:3b1ce65a…` `(healthy)`; `migrate` Exited (0) (no migration in this release, 127); `seed` Exited (0); cron-tracking `ok:true … errors:0`; disk 35 % after the build.
+- **Live:** `ops/tokophi-probe.sh` exit 0 (incl. `db_ongkir` 200 with rows); apex / `app./login` / `rich./login` / `toko.` / `batiknusantara.tokophi.id` / `affiliate./masuk` / `panduan.` 200 with full-size bodies; `app.tokophi.com/login` form carries no `action` attribute (UIR-08 `onSubmit` shipped), 0 console errors at 390 px.
+- **Not exercised on production:** the product-price and PPN fixes (they need a signed-in write on a real store); proven on a private clone before merge (BUILD-LOG 11:40 UTC).
+
 ### [2026-11-30 08:00 UTC] — FIX · REV-1130-5 / O-01: a refused write no longer replaces the Seller page (branch `fix/o01-gate-errors`)
 Executor: Main Session. Owner: "rekomendasimu" → "kerjakan dan sempurnakan". Plan: `specs/docs/tasks/2026-11-30-review-followup.md` phase 5.
 - **Defect (UI-REVIEW-1116 O-01):** `requireCapability` THROWS `ForbiddenError` / `SuspendedError`. Inside a transition that error reached `error.tsx`: on a lapsed, operator-suspended or not-yet-approved store every save replaced the page with "Halaman ini gagal dimuat — datanya tidak berhasil diambil" (wrong reason, input lost); handlers that caught it showed a fixed "Gagal menyimpan …" or `e.message`, which a production build replaces with Next's generic English.
