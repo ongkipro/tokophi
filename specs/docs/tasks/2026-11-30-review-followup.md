@@ -72,3 +72,25 @@ Report: `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md` in that wor
 - [x] O-01 (2026-11-30): PR #495, live `0f34f73c`. Next in this phase: O-02 (Super Admin audit lines name the operator), O-03 (customer totals derived from orders), O-04 (product save overwrites live stock).
 
 O-01…O-25 from the 2026-11-16 report §B, grouped so each PR stays reviewable. The biggest is O-01: about 30 handlers let a thrown gate error replace the page. Sized and ordered after Phase 2 lands, because that report is the input.
+
+---
+
+## ⏸ CHECKPOINT — 2026-11-30 14:29 UTC (owner going offline: "checkpoint dulu mau off")
+
+**Live on production, verified:** `ecd956ed` — O-02 (#506, deployment `urr9vnd7fw7x6dukhpbbupsd` → `3fa63490`), then O-03 + O-04
+(#507, deployment `vchwwyvtymrjoxkwclr2iqk7` → `ecd956ed`). All seven web containers `(healthy)`, `migrate`/`seed` Exited (0),
+`ops/tokophi-probe.sh` exit 0, apex / `app./login` / `rich./login` / `toko.` / `batiknusantara.tokophi.id` / `affiliate./masuk` /
+`panduan.` 200 with full-size bodies, disk 52 % (43 GB free). Nothing is in flight.
+
+**First thing next session:**
+1. Re-sync the local DB if needed (`tokophi-sync-prod`, AGENTS.md "Database").
+2. Before any deploy: disk < 60 %; if ≥ 55 % run the sanctioned cleanup with no `coolify-helper` running
+   (`sudo env TOKOPHI_CLEANUP_AGGRESSIVE_PCT=55 /usr/local/bin/tokophi-docker-cleanup.sh`).
+
+**Open work (priority order):**
+- UI-UNIFY phase 5 (status colours onto the tone tokens + fix the stock `destructive` badge at 3.97:1) — **blocked on owner
+  decision D1** (order-status tones). D2–D4 for phases 6–8.
+- UI-REVIEW-1116 O-05…O-25 (report §B); O-09 Seller editors half (discount/halaman/blog/koleksi/PO/domain confirms).
+- Dead code: `apps/super-admin/lib/session.ts` (no importers).
+- `customers.orders_count/total_spent_idr/segment` are seed-only and unread since O-03 — drop in a later migration.
+- UPTIME-CADENCE (owner pick), BACKUP-OWNER step 3.

@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 14:29 UTC] — DEPLOY · O-02 (#506) and O-03/O-04 (#507) live as `ecd956ed`
+Executor: Main Session. Owner: "rekomendasimu kerjakan …", then "checkpoint dulu mau off".
+| PR | What | Merge sha | Deployment |
+|---|---|---|---|
+| #506 | O-02 — every Super Admin audit line names the operator; ticket + courier-sync actions log | `3fa63490` | `urr9vnd7fw7x6dukhpbbupsd` |
+| #507 | O-03 customer totals derived from orders · O-04 product save compare-and-sets stock | `ecd956ed` | `vchwwyvtymrjoxkwclr2iqk7` |
+- Same gate as every release today: CI green on the merge commit → queue `[]` → disk < 60 % → manual deploy → `migrate`/`seed` Exited (0) → all seven web containers on the new sha `(healthy)` → `ops/tokophi-probe.sh` exit 0 → seven public hosts 200. #507 merged only after #506's deploy was verified. No migration (127).
+- **Final:** `ecd956ed` live; disk 52 % / 43 GB free; nothing in flight. Session paused at the owner's request; resume list in `specs/docs/tasks/2026-11-30-review-followup.md` § CHECKPOINT.
+
 ### [2026-11-30 13:55 UTC] — FIX · O-03 customer totals derived from orders; O-04 product save no longer overwrites live stock (branch `fix/o03-o04-customers-stock`)
 Executor: Main Session. Owner: "rekomendasimu kerjakan, dan update md all jika diperlukan termasuk sistem map".
 - **O-03 (defect):** `customers.orders_count` / `total_spent_idr` / `segment` / `last_order_at` have no writer outside the seed; on the production copy 9 of 34 demo-store customers WITH non-cancelled orders had `orders_count = 0` (they read "0 pesanan · Rp0 · Baru"), which also fed the segment tabs, "Pelanggan VIP" and "Rata-rata Belanja".
