@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 21:11 UTC] — FEAT · SOM-3 (B1): payment-plugin hook contract + ADR 0021 amendment (branch `feat/som-b1-plugin-payment-hooks`)
+Executor: Antigravity Execution Pass (ADR 0023 Wave B, Step B1).
+- Files: `specs/decisions/0021-first-party-plugins.md` + `DECISIONS.md` (dated `2026-12-01` payment-plugin amendment preserving dormant=zero-effect, post-commit isolation, and no-order-writes in plugins), `apps/admin/lib/plugins/registry.ts` (exported `PaymentMethodOffer`, `PluginOrderPaymentInput`, `PluginPaymentInstruction`, `PluginCallbackOutcome` + `listPluginPaymentMethods`, `runPluginStartPayment`, `runPluginRetryPayment`, `runPluginCallback` with dormant checks and failure isolation), `apps/admin/app/api/public/order/route.ts` (allows active store payment-plugin channel with Rp0 platform gateway fee, runs `runPluginStartPayment` strictly AFTER `db.transaction` closes; failed start marks pending payment `gagal` and returns `503` with `orderCreated: true`, keeping the committed order intact), `apps/admin/lib/plugins/payment-hooks.test.ts` (real-Postgres dormant/disabled/broken=0 calls, active-store dispatch, and throwing hook isolation), `apps/admin/lib/plugins/payment-hook-position.test.ts` (`codeOnly` post-commit guard + mutation proof RED), `specs/docs/PAGE_MAP.md`, `specs/docs/page-map.json`, `specs/docs/TASKS.md`, `BUILD-LOG.md`.
+- Verification: `node scripts/verify-doc-authority.mjs` ok (8 docs); `node scripts/verify-source-size.mjs` ok (`checkout.astro: 2917/2955`); `npm run test:db` on isolated `ai-testdb` clone **290 files / 2825 tests passed, 0 skipped** (incl. `no-order-writes.test.ts`, `order-hook-position.test.ts`, `payment-hooks.test.ts`, `payment-hook-position.test.ts`); `npm run lint -w @tokophi/admin` & `@tokophi/super-admin` 0 errors; `npm run build:admin` compiled clean (Next.js 16.4.6); `tokophi_som_b1_test` dropped.
+
 ### [2026-11-30 21:02 UTC] — FEAT · SOM-1c + SOM-2 (A3): storefront manual bank transfer checkout & thanks page, Seller Rekening + toggle + dashboard banner, Landing & Panduan copy sweep (branch `feat/som-a3-transfer-checkout-copy`)
 Executor: Antigravity Execution Pass (ADR 0023 Wave A, Step A3).
 - Files:

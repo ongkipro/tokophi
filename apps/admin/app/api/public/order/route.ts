@@ -1,7 +1,12 @@
 import { NextResponse, after } from "next/server";
 import { db, schema } from "@tokophi/db";
 import type { TransferDestination } from "@tokophi/db/schema";
-import { runOrderCreated } from "@/lib/plugins/registry";
+import {
+  listPluginPaymentMethods,
+  runOrderCreated,
+  runPluginStartPayment,
+  type PaymentMethodOffer,
+} from "@/lib/plugins/registry";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { alCreateOrder, autolarisConfigured } from "@tokophi/lib/autolaris";
 import { calculateOrderFinance } from "@tokophi/lib/order-finance";
@@ -346,8 +351,7 @@ async function handle(req: Request) {
         ),
       )
       .limit(1);
-    if (!ch) return bad("Metode pembayaran tidak tersedia.", "payment");
-    payChannel = { code: ch.channel, label: ch.label, kind: ch.kind };
+    if (ch) payChannel = { code: ch.channel, label: ch.label, kind: ch.kind };
   }
 
   // resolve store (per-client storefront → one store). Fail CLOSED on a missing slug — the storefront
@@ -366,6 +370,18 @@ async function handle(req: Request) {
     )
     .limit(1);
   if (!store) return storeUnavailable();
+  // SOM-3 (ADR 0021 amendment): an active, unbroken payment plugin for THIS store may offer
+  // checkout channels (e.g. QRIS/VA with the store's own account). Dormant stores cost one indexed
+  // read of `store_plugins` and return `[]`.
+  let pluginOffer: PaymentMethodOffer | null = null;
+  if (!isCod && !isTransfer) {
+    const offers = await listPluginPaymentMethods(store.id);
+    pluginOffer = offers.find((o) => o.code === channelCode) ?? null;
+    if (pluginOffer) {
+      payChannel = { code: pluginOffer.code, label: pluginOffer.label, kind: pluginOffer.kind };
+    }
+    if (!payChannel) return bad("Metode pembayaran tidak tersedia.", "payment");
+  }
   if (isTransfer && !(await readTransferDestination(db, store.id))) {
     return bad("Metode pembayaran tidak tersedia.", "payment");
   }
@@ -818,7 +834,7 @@ async function handle(req: Request) {
   // GOODS OMSET; VA is flat PER BANK (the channel code carries the bank — VABCA Rp6.500, others
   // Rp3.000). Both candidate bases are handed over; payment-fees.ts decides which one it reads.
   const expectedGatewayFee =
-    !isCod && gatewayKind && gatewayKind in PAYMENT_FEES
+    !isCod && !isTransfer && !pluginOffer && gatewayKind && gatewayKind in PAYMENT_FEES
       ? paymentFee(
           gatewayKind,
           { omsetIdr: subtotal - voucherPriceOff, payableIdr: baseFinance.orderPayableIdr },
@@ -1219,6 +1235,19 @@ async function handle(req: Request) {
           transferDestination: freshTransfer,
           expiresAt: txTransferExpiresAt,
         });
+      } else if (pluginOffer) {
+        await tx.insert(schema.payments).values({
+          orderId: ord.id,
+          storeId: store.id,
+          method: payMethod,
+          amountIdr: total,
+          status: "menunggu",
+          provider: pluginOffer.pluginId,
+          reffId: ord.number,
+          channelCode,
+          adminFee: 0,
+          total,
+        });
       } else if (alConfigured) {
         await tx.insert(schema.payments).values({
           orderId: ord.id,
@@ -1518,6 +1547,124 @@ async function handle(req: Request) {
           admin: 0,
           total,
           expiresAt: transferExpiresAt.toISOString(),
+        },
+      },
+      { headers: CORS },
+    );
+  }
+
+  // SOM-3 (ADR 0021 amendment): start payment through an active payment plugin STRICTLY AFTER the
+  // order transaction commits (pinned by `payment-hook-position.test.ts`). Dormant stores return
+  // `{ handled: false }` with zero effect. A plugin failure fails ONLY the payment method and keeps
+  // the committed order intact.
+  const pluginPay = await runPluginStartPayment(store.id, channelCode, {
+    orderId: order.id,
+    orderNumber: order.number,
+    reffId: order.number,
+    amountIdr: total,
+    adminFeeIdr: 0,
+    totalIdr: total,
+    customer: { name, phone, email: email || null },
+  });
+  if (pluginPay.handled) {
+    if (!pluginPay.ok) {
+      try {
+        await db
+          .update(schema.payments)
+          .set({
+            status: "gagal",
+            requestError: pluginPay.error.slice(0, 500),
+            requestUpdatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(schema.payments.orderId, order.id),
+              eq(schema.payments.status, "menunggu"),
+            ),
+          );
+      } catch (err) {
+        console.error("[order] failed to mark plugin payment gagal for", order.number, err);
+      }
+      return NextResponse.json(
+        {
+          ok: false,
+          orderCreated: true,
+          orderNumber: order.number,
+          error:
+            "Metode ini sedang tidak tersedia. Silakan gunakan Transfer Bank atau hubungi penjual.",
+          code: "payment_start_failed",
+          payError: pluginPay.error,
+          payToken,
+          subtotal,
+          lines,
+          shipping: shippingCost,
+          tax: tax.taxIdr,
+          discount: discountIdr,
+          total,
+          buyerPayable: finance.buyerPayableIdr,
+          tracking,
+        },
+        { status: 503, headers: CORS },
+      );
+    }
+
+    const inst = pluginPay.instruction;
+    const expiresAtDate = inst.expiresAt ? new Date(inst.expiresAt) : null;
+    const validExpiresAt =
+      expiresAtDate && !Number.isNaN(expiresAtDate.getTime()) ? expiresAtDate : null;
+    await db
+      .update(schema.payments)
+      .set({
+        provider: inst.provider,
+        trxId: inst.externalId ?? null,
+        virtualAccount: inst.virtualAccount ?? null,
+        qr: inst.qr ?? null,
+        url: inst.url ?? null,
+        paymentCode: inst.paymentCode ?? null,
+        amountIdr: inst.amountIdr,
+        adminFee: inst.adminFeeIdr,
+        total: inst.totalIdr,
+        expiresAt: validExpiresAt,
+        requestUpdatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(schema.payments.orderId, order.id),
+          eq(schema.payments.status, "menunggu"),
+        ),
+      );
+
+    return NextResponse.json(
+      {
+        ok: true,
+        orderNumber: order.number,
+        claimToken,
+        payToken,
+        subtotal,
+        lines,
+        shipping: shippingCost,
+        tax: tax.taxIdr,
+        discount: discountIdr,
+        goodsDiscount: finance.goodsDiscountIdr,
+        shippingDiscount: finance.shippingDiscountIdr,
+        total,
+        buyerPayable: inst.totalIdr,
+        tracking,
+        payment: {
+          channel: {
+            code: inst.channelCode,
+            label: inst.channelLabel,
+            kind: inst.channelKind,
+          },
+          virtualAccount: inst.virtualAccount ?? undefined,
+          qr: inst.qr ?? undefined,
+          qrImage: inst.qrImage ?? undefined,
+          paymentCode: inst.paymentCode ?? undefined,
+          url: inst.url ?? undefined,
+          amount: inst.amountIdr,
+          admin: inst.adminFeeIdr,
+          total: inst.totalIdr,
+          expiresAt: validExpiresAt?.toISOString() ?? inst.expiresAt ?? undefined,
         },
       },
       { headers: CORS },
