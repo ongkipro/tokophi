@@ -119,6 +119,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
   the build passes but the UI is unstyled, so the browser check is the gate, not the build.
 
 ### Phase 2 — Semantic tone tokens, `Badge` variants, `Alert` (S)
+- **DONE 2026-11-30 (branch `feat/ui-unify-2-tones`):** `--success`, `--warning`, `--info` (light + dark) in the shared stylesheet, mapped as `--color-*`; `Badge` variants `success | warning | info` (shape of `destructive`); registry `Alert` added with the same three tones (body text stays foreground). Lightness chosen by measurement. **Rendered** contrast (production build, text on its own `/10` light or `/20` dark fill): light success 4.99 · warning 4.91 · info 5.12; dark 5.19–6.47 — all ≥ 4.5:1 on `--card` and `--background`. Guard `packages/ui/src/tone-contrast.test.ts` (13) recomputes it from the stylesheet; red when `--warning` is raised to L 0.62. **New finding:** the EXISTING `destructive` badge renders **3.97:1** in light mode (fails AA) — left unchanged here (it is shadcn's stock token and used across both apps); fixing it is a one-token change for phase 5.
 - **Scope:** add `--success`, `--warning`, `--info` + `-foreground` (light and dark) to the shared stylesheet
   and map them in `@theme inline`. Add `success | warning | info` to `badgeVariants` (`badge.tsx:7-28`), using
   the existing `destructive` variant's shape (`/10` fill, token text). `shadcn add alert`, then give it the
