@@ -3,7 +3,7 @@
 import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

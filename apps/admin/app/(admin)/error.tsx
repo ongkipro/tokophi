@@ -3,7 +3,7 @@
 import * as React from "react";
 import { RotateCcw } from "lucide-react";
 
-import { EmptyState } from "@/components/admin/empty-state";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { gateErrorMessage } from "@/lib/gate-error";
 
 /**

@@ -23,8 +23,8 @@ import {
   ChevronDown,
   type LucideIcon,
 } from "lucide-react";
-import { PageHeader } from "@/components/admin/page-header";
-import { EmptyState } from "@/components/admin/empty-state";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
@@ -55,7 +55,7 @@ import {
 } from "@/lib/types/domain";
 import { num, waLink, fillTemplate } from "@tokophi/lib/format";
 import { cn } from "@tokophi/ui/lib/utils";
-import { SearchInput } from "@/components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 
 
 // ---- helpers ----

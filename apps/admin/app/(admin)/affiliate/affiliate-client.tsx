@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Copy, Download, MessageCircle, Pencil, Plus, Settings, UserPlus, Users } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import { useCan } from "@/components/admin/permissions";
 import { IDR, num, waLink } from "@tokophi/lib/format";

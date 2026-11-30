@@ -130,6 +130,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 - **Risk:** low. Additive only.
 
 ### Phase 3 — Create `@tokophi/ui/admin/*` by MOVING Seller's patterns (M, mechanical)
+- **DONE 2026-11-30 (branch `feat/ui-unify-3-admin-kit`):** `git mv` of `page-header`, `empty-state`, `confirm-delete`, `responsive-table`, `search-input`, `tab-strip`, `list-pagination`, `dashboard/kpi-tile` → `packages/ui/src/components/admin/` (comments intact, relative imports inside the package); export `"./admin/*"`; `@tokophi/lib` dependency + `next` peer. 48 Seller files' import lines rewritten, no shims. Guard: `ui-library.test.ts` "the shared package stays domain-free" (no `@tokophi/db`, `@/`, relative path out of the package, `next/headers|server|navigation`, `server-only`, `"use server"`), each rule proved red on a planted file. Equivalence: Seller compiled CSS **byte-identical**; Super Admin gains the moved components' classes only (0 of its 1167 selectors lost or changed); 16 Seller renders (8 routes × 1440/390, private clone) identical to `main` except one icon that also flips 16↔18 px when `main` is compared with itself.
 - **Scope:** move `page-header`, `empty-state`, `confirm-delete`, `responsive-table`, `search-input`,
   `tab-strip`, `list-pagination`, and `dashboard/kpi-tile` (as `kpi-tile`) into
   `packages/ui/src/components/admin/`, comments intact. Add `"./admin/*"` to the exports and `next` as a peer

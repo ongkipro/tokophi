@@ -1,6 +1,6 @@
 import { type LucideIcon } from "lucide-react";
 import { Sparkline } from "./sparkline";
-import { DeltaBadge, KpiTile, deltaUp } from "./dashboard/kpi-tile";
+import { DeltaBadge, KpiTile, deltaUp } from "@tokophi/ui/admin/kpi-tile";
 
 /**
  * /analitik's KPI tile: value + signed delta vs the previous period.

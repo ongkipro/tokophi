@@ -11,9 +11,9 @@ import {
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createSegment, updateSegment, deleteSegment } from "@/lib/actions/segments";
-import { PageHeader } from "@/components/admin/page-header";
-import { EmptyState } from "@/components/admin/empty-state";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { useCan } from "@/components/admin/permissions";
 import { num, pct } from "@tokophi/lib/format";
 import { type CustSegment } from "@/lib/types/domain";

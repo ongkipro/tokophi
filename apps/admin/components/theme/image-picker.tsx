@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@tokophi/ui/dialog";
-import { SearchInput } from "@/components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 
 type TabKey = "galeri" | "upload" | "url" | "produk" | "kategori";
 const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [

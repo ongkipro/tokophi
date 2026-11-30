@@ -17,7 +17,7 @@ import {
   MessageCircle,
   Trash2,
 } from "lucide-react";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
@@ -55,8 +55,8 @@ import { createCustomer, deleteCustomer } from "@/lib/actions/customers";
 import { cn } from "@tokophi/ui/lib/utils";
 import { SegmentBadge } from "@/components/admin/pelanggan/segment-badge";
 import { AccountBadge } from "@/components/admin/pelanggan/account-badge";
-import { SearchInput } from "@/components/admin/search-input";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
 // ---- helpers ----
 function initials(name: string) {

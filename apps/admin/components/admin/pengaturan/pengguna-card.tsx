@@ -17,7 +17,7 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator,
 } from "@tokophi/ui/dropdown-menu";
 import { useCan } from "@/components/admin/permissions";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ROLE_LABEL } from "@/lib/rbac-policy";
 import {
   getStoreUsers, inviteStoreUser, setStoreUserRole, removeStoreUser,

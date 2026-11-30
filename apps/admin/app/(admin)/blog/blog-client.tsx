@@ -13,12 +13,12 @@ import {
   Newspaper,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { num } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
 import { toast } from "sonner";
 import { deleteArticle } from "@/lib/actions/articles";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import type { BlogPost } from "@/lib/types/domain";
 
 import { Card, CardContent } from "@tokophi/ui/card";
@@ -44,8 +44,8 @@ import {
 
 import { BlogStatusBadge } from "@/components/admin/blog/status-badge";
 import { AuthorCell } from "@/components/admin/blog/author-cell";
-import { SearchInput } from "@/components/admin/search-input";
-import { ADMIN_LIST_PAGE_SIZE, ListPagination } from "@/components/admin/list-pagination";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
+import { ADMIN_LIST_PAGE_SIZE, ListPagination } from "@tokophi/ui/admin/list-pagination";
 
 function daysAgoLabel(days: number) {
   if (days <= 0) return "hari ini";

@@ -18,7 +18,7 @@ import {
   ListPlus,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { type NavMenu, type NavItem } from "@/lib/types/domain";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";

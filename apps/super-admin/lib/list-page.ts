@@ -16,7 +16,7 @@
  *    comparison is elementwise `Object.is` over a tuple, which is exactly what a React effect's
  *    dependency array does, so the caller can reset DURING RENDER instead of in an effect.
  *
- * ⚠️ `ADMIN_LIST_PAGE_SIZE = 10` lives in `apps/admin/components/admin/list-pagination.tsx` and is
+ * ⚠️ `ADMIN_LIST_PAGE_SIZE = 10` lives in `packages/ui/src/components/admin/list-pagination.tsx` (`@tokophi/ui/admin/list-pagination`) and is
  * NOT importable from here — the two apps do not share `lib/`. Super Admin names its own size below.
  */
 

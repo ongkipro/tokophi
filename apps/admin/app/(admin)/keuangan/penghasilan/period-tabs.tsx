@@ -1,7 +1,7 @@
 "use client";
 import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@tokophi/ui/button";
-import { TabStrip } from "@/components/admin/tab-strip";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 
 // The period switcher. In the URL, not in state: a seller who bookmarks or shares "penghasilan 90
 // hari" must get 90 days back, and the server re-queries rather than the browser re-filtering — the

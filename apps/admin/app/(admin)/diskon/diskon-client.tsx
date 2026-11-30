@@ -19,12 +19,12 @@ import {
   Ticket,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { IDR, num } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
 import { toast } from "sonner";
 import { deleteDiscount } from "@/lib/actions/discounts";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { type Discount, type DiscountType } from "@/lib/types/domain";
 
 import { Card, CardContent } from "@tokophi/ui/card";

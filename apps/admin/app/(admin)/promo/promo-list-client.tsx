@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Rocket, Pencil, ExternalLink, Copy, Check, Code2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ProductThumb } from "@/components/admin/product-thumb";
 import type { PromoListRow } from "@/lib/data/promo";
 import type { LandingListRow } from "@/lib/data/landing";

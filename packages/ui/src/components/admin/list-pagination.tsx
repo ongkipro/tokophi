@@ -7,7 +7,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@tokophi/ui/pagination";
+} from "../ui/pagination";
 import { num } from "@tokophi/lib/format";
 
 export const ADMIN_LIST_PAGE_SIZE = 10;

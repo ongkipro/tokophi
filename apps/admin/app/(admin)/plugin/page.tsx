@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { PluginCard } from "@/components/admin/plugin/plugin-card";
 
 // Toko Online → Plugin (ADR 0021 §5, PLUG-NAV). The list + switches moved here unchanged from

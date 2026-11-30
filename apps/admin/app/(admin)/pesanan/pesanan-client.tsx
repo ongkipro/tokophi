@@ -7,7 +7,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Download, MoreHorizontal, PackageCheck, Eye, XCircle, CheckCircle2, Info, AlertTriangle, Handshake } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { useCan } from "@/components/admin/permissions";
 import { ReturnSummary, type CourierReturnRow } from "@/components/admin/pesanan/return-summary";
@@ -32,9 +32,9 @@ import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
-import { TabStrip } from "@/components/admin/tab-strip";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
-import { ResponsiveTable, DataCard, DataRow } from "@/components/admin/responsive-table";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import {
   DropdownMenu,
   DropdownMenuTrigger,

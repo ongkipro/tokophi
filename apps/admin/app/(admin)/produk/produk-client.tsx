@@ -11,14 +11,14 @@ import {
   ArrowUpDown, X, CircleCheck, FileText, Calendar, Sparkles,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ProductThumb } from "@/components/admin/product-thumb";
 import { IDR, num } from "@tokophi/lib/format";
 import type { Product } from "@/lib/types/domain";
 import { cn } from "@tokophi/ui/lib/utils";
 import { toast } from "sonner";
 import { bulkSetProductStatus, bulkDeleteProducts, duplicateProduct, deleteProduct } from "@/lib/actions/products";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { useCan } from "@/components/admin/permissions";
 
 import { Card, CardContent } from "@tokophi/ui/card";
@@ -27,13 +27,13 @@ import { Badge } from "@tokophi/ui/badge";
 import { Checkbox } from "@tokophi/ui/checkbox";
 import { Separator } from "@tokophi/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
-import { ResponsiveTable, DataCard, DataRow } from "@/components/admin/responsive-table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator,
 } from "@tokophi/ui/dropdown-menu";
-import { SearchInput } from "@/components/admin/search-input";
-import { ADMIN_LIST_PAGE_SIZE, ListPagination } from "@/components/admin/list-pagination";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
+import { ADMIN_LIST_PAGE_SIZE, ListPagination } from "@tokophi/ui/admin/list-pagination";
 import { DateTimeCell } from "@/components/admin/date-time-cell";
 
 const LOW_STOCK = 20;

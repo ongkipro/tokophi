@@ -1,6 +1,6 @@
 import { getMediaPage } from "@/lib/actions/media";
 import { clampMediaPage, MEDIA_PAGE_SIZE } from "@/lib/media-page";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { FilesClient } from "./files-client";
 
 export const dynamic = "force-dynamic";

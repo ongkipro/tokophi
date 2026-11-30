@@ -18,7 +18,7 @@ import {
   Download,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ProductThumb } from "@/components/admin/product-thumb";
 import { IDR, num } from "@tokophi/lib/format";
 import { type Product } from "@/lib/types/domain";
@@ -39,11 +39,11 @@ import {
   TableHeader,
   TableRow,
 } from "@tokophi/ui/table";
-import { SearchInput } from "@/components/admin/search-input";
+import { SearchInput } from "@tokophi/ui/admin/search-input";
 import {
   ADMIN_LIST_PAGE_SIZE,
   ListPagination,
-} from "@/components/admin/list-pagination";
+} from "@tokophi/ui/admin/list-pagination";
 
 const LOW_STOCK = 20;
 

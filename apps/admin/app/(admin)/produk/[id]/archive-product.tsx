@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Archive } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { deleteProduct } from "@/lib/actions/products";
 
 /**

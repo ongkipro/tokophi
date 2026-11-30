@@ -18,8 +18,8 @@ import {
   setDefaultTemplate,
 } from "@/lib/actions/theme";
 import { Can, useCan } from "@/components/admin/permissions";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
-import { PageHeader } from "@/components/admin/page-header";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { BrandColorDialog } from "@/components/theme/brand-color-dialog";
 import { ThemeTokensDialog } from "@/components/theme/theme-tokens-dialog";
 import { GalleryLayoutDialog } from "@/components/theme/gallery-layout-dialog";
