@@ -8,6 +8,24 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 12:47 UTC] — DEPLOY · UI-UNIFY 1–4b + Next.js 16.4.6 live on production, one release at a time (`420ea1dc` → `4e6f028b`)
+Executor: Main Session. Owner: "rekomendasimu" / "5 urutan rekomendasimu kerjakan dan lakukan secara bertahap".
+Every release: CI green on the merge commit → Coolify queue `[]` → disk < 60 % → manual deploy → `migrate`/`seed` Exited (0) → all seven web containers on the new sha `(healthy)` → `ops/tokophi-probe.sh` exit 0 → apex / `app./login` / `rich./login` / `toko.` / `batiknusantara.tokophi.id` / `affiliate./masuk` / `panduan.` 200 with full-size bodies. Merges were serialised: each PR merged only after the previous deploy was verified. No migration in any of them (127).
+
+| PR | What | Merge sha | Deployment | Extra proof |
+|---|---|---|---|---|
+| #497 | UI-UNIFY 1 — one token source | `420ea1dc` | `azp6tn9t1fvuskysbunue5r1` | live Seller + Super Admin `/login`: identical `--primary`, `--radius`, button colour/radius; Seller keeps the thin scrollbar |
+| #498 | UI-UNIFY 2 — tone tokens, Badge/Alert | `9a229031` | `i9k46sode34dhhrrmnfzt9sd` | additive only |
+| #499 | UI-UNIFY 3 — `@tokophi/ui/admin/*` | `2647f559` | `4fu7byk8qotnjce6olmha3dr` | — |
+| #500 | UI-UNIFY 4a.1 — PageHeader + KpiTile in Super Admin | `bdb80839` | `qlen7jnevg8khopk62ewotej` | — |
+| #501 | UI-UNIFY 4b — confirms + real tabs | `c054a87c` | `p9lvz8b2lram2uzd82mdieuk` | — |
+| #503 | UI-UNIFY 4a.2 — EmptyState + 3-up dashboard | `faf7cf0c` | `mcie2tf5twmfevihzxajmmuw` | — |
+| #504 | DOCS-MAP-1130 (docs only) | `5f475120` | none needed | — |
+| #502 | Next.js 16.4.3 → 16.4.6 (security) | `4e6f028b` | `g9nhhrylv7ukq1lvs20icool` | `node -e require("next/package.json").version` inside the live `admin` and `super-admin` containers → **16.4.6** |
+
+- **Disk (the one incident):** after the #499 build the probe FAILED its disk check (65 %, 32 GB free — the 2026-07-18 outage signature; build cache 27 GB from back-to-back deploys; the hourly safety-net had skipped twice because a deploy was running each time). With no `coolify-helper` running, the sanctioned `/usr/local/bin/tokophi-docker-cleanup.sh` (cache + unused images only, never volumes) was run with `TOKOPHI_CLEANUP_AGGRESSIVE_PCT=60` → 43 %, probe exit 0, all containers healthy. From then on every deploy was gated on disk < 60 % and the same cleanup ran between deploys (62 % → 53 %, 63 % → 23 %). The last pass also pruned unused images (the script's second stage, because cache alone did not clear the 55 % threshold): **no local rollback image older than `faf7cf0c` remained** until #502 built. Rollback stays available as `git revert` → PR → deploy (DEPLOY.md step 6). Recommendation: keep the deploy cadence to one per ~hour or raise the host disk before another multi-release day.
+- **Final state:** all seven web containers on `4e6f028b`, healthy; disk 34 % / 59 GB free; probe exit 0.
+
 ### [2026-11-30 12:55 UTC] — SEC · Next.js 16.4.3 → 16.4.6 (branch `chore/next-16.4.6-security`)
 Executor: Main Session. Owner: "5 urutan rekomendasimu kerjakan" (step 3 of 5).
 - **Why:** every `next build` today stopped once with `SecurityFatalError: Your version of Next.js is affected by a known security vulnerability`. GitHub advisories for `vercel/next.js` published 2026-11-03, all **medium**, all `<= 16.4.4`, patched in **16.4.5**: GHSA-pc58-hwjq-p385 (cross-client response injection, self-hosted fetch forwarding), GHSA-rhh4-g77r-r9qj, GHSA-vvgp-ww4w-46vf, GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8 (cache disclosure/poisoning), GHSA-7qx7-33qx-rqx2 (SVG rejection bypass in image optimization), GHSA-f3mh-rxg3-f5g2 (HttpOnly cookie exposure on Edge routes). No advisory published after 2026-11-04. Picked 16.4.6 (latest 16.x, 2026-11-09).
