@@ -52,7 +52,7 @@ Report: `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md` in that wor
   - the cancel confirm appears;
   - 0 console errors at 390 and 1440 px.
 - **Done when:** all of 2d and 2e pass, BUILD-LOG has the evidence, and the PR is opened if the owner says so.
-- **Status 2026-11-30:** 2a–2e done on worktree `tokophi-uirport`, branch `fix/ui-review-1116-port`, committed `5286f181`, PR #493 (open). Evidence: that branch's BUILD-LOG [2026-11-30 11:40 UTC] (test:db 275/2713; browser: price 150.000 → 150000, PPN 11,5 refused, Dashboard 41 = badge = SQL). Backup: `/data/backups/tokophi-worktrees/uir-1116-20261130.*`. Next: CI green → merge → deploy (owner approved the phased plan 2026-11-30).
+- **Status 2026-11-30:** 2a–2e done on worktree `tokophi-uirport`, branch `fix/ui-review-1116-port`, committed `5286f181`, PR #493 (open). Evidence: that branch's BUILD-LOG [2026-11-30 11:40 UTC] (test:db 275/2713; browser: price 150.000 → 150000, PPN 11,5 refused, Dashboard 41 = badge = SQL). Backup: `/data/backups/tokophi-worktrees/uir-1116-20261130.*`. Next: CI green → merge (owner: "jalankan bertahap rekomendasimu", 2026-11-30) → production deploy only on the owner's explicit go.
 
 ## Phase 3 — REV-1130-3 · Worktree hygiene
 
