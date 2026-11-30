@@ -23,6 +23,7 @@ import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, num } from "@tokophi/lib/format";
 
 import type { StoreBalance, StoreMovement, StorePayout, StoreMoneySignals } from "@/lib/data";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 const KIND_UI: Record<string, { label: string; cls: string }> = {
   sale: { label: "Penjualan", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
@@ -247,7 +248,7 @@ export function SaldoSection({
             )}
           </div>
           {rows.length === 0 ? (
-            <p className="py-14 text-center text-sm text-muted-foreground">Belum ada transaksi.</p>
+            <EmptyState title="Belum ada transaksi" />
           ) : (
             <div className="overflow-x-auto">
               <Table>

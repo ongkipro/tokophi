@@ -19,6 +19,7 @@ import { CircleCheck, CircleAlert } from "lucide-react";
 import type { StoreAccountRow, StrandedOrderRow, UnknownBookingRow } from "@/lib/mengantar-ops";
 import { reconcileMengantarBooking, retryStoreMengantar, rotateStoreMengantar } from "@/lib/actions";
 import { accountView, summarize, type MgBucket, type MgReadinessStep, type MgTone } from "@/lib/mengantar-overview";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 const RECONCILE_REASON_MIN = 10;
 const when = (d: Date | null) => (d ? new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -154,9 +155,9 @@ export function PengirimanClient({ accounts, unknown, stranded, steps, env, isOw
           )}
         </CardHeader>
         {accounts.length === 0 ? (
-          <CardContent className="py-8 text-center text-sm text-muted-foreground">Belum ada toko yang memakai Mengantar. Pindahkan toko di halaman tokonya, atau buat kode daftar Mengantar.</CardContent>
+<EmptyState title="Belum ada toko yang memakai Mengantar" desc="Pindahkan toko di halaman tokonya, atau buat kode daftar Mengantar." />
         ) : shown.length === 0 ? (
-          <CardContent className="py-8 text-center text-sm text-muted-foreground">Tidak ada akun di saringan ini.</CardContent>
+<EmptyState kind="filter" title="Tidak ada akun di saringan ini" desc="Pilih saringan lain untuk melihat akun Mengantar." />
         ) : (
           <div className="overflow-x-auto">
             <Table>

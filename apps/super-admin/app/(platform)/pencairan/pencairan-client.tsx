@@ -31,6 +31,7 @@ import type { PayoutRow, PayoutStatus, PayoutSummary, PayoutPolicy } from "@/lib
 import { processPayout, markPayoutPaid, rejectPayout, savePayoutPolicy } from "@/lib/actions";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 const STATUS_UI: Record<PayoutStatus, { label: string; cls: string }> = {
   menunggu: { label: "Menunggu", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
@@ -208,10 +209,7 @@ export function PencairanClient({
         </Tabs>
 
         {rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-14 text-center text-muted-foreground">
-            <Banknote className="size-8" />
-            <p className="text-sm">Tidak ada permintaan pencairan.</p>
-          </div>
+          <EmptyState icon={Banknote} title="Tidak ada permintaan pencairan di tab ini" />
         ) : (
           <div className="overflow-x-auto">
             <Table>

@@ -8,6 +8,7 @@ import { cn } from "@tokophi/ui/lib/utils";
 import type { PTicket } from "@/lib/data";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 // Platform-facing labels: "open" = a merchant is waiting on us.
 export const TICKET_UI: Record<string, { label: string; cls: string }> = {
@@ -44,7 +45,7 @@ export function TiketClient({ tickets }: { tickets: PTicket[] }) {
         </TabStrip>
       </Tabs>
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-14 text-center text-muted-foreground"><LifeBuoy className="size-8" /><p className="text-sm">Tidak ada tiket.</p></div>
+        <EmptyState icon={LifeBuoy} title={tab === "semua" ? "Belum ada tiket" : "Tidak ada tiket di tab ini"} />
       ) : (
         rows.map((t, i) => (
           <Link key={t.id} href={`/tiket/${t.id}`} className={cn("flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40", i > 0 && "border-t")}>

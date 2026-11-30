@@ -20,6 +20,7 @@ import {
 } from "@tokophi/ui/pagination";
 import { dateTimeShort, num, timeAgo } from "@tokophi/lib/format";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -96,9 +97,11 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
       <Card>
         <CardContent className="p-0">
           {rows.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">
-              {filtered ? "Tidak ada catatan yang cocok dengan filter ini." : "Belum ada aktivitas tercatat."}
-            </p>
+            filtered ? (
+              <EmptyState kind="filter" title="Tidak ada catatan yang cocok" desc="Ubah saringan di atas, atau pakai Hapus filter." />
+            ) : (
+              <EmptyState title="Belum ada aktivitas tercatat" />
+            )
           ) : (
             <div className="overflow-x-auto">
               <Table>
