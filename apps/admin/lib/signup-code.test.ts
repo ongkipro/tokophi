@@ -57,10 +57,10 @@ afterAll(async () => {
   }
 });
 
-async function signup(signupCode: string | undefined, mengantarConsent = false) {
+async function signup(signupCode: string | undefined, mengantarConsent = false, mengantarEmail?: string | null) {
   const email = `kode-${runId.toLowerCase()}-${emails.length}@example.test`;
   emails.push(email);
-  const r = await prov.provisionStore({ storeName: `Toko Kode ${runId} ${emails.length}`, ownerName: "Pemilik", email, passwordHash: "x:y", signupCode, mengantarConsent });
+  const r = await prov.provisionStore({ storeName: `Toko Kode ${runId} ${emails.length}`, ownerName: "Pemilik", email, passwordHash: "x:y", signupCode, mengantarConsent, mengantarEmail });
   const [st] = await client<{ shipping_provider: string; signup_code: string | null }[]>`select shipping_provider, signup_code from stores where id = ${r.storeId}`;
   return { r, st, email };
 }
@@ -76,12 +76,17 @@ async function accountRow(storeId: string) {
     select state, consented_at, consent_source, last_error_code from store_mengantar_accounts where store_id = ${storeId}`)[0] ?? null;
 }
 
-suite("provisionStore — the signup code decides the provider (ADR 0019)", () => {
-  it("no code → KiriminAja, no signup code, and NO Mengantar row", async () => {
-    const { r, st } = await signup(undefined);
+suite("provisionStore — signup code & SOM-7a Mengantar queueing", () => {
+  it("no code + consent → KiriminAja checkout default, no signup code, AND Mengantar account queued with consent + optional mengantar_email", async () => {
+    const dedicated = `mg-ded-${runId.toLowerCase()}@example.test`;
+    const { r, st } = await signup(undefined, true, ` ${dedicated.toUpperCase()} `);
     expect(r.shippingProvider).toBe("kiriminaja");
     expect(st).toEqual({ shipping_provider: "kiriminaja", signup_code: null });
-    expect(await accountRow(r.storeId)).toBeNull();
+    const row = await accountRow(r.storeId);
+    expect(row).toMatchObject({ state: "pending", consent_source: "signup" });
+    expect(row!.consented_at).not.toBeNull();
+    const [ss] = await client<{ mengantar_email: string | null }[]>`select mengantar_email from store_settings where store_id = ${r.storeId}`;
+    expect(ss.mengantar_email).toBe(dedicated);
   });
 
   it("an active Mengantar code (typed in lower case) + consent shown → Mengantar store, code recorded, account queued WITH the owner's consent", async () => {
@@ -94,7 +99,7 @@ suite("provisionStore — the signup code decides the provider (ADR 0019)", () =
     expect(["awaiting_approval", "configuration_blocked"]).toContain(row!.last_error_code);
   });
 
-  it("a Mengantar code WITHOUT the consent flag → Mengantar store, account waits for the owner's click (no consent recorded)", async () => {
+  it("a signup WITHOUT the consent flag → account queued in awaiting_consent (no consent recorded)", async () => {
     const { r, st } = await signup(MG, false);
     expect(st.shipping_provider).toBe("mengantar");
     const row = await accountRow(r.storeId);
@@ -102,10 +107,16 @@ suite("provisionStore — the signup code decides the provider (ADR 0019)", () =
     expect(row!.consented_at).toBeNull();
   });
 
-  it("an active KiriminAja code → KiriminAja, code recorded, NO row — even with a stray consent flag", async () => {
+  it("an active KiriminAja code + consent → KiriminAja checkout, code recorded, Mengantar account still queued (SOM-7a)", async () => {
     const { r, st } = await signup(KA, true);
     expect(st).toEqual({ shipping_provider: "kiriminaja", signup_code: KA });
-    expect(await accountRow(r.storeId)).toBeNull();
+    const row = await accountRow(r.storeId);
+    expect(row).toMatchObject({ state: "pending", consent_source: "signup" });
+    expect(row!.consented_at).not.toBeNull();
+  });
+
+  it("rejects malformed mengantarEmail at the provisionStore boundary", async () => {
+    await expect(signup(undefined, true, "not-an-email")).rejects.toBeInstanceOf(prov.ProvisionInputError);
   });
 
   it("an inactive, unknown or malformed code is REFUSED and creates nothing", async () => {

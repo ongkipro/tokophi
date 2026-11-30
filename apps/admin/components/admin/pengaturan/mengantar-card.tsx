@@ -6,9 +6,11 @@ import { Loader2, Truck, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-r
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
+import { Input } from "@tokophi/ui/input";
+import { Label } from "@tokophi/ui/label";
 import { useCan } from "@/components/admin/permissions";
 import { IDR } from "@tokophi/lib/format";
-import { connectMengantar, getMengantarCard, rotateMengantarKey, type MengantarCardState } from "@/lib/actions/mengantar";
+import { connectMengantar, getMengantarCard, rotateMengantarKey, saveMengantarEmailAndConnect, type MengantarCardState } from "@/lib/actions/mengantar";
 import { MengantarConsent } from "@/components/admin/mengantar-consent";
 
 // Pengaturan → Pengiriman → "Akun Mengantar" (Mengantar Partner Business API). The store's own Mengantar
@@ -37,9 +39,16 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
   // undefined = still loading · null = this store is not on Mengantar (or the read failed) → render nothing.
   const [card, setCard] = React.useState<MengantarCardState | null | undefined>(undefined);
   const [busy, startBusy] = useActionTransition();
+  const [altEmail, setAltEmail] = React.useState("");
+  const [showAltEmail, setShowAltEmail] = React.useState(false);
 
   const load = React.useCallback(() => {
-    getMengantarCard().then(setCard).catch(() => setCard(null));
+    getMengantarCard()
+      .then((c) => {
+        setCard(c);
+        if (c?.requestedEmail) setAltEmail(c.requestedEmail);
+      })
+      .catch(() => setCard(null));
   }, []);
   React.useEffect(() => {
     if (canOwn) load();
@@ -141,14 +150,52 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
               <p className="text-xs text-muted-foreground">
                 Akun Mengantar toko ini belum dibuat karena menunggu persetujuanmu sebagai pemilik toko. Tekan “Hubungkan Mengantar” — sekali saja.
               </p>
+            ) : state === "email_taken" ? (
+              <p className="text-xs text-destructive" data-mengantar-email-conflict>
+                Email ini sudah terdaftar di Mengantar. Pakai email lain khusus untuk TokoΦ.
+              </p>
             ) : (
               card.lastError && state !== "connected" && <p className="text-xs text-muted-foreground">{card.lastError}</p>
+            )}
+            {canConnect && (state === "email_taken" || showAltEmail) && (
+              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                <Label htmlFor="mg-alt-email" className="text-xs">
+                  Email khusus akun Mengantar
+                </Label>
+                <div className="flex flex-wrap gap-2">
+                  <Input
+                    id="mg-alt-email"
+                    data-mengantar-email-input
+                    type="email"
+                    value={altEmail}
+                    onChange={(e) => setAltEmail(e.target.value)}
+                    placeholder="email-khusus@toko.id"
+                    className="h-9 min-w-[200px] flex-1"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={busy || state === "registering" || !altEmail.trim()}
+                    onClick={() => run(() => saveMengantarEmailAndConnect(altEmail))}
+                  >
+                    {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+                    Gunakan email ini &amp; hubungkan
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Email login TokoΦ-mu tetap sama; email ini hanya dipakai untuk mendaftarkan akun Mengantar baru milik tokomu.
+                </p>
+              </div>
             )}
             <div className="flex flex-wrap gap-2">
               {canConnect && (
                 <Button size="sm" disabled={busy || state === "registering"} onClick={() => run(connectMengantar)}>
                   {busy ? <Loader2 className="size-4 animate-spin" /> : null}
                   {firstConnect ? "Hubungkan Mengantar" : "Coba hubungkan lagi"}
+                </Button>
+              )}
+              {canConnect && state !== "email_taken" && !showAltEmail && (
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => setShowAltEmail(true)}>
+                  Pakai email berbeda
                 </Button>
               )}
               {/* Only an account TokoΦ registered (has a partner) can have its key regenerated from here. */}

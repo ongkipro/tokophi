@@ -63,6 +63,8 @@ export type ProvisionInput = {
    * Pengaturan → Pengiriman, exactly like an operator-created store. Never registered without it.
    */
   mengantarConsent?: boolean;
+  /** SOM-7a: optional separate email for registering the store's NEW Mengantar seller account. */
+  mengantarEmail?: string | null;
 };
 
 export type ProvisionResult = {
@@ -231,6 +233,11 @@ export async function provisionStore(input: ProvisionInput): Promise<ProvisionRe
   if (input.senderPostcode && !/^\d{5}$/.test(input.senderPostcode.trim())) {
     throw new ProvisionInputError("Kode pos harus 5 angka.");
   }
+  const mengantarEmail = input.mengantarEmail?.trim().toLowerCase() || null;
+  if (mengantarEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mengantarEmail)) {
+    throw new ProvisionInputError("Format email akun Mengantar tidak valid.");
+  }
+  input = { ...input, mengantarEmail };
   // Shape first (cheap, no DB); whether it is a LIVE code is decided inside the transaction below.
   const signupCode = normalizeSignupCode(input.signupCode);
   if (signupCode === null) throw new SignupCodeError();
@@ -248,17 +255,10 @@ export async function provisionStore(input: ProvisionInput): Promise<ProvisionRe
     if (constraint !== null) throw new ProvisionConflictError(CONFLICT_MESSAGES[constraint] ?? SLUG_TAKEN_MSG);
     throw e;
   }
-  // Mengantar Partner Business API — ONLY for a store a Mengantar signup code put on Mengantar (ADR 0019;
-  // a KiriminAja store gets no account and no row: "kalo Mengantar harus double register"). Queued here,
-  // AFTER the commit, and never awaited on the provider: a Mengantar outage cannot fail or slow store
-  // creation. ⚠️ The registration itself waits for the store's APPROVAL (`connectStoreMengantar` checks
-  // `approved_at`): this door proves nothing about the email, and an account at Mengantar must not be
-  // opened in a stranger's name. Consent is recorded only when the sentence was shown for this code;
-  // otherwise the row waits for the owner's click (`awaiting_consent`). `enqueueMengantarConnect` checks
-  // the store's provider again itself — this `if` only saves a read.
-  if (r.shippingProvider === "mengantar") {
-    await enqueueMengantarConnect(r.storeId, { source: "signup", actorUserId: input.mengantarConsent ? r.userId : null });
-  }
+  // SOM-7a (ADR 0023): every self-serve store queues its own NEW Partner-registered Mengantar account
+  // after commit (never awaited on the provider: a Mengantar outage never fails signup). Registration
+  // itself still waits for TokoΦ approval (`approved_at`) and owner consent (`mengantarConsent`).
+  await enqueueMengantarConnect(r.storeId, { source: "signup", actorUserId: input.mengantarConsent ? r.userId : null });
   return r;
 }
 
@@ -364,6 +364,7 @@ async function insertTenant({
       senderKecamatanName: input.senderKecamatanName ?? null,
       senderKelurahanName: input.senderKelurahanName ?? null,
       senderPostcode: input.senderPostcode ?? null,
+      mengantarEmail: input.mengantarEmail ?? null,
     });
     await tx
       .insert(schema.storePaymentMethods)

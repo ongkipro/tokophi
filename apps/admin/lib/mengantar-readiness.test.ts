@@ -28,7 +28,7 @@ describe("mengantarReadiness — the first broken link, in quoteShipping's order
     for (const [state, lastErrorCode] of [["none", null], ["failed", "INVALID_PHONE"], ["email_taken", "EMAIL_ALREADY_REGISTERED"], ["pending", "awaiting_consent"]] as const) {
       expect(mengantarReadiness({ ...READY, state, lastErrorCode, hasPickupArea: false })).toMatchObject({ active: false, fix: "akun" });
     }
-    expect(mengantarReadiness({ ...READY, state: "email_taken" }).reason).toContain("Ganti email");
+    expect(mengantarReadiness({ ...READY, state: "email_taken" }).reason).toContain("Pakai email lain khusus untuk TokoΦ");
   });
 
   it("a state waiting on TokoΦ or under review → not active, but NOTHING to click (the click cannot change it)", () => {

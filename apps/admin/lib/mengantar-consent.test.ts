@@ -16,58 +16,58 @@ const REGISTER = read("./actions/register.ts");
 const PROVISION = read("./provision.ts");
 const CONSENT = readFileSync(new URL("../components/admin/mengantar-consent.tsx", import.meta.url), "utf8");
 
-// ── Signup (ADR 0019) ────────────────────────────────────────────────────────────────────────────
-// A Mengantar account is created ONLY for a store a Mengantar signup code puts on Mengantar, so the
-// sentence appears ONLY for such a code — and a store without one sees no provider brand (ADR 0004).
-// Each predicate is a function so the mutation test below can prove it red on a broken copy.
-// `codeOnly` re-joins tokens with single spaces (`/ >`, `</ form >`, `?.`), hence the tolerant patterns.
+// ── Signup (SOM-7a / ADR 0023) ───────────────────────────────────────────────────────────────────
+// Every self-serve store registers its own NEW Mengantar account through the Partner API, so the
+// Mengantar agreement renders UNCONDITIONALLY after `</form>` on `/daftar` (visible on every step,
+// including Google signup on step ①). Each predicate is a function so the mutation test below proves
+// it red on a mutated copy. `codeOnly` re-joins tokens with single spaces (`/ >`, `</ form >`).
 
-/** The sentence sits after `</form>` (so on every step, the Google button's included) and its ONLY
- *  condition is `consentShown`. A `{step === 2 && …}` wrapper would hide it from the Google step. */
-function sentenceOutsideFormOnConsentShown(src: string): boolean {
-  const at = src.search(/\{\s*consentShown\s*\?\s*\(\s*<\s*MengantarConsent\s+action\s*=\s*"signup"\s*\/\s*>/);
-  if (at < 0 || at < src.search(/<\/\s*form\s*>/)) return false;
-  // …and that conditional is itself rendered unconditionally (the token before it closes a JSX element).
-  return /\>$/.test(src.slice(0, at).replace(/(\{\s*\}\s*)+$/, "").trimEnd());
-}
-/** `consentShown` is the code's own answer (the server's lookup), nothing the person can toggle. */
-const shownOnlyForAMengantarCode = (src: string) => /const\s+consentShown\s*=\s*!\s*!\s*current\s*\?\.\s*mengantar\s*;/.test(src);
-/** The hidden field posts the code the sentence was shown FOR — and nothing while it is not shown. */
-const consentBoundToTheCode = (src: string) => /name\s*=\s*"mengantarConsentFor"\s+value\s*=\s*\{\s*consentShown\s*&&\s*norm\s*\?\s*norm\s*:\s*""\s*\}/.test(src);
-/** The other branch names no provider at all. */
-function elseBranchNamesNoProvider(src: string): boolean {
-  const from = src.search(/\{\s*consentShown\s*\?/);
-  if (from < 0) return false;
-  const tail = src.slice(from);
-  const elseAt = tail.search(/\)\s*:\s*\(/);
-  if (elseAt < 0) return false;
-  const branch = tail.slice(elseAt, tail.indexOf(") }", elseAt + 3));
-  return branch.length > 0 && !/mengantar|kiriminaja/i.test(branch);
+function sentenceUnconditionalAfterForm(src: string): boolean {
+  const formEnd = src.search(/<\/\s*form\s*>/);
+  const at = src.search(/<\s*MengantarConsent\s+action\s*=\s*"signup"\s*\/\s*>/);
+  if (formEnd < 0 || at < formEnd) return false;
+  // Unconditional: immediately preceded by `</form>` (stripping empty `{ }` JSX comment placeholders left by codeOnly).
+  const between = src.slice(formEnd, at).replace(/\{\s*\}/g, "").trim();
+  return /^<\/\s*form\s*>$/.test(between);
 }
 
-describe("Mengantar consent is shown where the account is created", () => {
-  it("signup: the sentence renders outside the step switch, only for a code that maps to Mengantar, bound to that code", () => {
-    expect(sentenceOutsideFormOnConsentShown(SIGNUP)).toBe(true);
-    expect(shownOnlyForAMengantarCode(SIGNUP)).toBe(true);
-    expect(consentBoundToTheCode(SIGNUP)).toBe(true);
-    expect(elseBranchNamesNoProvider(SIGNUP)).toBe(true);
+const formPostsConsent = (src: string) => /name\s*=\s*"mengantarConsent"\s+value\s*=\s*"1"/.test(src);
+const googlePassesConsent = (src: string) => /<\s*GoogleButton[\s\S]*?mengantarConsent\b/.test(src);
+
+function impersonationBlockedBeforeConnect(src: string, fnName: string): boolean {
+  const start = src.indexOf(`export async function ${fnName}`);
+  if (start < 0) return false;
+  const rest = src.slice(start);
+  const nextExport = rest.indexOf("export async function", 20);
+  const body = nextExport < 0 ? rest : rest.slice(0, nextExport);
+  const imp = body.search(/if\s*\(\s*session\s*\.\s*imp\s*\)\s*return\s*\{\s*ok\s*:\s*false/);
+  if (imp < 0) return false;
+  const reqAt = body.search(/requeueMengantar\s*\(/);
+  const connAt = body.search(/connectStoreMengantar\s*\(/);
+  return reqAt > imp && connAt > imp;
+}
+
+describe("Mengantar consent is shown where the account is created (SOM-7a)", () => {
+  it("signup: the sentence renders unconditionally after </form> on every step, posting mengantarConsent=1 and passing it to GoogleButton", () => {
+    expect(sentenceUnconditionalAfterForm(SIGNUP)).toBe(true);
+    expect(formPostsConsent(SIGNUP)).toBe(true);
+    expect(googlePassesConsent(SIGNUP)).toBe(true);
   });
 
-  it("signup: the server counts consent only when it was shown for THIS code, and registers only a Mengantar store", () => {
-    // register.ts — the posted `mengantarConsentFor` must equal the submitted code.
-    expect(REGISTER).toMatch(/mengantarConsent\s*=\s*!\s*!\s*consentFor\s*&&\s*consentFor\s*===\s*normalizeSignupCode\s*\(\s*signupCode\s*\)/);
-    // provision.ts — no account for a KiriminAja store; no consent recorded without the flag.
-    expect(PROVISION).toMatch(/if\s*\(\s*r\s*\.\s*shippingProvider\s*===\s*"[^"]*"\s*\)\s*\{\s*await\s+enqueueMengantarConnect\s*\(\s*r\s*\.\s*storeId\s*,\s*\{[^}]*actorUserId\s*:\s*input\s*\.\s*mengantarConsent\s*\?\s*r\s*\.\s*userId\s*:\s*null/);
+  it("signup: register.ts honours mengantarConsent=1 and provision.ts queues every store while recording consent only when true", () => {
+    expect(REGISTER).toMatch(/formData\s*\.\s*get\s*\(\s*"mengantarConsent"\s*\)\s*===\s*"1"/);
+    expect(PROVISION).toMatch(/await\s+enqueueMengantarConnect\s*\(\s*r\s*\.\s*storeId\s*,\s*\{[^}]*actorUserId\s*:\s*input\s*\.\s*mengantarConsent\s*\?\s*r\s*\.\s*userId\s*:\s*null/);
+    expect(PROVISION).not.toMatch(/if\s*\(\s*r\s*\.\s*shippingProvider\s*===\s*"[^"]*"\s*\)\s*\{\s*await\s+enqueueMengantarConnect/);
   });
 
-  it("the signup guards fire against mutated copies of the form", () => {
-    const unconditional = SIGNUP.replace(/\{\s*consentShown\s*\?\s*\(\s*<\s*MengantarConsent/, "{ true ? ( < MengantarConsent");
-    expect(sentenceOutsideFormOnConsentShown(unconditional)).toBe(false);
-    const stepOnly = SIGNUP.replace(/\{\s*consentShown\s*\?/, "{ step === 2 && consentShown ?");
-    expect(sentenceOutsideFormOnConsentShown(stepOnly)).toBe(false);
-    expect(shownOnlyForAMengantarCode(SIGNUP.replace(/!\s*!\s*current\s*\?\.\s*mengantar/, "true"))).toBe(false);
-    expect(consentBoundToTheCode(SIGNUP.replace(/value\s*=\s*\{\s*consentShown\s*&&\s*norm\s*\?\s*norm/, "value = { norm ? norm"))).toBe(false);
-    expect(elseBranchNamesNoProvider(SIGNUP.replace(/Sebelum membuat toko/, "Pengiriman lewat Mengantar"))).toBe(false);
+  it("mutation proof: the signup & impersonation guards fire RED against mutated copies", () => {
+    const stepOnly = SIGNUP.replace(/<\s*MengantarConsent\s+action\s*=\s*"signup"\s*\/\s*>/, "{ step === 2 && < MengantarConsent action = \"signup\" / > }");
+    expect(sentenceUnconditionalAfterForm(stepOnly)).toBe(false);
+    const missingHidden = SIGNUP.replace(/name\s*=\s*"mengantarConsent"\s+value\s*=\s*"1"/, "name = \"other\" value = \"0\"");
+    expect(formPostsConsent(missingHidden)).toBe(false);
+    const strippedImp = ACTIONS.replace(/if\s*\(\s*session\s*\.\s*imp\s*\)\s*return\s*\{\s*ok\s*:\s*false[^}]*\}\s*;/g, "");
+    expect(impersonationBlockedBeforeConnect(strippedImp, "connectMengantar")).toBe(false);
+    expect(impersonationBlockedBeforeConnect(strippedImp, "saveMengantarEmailAndConnect")).toBe(false);
   });
 
   it("the Pengaturan card renders the connect sentence whenever a connect button can be pressed", () => {
@@ -81,12 +81,8 @@ describe("Mengantar consent is shown where the account is created", () => {
     expect(CONSENT).toMatch(/rel="noopener noreferrer"/);
   });
 
-  it("the click records consent only from the owner — never from an operator in \"Buka Dashboard Seller\"", () => {
-    // Impersonation carries the merchant's role AND user id, so requireCapability passes and consent would
-    // be written in the owner's name. The refusal must come before anything that registers or requeues.
-    const body = ACTIONS.slice(ACTIONS.search(/export\s+async\s+function\s+connectMengantar\s*\(/));
-    const imp = body.search(/if\s*\(\s*session\s*\.\s*imp\s*\)\s*return\s*\{\s*ok\s*:\s*false/);
-    expect(imp).toBeGreaterThan(-1);
-    for (const call of [/requeueMengantar\s*\(/, /connectStoreMengantar\s*\(/]) expect(imp).toBeLessThan(body.search(call));
+  it("connectMengantar AND saveMengantarEmailAndConnect refuse an operator in \"Buka Dashboard Seller\"", () => {
+    expect(impersonationBlockedBeforeConnect(ACTIONS, "connectMengantar")).toBe(true);
+    expect(impersonationBlockedBeforeConnect(ACTIONS, "saveMengantarEmailAndConnect")).toBe(true);
   });
 });

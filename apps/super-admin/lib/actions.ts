@@ -31,7 +31,7 @@ import {
 } from "@tokophi/db/provider-config";
 import { partnerListSellers } from "@tokophi/lib/mengantar-partner";
 import { isUuid } from "@tokophi/lib/uuid";
-import { enqueueMengantarConnect, kickMengantarConnect, mengantarAccountStatus, NOT_ON_MENGANTAR_MSG, rotateStoreMengantarKey, storeShippingProvider } from "@tokophi/db/mengantar-account";
+import { enqueueMengantarConnect, kickMengantarConnect, mengantarAccountStatus, rotateStoreMengantarKey } from "@tokophi/db/mengantar-account";
 import {
   createSignupCodeWith,
   setSignupCodeActiveWith,
@@ -871,8 +871,7 @@ export async function retryStoreMengantar(storeId: string): Promise<{ ok: boolea
   const gate = await platformGate();
   if (!gate.ok) return { ok: false, message: gate.error };
   if (!isUuid(storeId)) return { ok: false, message: "Toko tidak dikenal." };
-  // ADR 0019: only a store set to Mengantar gets an account — move it on its page first.
-  if ((await storeShippingProvider(storeId)) !== "mengantar") return { ok: false, message: `${NOT_ON_MENGANTAR_MSG} Ubah penyedia pengiriman toko di halaman tokonya dulu.` };
+  // SOM-7a: every store can register its own Mengantar account (no per-store shipping_provider gate on registration).
   const before = await mengantarAccountStatus(storeId);
   if (before.state === "connected") return { ok: false, message: "Akun Mengantar toko ini sudah terhubung." };
   if (before.state === "none") await enqueueMengantarConnect(storeId, { source: "operator" });

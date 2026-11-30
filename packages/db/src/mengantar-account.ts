@@ -180,6 +180,8 @@ export type MgAccountStatus = {
   partnerId: string | null;
   keyHint: string;
   ownerEmail: string | null;
+  /** SOM-7a: dedicated email configured in `store_settings.mengantar_email` (null = uses owner login email). */
+  requestedEmail: string | null;
   lastErrorCode: string | null;
   lastError: string | null;
   retryAfterAt: Date | null;
@@ -189,8 +191,12 @@ export type MgAccountStatus = {
 
 export async function mengantarAccountStatus(storeId: string): Promise<MgAccountStatus> {
   const env = await activeEnv();
-  const [r] = await db.select().from(storeMengantarAccounts).where(and(eq(storeMengantarAccounts.storeId, storeId), eq(storeMengantarAccounts.env, env))).limit(1);
-  if (!r) return { env, state: "none", sellerId: null, partnerId: null, keyHint: "—", ownerEmail: null, lastErrorCode: null, lastError: null, retryAfterAt: null, connectedAt: null, updatedAt: null };
+  const [[r], [ss]] = await Promise.all([
+    db.select().from(storeMengantarAccounts).where(and(eq(storeMengantarAccounts.storeId, storeId), eq(storeMengantarAccounts.env, env))).limit(1),
+    db.select({ mengantarEmail: storeSettings.mengantarEmail }).from(storeSettings).where(eq(storeSettings.storeId, storeId)).limit(1),
+  ]);
+  const requestedEmail = ss?.mengantarEmail?.trim().toLowerCase() || null;
+  if (!r) return { env, state: "none", sellerId: null, partnerId: null, keyHint: "—", ownerEmail: null, requestedEmail, lastErrorCode: null, lastError: null, retryAfterAt: null, connectedAt: null, updatedAt: null };
   return {
     env,
     state: r.state as MgAccountState,
@@ -198,6 +204,7 @@ export async function mengantarAccountStatus(storeId: string): Promise<MgAccount
     partnerId: r.partnerId,
     keyHint: r.keyHint ? `…${r.keyHint}` : "—",
     ownerEmail: r.ownerEmail,
+    requestedEmail,
     lastErrorCode: r.lastErrorCode,
     lastError: r.lastError,
     retryAfterAt: r.retryAfterAt,
@@ -236,10 +243,18 @@ async function partnerOpts(o: ConnectOptions): Promise<PartnerCallOptions> {
   return { ...o.partner, cfg };
 }
 
-/** The store owner's identity, read LIVE so a fixed phone fixes the next retry. */
+/** The store owner's identity, read LIVE so a fixed phone or dedicated `mengantar_email` fixes the next retry. */
 async function ownerIdentity(storeId: string) {
   const [o] = await db
-    .select({ email: users.email, name: users.name, userId: users.id, storeName: stores.name, storePhone: stores.phone, senderPhone: storeSettings.senderPhone })
+    .select({
+      email: users.email,
+      mengantarEmail: storeSettings.mengantarEmail,
+      name: users.name,
+      userId: users.id,
+      storeName: stores.name,
+      storePhone: stores.phone,
+      senderPhone: storeSettings.senderPhone,
+    })
     .from(storeUsers)
     .innerJoin(users, eq(users.id, storeUsers.userId))
     .innerJoin(stores, eq(stores.id, storeUsers.storeId))
@@ -249,7 +264,8 @@ async function ownerIdentity(storeId: string) {
     .limit(1);
   if (!o) return null;
   return {
-    email: o.email.trim().toLowerCase(),
+    // SOM-7a (readiness §9.1): dedicated Mengantar email overrides the owner's TokoΦ login email.
+    email: (o.mengantarEmail?.trim() || o.email.trim()).toLowerCase(),
     // The store name is the account's face, folded to what Mengantar accepts (ASCII only — sandbox-proven).
     name: partnerSellerName(o.storeName, o.name),
     phone: o.senderPhone?.trim() || o.storePhone?.trim() || null,
@@ -298,7 +314,7 @@ function nextWibMidnight(now: number): Date {
 
 const SELLER_MSG: Record<string, string> = {
   connected: "Akun Mengantar toko terhubung.",
-  email_taken: "Email pemilik toko sudah terdaftar sebagai akun Mengantar, jadi TokoΦ tidak bisa membuatkan akun baru. Toko tetap memakai pengiriman standar TokoΦ.",
+  email_taken: "Email ini sudah terdaftar di Mengantar. Pakai email lain khusus untuk TokoΦ.",
   pending: "Pendaftaran akun Mengantar dijadwalkan ulang otomatis. Toko tetap memakai pengiriman standar TokoΦ sementara itu.",
   registering: "Pendaftaran akun Mengantar sedang diproses.",
   failed: "Pendaftaran akun Mengantar ditolak. Periksa data di bawah lalu coba lagi.",
@@ -352,13 +368,9 @@ export async function connectStoreMengantar(storeId: string, o: ConnectOptions):
   try {
     const popts = await partnerOpts(o);
     env = popts.cfg.env;
-    // ADR 0019 — FIRST, before any row is written: only a store set to Mengantar gets an account. The one
-    // exception is a `registering` row (a register call that may already have landed before an operator
-    // moved the store away): it is let through to RECONCILE, never abandoned half-made.
-    if ((await storeShippingProvider(storeId)) !== "mengantar") {
-      const [cur] = await db.select({ state: storeMengantarAccounts.state }).from(storeMengantarAccounts).where(where(storeId, env)).limit(1);
-      if (cur?.state !== "registering") return { state: (cur?.state as MgAccountState | undefined) ?? "none", message: NOT_ON_MENGANTAR_MSG };
-    }
+    // SOM-7a (ADR 0023): every store gets its own NEW Partner-registered Mengantar account (consent +
+    // TokoΦ store approval still gate the provider call below; checkout routing still follows
+    // `stores.shipping_provider` until Wave D).
     await ensureRow(storeId, env, o);
     if (o.actorUserId) {
       // An owner who clicks (or signs up) records the consent; a cron retry never overwrites it.
@@ -576,8 +588,7 @@ async function seal(
  */
 export async function enqueueMengantarConnect(storeId: string, o: ConnectOptions): Promise<void> {
   try {
-    // ADR 0019: a KiriminAja store gets no row at all — nothing queued, nothing for the sweep to find.
-    if ((await storeShippingProvider(storeId)) !== "mengantar") return;
+    // SOM-7a (ADR 0023): every store queues a Mengantar account row (never throws into signup).
     const env = (o.partner?.cfg ?? (await getProviderConfig()).mengantar).env;
     await ensureRow(storeId, env, o);
   } catch (e) {
@@ -604,7 +615,6 @@ export function sellerConnectRefusal(st: Pick<MgAccountStatus, "state" | "update
 
 /** Put a terminal row back in the queue (owner clicked "Hubungkan" again, operator retry). */
 export async function requeueMengantar(storeId: string, o: ConnectOptions): Promise<void> {
-  if ((await storeShippingProvider(storeId)) !== "mengantar") return; // ADR 0019 — never (re)queue a KiriminAja store
   const env = (o.partner?.cfg ?? (await getProviderConfig()).mengantar).env;
   await ensureRow(storeId, env, o);
   // A provider rate limit SURVIVES a click (GeraiExpress SEC-05): only other waits are cleared.
@@ -762,7 +772,7 @@ export async function retryMengantarAccounts(o: { limit?: number; partner?: Part
       insert into store_mengantar_accounts (store_id, env, external_user_id, state, consent_source, consent_by, consented_at)
       select s.store_id, 'production', 'tokophi:store:' || s.store_id::text, 'pending', s.consent_source, s.consent_by, s.consented_at
         from store_mengantar_accounts s
-        join stores st on st.id = s.store_id and st.shipping_provider = 'mengantar'
+        join stores st on st.id = s.store_id
        where s.env = 'sandbox' and s.consented_at is not null
       on conflict do nothing`);
   }
@@ -772,11 +782,8 @@ export async function retryMengantarAccounts(o: { limit?: number; partner?: Part
     .where(
       and(
         eq(storeMengantarAccounts.env, env),
-        // ADR 0019: a queued row of a store that is NOT on Mengantar (moved back by an operator, or queued
-        // before 0117) is never picked — it would spend the shared partner budget on a refusal. In-flight
-        // `registering` / `rotating` rows are still finished whatever the store is on.
-        sql`((${storeMengantarAccounts.state} = 'pending' and (${storeMengantarAccounts.retryAfterAt} is null or ${storeMengantarAccounts.retryAfterAt} <= ${new Date(now()).toISOString()}::timestamptz)
-              and exists (select 1 from stores st where st.id = "store_mengantar_accounts"."store_id" and st.shipping_provider = 'mengantar'))
+        // SOM-7a: every store with a queued row (whose retry window passed) or stale in-flight row is retried.
+        sql`((${storeMengantarAccounts.state} = 'pending' and (${storeMengantarAccounts.retryAfterAt} is null or ${storeMengantarAccounts.retryAfterAt} <= ${new Date(now()).toISOString()}::timestamptz))
           or (${storeMengantarAccounts.state} in ('registering', 'rotating') and ${storeMengantarAccounts.updatedAt} < ${stale.toISOString()}::timestamptz))`,
       ),
     )

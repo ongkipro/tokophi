@@ -2056,6 +2056,9 @@ export const storeSettings = pgTable("store_settings", {
   // 0116 (SHIP-MENGANTAR): the seller's origin as a Mengantar area `_id`. The registered pickup
   // address lives on `store_mengantar_accounts` (it belongs to ONE seller account in ONE env).
   senderMengantarAreaId: text(),
+  // 0129 (SOM-7a / ADR 0023): optional dedicated email for registering a store's NEW Mengantar
+  // seller account when the owner's login email is already taken on Mengantar. NULL = owner login email.
+  mengantarEmail: text(),
   // Postcode of the chosen kelurahan. KiriminAja's `request_pickup` SENDER has no zipcode field
   // (only `destination_zipcode`, for the buyer), so this is NOT sent as its own key — it rides in the
   // written pickup `address` that the rider actually reads, together with the kelurahan name. That is

@@ -4,7 +4,6 @@ import { requireCapability } from "@/lib/rbac";
 import { getSession } from "@/lib/auth";
 import {
   connectStoreMengantar,
-  NOT_ON_MENGANTAR_MSG,
   storeShippingProvider,
   mengantarAccountStatus,
   requeueMengantar,
@@ -12,6 +11,7 @@ import {
   rotateStoreMengantarKey,
   type MgAccountStatus,
 } from "@tokophi/db/mengantar-account";
+import { eq } from "drizzle-orm";
 import { mengantarStoreBalance, payMengantarUnpaid } from "@/lib/mengantar-shipping";
 import { getProviderConfig } from "@tokophi/lib/provider-config";
 import { schema } from "@tokophi/db";
@@ -89,16 +89,16 @@ export async function getMengantarDashboardNotice(): Promise<MengantarNotice | n
 
 /**
  * Read for the Pengaturan card (owner-only screen section; the read itself names no secret).
- * `null` = this store is NOT on Mengantar (ADR 0019) → the card renders nothing: a KiriminAja seller is
- * never shown a provider brand or a button for an account TokoΦ will not create (ADR 0004).
+ * SOM-7a: every store can register & manage its own Mengantar account (readiness still reports whether
+ * checkout currently quotes through Mengantar).
  */
 export async function getMengantarCard(): Promise<MengantarCardState | null> {
   const { storeId } = await requireCapability("settings:write");
-  if ((await storeShippingProvider(storeId)) !== "mengantar") return null;
+  const onMg = (await storeShippingProvider(storeId)) === "mengantar";
   const s = await mengantarAccountStatus(storeId);
   const [balance, checkout, cfg] = await Promise.all([
     s.state === "connected" ? mengantarStoreBalance(storeId) : Promise.resolve(null),
-    readinessFor(storeId, s.state, s.lastErrorCode, true),
+    readinessFor(storeId, s.state, s.lastErrorCode, onMg),
     getProviderConfig(),
   ]);
   return {
@@ -108,6 +108,7 @@ export async function getMengantarCard(): Promise<MengantarCardState | null> {
     partnerId: s.partnerId,
     keyHint: s.keyHint,
     ownerEmail: s.ownerEmail,
+    requestedEmail: s.requestedEmail,
     lastErrorCode: s.lastErrorCode,
     lastError: s.lastError,
     connectedAt: s.connectedAt ? s.connectedAt.toISOString() : null,
@@ -125,13 +126,40 @@ export async function connectMengantar(): Promise<{ ok: boolean; message: string
   // Super Admin could consent for the owner — the exact thing the operator path (`source: "operator"`) is
   // not allowed to do.
   if (session.imp) return { ok: false, message: "Persetujuan Mengantar hanya bisa diberikan pemilik toko sendiri, bukan dari Super Admin." };
-  // ADR 0019: the seller never chooses the provider — a store TokoΦ has not put on Mengantar gets no account
-  // (`connectStoreMengantar` refuses too; this answers before any consent is written in the owner's name).
-  if ((await storeShippingProvider(session.storeId)) !== "mengantar") return { ok: false, message: NOT_ON_MENGANTAR_MSG };
   const before = await mengantarAccountStatus(session.storeId);
   if (before.state === "connected") return { ok: true, message: "Akun Mengantar toko sudah terhubung." };
   const refusal = sellerConnectRefusal(before, Date.now());
   if (refusal) return { ok: false, message: refusal };
+  const o = { source: "pengaturan" as const, actorUserId: session.userId };
+  if (before.state !== "none") await requeueMengantar(session.storeId, o);
+  const r = await connectStoreMengantar(session.storeId, o);
+  revalidatePath("/pengaturan");
+  return { ok: r.state === "connected", message: r.message };
+}
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/**
+ * SOM-7a (readiness §9.1): save a dedicated email for the store's NEW Mengantar account (e.g. after
+ * `email_taken` when the owner's login email is already registered on Mengantar) and retry registration.
+ */
+export async function saveMengantarEmailAndConnect(rawEmail: string): Promise<{ ok: boolean; message: string }> {
+  const session = await requireCapability("settings:write");
+  if (session.imp) return { ok: false, message: "Persetujuan Mengantar hanya bisa diberikan pemilik toko sendiri, bukan dari Super Admin." };
+  const email = String(rawEmail ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return { ok: false, message: "Format email akun Mengantar tidak valid." };
+  const before = await mengantarAccountStatus(session.storeId);
+  if (before.state === "connected") return { ok: true, message: "Akun Mengantar toko sudah terhubung." };
+  if (before.state !== "email_taken") {
+    const refusal = sellerConnectRefusal(before, Date.now());
+    if (refusal) return { ok: false, message: refusal };
+  }
+  await withTenant(session.storeId, async (tx) => {
+    await tx
+      .update(schema.storeSettings)
+      .set({ mengantarEmail: email })
+      .where(eq(schema.storeSettings.storeId, session.storeId));
+  });
   const o = { source: "pengaturan" as const, actorUserId: session.userId };
   if (before.state !== "none") await requeueMengantar(session.storeId, o);
   const r = await connectStoreMengantar(session.storeId, o);

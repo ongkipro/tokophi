@@ -9,8 +9,8 @@ import { Button } from "@tokophi/ui/button";
 // `provisionStore` boundary then validates the code, so a Google signup cannot skip it.
 export function GoogleButton({ mode, label, signupCode, mengantarConsent }: { mode: "login" | "daftar"; label: string; signupCode?: string; mengantarConsent?: boolean }) {
   const qs = new URLSearchParams({ mode });
-  if (mode === "daftar" && signupCode) {
-    qs.set("kode", signupCode);
+  if (mode === "daftar") {
+    if (signupCode) qs.set("kode", signupCode);
     if (mengantarConsent) qs.set("setuju", "1");
   }
   return (

@@ -1787,7 +1787,9 @@
           "clientGates": [],
           "dynamic": false,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/mengantar-consent.test.ts"
+          ],
           "whatItIs": "Self-serve store sign-up → review queue in Super Admin."
         },
         {
@@ -4320,7 +4322,8 @@
           "getMengantarDashboardNotice",
           "getShippingViaMengantar",
           "payMengantarShipping",
-          "rotateMengantarKey"
+          "rotateMengantarKey",
+          "saveMengantarEmailAndConnect"
         ]
       },
       {

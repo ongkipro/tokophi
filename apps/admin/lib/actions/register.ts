@@ -58,15 +58,17 @@ export async function registerStore(_prev: RegisterState, formData: FormData): P
     return v || null;
   };
   const kecId = Number(formData.get("senderKecamatanId") ?? "");
-  // ADR 0019 — the signup code, and the code the Mengantar consent sentence was SHOWN for (a hidden
-  // field the form fills only while the sentence is on screen). Consent counts only when the two match:
-  // the agreement is bound to the code it was given for, never inferred.
+  // SOM-7a: /daftar renders Mengantar consent unconditionally and posts `mengantarConsent=1` (also
+  // honours legacy `mengantarConsentFor` matching the signup code).
   const signupCode = String(formData.get("signupCode") ?? "");
   const consentFor = normalizeSignupCode(formData.get("mengantarConsentFor"));
-  const mengantarConsent = !!consentFor && consentFor === normalizeSignupCode(signupCode);
+  const mengantarConsent =
+    formData.get("mengantarConsent") === "1" || (!!consentFor && consentFor === normalizeSignupCode(signupCode));
+  const mengantarEmail = opt("mengantarEmail")?.toLowerCase() ?? null;
 
   if (!storeName || !ownerName || !email || !password) return { error: "Semua kolom wajib diisi." };
   if (!EMAIL_RE.test(email)) return { error: "Format email tidak valid." };
+  if (mengantarEmail && !EMAIL_RE.test(mengantarEmail)) return { error: "Format email akun Mengantar tidak valid." };
   if (password.length < 8) return { error: "Kata sandi minimal 8 karakter." };
   // The name RULES now live in `provisionStore` so the Google path obeys them too; this is the
   // cheap pre-answer, and `emailTaken` stays here for the same reason — both save a scrypt hash and
@@ -95,6 +97,7 @@ export async function registerStore(_prev: RegisterState, formData: FormData): P
       senderPostcode: opt("senderPostcode"),
       signupCode,
       mengantarConsent,
+      mengantarEmail,
     });
   } catch (e) {
     if (e instanceof SignupClosedError) return { error: CLOSED_MSG };

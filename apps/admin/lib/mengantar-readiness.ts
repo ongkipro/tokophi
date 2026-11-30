@@ -88,7 +88,7 @@ function accountNotReady(state: string, code: string | null): MengantarReadiness
     case "email_taken":
       return {
         active: false,
-        reason: `Email pemilik toko sudah dipakai akun Mengantar lain. Ganti email login pemilik, lalu hubungkan lagi. Sementara itu ${STANDARD}.`,
+        reason: `Email ini sudah terdaftar di Mengantar. Pakai email lain khusus untuk TokoΦ di Pengaturan → Pengiriman. Sementara itu ${STANDARD}.`,
         fix: "akun",
       };
   }
