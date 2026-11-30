@@ -53,6 +53,28 @@ export const MENGANTAR_ORIGINS: Record<ProviderEnv, { partner: string | null; pu
   production: { partner: null, public: "https://api-public.mengantar.com" },
 };
 
+/**
+ * A production Partner origin entered by the OWNER in Super Admin (0127) — the fixed table above stays the
+ * default, this only fills a `null`. Because the Partner API returns every store's seller key, the origin is
+ * accepted only in the narrowest shape Mengantar uses: `https://<host>.mengantar.com`, no port, path, query,
+ * credentials or fragment. Returns the normalised origin, or `null` for anything else (never a guess).
+ */
+export function normaliseMengantarOrigin(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim();
+  if (!v || v.length > 200) return null;
+  let u: URL;
+  try {
+    u = new URL(v);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || u.username || u.password || u.port || u.search || u.hash) return null;
+  if (u.pathname !== "/" && u.pathname !== "") return null;
+  const host = u.hostname.toLowerCase();
+  if (!/^([a-z0-9-]+\.)+mengantar\.com$/.test(host)) return null;
+  return `https://${host}`;
+}
+
 /** Which aggregator quotes and books NEW shipments. An order keeps the provider it was booked with. */
 export type ShippingProvider = "kiriminaja" | "mengantar";
 export const SHIPPING_PROVIDERS: readonly ShippingProvider[] = ["kiriminaja", "mengantar"];
@@ -77,6 +99,8 @@ export type MengantarRow = {
   sandboxPartnerSecret?: string | null;
   productionPartnerId?: string | null;
   productionPartnerSecret?: string | null;
+  /** 0127: production Partner origin entered in Super Admin; used only while `MENGANTAR_ORIGINS.production.partner` is null. */
+  productionPartnerOrigin?: string | null;
 };
 
 /** The platform's provider switch, as stored. Free text here; the resolver decides what is valid. */
@@ -136,7 +160,7 @@ export type MengantarConfig = { env: ProviderEnv; base: string; key: string };
 export type MengantarPartnerConfig = {
   env: ProviderEnv;
   envSource: "env" | "default";
-  /** `null` = no published Partner origin for this env (production today) → onboarding is blocked. */
+  /** `null` = no Partner origin for this env (production until the owner enters it in Super Admin, 0127) → onboarding is blocked. */
   partnerBase: string | null;
   publicBase: string;
   partnerId: string | null;
@@ -210,7 +234,7 @@ export function resolveMengantar(input: { row: MengantarRow | null | undefined; 
   return {
     env: envName,
     envSource: isProviderEnv(env.MENGANTAR_ENV?.trim()) ? "env" : "default",
-    partnerBase: MENGANTAR_ORIGINS[envName].partner,
+    partnerBase: MENGANTAR_ORIGINS[envName].partner ?? (prod ? normaliseMengantarOrigin(row?.productionPartnerOrigin) : null),
     publicBase: MENGANTAR_ORIGINS[envName].public,
     partnerId: useRow ? rowId : envId && envSecret ? envId : null,
     partnerSecret: useRow ? rowSecret : envId && envSecret ? envSecret : null,

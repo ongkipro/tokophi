@@ -4587,6 +4587,7 @@
           "saveCouriers",
           "saveGateways",
           "saveMengantarPartner",
+          "saveMengantarProductionOrigin",
           "savePaymentChannels",
           "savePayoutPolicy",
           "saveProviderCredentials",
@@ -4739,6 +4740,7 @@
           "isShippingProvider",
           "mengantarReadiness",
           "saveMengantarPartnerWith",
+          "saveMengantarProductionOriginWith",
           "switchShippingProviderWith"
         ]
       },

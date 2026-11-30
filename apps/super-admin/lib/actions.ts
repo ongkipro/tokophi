@@ -27,6 +27,7 @@ import {
   writeKiriminajaOrderPrefix,
   writeActiveShippingProvider,
   writeMengantarPartner,
+  writeMengantarProductionOrigin,
 } from "@tokophi/db/provider-config";
 import { partnerListSellers } from "@tokophi/lib/mengantar-partner";
 import { isUuid } from "@tokophi/lib/uuid";
@@ -39,7 +40,7 @@ import {
   type SignupCodeDeps,
   type StoreProviderDeps,
 } from "./store-shipping-provider";
-import { saveMengantarPartnerWith, switchShippingProviderWith, type MengantarDeps } from "./mengantar-credentials";
+import { saveMengantarPartnerWith, saveMengantarProductionOriginWith, switchShippingProviderWith, type MengantarDeps } from "./mengantar-credentials";
 import { planChannelSync } from "./payment-channel-sync";
 import { reconcileUnknownBookingWith, type ReconcileInput } from "./mengantar-ops";
 import { saveCredentials, saveOrderPrefix, switchKiriminajaEnv, testStoredKey, type CredentialDeps, type ProviderId } from "./provider-credentials";
@@ -827,6 +828,7 @@ const mengantarDeps: MengantarDeps = {
     }
   },
   writePartner: writeMengantarPartner,
+  writeProductionOrigin: writeMengantarProductionOrigin,
   writeActiveProvider: writeActiveShippingProvider,
   log: logPlatformNamed,
 };
@@ -836,6 +838,15 @@ export async function saveMengantarPartner(env: string, partnerId: string, secre
   const gate = await platformGate("owner");
   if (!gate.ok) return { ok: false, message: gate.error };
   const r = await saveMengantarPartnerWith(mengantarDeps, gate.admin.email, env, partnerId, secret);
+  if (r.ok) revalidatePath("/pengaturan");
+  return r;
+}
+
+/** OWNER only (0127): the production Partner API origin. Validated, probed with the stored credential when there is one, audited. */
+export async function saveMengantarProductionOrigin(origin: string): Promise<{ ok: boolean; message: string }> {
+  const gate = await platformGate("owner");
+  if (!gate.ok) return { ok: false, message: gate.error };
+  const r = await saveMengantarProductionOriginWith(mengantarDeps, gate.admin.email, origin);
   if (r.ok) revalidatePath("/pengaturan");
   return r;
 }

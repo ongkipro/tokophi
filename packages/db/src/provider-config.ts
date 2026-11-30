@@ -64,6 +64,7 @@ export async function loadProviderRows(): Promise<ProviderRows> {
           sandboxPartnerSecret: decryptSecret(sp.mengantarSandboxPartnerSecretEnc, mengantarPartnerScope("sandbox")),
           productionPartnerId: sp.mengantarProductionPartnerId,
           productionPartnerSecret: decryptSecret(sp.mengantarProductionPartnerSecretEnc, mengantarPartnerScope("production")),
+          productionPartnerOrigin: sp.mengantarProductionPartnerOrigin,
         }
       : null,
     shipping: sp ? { activeProvider: sp.activeProvider } : null,
@@ -148,6 +149,22 @@ export async function writeMengantarPartner(env: ProviderEnv, partnerId: string,
       : { mengantarSandboxPartnerId: partnerId, mengantarSandboxPartnerSecretEnc: blob, updatedAt: new Date() };
   await db.update(shippingProviderConfig).set(set).where(eq(shippingProviderConfig.id, 1));
   invalidateProviderConfig();
+}
+
+/**
+ * 0127: store the production Partner API origin (owner action). The CALLER validates with
+ * `normaliseMengantarOrigin` and passes the normalised value (or null to clear). Returns what the row
+ * holds AFTER the write, re-read — the caller audit-logs the outcome, never the request.
+ */
+export async function writeMengantarProductionOrigin(origin: string | null): Promise<string | null> {
+  await ensureShippingRow();
+  const [row] = await db
+    .update(shippingProviderConfig)
+    .set({ mengantarProductionPartnerOrigin: origin, updatedAt: new Date() })
+    .where(eq(shippingProviderConfig.id, 1))
+    .returning({ origin: shippingProviderConfig.mengantarProductionPartnerOrigin });
+  invalidateProviderConfig();
+  return row?.origin ?? null;
 }
 
 /**

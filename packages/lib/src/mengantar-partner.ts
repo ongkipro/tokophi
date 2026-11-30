@@ -102,7 +102,7 @@ async function partnerPost(route: string, payload: Record<string, unknown>, opts
   const { cfg } = opts;
   if (!cfg.partnerBase) {
     throw new MengantarPartnerConfigError(
-      `Origin Partner API Mengantar untuk ${cfg.env} belum diketahui — isi MENGANTAR_ORIGINS di provider-config.ts setelah Mengantar memberikannya.`,
+      `Origin Partner API Mengantar untuk ${cfg.env} belum diisi — isi di Super Admin → Pengaturan → Mengantar (Owner).`,
     );
   }
   if (!cfg.partnerId || !cfg.partnerSecret) throw new MengantarPartnerConfigError(`Kredensial Partner Mengantar (${cfg.env}) belum dikonfigurasi.`);

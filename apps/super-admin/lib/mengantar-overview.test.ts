@@ -58,7 +58,7 @@ describe("readinessSteps — production today (2026-11-16)", () => {
   const steps = readinessSteps({
     encryptionAvailable: true,
     shipping: { active: "mengantar", source: "db" },
-    mengantar: { env: "production", envNamed: true, ready: false, why: "origin", slots: { production: slot, sandbox: { ...slot, originKnown: true } } },
+    mengantar: { env: "production", envNamed: true, ready: false, why: "origin", slots: { production: slot, sandbox: { ...slot, originKnown: true } }, productionOrigin: { stored: null, fixed: false } },
   });
   const byKey = Object.fromEntries(steps.map((s) => [s.key, s.ok]));
 

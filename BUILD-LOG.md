@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-01 19:30 UTC] — FEAT · Mengantar production Partner origin entered in Super Admin (migration 0127, branch `feat/mengantar-prod-partner-origin`)
+Executor: Main Session. Owner: "API production partner Mengantar sudah ada, tambahkan field di Super Admin biar aku isi."
+- Files: `packages/db/drizzle/0127_mengantar_production_partner_origin.sql` + journal, `packages/db/src/schema.ts`, `packages/db/src/provider-config.ts` (loader + `writeMengantarProductionOrigin`, re-read via `.returning()`), `packages/lib/src/provider-config.ts` (`normaliseMengantarOrigin`, resolver fills ONLY production's `null`), `packages/lib/src/mengantar-partner.ts` (error copy), `apps/super-admin/lib/{mengantar-credentials,actions,data,mengantar-overview}.ts`, `pengaturan/mengantar-panel.tsx` (field under "Partner production", Kurir section), tests, doc counts (AGENTS/SCHEMA/CODE_MAP/STATUS 128 · head 0127), PAGE_MAP regenerated.
+- Rules: owner rank (`platformGate("owner")` first, pinned); only `https://<host>.mengantar.com`, no port/path/query/credentials, re-validated on read; when a production credential is stored the NEW origin is probed with it first and a failed probe stores nothing; the credential save now probes against the stored origin; audit line reports the re-read value. Sandbox untouched.
+- Verification: `npm run verify-migrations` ✓; migration applied twice on an ai-testdb clone (128 rows, stamp 1787600006000, column present, idempotent); `npm run test:db` on that clone **283 files / 2797 tests passed, 0 skipped**; validator guard proven red on two mutated copies (suffix check loosened → 4 red; https check dropped → 1 red); super-admin lint clean, `tsc` clean, `build:super` compiled. Browser (built app, test DB, Chromium, 390 + 1440 px): field renders on Kurir, invalid origin refused with the Indonesian sentence, valid origin saved, normalised, shown after reload, audit row written, 0 console errors. Test DBs dropped; own server PID killed.
+- Not done: no production DB write (the owner fills the field after deploy); egress IP allow-list (O2 second half) still with Mengantar.
+
 ### [2026-11-30 14:29 UTC] — DEPLOY · O-02 (#506) and O-03/O-04 (#507) live as `ecd956ed`
 Executor: Main Session. Owner: "rekomendasimu kerjakan …", then "checkpoint dulu mau off".
 | PR | What | Merge sha | Deployment |
