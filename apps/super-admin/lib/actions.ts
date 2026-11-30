@@ -43,14 +43,30 @@ import { saveMengantarPartnerWith, switchShippingProviderWith, type MengantarDep
 import { planChannelSync } from "./payment-channel-sync";
 import { reconcileUnknownBookingWith, type ReconcileInput } from "./mengantar-ops";
 import { saveCredentials, saveOrderPrefix, switchKiriminajaEnv, testStoredKey, type CredentialDeps, type ProviderId } from "./provider-credentials";
-// Audit helper — record an operator action against a specific store (shown on the store detail).
-async function logStore(storeId: string, text: string): Promise<void> {
-  await db.insert(schema.platformActivity).values({ kind: "admin", text, storeId });
+// Audit helpers — every operator line NAMES the operator (UI-REVIEW-1116 O-02). `who` is REQUIRED, so
+// a new call site that forgets it is a type error, not an anonymous line: 25 of 34 writes used to say
+// "oleh platform" (or nothing) while the login page promises a trail. `withOperator` appends
+// " · oleh <email>" unless the sentence already names that operator, so the 9 lines that were already
+// written well ("… oleh ${admin.email} …") read exactly as before. Pinned by `audit-operator.test.ts`.
+type Operator = { email: string };
+function withOperator(who: Operator, text: string): string {
+  return text.includes(who.email) ? text : `${text} · oleh ${who.email}`;
+}
+// Record an operator action against a specific store (shown on the store detail)…
+async function logStore(who: Operator, storeId: string, text: string): Promise<void> {
+  await db.insert(schema.platformActivity).values({ kind: "admin", text: withOperator(who, text), storeId });
 }
 // …and for platform-wide operator actions that belong to no single store (e.g. payout policy).
-async function logPlatform(text: string): Promise<void> {
-  await db.insert(schema.platformActivity).values({ kind: "admin", text });
+async function logPlatform(who: Operator, text: string): Promise<void> {
+  await db.insert(schema.platformActivity).values({ kind: "admin", text: withOperator(who, text) });
 }
+// The injected-deps modules (`provider-credentials`, `mengantar-credentials`, `store-shipping-provider`,
+// `mengantar-ops`) take the operator's email as an ARGUMENT and write it into every sentence
+// themselves — their tests pin that wording. They get these text-only writers; `audit-operator.test.ts`
+// checks each of their `deps.log(` sentences names the operator.
+const logPlatformNamed = (text: string) => db.insert(schema.platformActivity).values({ kind: "admin", text }).then(() => undefined);
+const logStoreNamed = (storeId: string, text: string) =>
+  db.insert(schema.platformActivity).values({ kind: "admin", text, storeId }).then(() => undefined);
 // Every super-admin mutation is gated by `requirePlatformAdmin()` (the security boundary):
 // impersonation + store lifecycle + provisioning + settings all require a platform-admin session.
 //
@@ -129,7 +145,7 @@ export async function impersonateStore(storeId: string): Promise<{ ok: boolean; 
   const url = `${adminBase}/impersonate?grant=${encodeURIComponent(token)}`;
   // Report what you WROTE: this created a link, it did not open anyone's panel. The other half of
   // the sentence — that somebody actually walked in — is logged by the consume path, or never.
-  await logStore(storeId, `Tautan impersonate dibuat oleh ${admin.email} (sekali pakai, berlaku ${GRANT_TTL_SECONDS} detik)`);
+  await logStore(gate.admin, storeId, `Tautan impersonate dibuat oleh ${admin.email} (sekali pakai, berlaku ${GRANT_TTL_SECONDS} detik)`);
   return { ok: true, adminUrl: url };
 }
 
@@ -229,7 +245,7 @@ export async function suspendStore(storeId: string, reason: string): Promise<Sus
   const res = await writeSuspension(storeId, new Date(), why);
   if (!res) return { ok: false, error: "Toko tidak ditemukan — tidak ada yang diubah." };
 
-  await logStore(storeId, `Toko DITANGGUHKAN oleh ${admin.email} — alasan: ${why}. Hasil: panel Seller terkunci (tulis ditolak), status efektif "${EFFECTIVE_LABEL[res.state.status]}"; storefront tetap jalan.`);
+  await logStore(gate.admin, storeId, `Toko DITANGGUHKAN oleh ${admin.email} — alasan: ${why}. Hasil: panel Seller terkunci (tulis ditolak), status efektif "${EFFECTIVE_LABEL[res.state.status]}"; storefront tetap jalan.`);
   revalidateStore(storeId);
   return { ok: true, effective: res.state.status, message: `“${res.row.name}” ditangguhkan — panel Seller terkunci (baca-saja).` };
 }
@@ -256,7 +272,7 @@ export async function liftSuspension(storeId: string): Promise<SuspensionResult>
 
   const st = res.state.status;
   const stillLocked = res.state.readOnly;
-  await logStore(
+  await logStore(gate.admin, 
     storeId,
     stillLocked
       ? `Penangguhan platform DICABUT oleh ${admin.email}. Hasil: toko MASIH terkunci — status efektif "${EFFECTIVE_LABEL[st]}" (langganan belum lunas), bukan aktif.`
@@ -317,7 +333,7 @@ export async function approveStore(storeId: string): Promise<SuspensionResult> {
   });
   if (!res) return { ok: false, error: "Toko tidak ditemukan — tidak ada yang diubah." };
 
-  await logStore(storeId, `Pendaftaran DISETUJUI oleh ${admin.email}. Status efektif "${EFFECTIVE_LABEL[res.state.status]}".`);
+  await logStore(gate.admin, storeId, `Pendaftaran DISETUJUI oleh ${admin.email}. Status efektif "${EFFECTIVE_LABEL[res.state.status]}".`);
   revalidateStore(storeId);
   // Mengantar Partner Business API: a signup that a Mengantar code put on Mengantar queued its account and
   // held it for this approval — release it now (background; a provider outage never fails the approval).
@@ -379,7 +395,7 @@ export async function createStore(input: NewStoreInput): Promise<{ ok: boolean; 
     if (constraint !== null) return { ok: false, error: `Nama toko bentrok (slug "${slug}" sudah ada).` };
     throw e;
   }
-  await logStore(storeId, `Toko dibuat oleh platform: ${name} (${slug}), pemilik ${email}`);
+  await logStore(gate.admin, storeId, `Toko dibuat: ${name} (${slug}), pemilik ${email}`);
   // ADR 0019: a store is born on KiriminAja (owner 2026-11-13, "default pakai KiriminAja") and gets NO
   // Mengantar account here. Putting it on Mengantar is a separate, owner-rank, audited act on the store
   // page ("Penyedia pengiriman"), which queues the account for the owner's consent.
@@ -446,8 +462,8 @@ export async function setInvoiceStatus(number: string, status: "dibayar" | "menu
   // trace — and the trace has to be as honest as the screen: it names this as a bookkeeping change
   // so nobody later reads it as evidence that the store's subscription moved.
   const line = `Status faktur ${number} diubah → ${status} (manual, platform — pembukuan saja, masa aktif toko tidak berubah)`;
-  if (inv.storeId) await logStore(inv.storeId, line);
-  else await logPlatform(line);
+  if (inv.storeId) await logStore(gate.admin, inv.storeId, line);
+  else await logPlatform(gate.admin, line);
   revalidatePath("/paket");
   revalidatePath("/");
   return { ok: true };
@@ -499,7 +515,7 @@ export async function syncPaymentChannels(): Promise<{ ok: boolean; error?: stri
         .values({ channel: w.channel, label: w.label, kind: w.kind, active: w.active, enabled: w.enabled });
     }
   }
-  if (plan.changes.length) await logPlatform(`Sinkron kanal pembayaran oleh ${gate.admin.email}: ${plan.changes.join(", ")}`);
+  if (plan.changes.length) await logPlatform(gate.admin, `Sinkron kanal pembayaran oleh ${gate.admin.email}: ${plan.changes.join(", ")}`);
   revalidatePath("/pengaturan");
   return { ok: true, comparison: compareChannelFees(probe.channels), probedAt: Date.now() };
 }
@@ -522,7 +538,7 @@ export async function savePaymentChannels(updates: { key: string; on: boolean }[
       .returning({ label: schema.platformPaymentChannels.label });
     for (const r of rows) changed.push(`${r.label} ${u.on ? "ON" : "OFF"}`);
   }
-  if (changed.length) await logPlatform(`Kanal pembayaran diubah oleh ${gate.admin.email}: ${changed.join(", ")}`);
+  if (changed.length) await logPlatform(gate.admin, `Kanal pembayaran diubah oleh ${gate.admin.email}: ${changed.join(", ")}`);
   revalidatePath("/pengaturan");
   return { ok: true };
 }
@@ -544,7 +560,7 @@ export async function saveGateways(updates: { key: string; on: boolean }[]): Pro
     // the type checker over the one value that reaches it. Derived from the enum now.
     else await db.update(schema.platformPaymentGateways).set({ enabled: u.on }).where(eq(schema.platformPaymentGateways.provider, u.key as (typeof schema.gatewayProvider.enumValues)[number]));
   }
-  if (updates.length) await logPlatform(`Gateway pembayaran diubah: ${updates.map((u) => `${u.key}=${u.on ? "aktif" : "nonaktif"}`).join(", ")}`);
+  if (updates.length) await logPlatform(gate.admin, `Gateway pembayaran diubah: ${updates.map((u) => `${u.key}=${u.on ? "aktif" : "nonaktif"}`).join(", ")}`);
   revalidatePath("/pengaturan");
   return { ok: true };
 }
@@ -558,7 +574,7 @@ export async function saveCouriers(updates: { key: string; on: boolean }[]): Pro
   // decision or seed residue?" structurally unanswerable from platform_activity; a day of forensics
   // (xmin bracketing + seed-epoch archaeology) answered what one log line would have. Same shape as
   // saveGateways'/saveCodAllowed's entries.
-  if (updates.length) await logPlatform(`Kurir diubah: ${updates.map((u) => `${u.key}=${u.on ? "aktif" : "nonaktif"}`).join(", ")}`);
+  if (updates.length) await logPlatform(gate.admin, `Kurir diubah: ${updates.map((u) => `${u.key}=${u.on ? "aktif" : "nonaktif"}`).join(", ")}`);
   revalidatePath("/pengaturan");
   return { ok: true };
 }
@@ -600,7 +616,7 @@ export async function saveCodAllowed(updates: { courier: string; type: string; a
   }
   // COD risk policy: which services may carry cash on delivery is the lever that decides who eats a
   // refused-parcel return. A change here is a platform risk decision and must be auditable.
-  if (updates.length) await logPlatform(`Izin COD per-layanan diubah: ${updates.map((u) => `${u.courier}/${u.type}=${u.allowed ? "boleh" : "tidak"}`).join(", ")}`);
+  if (updates.length) await logPlatform(gate.admin, `Izin COD per-layanan diubah: ${updates.map((u) => `${u.courier}/${u.type}=${u.allowed ? "boleh" : "tidak"}`).join(", ")}`);
   revalidatePath("/pengaturan");
   return { ok: true };
 }
@@ -698,6 +714,15 @@ export async function syncCouriersFromKiriminaja(): Promise<{ ok: boolean; couri
 
   revalidatePath("/pengaturan");
   const stale = existing.filter((e) => !byCourier.has(e.courier)).map((e) => e.courier);
+  // O-02: this sync can switch a courier OFF for every store on the platform — that is an operator
+  // decision and gets an audit line naming who ran it and what changed.
+  const added = [...byCourier.keys()].filter((c) => !prev.has(c));
+  await logPlatform(
+    gate.admin,
+    `Sinkron kurir dari KiriminAja: ${byCourier.size} kurir · ${r.services.length} layanan` +
+      (added.length ? ` · baru: ${added.join(", ")}` : "") +
+      (stale.length ? ` · DINONAKTIFKAN (tidak lagi ditawarkan): ${stale.join(", ")}` : ""),
+  );
   return {
     ok: true,
     couriers: byCourier.size,
@@ -739,7 +764,7 @@ const credentialDeps: CredentialDeps = {
   writeKiriminajaOrderPrefix,
   writeAutolarisKey,
   markAutolarisTested,
-  log: logPlatform,
+  log: logPlatformNamed,
 };
 
 const isProviderId = (v: unknown): v is ProviderId => v === "kiriminaja" || v === "autolaris";
@@ -803,7 +828,7 @@ const mengantarDeps: MengantarDeps = {
   },
   writePartner: writeMengantarPartner,
   writeActiveProvider: writeActiveShippingProvider,
-  log: logPlatform,
+  log: logPlatformNamed,
 };
 
 /** OWNER only: the Mengantar PARTNER credential for one env (owner O1: swappable; row outranks env on every replica). */
@@ -837,7 +862,7 @@ export async function retryStoreMengantar(storeId: string): Promise<{ ok: boolea
   if (before.state === "connected") return { ok: false, message: "Akun Mengantar toko ini sudah terhubung." };
   if (before.state === "none") await enqueueMengantarConnect(storeId, { source: "operator" });
   else await kickMengantarConnect(storeId, { source: "operator" });
-  await logStore(storeId, `Pendaftaran akun Mengantar toko dijalankan ulang oleh ${gate.admin.email} (status sebelumnya: ${before.state}).`);
+  await logStore(gate.admin, storeId, `Pendaftaran akun Mengantar toko dijalankan ulang oleh ${gate.admin.email} (status sebelumnya: ${before.state}).`);
   revalidatePath("/pengiriman");
   return { ok: true, message: "Pendaftaran dijalankan ulang di latar belakang. Muat ulang untuk melihat hasilnya." };
 }
@@ -848,7 +873,7 @@ export async function rotateStoreMengantar(storeId: string): Promise<{ ok: boole
   if (!gate.ok) return { ok: false, message: gate.error };
   if (!isUuid(storeId)) return { ok: false, message: "Toko tidak dikenal." };
   const r = await rotateStoreMengantarKey(storeId);
-  await logStore(storeId, `Kunci akun Mengantar toko diperbarui oleh ${gate.admin.email}: ${r.state} — ${r.message}`);
+  await logStore(gate.admin, storeId, `Kunci akun Mengantar toko diperbarui oleh ${gate.admin.email}: ${r.state} — ${r.message}`);
   revalidatePath("/pengiriman");
   return { ok: r.state === "connected", message: r.message };
 }
@@ -868,7 +893,7 @@ const storeProviderDeps: StoreProviderDeps = {
   },
   accountState: async (storeId) => (await mengantarAccountStatus(storeId)).state,
   queueAccount: (storeId) => enqueueMengantarConnect(storeId, { source: "operator" }),
-  log: logStore,
+  log: logStoreNamed,
 };
 
 /** Super Admin: put ONE store on KiriminAja or Mengantar. Reason required; outcome re-read; audited on the store. */
@@ -895,7 +920,7 @@ const signupCodeDeps: SignupCodeDeps = {
     const [r] = await db.update(schema.signupCodes).set({ active, updatedAt: new Date() }).where(eq(schema.signupCodes.code, code)).returning({ active: schema.signupCodes.active });
     return r ? r.active : null;
   },
-  log: logPlatform,
+  log: logPlatformNamed,
 };
 
 /** Super Admin: create a signup code that puts a new store on `provider` and may carry a first-invoice discount (ADR 0020). */
@@ -922,7 +947,7 @@ export async function setSignupCodeActive(code: string, active: boolean): Promis
 export async function reconcileMengantarBooking(bookingId: string, input: ReconcileInput): Promise<{ ok: boolean; message: string }> {
   const gate = await platformGate("owner");
   if (!gate.ok) return { ok: false, message: gate.error };
-  const r = await reconcileUnknownBookingWith({ log: logStore }, gate.admin.email, bookingId, input);
+  const r = await reconcileUnknownBookingWith({ log: logStoreNamed }, gate.admin.email, bookingId, input);
   revalidatePath("/pengiriman");
   return r;
 }
@@ -964,7 +989,7 @@ export async function invitePlatformAdmin(input: { name: string; email: string; 
   // did not. Same helper, same one-time hand-over.
   const pw = tempPassword();
   await db.insert(schema.platformAdmins).values({ email, name: input.name?.trim() || null, role, passwordHash: hashPassword(pw) });
-  await logPlatform(`Operator ${email} ditambahkan sebagai ${role} oleh ${admin.email}`);
+  await logPlatform(gate.admin, `Operator ${email} ditambahkan sebagai ${role} oleh ${admin.email}`);
   revalidatePath("/pengaturan");
   return { ok: true, password: pw };
 }
@@ -1007,7 +1032,7 @@ export async function resetPlatformAdminPassword(adminId: string): Promise<{ ok:
   await db.update(schema.platformAdmins).set({ passwordHash: hashPassword(pw) }).where(eq(schema.platformAdmins.id, adminId));
   // Handing over a control-plane credential reaches every tenant. Audited like the invite above —
   // and the revocation is stated, because it is what the target will experience.
-  await logPlatform(`Password operator ${target.email} (${target.role}) direset oleh ${gate.admin.email} — semua sesi lamanya dicabut`);
+  await logPlatform(gate.admin, `Password operator ${target.email} (${target.role}) direset oleh ${gate.admin.email} — semua sesi lamanya dicabut`);
   revalidatePath("/pengaturan");
   return { ok: true, password: pw, email: target.email };
 }
@@ -1022,7 +1047,7 @@ export async function createManualInvoice(storeId: string, cycle: "monthly" | "a
   const r = await createSubscriptionInvoice({ storeId, cycle, channelCode: "VABCA", actor: "platform" });
   if (!r.ok) return { ok: false, error: r.error };
   if (r.reused) return { ok: true, number: r.detail.number, virtualAccount: r.detail.virtualAccount ?? undefined, reused: true };
-  await logStore(storeId, `Tagihan manual Rp${r.detail.amountIdr.toLocaleString("id-ID")} (${r.detail.cycle === "annual" ? "tahunan" : "bulanan"}) dibuat oleh platform`);
+  await logStore(gate.admin, storeId, `Tagihan manual Rp${r.detail.amountIdr.toLocaleString("id-ID")} (${r.detail.cycle === "annual" ? "tahunan" : "bulanan"}) dibuat`);
   revalidatePath(`/toko/${storeId}`); revalidatePath("/paket");
   return { ok: true, number: r.detail.number, virtualAccount: r.detail.virtualAccount ?? undefined };
 }
@@ -1038,7 +1063,7 @@ export async function sendPaymentReminder(storeId: string): Promise<{ ok: boolea
   // No automated comms yet (email/WA integrated later) — this only records a follow-up marker in the
   // store audit. Say "dicatat", not "dikirim": nothing is actually sent, and claiming otherwise is the
   // same trap as showing WA "terkirim" when we can only observe "dibuka".
-  await logStore(storeId, pending ? `Pengingat pembayaran dicatat (tagihan ${pending.number})` : "Pengingat pembayaran dicatat");
+  await logStore(gate.admin, storeId, pending ? `Pengingat pembayaran dicatat (tagihan ${pending.number})` : "Pengingat pembayaran dicatat");
   revalidatePath(`/toko/${storeId}`);
   return { ok: true };
 }
@@ -1058,6 +1083,9 @@ export async function replyTicketAdmin(ticketId: string, body: string): Promise<
   if (!t) return { ok: false, error: "Tiket tidak ditemukan." };
   await db.insert(schema.supportMessages).values({ ticketId, storeId: t.storeId, sender: "platform", body: b });
   await db.update(schema.supportTickets).set({ status: "answered", lastMessageAt: new Date() }).where(eq(schema.supportTickets.id, ticketId));
+  // O-02: who answered a merchant, on the merchant's own history. The body is NOT copied into the
+  // audit line (it is in `support_messages`); the line says that a reply happened and by whom.
+  await logStore(gate.admin, t.storeId, `Tiket bantuan dibalas (${b.length} karakter)`);
   revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
   return { ok: true };
 }
@@ -1071,8 +1099,10 @@ export async function setTicketStatus(ticketId: string, status: "open" | "answer
     .update(schema.supportTickets)
     .set({ status })
     .where(eq(schema.supportTickets.id, ticketId))
-    .returning({ id: schema.supportTickets.id });
+    .returning({ id: schema.supportTickets.id, storeId: schema.supportTickets.storeId, subject: schema.supportTickets.subject });
   if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
+  const TICKET_STATUS: Record<typeof status, string> = { open: "dibuka lagi", answered: "ditandai terjawab", closed: "ditutup" };
+  await logStore(gate.admin, rows[0].storeId, `Tiket “${rows[0].subject}” ${TICKET_STATUS[status]}`);
   revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
   return { ok: true };
 }
@@ -1107,7 +1137,7 @@ export async function compStore(storeId: string, months = 1): Promise<{ ok: bool
   });
   // `status` is DERIVED, never asserted — a comp does not unlock a store an operator suspended.
   const state = await syncStoredStatus(storeId);
-  await logStore(
+  await logStore(gate.admin, 
     storeId,
     state?.operatorSuspended
       ? `Gratis ${months} bulan diberikan (langganan s/d ${until.toLocaleDateString("id-ID")}). Hasil: toko TETAP ditangguhkan oleh platform — cabut penangguhan untuk membukanya.`
@@ -1138,7 +1168,7 @@ export async function extendTrial(storeId: string, days = 7): Promise<{ ok: bool
   const until = new Date(Date.now() + days * 86_400_000);
   await db.update(schema.stores).set({ trialEndsAt: until, currentPeriodEnd: null, firstInvoicePaid: false }).where(eq(schema.stores.id, storeId));
   const state = await syncStoredStatus(storeId);
-  await logStore(
+  await logStore(gate.admin, 
     storeId,
     state?.operatorSuspended
       ? `Trial diperpanjang ${days} hari (s/d ${until.toLocaleDateString("id-ID")}). Hasil: toko TETAP ditangguhkan oleh platform.`
@@ -1162,7 +1192,7 @@ export async function setStoreComped(storeId: string, comped: boolean, reason?: 
   // it (see `computeBilling`), so the stored status is derived rather than asserted `active` here.
   const state = await syncStoredStatus(storeId);
   const suffix = state?.operatorSuspended ? " Hasil: toko TETAP ditangguhkan oleh platform (VIP hanya membebaskan biaya, bukan penangguhan)." : "";
-  await logStore(storeId, (comped ? `Langganan dibebaskan (VIP) — ${reason?.trim() || "tanpa biaya bulanan"}` : "Status VIP dicabut — kembali ke langganan berbayar") + suffix);
+  await logStore(gate.admin, storeId, (comped ? `Langganan dibebaskan (VIP) — ${reason?.trim() || "tanpa biaya bulanan"}` : "Status VIP dicabut — kembali ke langganan berbayar") + suffix);
   revalidatePath(`/toko/${storeId}`); revalidatePath("/toko"); revalidatePath("/");
   return { ok: true };
 }
@@ -1181,7 +1211,7 @@ export async function resetOwnerPassword(storeId: string): Promise<{ ok: boolean
   if (!row) return { ok: false };
   const pw = tempPassword();
   await db.update(schema.users).set({ passwordHash: hashPassword(pw) }).where(eq(schema.users.id, row.userId));
-  await logStore(storeId, `Password owner (${row.email}) direset oleh platform`);
+  await logStore(gate.admin, storeId, `Password owner (${row.email}) direset`);
   return { ok: true, password: pw, email: row.email };
 }
 
@@ -1215,7 +1245,7 @@ export async function resetStoreUserPassword(storeId: string, userId: string): P
   }
   const pw = tempPassword();
   await db.update(schema.users).set({ passwordHash: hashPassword(pw) }).where(eq(schema.users.id, userId));
-  await logStore(storeId, `Password ${target.email} (${target.role}) direset oleh platform`);
+  await logStore(gate.admin, storeId, `Password ${target.email} (${target.role}) direset`);
   return { ok: true, password: pw, email: target.email };
 }
 
@@ -1263,7 +1293,7 @@ export async function setStoreUserRole(storeId: string, storeUserId: string, rol
     .innerJoin(schema.users, eq(schema.users.id, schema.storeUsers.userId))
     .where(eq(schema.storeUsers.id, storeUserId))
     .limit(1);
-  await logStore(storeId, `Peran ${su?.email ?? "user"} diubah → ${role} oleh platform`);
+  await logStore(gate.admin, storeId, `Peran ${su?.email ?? "user"} diubah → ${role}`);
   revalidatePath(`/toko/${storeId}`);
   return { ok: true };
 }
@@ -1287,7 +1317,7 @@ export async function removeStoreUser(storeId: string, storeUserId: string): Pro
     .where(and(eq(schema.storeUsers.id, storeUserId), eq(schema.storeUsers.storeId, storeId)))
     .returning({ id: schema.storeUsers.id });
   if (!removed.length) return { ok: false, error: "Pengguna toko tidak ditemukan." };
-  await logStore(storeId, `User ${su.email} dihapus dari toko oleh platform`);
+  await logStore(gate.admin, storeId, `User ${su.email} dihapus dari toko`);
   revalidatePath(`/toko/${storeId}`);
   return { ok: true };
 }
@@ -1342,7 +1372,7 @@ export async function addStoreUser(storeId: string, input: { name: string; email
   // The audit line says which of the two happened too — "ditambahkan" alone cannot be reviewed later
   // to answer "was this person given a credential?".
   const how = minted ? "akun baru dibuat" : "akun yang sudah ada dihubungkan";
-  await logStore(storeId, `User ${email} (${input.role}) ditambahkan oleh platform — ${how}`);
+  await logStore(gate.admin, storeId, `User ${email} (${input.role}) ditambahkan — ${how}`);
   revalidatePath(`/toko/${storeId}`);
   return { ok: true, password: minted, outcome: minted ? "created" : "linked" };
 }
@@ -1373,7 +1403,7 @@ export async function processPayout(payoutId: string): Promise<{ ok: boolean; er
     return { ok: true as const, storeId: p.storeId, amount: p.amountIdr };
   });
   if (!r.ok) return r;
-  await logStore(r.storeId, `Pencairan ${rupiah(r.amount)} diproses (transfer bank dimulai)`);
+  await logStore(gate.admin, r.storeId, `Pencairan ${rupiah(r.amount)} diproses (transfer bank dimulai)`);
   revalidatePath("/pencairan");
   revalidatePath(`/toko/${r.storeId}`);
   return { ok: true };
@@ -1405,7 +1435,7 @@ export async function markPayoutPaid(payoutId: string, ref?: string): Promise<{ 
   // along because "already lunas" and "never processed" are different facts to a caller; the toast
   // still prints `error`.
   if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(
+  await logStore(gate.admin, 
     r.storeId,
     `Pencairan ${rupiah(r.amount)} ditandai LUNAS — dana sudah ditransfer${reference ? ` (ref: ${reference})` : ""}`,
   );
@@ -1465,7 +1495,7 @@ export async function rejectPayout(payoutId: string, reason: string): Promise<{ 
     return { ok: true as const, storeId: p.storeId, amount: p.amountIdr, restored };
   });
   if (!r.ok) return r;
-  await logStore(r.storeId, `Pencairan ${rupiah(r.amount)} DITOLAK — “${why}” · saldo ${rupiah(r.restored)} dikembalikan ke merchant`);
+  await logStore(gate.admin, r.storeId, `Pencairan ${rupiah(r.amount)} DITOLAK — “${why}” · saldo ${rupiah(r.restored)} dikembalikan ke merchant`);
   revalidatePath("/pencairan");
   revalidatePath(`/toko/${r.storeId}`);
   return { ok: true, restored: r.restored };
@@ -1483,7 +1513,7 @@ export async function processRefund(refundId: string): Promise<{ ok: boolean; er
   if (!gate.ok) return gate;
   const r = await db.transaction(async (tx) => processRefundInTxn(tx, refundId));
   if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(r.storeId, `Refund ${rupiah(r.amount)} ke pembeli diproses (transfer dimulai)`);
+  await logStore(gate.admin, r.storeId, `Refund ${rupiah(r.amount)} ke pembeli diproses (transfer dimulai)`);
   revalidatePath("/pencairan");
   revalidatePath("/");
   revalidatePath(`/toko/${r.storeId}`);
@@ -1497,7 +1527,7 @@ export async function markRefundPaid(refundId: string, ref?: string): Promise<{ 
   const reference = ref?.trim() || null;
   const r = await db.transaction(async (tx) => markRefundPaidInTxn(tx, refundId, reference));
   if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(
+  await logStore(gate.admin, 
     r.storeId,
     `Refund ${rupiah(r.amount)} ke pembeli SELESAI — dana sudah dikembalikan${reference ? ` (ref: ${reference})` : ""}`,
   );
@@ -1519,7 +1549,7 @@ export async function rejectRefund(refundId: string, reason: string): Promise<{ 
   if (!why) return { ok: false, error: "Alasan penolakan wajib diisi." };
   const r = await db.transaction(async (tx) => rejectRefundInTxn(tx, refundId, why));
   if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(r.storeId, `Refund ${rupiah(r.amount)} ke pembeli DITOLAK — “${why}”`);
+  await logStore(gate.admin, r.storeId, `Refund ${rupiah(r.amount)} ke pembeli DITOLAK — “${why}”`);
   revalidatePath("/pencairan");
   revalidatePath("/");
   revalidatePath(`/toko/${r.storeId}`);
@@ -1553,7 +1583,7 @@ export async function setSubscriptionPpn(enabled: boolean): Promise<{ ok: boolea
   } else {
     await db.insert(schema.platformFinance).values({ id: 1, subscriptionPpnEnabled: on });
   }
-  await logPlatform(
+  await logPlatform(gate.admin, 
     `PPN 11% langganan ${on ? "DIAKTIFKAN" : "DINONAKTIFKAN"} oleh ${gate.admin.email} — berlaku untuk tagihan berikutnya semua toko (tagihan terbit tidak berubah)`,
   );
   revalidatePath("/pengaturan");
@@ -1574,7 +1604,7 @@ export async function savePayoutPolicy(input: { releaseOn: "selesai" | "dikirim"
   } else {
     await db.insert(schema.platformPayout).values({ releaseOn: input.releaseOn, minPayoutIdr: min });
   }
-  await logPlatform(
+  await logPlatform(gate.admin, 
     `Kebijakan pencairan diubah — dana dilepas saat pesanan "${input.releaseOn}", minimum penarikan ${rupiah(min)}` +
       (input.releaseOn === "dikirim" ? " ⚠️ (berisiko: retur & COD belum tentu tertagih)" : ""),
   );
