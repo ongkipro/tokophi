@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 10:05 UTC] — UI · UI-UNIFY phase 2: measured status tones, Badge/Alert variants (branch `feat/ui-unify-2-tones`)
+Executor: Main Session. Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 2. Additive only — no call site uses the new variants yet.
+- **Tokens:** `--success` oklch(0.49 0.15 150) / dark (0.72 0.16 150); `--warning` (0.52 0.14 65) / (0.76 0.15 70); `--info` (0.5 0.15 250) / (0.72 0.14 245); mapped as `--color-success|warning|info`. Lightness searched, not picked: the highest L whose text keeps ≥ 4.5:1 on its own `/10` (light) or `/20` (dark) fill, then a margin.
+- **Components:** `Badge` gains `success | warning | info` (same shape as `destructive`). `Alert` added from the shadcn registry (`npx shadcn view alert`, `cn` import pointed at the package — the phase-1 workflow) with the same three tones; description text stays `foreground`.
+- **Rendered proof** (super-admin production build :3523, spans built with the real classes, background composited the way the browser paints it): light — success 4.99, warning 4.91, info 5.12 on card and background; dark — success 5.42/6.26, warning 5.59/6.47, info 5.19/5.99. **Stock `destructive` badge: 3.97:1 light (fails AA), 4.64/5.31 dark** — recorded, not changed (shared shadcn token used everywhere; phase 5).
+- **Guards:** new `packages/ui/src/tone-contrast.test.ts` (13): computes WCAG contrast from the stylesheet's own tokens (OKLCH → sRGB, sRGB alpha compositing) for each tone × theme × surface; a calibration case reproduces the Super Admin amber badge at ~2.9:1. Red when `--warning` is set to L 0.62 (2 failures); restored (`cmp`). `ui-library.test.ts` now reads CODE via `codeOnly`, so the Alert header comment that names `from "cn"` does not trip it; still red on a planted import.
+- **Verification:** `packages/ui` `tsc` 0; `vitest run packages/ui` 21 passed; `build:super` exit 0 with `text-success|warning|info` and `bg-*/10` compiled.
+
 ### [2026-11-30 09:25 UTC] — UI · UI-UNIFY phase 1: one token source for Seller + Super Admin; shadcn CLI points at the package (branch `feat/ui-unify-1-tokens`)
 Executor: Main Session. Owner: "kerjakan dan sempurnakan" (after the UI-UNIFY review). Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 1.
 - **Before:** `apps/super-admin/app/globals.css` lines 1–151 were a byte-identical copy of `packages/ui/src/styles/globals.css`; `apps/admin/app/globals.css` a near-identical copy plus its own rules; nothing imported the package file.

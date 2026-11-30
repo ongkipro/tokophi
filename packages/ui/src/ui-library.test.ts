@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { codeOnly } from "../../../test/source-code";
 
 // UI-UNIFY phase 1 (2026-11-30). `@tokophi/ui` is THE design-system source for both Next surfaces.
 // Two regressions this pins, both of which a build would not notice:
@@ -50,7 +51,9 @@ describe("shared components resolve cn from the package", () => {
     expect(files.length).toBeGreaterThan(20);
   });
   it('no file imports the "cn" npm package', () => {
-    const offenders = files.filter((p) => /from\s+["']cn["']/.test(read(p))).map((p) => relative(REPO, p));
+    // CODE, not text (CLAUDE.md "A guard reads a file's CODE"): a comment explaining the CLI quirk must not
+    // trip it. `codeOnly` blanks comments but keeps string contents, so the import specifier stays visible.
+    const offenders = files.filter((p) => /from\s+["']cn["']/.test(codeOnly(read(p)))).map((p) => relative(REPO, p));
     expect(offenders).toEqual([]);
   });
 });

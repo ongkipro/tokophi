@@ -34,6 +34,9 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -71,6 +74,13 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Status tones (UI-UNIFY phase 2). Text colour AND the base of a `/10` (light) or `/20` (dark) fill, so
+     one token gives both. Lightness chosen by MEASUREMENT, not taste: each one keeps its text at >= 4.5:1
+     (AA, 12 px badge) on its own fill over --card and --background in BOTH themes — light 4.94-5.15:1,
+     dark 5.16-6.47:1 (sRGB compositing; BUILD-LOG 2026-11-30). Raise L here and the badges fail AA. */
+  --success: oklch(0.49 0.15 150);
+  --warning: oklch(0.52 0.14 65);
+  --info: oklch(0.5 0.15 250);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -106,6 +116,9 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.72 0.16 150);
+  --warning: oklch(0.76 0.15 70);
+  --info: oklch(0.72 0.14 245);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
