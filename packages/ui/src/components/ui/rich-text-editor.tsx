@@ -28,7 +28,9 @@ export function RichTextEditor({
     editable: !disabled,
     immediatelyRender: false, // avoid Next SSR hydration mismatch
     extensions: [
-      StarterKit.configure({ heading: { levels: [2, 3] } }),
+      // `link: false` — StarterKit 3 bundles Link itself; registering the configured one below as well
+      // logged "[tiptap warn]: Duplicate extension names found: ['link']" on every editor mount.
+      StarterKit.configure({ heading: { levels: [2, 3] }, link: false }),
       Link.configure({ openOnClick: false, HTMLAttributes: { class: "text-primary underline" } }),
       Placeholder.configure({ placeholder: placeholder ?? "Tulis konten di sini…" }),
     ],

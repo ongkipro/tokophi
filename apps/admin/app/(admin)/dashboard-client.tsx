@@ -18,7 +18,7 @@ import {
   type RangeKey, getSummary, getSeries, getTopProducts, getChannels,
   getRecentOrders, getActivities, getStatusCounts, rangeLabel,
   getVisitsKpi, getConversionKpi,
-  getActionQueue, getStuckMoney, getMoneyTiles, getReturnSummary,
+  getActionQueue, getStuckMoney, getMoneyTiles, getReturnSummary, type OrderTotals,
 } from "@/lib/data/dashboard";
 import type { ChannelDay, HourPoint, ProductSaleDay } from "@/lib/data/analytics";
 import type { FunnelDay } from "@/lib/data/funnel";
@@ -36,6 +36,7 @@ export function DashboardClient({
   products,
   orders,
   orderCounts,
+  orderTotals,
   reviews,
   tickets,
   returns,
@@ -52,6 +53,7 @@ export function DashboardClient({
   products: Product[];
   orders: Order[];
   orderCounts: DashboardOrderCounts;
+  orderTotals: OrderTotals;
   reviews: Review[];
   tickets: TicketRow[];
   returns: ReturnsByCourier;
@@ -69,7 +71,7 @@ export function DashboardClient({
   const { points } = getSeries(days, range, hours);
 
   // What has to be done RIGHT NOW + where the money is stuck. The order figures are counted on the
-  // server over the whole table (`getDashboardOrderCounts`) — `orders` is only the 50 newest rows.
+  // server over the whole table (`getDashboardOrderCounts`) — `orders` is only the 6 newest rows.
   const queue = getActionQueue(orderCounts, products, reviews, tickets);
   const stuck = getStuckMoney(orderCounts);
   const moneyTiles = getMoneyTiles(days);
@@ -88,7 +90,7 @@ export function DashboardClient({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            Halo {ownerName?.split(" ")[0] ?? "Ongki"} 👋 — ini yang perlu Anda kerjakan di <span className="font-medium text-foreground">{storeName ?? "toko Anda"}</span> hari ini.
+            Halo{ownerName ? ` ${ownerName.split(" ")[0]}` : ""} 👋 — ini yang perlu Anda kerjakan di <span className="font-medium text-foreground">{storeName ?? "toko Anda"}</span> hari ini.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -198,11 +200,11 @@ export function DashboardClient({
         <Card>
           <CardHeader><CardTitle>Status Pesanan</CardTitle><CardDescription>Seluruh pesanan</CardDescription></CardHeader>
           <CardContent className="space-y-3">
-            {getStatusCounts(orders).map((r) => (
+            {getStatusCounts(orderTotals).map((r) => (
               <div key={r.status} className="flex items-center gap-3">
                 <OrderStatusBadge status={r.status} />
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary/70" style={{ width: `${(r.count / Math.max(1, orders.length)) * 100}%` }} />
+                  <div className="h-full rounded-full bg-primary/70" style={{ width: `${(r.count / Math.max(1, orderTotals.total)) * 100}%` }} />
                 </div>
                 {/* w-11, not w-6. `tabular-nums` only guarantees the digits are the same width — it
                     cannot make them FIT. Measured 1440px 2026-08-06 on this store: "678" inks

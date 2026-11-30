@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createProduct, updateProduct, deleteProduct, duplicateProduct, type ProductInput } from "@/lib/actions/products";
+import { createProduct, updateProduct, duplicateProduct, type ProductInput } from "@/lib/actions/products";
 import { uploadProductImage, deleteProductImage } from "@/lib/actions/media";
 import { createPurchaseOrder } from "@/lib/actions/purchases";
 import {
@@ -18,7 +18,6 @@ import {
   Boxes,
   ShoppingCart,
   Copy,
-  Archive,
 } from "lucide-react";
 
 import { type Product } from "@/lib/types/domain";
@@ -28,6 +27,7 @@ import { useCan } from "@/components/admin/permissions";
 import { useStoreName } from "@/components/admin/store-context";
 import { AutoTag, GoogleCategoryField } from "./taxonomy-field";
 import { useCatalogAutoFill } from "./use-catalog-autofill";
+import { ArchiveProductButton } from "./archive-product";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
@@ -89,6 +89,11 @@ const counterClass = (len: number, max: number) =>
 
 // Parse a numeric string to a number (strip non-digits).
 const toNum = (s: string) => Number(String(s).replace(/[^\d]/g, "")) || 0;
+// Every money / quantity / weight / dimension field here is a WHOLE number (IDR has no cents, the
+// columns are integers). The inputs keep digits only, so "150.000" becomes 150000 on screen as it is
+// typed — and the payload is built with the SAME parser the margin preview uses. It used to be
+// `Number(price)`: "150.000" previewed a Rp150.000 margin and saved Rp150; "150,000" saved Rp0.
+const digitsOnly = (s: string) => s.replace(/[^\d]/g, "");
 
 // Slugify a title into a URL handle.
 const slugify = (s: string) =>
@@ -340,24 +345,24 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
       ageGroup: ageGroup || undefined,
       material: material || undefined,
       handle: handle || slugify(name),
-      price: Number(price) || 0,
-      compareAt: compareAt ? Number(compareAt) : null,
-      cost: cost ? Number(cost) : null,
+      price: toNum(price),
+      compareAt: compareAt ? toNum(compareAt) : null,
+      cost: cost ? toNum(cost) : null,
       sku: sku || undefined,
       barcode: barcode || undefined,
-      weightGrams: weight ? Number(weight) : null,
-      lengthCm: lengthCm ? Number(lengthCm) : null,
-      widthCm: widthCm ? Number(widthCm) : null,
-      heightCm: heightCm ? Number(heightCm) : null,
-      stock: Number(qty) || 0,
+      weightGrams: weight ? toNum(weight) : null,
+      lengthCm: lengthCm ? toNum(lengthCm) : null,
+      widthCm: widthCm ? toNum(widthCm) : null,
+      heightCm: heightCm ? toNum(heightCm) : null,
+      stock: toNum(qty),
       options: useVar ? parsedOptions.map((o) => ({ name: o.name, values: o.values })) : undefined,
       variants: useVar
         ? combos.map((c) => {
             const ov = variantMap[comboKeyOf(c)];
             return {
               option1: c[0] ?? null, option2: c[1] ?? null, option3: c[2] ?? null,
-              price: Number(ov?.price ?? price) || 0,
-              stock: Number(ov?.stock ?? 0) || 0,
+              price: toNum(String(ov?.price ?? price)),
+              stock: toNum(String(ov?.stock ?? 0)),
               sku: ov?.sku || null,
             };
           })
@@ -402,19 +407,6 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
         router.refresh();
       } catch {
         toast.error("Gagal menyimpan produk");
-      }
-    });
-  };
-  const handleDelete = () => {
-    if (!product) return;
-    startTransition(async () => {
-      try {
-        await deleteProduct(product.id);
-        toast.success("Produk diarsipkan");
-        router.push("/produk");
-        router.refresh();
-      } catch {
-        toast.error("Gagal mengarsipkan produk");
       }
     });
   };
@@ -633,26 +625,16 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem disabled={pending} onClick={handleDuplicate}>
-                  <Copy /> Duplikat
-                </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" disabled={pending} onClick={handleDelete}>
-                  <Archive /> Arsipkan
-                </DropdownMenuItem>
+                {canWrite && (
+                  <DropdownMenuItem disabled={pending} onClick={handleDuplicate}>
+                    <Copy /> Duplikat
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {isEdit && canDelete && (
-            <Button
-              variant="ghost"
-              className="text-destructive hover:bg-destructive/10"
-              onClick={handleDelete}
-              disabled={pending}
-            >
-              <Trash2 />
-              Hapus produk
-            </Button>
-          )}
+          {/* Archive asks first now (it ran on one click, labelled "Hapus produk") — see archive-product.tsx. */}
+          {isEdit && canDelete && product && <ArchiveProductButton productId={product.id} disabled={pending} />}
           <Button variant="ghost" nativeButton={false} render={<Link href="/produk" onClick={confirmLeave} />}>
             Batal
           </Button>
@@ -846,7 +828,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                       id="p-harga"
                       inputMode="numeric"
                       value={price}
-                      onChange={(e) => setPrice(e.target.value)}
+                      onChange={(e) => setPrice(digitsOnly(e.target.value))}
                       placeholder="0"
                       className="pl-8 tabular-nums"
                     />
@@ -862,7 +844,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                       id="p-coret"
                       inputMode="numeric"
                       value={compareAt}
-                      onChange={(e) => setCompareAt(e.target.value)}
+                      onChange={(e) => setCompareAt(digitsOnly(e.target.value))}
                       placeholder="Opsional"
                       className="pl-8 tabular-nums"
                     />
@@ -878,7 +860,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                       id="p-biaya"
                       inputMode="numeric"
                       value={cost}
-                      onChange={(e) => setCost(e.target.value)}
+                      onChange={(e) => setCost(digitsOnly(e.target.value))}
                       placeholder="0"
                       className="pl-8 tabular-nums"
                     />
@@ -952,7 +934,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   id="p-qty"
                   inputMode="numeric"
                   value={qty}
-                  onChange={(e) => setQty(e.target.value)}
+                  onChange={(e) => setQty(digitsOnly(e.target.value))}
                   placeholder="0"
                   className="tabular-nums"
                   disabled={useVariantRows}
@@ -1111,7 +1093,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                     id="p-berat"
                     inputMode="numeric"
                     value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
+                    onChange={(e) => setWeight(digitsOnly(e.target.value))}
                     placeholder="mis. 250"
                     className="tabular-nums"
                   />
@@ -1125,13 +1107,13 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   <Label>Dimensi paket (cm)</Label>
                   <div className="grid grid-cols-3 gap-2 sm:max-w-md">
                     <div className="relative">
-                      <Input id="p-panjang" inputMode="numeric" value={lengthCm} onChange={(e) => setLengthCm(e.target.value)} placeholder="Panjang" className="tabular-nums" />
+                      <Input id="p-panjang" inputMode="numeric" value={lengthCm} onChange={(e) => setLengthCm(digitsOnly(e.target.value))} placeholder="Panjang" className="tabular-nums" />
                     </div>
                     <div className="relative">
-                      <Input id="p-lebar" inputMode="numeric" value={widthCm} onChange={(e) => setWidthCm(e.target.value)} placeholder="Lebar" className="tabular-nums" />
+                      <Input id="p-lebar" inputMode="numeric" value={widthCm} onChange={(e) => setWidthCm(digitsOnly(e.target.value))} placeholder="Lebar" className="tabular-nums" />
                     </div>
                     <div className="relative">
-                      <Input id="p-tinggi" inputMode="numeric" value={heightCm} onChange={(e) => setHeightCm(e.target.value)} placeholder="Tinggi" className="tabular-nums" />
+                      <Input id="p-tinggi" inputMode="numeric" value={heightCm} onChange={(e) => setHeightCm(digitsOnly(e.target.value))} placeholder="Tinggi" className="tabular-nums" />
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -1441,7 +1423,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
             </div>
             <div className="grid gap-2">
               <Label htmlFor="stok-jumlah">Jumlah</Label>
-              <Input id="stok-jumlah" inputMode="numeric" value={stockAmount} onChange={(e) => setStockAmount(e.target.value)} placeholder="0" />
+              <Input id="stok-jumlah" inputMode="numeric" value={stockAmount} onChange={(e) => setStockAmount(digitsOnly(e.target.value))} placeholder="0" />
             </div>
             {/* REMOVED: an "Alasan (opsional)" input. Its value was never read — not by
                 `buildInput()`, not by `updateStock` (which takes `{variantId, available, expected}`

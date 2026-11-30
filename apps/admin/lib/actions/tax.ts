@@ -26,8 +26,12 @@ export async function getTaxSettings(): Promise<TaxSettingsForm> {
 
 export async function saveTaxSettings(input: TaxSettingsForm): Promise<{ ok: boolean; error?: string }> {
   const { storeId } = await requireCapability("settings:write");
-  // A percentage — clamp to a sane 0–100; junk never reaches the money math (computeTax guards ≤0 too).
-  const ratePct = Math.max(0, Math.min(100, Math.round(input.ratePct) || 0));
+  // A whole percentage, 0–100. REFUSED when it is not, never clamped: clamping turned a mistyped
+  // "115" into a silently saved 100% tax that `/api/public/order` then charged every shopper.
+  const ratePct = input.ratePct;
+  if (!Number.isInteger(ratePct) || ratePct < 0 || ratePct > 100) {
+    return { ok: false, error: "Tarif PPN harus angka bulat antara 0 dan 100." };
+  }
   const values = { taxEnabled: input.enabled, taxRatePct: ratePct, taxInclusive: input.inclusive };
   await withTenant(storeId, (db) =>
     db.insert(schema.storeSettings).values({ storeId, ...values }).onConflictDoUpdate({ target: schema.storeSettings.storeId, set: values }),

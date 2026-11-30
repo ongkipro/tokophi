@@ -45,11 +45,33 @@ const fields = (i: CollectionInput) => ({
 type Tx = Parameters<Parameters<typeof withTenant>[1]>[0];
 
 // Replace the collection's children to match the input: manual → membership rows (ordered), otomatis →
-// condition rows. The unused side is cleared so switching type doesn't leave orphans. Only valid enum
-// values survive (a bad field/operator would violate the pgEnum and fail the whole save).
+// condition rows only (membership is KEPT — see below). Only valid enum values survive (a bad
+// field/operator would violate the pgEnum and fail the whole save).
 async function syncChildren(db: Tx, collectionId: string, input: CollectionInput) {
+  // 🔴 NOTHING EVALUATES `collection_conditions` — no storefront read, no job (grep it). So an
+  // "otomatis" save used to delete every membership row and insert none: the category went EMPTY on
+  // the storefront while the editor promised "ditambahkan otomatis". Until an evaluator exists the
+  // membership rows are left exactly as they are for an otomatis save; only a manual save rewrites them.
+  if (input.type === "manual") await syncMembers(db, collectionId, input);
+  await db.delete(schema.collectionConditions).where(eq(schema.collectionConditions.collectionId, collectionId));
+  const conds = input.type === "otomatis"
+    ? (input.conditions ?? []).filter((c) => COND_FIELDS.includes(c.field) && COND_OPS.includes(c.operator) && c.value.trim())
+    : [];
+  if (conds.length) {
+    await db.insert(schema.collectionConditions).values(
+      conds.map((c) => ({
+        collectionId,
+        field: c.field as typeof schema.collectionConditions.$inferInsert.field,
+        operator: c.operator as typeof schema.collectionConditions.$inferInsert.operator,
+        value: c.value.trim(),
+      })),
+    );
+  }
+}
+
+async function syncMembers(db: Tx, collectionId: string, input: CollectionInput) {
   await db.delete(schema.collectionProducts).where(eq(schema.collectionProducts.collectionId, collectionId));
-  const wanted = input.type === "manual" ? [...new Set(input.memberIds ?? [])] : [];
+  const wanted = [...new Set(input.memberIds ?? [])];
   // `memberIds` is CLIENT INPUT, and `collection_products` has no store_id / no RLS. e61df25 guarded
   // the collection id but not these child ids, so a foreign productId still landed in the row. It is
   // currently harmless only by accident: the storefront read (catalog.ts) runs on the OWNER connection
@@ -64,20 +86,6 @@ async function syncChildren(db: Tx, collectionId: string, input: CollectionInput
   const ids = wanted.filter((id) => ours.has(id));
   if (ids.length) {
     await db.insert(schema.collectionProducts).values(ids.map((productId, i) => ({ collectionId, productId, position: i })));
-  }
-  await db.delete(schema.collectionConditions).where(eq(schema.collectionConditions.collectionId, collectionId));
-  const conds = input.type === "otomatis"
-    ? (input.conditions ?? []).filter((c) => COND_FIELDS.includes(c.field) && COND_OPS.includes(c.operator) && c.value.trim())
-    : [];
-  if (conds.length) {
-    await db.insert(schema.collectionConditions).values(
-      conds.map((c) => ({
-        collectionId,
-        field: c.field as typeof schema.collectionConditions.$inferInsert.field,
-        operator: c.operator as typeof schema.collectionConditions.$inferInsert.operator,
-        value: c.value.trim(),
-      })),
-    );
   }
 }
 

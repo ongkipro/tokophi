@@ -29,7 +29,19 @@ export default async function LanggananPage() {
   // The caption reads the STORED tax, not the toggle: history may mix PPN-era and flat invoices,
   // and "(termasuk PPN)" over a purely flat history would be the derived-faktur lie all over again.
   const paidTax = paid.reduce((a, i) => a + i.taxIdr, 0);
-  const st = bill ? STATUS[bill.status] : STATUS.active;
+  const st0 = bill ? STATUS[bill.status] : STATUS.active;
+  // ⚠️ The same rule the layout banner follows (app/(admin)/layout.tsx): a store WE locked — a
+  // suspension by an operator, or a fresh signup awaiting review — is not a bill. This page read only
+  // `bill.status` and told both "Bayar Rp… untuk mengaktifkan kembali", which unlocks nothing. The
+  // money sentences below now read `billingStatus` (what the MONEY says) and the lock gets its reason.
+  const lockedByUs = !!bill && (bill.operatorSuspended || bill.pendingApproval);
+  const money = bill?.billingStatus;
+  // The badge and the Status box say what LOCKED the store (same words as the sidebar chip, from
+  // `computeBilling`'s own `label`): a store under review read "Ditangguhkan" in red here while the
+  // sidebar beside it said "Menunggu review".
+  const st = bill && lockedByUs
+    ? { label: bill.label, cls: bill.pendingApproval ? STATUS.trial.cls : STATUS.suspended.cls }
+    : st0;
   const INV_STATUS: Record<string, { label: string; cls: string }> = {
     dibayar: { label: "Lunas", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
     menunggu: { label: "Menunggu", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
@@ -83,12 +95,15 @@ export default async function LanggananPage() {
                 chosen by the billing status — so the paragraph is rewritten from underneath. 17,28px
                 at 1440px, 35,38px at 390px where it wraps to three lines. */}
             <p className="text-xs text-muted-foreground tabular-nums">
-              {bill?.status === "trial" && (bill.codeDiscountIdr > 0
+              {bill?.pendingApproval && `${bill.suspendedReason ?? "Toko sedang ditinjau."} Penyimpanan aktif setelah disetujui — tidak ada yang perlu dibayar untuk ini. `}
+              {bill?.operatorSuspended && !bill.pendingApproval && `Toko ditangguhkan oleh TokoΦ (mode baca-saja)${bill.suspendedReason ? ` — alasan: ${bill.suspendedReason}` : ""}. Membayar tagihan tidak membuka penangguhan ini; hubungi kami lewat menu Bantuan. `}
+              {bill && money === "trial" && (bill.codeDiscountIdr > 0
                 ? `Uji coba gratis berakhir ${fmtDue}. Tagihan pertama ${IDR(bill.nextAmount)} — sudah dipotong ${IDR(bill.codeDiscountIdr)} dari kode ${owed.code}; selanjutnya ${IDR(BILLING.MONTHLY_IDR)}/bulan.`
                 : `Uji coba gratis berakhir ${fmtDue}. Lanjutkan ${IDR(bill.nextAmount)}/bulan, atau bayar tahunan dan hemat ${BILLING.ANNUAL_DISCOUNT_PCT}%.`)}
-              {bill?.status === "active" && `Periode berjalan berakhir ${fmtDue}. Tagihan berikutnya ${IDR(bill.nextAmount)}.`}
-              {bill?.status === "past_due" && `Jatuh tempo ${fmtDue}. Bayar sebelum masa tenggang ${BILLING.GRACE_DAYS} hari habis agar toko tidak ditangguhkan.`}
-              {bill?.status === "suspended" && `Toko ditangguhkan (mode baca-saja). Bayar ${IDR(bill.nextAmount)} untuk mengaktifkan kembali. Storefront tetap online.`}
+              {bill && money === "active" && `Periode berjalan berakhir ${fmtDue}. Tagihan berikutnya ${IDR(bill.nextAmount)}.`}
+              {bill && money === "past_due" && `Jatuh tempo ${fmtDue}. Bayar sebelum masa tenggang ${BILLING.GRACE_DAYS} hari habis agar toko tidak ditangguhkan.`}
+              {bill && money === "suspended" && !lockedByUs && `Toko ditangguhkan (mode baca-saja). Bayar ${IDR(bill.nextAmount)} untuk mengaktifkan kembali. Storefront tetap online.`}
+              {bill && lockedByUs && (money === "suspended" || money === "past_due") && `Terpisah dari itu, tagihan langganan ${IDR(bill.nextAmount)} juga belum dibayar — membayarnya mengaktifkan langganan, tetapi tidak membuka ${bill.pendingApproval ? "peninjauan" : "penangguhan"} ini.`}
             </p>
             {bill && !bill.comped && <PaySubscription firstInvoicePaid={bill.firstInvoicePaid} codeDiscountIdr={bill.codeDiscountIdr} discountCode={owed.code} pending={pending} channels={channels} ppnEnabled={ppnOn} />}
           </CardContent>

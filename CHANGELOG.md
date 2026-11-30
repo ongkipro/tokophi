@@ -2,6 +2,14 @@
 
 All notable changes. Dates are absolute. Phase: local backend done (Postgres + Drizzle, RBAC + RLS enforcing) · **rebranded to TokoΦ 2026-07-08** · focus = admin-client feature depth (VPS infra deferred).
 
+## 2026-11-16 — Review tombol & tampilan Dashboard Seller dan Super Admin (UI-REVIEW-1116) — branch `fix/seller-superadmin-review-1116`, belum di-merge
+
+- **Seller — uang & angka:** harga produk tidak lagi salah simpan ("150.000" dulu tersimpan Rp150, "150,000" Rp0) — kolom angka hanya menerima digit dan server menolak angka tidak valid. Tarif PPN "11,5" tidak lagi diam-diam jadi 100% (ditolak dengan pesan). Dashboard menghitung **semua** pesanan (dulu hanya 50 terbaru: "Perlu dikirim" 17 padahal 41).
+- **Seller — konfirmasi:** Batalkan / Selesaikan pesanan (daftar & detail), Arsipkan produk, dan Keluarkan anggota tim sekarang minta konfirmasi dulu.
+- **Seller — perbaikan lain:** menyimpan kategori "Otomatis" tidak lagi mengosongkan produknya (mode ini belum aktif dan tidak bisa dipilih untuk kategori baru); unggah gambar 1–2 MB tidak gagal lagi; form masuk/daftar tidak menghapus isian setelah ditolak; halaman Langganan tidak lagi menyuruh bayar untuk toko yang ditangguhkan TokoΦ atau sedang ditinjau; artikel baru tidak lagi berpenulis "Ongki Pratama" dan Judul SEO/Deskripsi meta artikel tersimpan; peran Admin/CS tidak lagi melihat tombol yang pasti gagal (Alamat pengambilan, Ulasan); label peran Advertiser/CS muncul; Tema: pilihan tidak terbawa antar tab; /crm tidak error saat semua template WA dihapus; dialog Tarik saldo menutup setelah berhasil; faktur gagal tidak tercetak "Menunggu pembayaran".
+- **Super Admin:** peran support bisa membalas & menutup tiket; mengangkat/mencopot Owner toko butuh peran owner; label peran lengkap; dialog Pengiriman tidak menghapus isian saat gagal; halaman error & "Data tidak ditemukan" berbahasa Indonesia.
+- Tanpa migrasi. Temuan yang belum diperbaiki + keputusan owner: `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md`.
+
 ## 2026-11-14 — Affiliate: landing page, ekspor komisi, ubah data, reset kata sandi oleh tim (AFFILIATE-V11) — PR pending, belum di-merge
 
 - **Pembeli / landing page:** pesanan dari `/lp/<slug>` dan `/promo/<produk>` yang dibuka lewat link affiliate (`?ref=`, 30 hari) sekarang tercatat sebagai komisi affiliate — sama seperti checkout biasa.

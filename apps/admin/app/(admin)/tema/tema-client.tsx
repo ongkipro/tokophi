@@ -177,7 +177,11 @@ export function TemaClient({ templates, collections, products, brandColor, galle
       )}
 
       {tab !== "homepage" && (
+        // `key={tab}`: one AssignmentTable instance served both tabs, so ticked COLLECTION ids
+        // survived the switch to Produk and "Terapkan ke terpilih" sent them as product ids — the
+        // update matched nothing and the toast still said "Template diterapkan ke N item".
         <AssignmentTable
+          key={tab}
           kind={tab === "category" ? "collection" : "product"}
           label={tab === "category" ? "Kategori" : "Produk"}
           rows={rows}

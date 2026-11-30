@@ -185,11 +185,21 @@ export function getChannels(rows: ChannelDay[], key: RangeKey, all: DayPoint[]):
 export function getRecentOrders(orders: Order[], limit = 6) {
   return orders.slice(0, limit);
 }
-export function getStatusCounts(orders: Order[]) {
+/**
+ * "Status Pesanan · Seluruh pesanan", counted over the store's WHOLE order table by `getOrderTotals()`
+ * (lib/data/orders.ts). Breakdown only: Antrian Kerja and "Uang tertahan" come from
+ * `getDashboardOrderCounts()` (the Pesanan tab predicates) — one producer per number.
+ */
+export type OrderTotals = {
+  byStatus: Record<Order["status"], number>;
+  total: number;
+};
+
+export function getStatusCounts(totals: OrderTotals) {
   // `retur` included (migration 0039) — a returned order shipped and came back; it must not hide
   // inside "batal", which never left the warehouse.
   const order: Order["status"][] = ["baru", "diproses", "dikirim", "selesai", "retur", "batal"];
-  return order.map((s) => ({ status: s, count: orders.filter((o) => o.status === s).length }));
+  return order.map((s) => ({ status: s, count: totals.byStatus[s] }));
 }
 export function getActivities(activities: Activity[], limit = 8) {
   return activities.slice(0, limit);

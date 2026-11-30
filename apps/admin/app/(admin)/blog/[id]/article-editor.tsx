@@ -62,13 +62,15 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
   const [body, setBody] = React.useState(post?.body ?? "");
   const [imageUrl, setImageUrl] = React.useState(post?.imageUrl ?? "");
   const [excerpt, setExcerpt] = React.useState(post?.excerpt ?? "");
-  const [author, setAuthor] = React.useState(post?.author ?? "Ongki Pratama");
+  const [author, setAuthor] = React.useState(post?.author ?? "");
   const [published, setPublished] = React.useState(post?.published ?? false);
   const [blogId, setBlogId] = React.useState<string>(post?.blogId ?? blogs[0]?.id ?? "");
   const blogTitle = blogs.find((b) => b.id === blogId)?.title ?? post?.blog ?? "Blog";
   const [handle, setHandle] = React.useState(post?.handle ?? "");
-  const [metaDesc, setMetaDesc] = React.useState("");
-  const [seoTitle, setSeoTitle] = React.useState("");
+  // Both were local state that always started empty and never reached `buildInput()`: whatever the
+  // seller typed was dropped under a success toast. The columns exist and the storefront reads them.
+  const [metaDesc, setMetaDesc] = React.useState(post?.seoDesc ?? "");
+  const [seoTitle, setSeoTitle] = React.useState(post?.seoTitle ?? "");
 
   // ---- featured image ----
   // Goes through `uploadMedia`, the SAME action the Files library uses: one upload path means one set
@@ -118,6 +120,8 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
     imageUrl,
     blogId: blogId || undefined,
     published,
+    seoTitle,
+    seoDesc: metaDesc,
   });
   const handleSave = () => {
     if (!canWrite) {

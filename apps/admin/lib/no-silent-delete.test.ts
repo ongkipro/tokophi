@@ -34,6 +34,9 @@ const LISTS: Record<string, { file: string; actions: string[] }> = {
   tema: { file: "tema/tema-client.tsx", actions: ["deleteTemplate"] },
   "flash-sale-editor": { file: "flash-sale/[id]/flash-editor.tsx", actions: ["deleteFlashSale"] },
   "landing-editor": { file: "promo/html/[id]/landing-editor-client.tsx", actions: ["deleteLanding"] },
+  // Third sweep (2026-11-16 UI review): the product editor's "Hapus produk" still archived on one
+  // click, from two places. Its control now lives in its own file (the editor is size-capped).
+  "produk-editor": { file: "produk/[id]/archive-product.tsx", actions: ["deleteProduct"] },
 };
 
 const src = (file: string) => readFileSync(join(APP, file), "utf8");

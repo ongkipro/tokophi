@@ -31,7 +31,10 @@
 >   own row, and a rank floor would stop a `support` operator rotating a leaked credential. The
 >   current password is re-proved instead. Rotating revokes every other session (migration 0088) and
 >   re-mints this tab's cookie with `iat` one second past the stamp.
->   **Resetting SOMEBODY ELSE's operator password still does not exist** — `NEXT.md` N47.
+>   **Resetting SOMEBODY ELSE's operator password exists since #166 (N47)** — `resetPlatformAdminPassword`,
+>   OWNER-rank, refuses the caller's own row (that is `changePlatformPassword`'s job), reveals a minted
+>   password once. Wired at Pengaturan → Tim Platform. (Corrected 2026-11-16: this line still said
+>   "does not exist" two months after it shipped.)
 
 - 🔴 **IMPERSONATION IS A ONE-TIME EXCHANGE NOW, NOT A TOKEN — AND NOTHING REUSABLE MAY EVER GO BACK
   IN THAT URL** (Task 4.11 / SEC-10, 2026-08-21; closes `SECURITY.md` N1). "Buka Dashboard Seller"
