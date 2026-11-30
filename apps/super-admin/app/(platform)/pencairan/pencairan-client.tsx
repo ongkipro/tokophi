@@ -29,6 +29,9 @@ import { IDR, num } from "@tokophi/lib/format";
 
 import type { PayoutRow, PayoutStatus, PayoutSummary, PayoutPolicy } from "@/lib/data";
 import { processPayout, markPayoutPaid, rejectPayout, savePayoutPolicy } from "@/lib/actions";
+import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 const STATUS_UI: Record<PayoutStatus, { label: string; cls: string }> = {
   menunggu: { label: "Menunggu", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
@@ -192,30 +195,21 @@ export function PencairanClient({
 
       {/* QUEUE */}
       <Card className="gap-0 py-0">
-        <div className="flex flex-wrap gap-1 border-b p-2">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
-              )}
-            >
-              {t.label}
-              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", tab === t.key ? "bg-primary/15" : "bg-muted")}>
-                {count(t.key)}
-              </span>
-            </button>
-          ))}
-        </div>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="border-b p-2">
+          <TabStrip>
+            <TabsList className="w-max">
+              {TABS.map((t) => (
+                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                  {t.label}
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{count(t.key)}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </TabStrip>
+        </Tabs>
 
         {rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-14 text-center text-muted-foreground">
-            <Banknote className="size-8" />
-            <p className="text-sm">Tidak ada permintaan pencairan.</p>
-          </div>
+          <EmptyState icon={Banknote} title="Tidak ada permintaan pencairan di tab ini" />
         ) : (
           <div className="overflow-x-auto">
             <Table>

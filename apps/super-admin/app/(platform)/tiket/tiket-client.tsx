@@ -6,6 +6,9 @@ import { Card } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { cn } from "@tokophi/ui/lib/utils";
 import type { PTicket } from "@/lib/data";
+import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 // Platform-facing labels: "open" = a merchant is waiting on us.
 export const TICKET_UI: Record<string, { label: string; cls: string }> = {
@@ -29,16 +32,20 @@ export function TiketClient({ tickets }: { tickets: PTicket[] }) {
 
   return (
     <Card className="gap-0 py-0">
-      <div className="flex flex-wrap gap-1 border-b p-2">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" onClick={() => setTab(t.key)}
-            className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted")}>
-            {t.label}<span className={cn("rounded-full px-1.5 text-xs tabular-nums", tab === t.key ? "bg-primary/15" : "bg-muted")}>{count(t.key)}</span>
-          </button>
-        ))}
-      </div>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="border-b p-2">
+        <TabStrip>
+          <TabsList className="w-max">
+            {TABS.map((t) => (
+              <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                {t.label}
+                <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{count(t.key)}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </TabStrip>
+      </Tabs>
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-14 text-center text-muted-foreground"><LifeBuoy className="size-8" /><p className="text-sm">Tidak ada tiket.</p></div>
+        <EmptyState icon={LifeBuoy} title={tab === "semua" ? "Belum ada tiket" : "Tidak ada tiket di tab ini"} />
       ) : (
         rows.map((t, i) => (
           <Link key={t.id} href={`/tiket/${t.id}`} className={cn("flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40", i > 0 && "border-t")}>

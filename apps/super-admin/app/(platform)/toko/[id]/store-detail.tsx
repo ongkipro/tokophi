@@ -37,6 +37,7 @@ import {
 import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
 const BAR_TONE: Record<StoreHealth["verdict"], string> = { sehat: "bg-emerald-500", perhatian: "bg-amber-500", bermasalah: "bg-destructive" };
 // Every `store_users.role`. Two were missing, so "Tambah pengguna" rendered two blank role buttons
@@ -48,7 +49,7 @@ function CheckIcon({ status }: { status: CheckStatus }) {
   return <Icon className={cn("size-4 shrink-0", checkToneClass[status])} />;
 }
 
-export function StoreDetail({ store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, shipping }: {
+export function StoreDetail({ store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, shipping, billingIfUncomped }: {
   store: Store; health: StoreHealth | null; billing: BillingState | null;
   invoices: StoreInvoiceRow[]; users: StoreUserRow[]; activity: PActivity[];
   comp: { comped: boolean; reason: string | null };
@@ -58,6 +59,8 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   signals: StoreMoneySignals;
   /** ADR 0019 — the store's shipping provider (null only if the store vanished mid-request). */
   shipping: StoreShipping | null;
+  /** What billing reads if VIP is revoked now (null when the store is not VIP) — for the confirm copy. */
+  billingIfUncomped?: BillingState | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -86,6 +89,12 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   const [auName, setAuName] = useState("");
   const [auEmail, setAuEmail] = useState("");
   const [auRole, setAuRole] = useState<"admin" | "staff" | "gudang" | "advertiser" | "cs">("staff");
+  // ONE confirm step in front of every irreversible operator action on this page (UI-REVIEW-1116 O-09,
+  // UI-UNIFY 4b). Removing a member, rotating a password (ends that person's sessions everywhere) and
+  // revoking VIP used to run on a single click. The action runs only from `onConfirm`.
+  const [pendingConfirm, setPendingConfirm] = useState<{ title: string; description: string; confirmLabel: string; action: () => void } | null>(null);
+  const ask = (title: string, description: string, confirmLabel: string, action: () => void) =>
+    setPendingConfirm({ title, description, confirmLabel, action });
 
   // ⚠️ RESPECT A REFUSAL. This used to `await fn()` and then announce success unconditionally, so any
   // action that returns `{ ok: false, error }` — a guard doing its job — was reported to the operator
@@ -136,7 +145,17 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   });
   const remind = () => run(() => sendPaymentReminder(store.id), "Pengingat dicatat di log aktivitas (belum ada pengiriman otomatis).");
   const giveTrial = () => run(() => extendTrial(store.id, 7), "Trial diperpanjang 7 hari.");
-  const revertVip = () => run(() => setStoreComped(store.id, false), "VIP dicabut — kembali berbayar.");
+  const revertVip = () => run(() => setStoreComped(store.id, false), "VIP dicabut.");
+  // What revoking VIP does to THIS store, read off `computeBilling` with `comped: false` on the server.
+  const vipAfter = billingIfUncomped
+    ? billingIfUncomped.readOnly
+      ? "Toko langsung masuk mode baca-saja (masa uji coba dan periode berbayarnya sudah lewat) sampai tagihan dibayar."
+      : billingIfUncomped.status === "past_due"
+        ? `Toko langsung menunggak: ada ${billingIfUncomped.daysLeft} hari untuk membayar ${IDR(billingIfUncomped.nextAmount)} sebelum mode baca-saja.`
+        : `Toko kembali ke status “${billingIfUncomped.label}” dan ditagih seperti biasa mulai periode berikutnya.`
+    : "Toko kembali ke langganan berbayar.";
+  const askRevertVip = () =>
+    ask(`Cabut VIP “${store.name}”?`, `${vipAfter} Tercatat di log aktivitas.`, "Ya, cabut VIP", revertVip);
   function confirmVip() {
     startTransition(async () => {
       const no = refused(await setStoreComped(store.id, true, vipReason));
@@ -255,7 +274,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
       {comp.comped && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm dark:border-violet-900/50 dark:bg-violet-950/30">
           <span className="flex items-center gap-2 text-violet-700 dark:text-violet-300"><Crown className="size-4" /> <b>VIP</b> — langganan dibebaskan{comp.reason ? ` · ${comp.reason}` : ""}. Tidak ada tagihan bulanan.</span>
-          <Button size="sm" variant="outline" disabled={pending} onClick={revertVip}>Cabut VIP</Button>
+          <Button size="sm" variant="outline" disabled={pending} onClick={askRevertVip}>Cabut VIP</Button>
         </div>
       )}
 
@@ -362,9 +381,9 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                           </DropdownMenuContent>
                         </DropdownMenu>
                       )}
-                      <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Reset password" onClick={() => resetUser(u)}><KeyRound className="size-4" /></Button>
+                      <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Reset password" onClick={() => ask(`Reset password ${u.email}?`, "Password lama langsung tidak berlaku dan semua sesinya keluar. Password sementara tampil sekali untuk diberikan ke orangnya.", "Ya, reset", () => resetUser(u))}><KeyRound className="size-4" /></Button>
                       {u.role !== "owner" && (
-                        <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Hapus" className="text-destructive hover:text-destructive" onClick={() => run(() => removeStoreUser(store.id, u.id), "User dihapus.")}><Trash2 className="size-4" /></Button>
+                        <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Hapus" className="text-destructive hover:text-destructive" onClick={() => ask(`Keluarkan ${u.email} dari toko?`, "Aksesnya ke Dashboard Seller toko ini berakhir saat itu juga. Akunnya tidak dihapus; menambahkannya lagi tidak mengembalikan password lama.", "Ya, keluarkan", () => run(() => removeStoreUser(store.id, u.id), "User dikeluarkan dari toko."))}><Trash2 className="size-4" /></Button>
                       )}
                     </div>
                   </div>
@@ -423,7 +442,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
               <div className="flex items-center gap-2"><Mail className="size-4 text-muted-foreground" /><span className="truncate">{store.email}</span></div>
               <div className="flex items-center gap-2"><MapPin className="size-4 text-muted-foreground" /><span>{store.city}</span></div>
               <Separator />
-              <Button variant="outline" size="sm" className="w-full justify-start gap-2" disabled={pending} onClick={resetOwner}><KeyRound className="size-4" /> Reset password owner</Button>
+              <Button variant="outline" size="sm" className="w-full justify-start gap-2" disabled={pending} onClick={() => ask("Reset password owner?", "Password owner yang lama langsung tidak berlaku dan semua sesinya keluar. Password sementara tampil sekali untuk diberikan ke pemilik toko.", "Ya, reset", resetOwner)}><KeyRound className="size-4" /> Reset password owner</Button>
             </CardContent>
           </Card>
 
@@ -468,7 +487,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                 </>
               )}
               {comp.comped ? (
-                <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={revertVip}><Crown className="size-4" /> Cabut VIP (kembali berbayar)</Button>
+                <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={askRevertVip}><Crown className="size-4" /> Cabut VIP (kembali berbayar)</Button>
               ) : (
                 <Button variant="outline" className="w-full justify-start gap-2 text-violet-600 hover:text-violet-600 dark:text-violet-400" disabled={pending} onClick={() => setVipOpen(true)}><Crown className="size-4" /> Jadikan VIP (hapus langganan)</Button>
               )}
@@ -538,6 +557,20 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
           <DialogFooter><DialogClose render={<Button>Selesai</Button>} /></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDelete
+        open={!!pendingConfirm}
+        onOpenChange={(o) => !o && setPendingConfirm(null)}
+        title={pendingConfirm?.title ?? ""}
+        description={pendingConfirm?.description ?? ""}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        pending={pending}
+        onConfirm={() => {
+          const go = pendingConfirm?.action;
+          setPendingConfirm(null);
+          go?.();
+        }}
+      />
 
       {/* credential reveal dialog */}
       <Dialog open={!!cred} onOpenChange={(o) => !o && setCred(null)}>
