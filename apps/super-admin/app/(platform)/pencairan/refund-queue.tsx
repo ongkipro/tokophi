@@ -19,6 +19,7 @@ import { IDR, num } from "@tokophi/lib/format";
 
 import type { RefundRow, RefundStatus, RefundSummary } from "@/lib/data";
 import { processRefund, markRefundPaid, rejectRefund } from "@/lib/actions";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 // REFUND QUEUE (Task 8.31) — a paid prepaid order that was cancelled or returned owes the BUYER
@@ -139,10 +140,7 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
           </div>
         </CardHeader>
         {rows.length === 0 ? (
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            <RotateCcw className="mx-auto mb-2 size-5 opacity-50" />
-            Tidak ada refund di tab ini.
-          </CardContent>
+          <EmptyState icon={RotateCcw} title="Tidak ada refund di tab ini" />
         ) : (
           <div className="overflow-x-auto">
             <Table>

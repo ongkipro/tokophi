@@ -42,6 +42,7 @@ import {
 import { getBackupHealth } from "@/lib/backup-health";
 import type { BackupState } from "@/lib/backup-verdict";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +91,7 @@ export default async function PlatformDashboard() {
 
   // KPIs. Every one of these is a number with a query behind it — there are no deltas, because
   // nothing in the schema records last month's value of any of them.
-  const KPIS: { label: string; value: string; helper: string; icon: LucideIcon; tone?: string }[] = [
+  const KPIS: { label: string; value: string; helper: string; icon: LucideIcon }[] = [
     { label: "MRR", value: IDR(platform.mrr, { compact: true }), helper: `${num(subStats.active)} toko berbayar · ${num(subStats.comped)} digratiskan · ARPU ${IDR(platform.arpu, { compact: true })}${subStats.demo ? " · demo dikecualikan" : ""}`, icon: Wallet },
     { label: "ARR (proyeksi)", value: IDR(platform.mrr * 12, { compact: true }), helper: "MRR × 12", icon: Coins },
     { label: "Diterima (total)", value: IDR(fin.revenuePaid, { compact: true }), helper: `${num(fin.invoicesPaid)} tagihan lunas`, icon: Receipt },
@@ -98,8 +99,9 @@ export default async function PlatformDashboard() {
       label: "Saldo merchant",
       value: IDR(float.available + float.pending, { compact: true }),
       helper: `uang milik ${num(float.storesWithBalance)} toko — bukan pendapatan kami`,
+      // No blue figure: the caption already says "bukan pendapatan kami", and meaning carried by
+      // colour alone is read by nobody who cannot see it (UI-UNIFY 4a).
       icon: Landmark,
-      tone: "text-sky-600 dark:text-sky-400",
     },
     { label: "Toko aktif", value: `${num(platform.activeStores)} / ${num(platform.totalStores)}`, helper: `${num(platform.trialStores)} trial · ${num(platform.suspendedStores)} ditangguhkan`, icon: Store },
     { label: "Pendaftar baru (30h)", value: num(platform.newSignups30d), helper: "30 hari terakhir", icon: UserPlus },
@@ -139,22 +141,13 @@ export default async function PlatformDashboard() {
       <PageHeader title="Dashboard" desc="Ringkasan performa seluruh platform" />
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {KPIS.map((k) => {
-          const Icon = k.icon;
-          return (
-            <Card key={k.label} size="sm">
-              <CardContent className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">{k.label}</span>
-                  <Icon className="size-4 text-muted-foreground" />
-                </div>
-                <div className={`text-xl font-bold tabular-nums ${k.tone ?? ""}`}>{k.value}</div>
-                <div className="text-xs leading-snug text-muted-foreground">{k.helper}</div>
-              </CardContent>
-            </Card>
-          );
-        })}
+      {/* Two rows of three (UI-UNIFY 4a): our money first (MRR · ARR · Diterima), then operations
+          (Saldo merchant · Toko aktif · Pendaftar baru). At six-up each long caption wrapped to 3-4
+          lines in a 180px tile; the shared KpiTile is the same tile Seller's dashboard uses. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {KPIS.map((k) => (
+          <KpiTile key={k.label} icon={k.icon} label={k.label} value={k.value} caption={k.helper} />
+        ))}
       </div>
 
       {/* PERLU TINDAKAN — the operator's morning. Stacked reasons, each one a fact. */}

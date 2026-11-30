@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 13:30 UTC] — UI · UI-UNIFY phase 4a part 2: shared EmptyState in Super Admin; dashboard KPIs 3-up (branch `feat/ui-unify-4a2-empty`, on top of #501)
+Executor: Main Session. Owner: "5 urutan rekomendasimu kerjakan" (step 4 of 5, including the recommended 3-column dashboard).
+- **EmptyState** (`@tokophi/ui/admin/empty-state`) on 11 list-level empties: Toko (no stores vs filtered out, two different states), Tiket (`Belum ada tiket` vs `Tidak ada tiket di tab ini`), Pencairan, refund queue, Pengiriman (none vs filtered), Log Sistem + Akun Affiliate (`kind="filter"` when searched; they point at the page's existing "Hapus filter"/"Hapus pencarian" instead of adding a second button), Paket invoices, store-page transactions. Inline one-liners inside small cards deliberately left as text.
+- **Dashboard:** six KPIs → `KpiTile` in `grid sm:2 lg:3` (two rows of three at ≥1024 px, one column on a phone); the `text-sky-600` Saldo figure removed (meaning by colour only).
+- **Rendered** (super-admin production build :3571, private clone `tokophi_uiu4c`, temp owner-operator session; server killed by PID, clone dropped): `/log-sistem?q=…` → "Tidak ada catatan yang cocok · Ubah saringan di atas, atau pakai Hapus filter."; `/affiliate?q=…` → filter state; `/toko` + a search that matches nothing → "Tidak ada toko yang cocok"; dashboard at 1440 = 2 rows × 3 tiles, at 390 = 6 × 1, 0 overflow, 0 console errors (screenshot reviewed).
+- **Verification:** super-admin `tsc` 0, eslint 0 errors; `build:super` exit 0; guards below.
+
 ### [2026-11-30 12:20 UTC] — UI · UI-UNIFY phase 4b: confirm before destructive operator actions; real tabs (branch `feat/ui-unify-4b-confirm`)
 Executor: Main Session. Owner: "5 urutan rekomendasimu kerjakan … secara bertahap juga sempurnakan" (step 2 of 5). Plan: `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` phase 4b.
 - **Confirm dialogs (`ConfirmDelete`, the action runs only from `onConfirm`):** Super Admin store page — remove member ("Keluarkan … dari toko?"), reset member password, reset owner password, Cabut VIP (both buttons); Pengaturan → reset another operator's password; Seller order page → void shipment (replaces the browser `confirm()`). Each description says what actually happens, checked against the code: a password reset ends sessions (`password_changed_at`, 0087); removing a member deletes the `store_users` row only (`getSession` re-reads it, so access ends at once); void may stay pending until the courier confirms.

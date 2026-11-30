@@ -66,6 +66,7 @@ import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 type StatusFilter = "semua" | Store["status"];
 type HealthFilter = "semua" | HealthVerdict;
@@ -412,7 +413,13 @@ export function TokoClient({
               ))}
               {filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} className="py-10 text-center text-muted-foreground">Tidak ada toko yang cocok.</TableCell>
+                  <TableCell colSpan={9} className="p-0">
+                    {stores.length === 0 ? (
+                      <EmptyState title="Belum ada toko" desc="Toko baru muncul di sini setelah mendaftar atau dibuat lewat Tambah toko." />
+                    ) : (
+                      <EmptyState kind="filter" title="Tidak ada toko yang cocok" desc="Ubah tab, saringan kesehatan/status, atau kata kunci pencarian." />
+                    )}
+                  </TableCell>
                 </TableRow>
               )}
             </TableBody>
