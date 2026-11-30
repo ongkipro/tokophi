@@ -62,7 +62,7 @@ Report: `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md` in that wor
 
 ## Phase 4 — REV-1130-4 · Deploy state + uptime cadence
 
-- [ ] Confirm which image production runs. Is #490 (`7931fa27`) or `18c22d33` live? The workstation's ops user cannot reach the Docker socket (measured 2026-11-30), so this needs the Coolify API or the owner.
+- [x] (2026-11-30: `7931fa27` = #490 on all seven web containers, healthy 13 days; #491/#492 are docs/workflow only, nothing to deploy) Confirm which image production runs. Is #490 (`7931fa27`) or `18c22d33` live? Read with `sudo docker ps` over `tokophi-new-ops`, the DEPLOY.md step-4 command.
 - [ ] Uptime: GitHub's `*/10` schedule actually fires every 5–9 h. Options for the owner: (a) healthchecks.io / UptimeRobot pinging the public hosts, (b) a user-level cron on the workstation running `ops/tokophi-probe.sh`, (c) accept it. No change without the owner's pick.
 
 ## Phase 5 — REV-1130-5 · UI-REVIEW-1116 open findings
