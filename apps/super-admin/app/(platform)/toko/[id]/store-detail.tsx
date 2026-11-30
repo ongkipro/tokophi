@@ -38,7 +38,9 @@ import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
 
 const BAR_TONE: Record<StoreHealth["verdict"], string> = { sehat: "bg-emerald-500", perhatian: "bg-amber-500", bermasalah: "bg-destructive" };
-const ROLE_LABEL: Record<string, string> = { owner: "Owner", admin: "Admin", staff: "Staf", gudang: "Gudang" };
+// Every `store_users.role`. Two were missing, so "Tambah pengguna" rendered two blank role buttons
+// and the role menu two blank items (advertiser / cs arrived 2026-08-24, this map did not follow).
+const ROLE_LABEL: Record<string, string> = { owner: "Owner", admin: "Admin", staff: "Staf", gudang: "Gudang", advertiser: "Advertiser", cs: "Customer Service" };
 
 function CheckIcon({ status }: { status: CheckStatus }) {
   const Icon = status === "ok" ? CircleCheck : status === "warn" ? AlertTriangle : CircleAlert;
@@ -275,7 +277,9 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
           withdrawal queue itself lives in /pencairan). */}
       <SaldoSection storeId={store.id} balance={balance} movements={movements} payouts={payouts} signals={signals} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      {/* grid-cols-1 = minmax(0,1fr): an implicit column sizes to its content, and one store user with
+          a long email + "Customer Service" role button pushed the whole column to 467px on a 390px phone. */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* main column */}
         <div className="space-y-5 lg:col-span-2">
           {/* healthcheck */}
@@ -346,7 +350,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                   {i > 0 && <Separator />}
                   <div className="flex items-center justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-9 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold text-primary">{initials(u.name)}</span>
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold text-primary">{initials(u.name)}</span>
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium">{u.name}</div>
                         <div className="truncate text-xs text-muted-foreground">{u.email}</div>
@@ -367,7 +371,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                       )}
                       <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Reset password" onClick={() => resetUser(u)}><KeyRound className="size-4" /></Button>
                       {u.role !== "owner" && (
-                        <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Hapus" className="text-destructive hover:text-destructive" onClick={() => run(async () => { const r = await removeStoreUser(store.id, u.id); if (!r.ok) toast.error(r.error ?? "Gagal."); }, "User dihapus.")}><Trash2 className="size-4" /></Button>
+                        <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Hapus" className="text-destructive hover:text-destructive" onClick={() => run(() => removeStoreUser(store.id, u.id), "User dihapus.")}><Trash2 className="size-4" /></Button>
                       )}
                     </div>
                   </div>

@@ -259,12 +259,16 @@ export function SaldoClient({
     }
   };
 
+  // Controlled: after a successful request the dialog stayed open over "Rp 0 akan dikirim …" with
+  // "Ya, tarik" live again (a second press was refused, but the money screen ended confused).
+  const [withdrawOpen, setWithdrawOpen] = React.useState(false);
   const withdraw = () =>
     start(async () => {
       const r = await requestPayout(Number(amount.replace(/\D/g, "")));
       if (r.ok) {
         toast.success("Penarikan diajukan. Dana diproses dalam 1–2 hari kerja.");
         setAmount("");
+        setWithdrawOpen(false);
         router.refresh();
       } else toast.error(r.error ?? "Gagal mengajukan penarikan.");
     });
@@ -383,7 +387,7 @@ export function SaldoClient({
                 disabled={!canWrite || !hasBank}
               />
             <div className="shrink-0">
-              <Dialog>
+              <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
                 <DialogTrigger
                   render={
                     <Button

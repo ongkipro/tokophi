@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -245,9 +246,14 @@ export function OrderDetail({
         router.refresh();
       } catch {
         toast.error("Gagal memperbarui status pesanan");
+      } finally {
+        setConfirmOpen(false);
       }
     });
   };
+  // `selesai` is terminal and releases the money to Saldo (and books a COD order as collected).
+  // It ran on one click; it now asks first, like the list's "Selesaikan".
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
 
   // ---- Retur (paket kembali) ----
   // Only a parcel that actually left the gudang can come back, so this is offered on `dikirim`
@@ -722,10 +728,19 @@ export function OrderDetail({
             </Button>
           )}
           {action && canWrite && (
-            <Button onClick={advance} disabled={pending}>
+            <Button onClick={action.next === "selesai" ? () => setConfirmOpen(true) : advance} disabled={pending}>
               <action.icon /> {action.label}
             </Button>
           )}
+          <ConfirmDelete
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title="Tandai pesanan selesai?"
+            description="Lakukan hanya kalau paket sudah diterima pembeli. Dana pesanan ini dilepas ke Saldo dan status ini tidak bisa dikembalikan (selain lewat retur)."
+            confirmLabel="Ya, selesaikan"
+            onConfirm={advance}
+            pending={pending}
+          />
         </div>
       </div>
 

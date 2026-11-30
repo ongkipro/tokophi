@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useActionState } from "react";
+import { useTransition, type FormEvent, useActionState } from "react";
 import { Check, Loader2, Search } from "lucide-react";
 import { checkSignupCode, registerStore, type SignupCodeCheck } from "@/lib/actions/register";
 import { slugify } from "@tokophi/lib/store-slug";
@@ -61,6 +61,17 @@ export function DaftarForm({
   initialCheck?: CodeCheck | null;
 }) {
   const [state, action, pending] = useActionState(registerStore, {});
+  const [, startTransition] = useTransition();
+  // ⚠️ `onSubmit` + `startTransition`, NOT `<form action={action}>`. React 19 RESETS every uncontrolled
+  // field after a form action settles — including when it settles with `{ error }`. Here a refusal
+  // ("Email sudah terdaftar") emptied every step while `step` stayed put, and the emptied `required`
+  // fields sat in hidden steps — so the next submit was blocked with no visible message. Dispatching the same action
+  // from `onSubmit` keeps the values (native `required` validation still runs before `onSubmit`).
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
   const [step, setStep] = React.useState(0);
   const [storeName, setStoreName] = React.useState("");
   const [stepError, setStepError] = React.useState<string | null>(null);
@@ -196,7 +207,7 @@ export function DaftarForm({
         ))}
       </div>
 
-      <form action={action} className="flex flex-col gap-4">
+      <form onSubmit={submit} className="flex flex-col gap-4">
         {/* The code the Mengantar consent sentence below is showing for — empty when it is not shown. */}
         <input type="hidden" name="mengantarConsentFor" value={consentShown && norm ? norm : ""} />
         {/* ── ① account ─────────────────────────────────────────────────────────────────────── */}

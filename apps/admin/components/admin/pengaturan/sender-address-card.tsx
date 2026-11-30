@@ -8,10 +8,14 @@ import { Label } from "@tokophi/ui/label";
 import { Button } from "@tokophi/ui/button";
 import { getSenderAddress, saveSenderAddress, searchArea, kelurahanOptions } from "@/lib/actions/shipping";
 import { composePickupAddress } from "@/lib/pickup-address";
+import { useCan } from "@/components/admin/permissions";
 
 // Sender / pickup address used to create KiriminAja shipments (origin). Platform-managed
 // couriers still apply; this is only the store's own pickup point.
 export function SenderAddressCard() {
+  // `saveSenderAddress` needs `settings:write` (owner only). This was the one Pengaturan card with
+  // no gate: Admin / Staf / CS got a live form whose Simpan could only be refused.
+  const canWrite = useCan("settings:write");
   const [loaded, setLoaded] = React.useState(false);
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
@@ -109,16 +113,16 @@ export function SenderAddressCard() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="s-name">Nama pengirim</Label>
-            <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama toko / gudang" disabled={!loaded} />
+            <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama toko / gudang" disabled={!loaded || !canWrite} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="s-phone">No. HP pengirim</Label>
-            <Input id="s-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0812…" disabled={!loaded} />
+            <Input id="s-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0812…" disabled={!loaded || !canWrite} />
           </div>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="s-addr">Alamat lengkap</Label>
-          <Input id="s-addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Jl. …" disabled={!loaded} />
+          <Input id="s-addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Jl. …" disabled={!loaded || !canWrite} />
         </div>
         <div className="space-y-1.5">
           <Label>Kecamatan (area pengiriman)</Label>
@@ -132,7 +136,7 @@ export function SenderAddressCard() {
           {!kecName && (
             <>
               <div className="flex gap-2">
-                <Input aria-label="Cari kecamatan" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), doSearch())} placeholder="Cari kecamatan / kota…" disabled={!loaded} />
+                <Input aria-label="Cari kecamatan" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), doSearch())} placeholder="Cari kecamatan / kota…" disabled={!loaded || !canWrite} />
                 <Button type="button" variant="outline" onClick={doSearch} disabled={searching || !q.trim()}>
                   <Search className="size-4" /> {searching ? "Cari…" : "Cari"}
                 </Button>
@@ -232,9 +236,13 @@ export function SenderAddressCard() {
           </div>
         )}
 
-        <div className="flex justify-end">
-          <Button onClick={save} disabled={pending || !loaded || !kecId}>{pending ? "Menyimpan…" : "Simpan alamat"}</Button>
-        </div>
+        {canWrite ? (
+          <div className="flex justify-end">
+            <Button onClick={save} disabled={pending || !loaded || !kecId}>{pending ? "Menyimpan…" : "Simpan alamat"}</Button>
+          </div>
+        ) : (
+          <p className="text-right text-xs text-muted-foreground">Hanya Pemilik toko yang bisa mengubah alamat pengambilan.</p>
+        )}
       </CardContent>
     </Card>
   );

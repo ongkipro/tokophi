@@ -113,9 +113,13 @@ export function PengirimanClient({ accounts, unknown, stranded, steps, env, isOw
   function run(fn: () => Promise<{ ok: boolean; message: string }>, done?: () => void) {
     startTransition(async () => {
       const r = await fn();
-      if (r.ok) toast.success(r.message);
-      else toast.error(r.message);
-      done?.();
+      // `done` closes the dialog and clears what was typed — only when the action went through.
+      // It ran on failure too, so a refused "Adopsi" / "Lepas booking" threw away the reference
+      // and the reason the operator had just entered.
+      if (r.ok) {
+        toast.success(r.message);
+        done?.();
+      } else toast.error(r.message);
       router.refresh();
     });
   }

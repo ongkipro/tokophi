@@ -974,6 +974,7 @@
           "methods": [],
           "file": "apps/admin/app/(admin)/produk/[id]/page.tsx",
           "clients": [
+            "archive-product.tsx",
             "product-editor.tsx",
             "taxonomy-field.tsx"
           ],
@@ -1956,6 +1957,8 @@
           "methods": [],
           "file": "apps/super-admin/app/(platform)/layout.tsx",
           "clients": [
+            "error.tsx",
+            "not-found.tsx",
             "platform-shell.tsx",
             "revenue-chart.tsx"
           ],
@@ -2003,6 +2006,8 @@
           "methods": [],
           "file": "apps/super-admin/app/(platform)/page.tsx",
           "clients": [
+            "error.tsx",
+            "not-found.tsx",
             "platform-shell.tsx",
             "revenue-chart.tsx"
           ],
@@ -2173,6 +2178,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/uuid-guard.test.ts",
+            "apps/super-admin/lib/rank-floors.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "'Tiket' — merchant support desk."
@@ -4015,6 +4021,7 @@
           "getDashboardOrderCounts",
           "getOrder",
           "getOrderList",
+          "getOrderTotals",
           "getOrders",
           "getPerluDikirimCount"
         ]

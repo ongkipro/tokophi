@@ -1044,8 +1044,11 @@ export async function sendPaymentReminder(storeId: string): Promise<{ ok: boolea
 }
 
 // ---- support tickets (platform side) ----
+// `support` on purpose, not the default `admin`: `/tiket` is the support rank's own floor
+// (`route-roles.ts`: "pekerjaan inti peran support"), and a screen whose only two actions refuse the
+// one rank it exists for is a dead screen — reply and close both answered "perlu peran admin".
 export async function replyTicketAdmin(ticketId: string, body: string): Promise<{ ok: boolean; error?: string }> {
-  const gate = await platformGate();
+  const gate = await platformGate("support");
   if (!gate.ok) return gate;
   const b = body?.trim();
   if (!b) return { ok: false, error: "Pesan kosong." };
@@ -1059,7 +1062,7 @@ export async function replyTicketAdmin(ticketId: string, body: string): Promise<
   return { ok: true };
 }
 export async function setTicketStatus(ticketId: string, status: "open" | "answered" | "closed"): Promise<{ ok: boolean; error?: string }> {
-  const gate = await platformGate();
+  const gate = await platformGate("support");
   if (!gate.ok) return gate;
   // Report what the UPDATE matched. A ticket id that no longer exists wrote nothing and still
   // answered `ok`, which the screen renders as "Tiket ditutup." The caller already reads `refused()`;
@@ -1216,9 +1219,32 @@ export async function resetStoreUserPassword(storeId: string, userId: string): P
   return { ok: true, password: pw, email: target.email };
 }
 
+// Every value `store_users.role` may hold, and the ones an operator may ADD a user as (never the
+// owner — a store has one, made at provisioning). Checked at RUNTIME by the actions below: a Server
+// Action receives whatever the request carries, whatever its TypeScript signature says.
+// `rank-floors.test.ts` pins both lists and where they are checked.
+const STORE_ROLES: readonly string[] = ["owner", "admin", "staff", "gudang", "advertiser", "cs"];
+const ADDABLE_STORE_ROLES: readonly string[] = STORE_ROLES.filter((r) => r !== "owner");
+
 export async function setStoreUserRole(storeId: string, storeUserId: string, role: "owner" | "admin" | "staff" | "gudang" | "advertiser" | "cs"): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate();
   if (!gate.ok) return gate;
+  // The type is erased at runtime: a Server Action receives whatever the request carries.
+  if (!STORE_ROLES.includes(role)) return { ok: false, error: "Peran tidak dikenal." };
+  // 🔴 Making someone the OWNER — or taking the owner's role away — hands the merchant's account
+  // over, and that is OWNER-rank whichever button reaches it (the same rule `resetStoreUserPassword`
+  // applies above). This action gated at `admin` only, so an admin-rank operator could add a user
+  // (password revealed to the operator) and promote it to owner of any store.
+  const [current] = await db
+    .select({ role: schema.storeUsers.role })
+    .from(schema.storeUsers)
+    .where(and(eq(schema.storeUsers.id, storeUserId), eq(schema.storeUsers.storeId, storeId)))
+    .limit(1);
+  if (!current) return { ok: false, error: "Pengguna toko tidak ditemukan." };
+  if (role === "owner" || current.role === "owner") {
+    const ownerGate = await platformGate("owner");
+    if (!ownerGate.ok) return ownerGate;
+  }
   // ⚠️ AN AUDIT LINE FOR A PRIVILEGE CHANGE THAT MAY NOT HAVE HAPPENED IS WORSE THAN NO AUDIT LINE.
   // This wrote blind and then logged "Peran … diubah → role oleh platform" unconditionally, so a
   // membership already removed in another tab left a permanent record of a promotion that never
@@ -1293,6 +1319,8 @@ export async function addStoreUser(storeId: string, input: { name: string; email
   if (!gate.ok) return gate;
   const email = input.email?.trim().toLowerCase();
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Email tidak valid." };
+  // Never `owner` from here, and never an unknown string: the signature says so, the request does not.
+  if (!ADDABLE_STORE_ROLES.includes(input.role)) return { ok: false, error: "Peran tidak valid untuk pengguna baru." };
   let [u] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).limit(1);
   // Minted INSIDE the branch that writes it, so the returned credential and the stored hash cannot
   // drift apart again — there is no `pw` in scope on the path that writes no hash.

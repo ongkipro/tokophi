@@ -37,6 +37,7 @@ import { type Review, type ReviewStatus } from "@/lib/types/domain";
 import { num } from "@tokophi/lib/format";
 import { cn } from "@tokophi/ui/lib/utils";
 import { SearchInput } from "@/components/admin/search-input";
+import { useCan } from "@/components/admin/permissions";
 
 // Render a 1..5 rating as filled/empty stars.
 function Stars({
@@ -317,6 +318,10 @@ function ReviewActions({ id, status, reply = "" }: { id: string; status: ReviewS
     });
   // Closes the confirm when the delete settles either way; `run` owns the toasts.
   const del = () => run(() => deleteReview(id).finally(() => setConfirmOpen(false)), "Ulasan dihapus.");
+  // Every action here needs `content:write` (`lib/actions/reviews.ts`). Without this the CS and
+  // Gudang roles saw Terbitkan / Balas / Hapus and every click ended in "Gagal — coba lagi."
+  const canWrite = useCan("content:write");
+  if (!canWrite) return null;
   return (
     <>
       <DropdownMenu>

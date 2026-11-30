@@ -75,8 +75,10 @@ export default async function FakturPage({ params }: { params: Promise<{ number:
             <div className="text-right">
               <div className="text-lg font-bold tracking-tight">FAKTUR</div>
               <div className="font-mono text-sm text-muted-foreground">{inv.number}</div>
-              <div className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${paid ? "bg-emerald-500/12 text-emerald-600" : "bg-amber-500/12 text-amber-600"}`}>
-                {paid ? "LUNAS" : "MENUNGGU PEMBAYARAN"}
+              {/* Three states, not two: a `gagal` invoice (expired, or cancelled by the seller) printed
+                  "MENUNGGU PEMBAYARAN" while the Langganan list beside it said "Gagal". */}
+              <div className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${paid ? "bg-emerald-500/12 text-emerald-600" : inv.status === "gagal" ? "bg-destructive/12 text-destructive" : "bg-amber-500/12 text-amber-600"}`}>
+                {paid ? "LUNAS" : inv.status === "gagal" ? "GAGAL / DIBATALKAN" : "MENUNGGU PEMBAYARAN"}
               </div>
             </div>
           </div>

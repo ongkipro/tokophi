@@ -39,7 +39,9 @@ const CEILINGS = {
   // The split is still Task 6.6. LOWERED 2960 → 2955 (2026-11-14, AFFILIATE-P2): the voucher markup moved
   // to components/CheckoutCodes.astro together with the new affiliate-code field, instead of appending it.
   "apps/storefront/src/pages/checkout.astro": 2955,
-  "apps/admin/app/(admin)/produk/[id]/product-editor.tsx": 1580, // lowered 2026-11-05: catalogue auto-fill EXTRACTED to use-catalog-autofill.ts
+  // lowered 2026-11-05: catalogue auto-fill EXTRACTED to use-catalog-autofill.ts. LOWERED 1580 → 1562
+  // (2026-11-16 UI review): the archive control + its confirm EXTRACTED to archive-product.tsx.
+  "apps/admin/app/(admin)/produk/[id]/product-editor.tsx": 1562,
 };
 
 const args = process.argv.slice(2);

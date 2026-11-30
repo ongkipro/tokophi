@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireCapability } from "@/lib/rbac";
 import { productFields } from "@/lib/product-fields";
+import { productNumberProblem } from "@/lib/product-numbers";
 import { withTenant } from "@/lib/tenant";
 import { allocateProductNumber, allocateVariantSeq } from "@/lib/catalog-numbering";
 import { defaultInventoryLevelId, defaultLocationId } from "@/lib/inventory-location";
@@ -98,8 +99,16 @@ async function taxonomySafe<T extends { googleCategoryId: number | null; googleC
     : { ...fields, googleCategoryId: input.googleCategoryId ?? null, googleCategoryPath: input.googleCategoryPath || null };
 }
 
+// Whole, non-negative numbers only — see `lib/product-numbers.ts`. Thrown, not returned: the editor
+// can no longer produce these, so reaching this line means a caller that bypassed it.
+function assertProductNumbers(input: ProductInput): void {
+  const bad = productNumberProblem(input);
+  if (bad) throw new Error(`invalid product number: ${bad}`);
+}
+
 export async function createProduct(input: ProductInput): Promise<{ id: string; number: number }> {
   const { storeId: sid } = await requireCapability("products:write");
+  assertProductNumbers(input);
   const created = await withTenant(sid, async (db) => {
     // The product's permanent catalog number (ADR 0013) — allocated here, never derived from anything
     // the merchant can later edit.
@@ -144,6 +153,7 @@ export async function createProduct(input: ProductInput): Promise<{ id: string; 
 
 export async function updateProduct(id: string, input: ProductInput): Promise<void> {
   const { storeId: sid } = await requireCapability("products:write");
+  assertProductNumbers(input);
   const number = await withTenant(sid, async (db) => {
     // Verify the product belongs to THIS store BEFORE touching its children. product_options /
     // product_variants / inventory_levels have no store_id and no RLS, so a foreign id would let this

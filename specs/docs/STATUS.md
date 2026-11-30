@@ -11,6 +11,14 @@
 > copy `--immutable`, Seller Dashboard Antrian Kerja = the Pesanan tab counts (25, not 15). **No migration** (still 127 · head `0126`). `npm run test:db` on an ai-testdb clone: **271 files green**
 > after the two expected fixes. R2 offsite restored 2026-11-16 07:16 UTC (`offsite-ok`, bucket lock on `postgres/`).
 
+> **2026-11-16 — UI-REVIEW-1116 (written on `fix/seller-superadmin-review-1116`, left uncommitted; ported onto `main` 2026-11-30 as `fix/ui-review-1116-port`, NOT merged, NOT deployed):** Seller + Super Admin
+> review; 25 fixes (report `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md`). **No migration** (still 127 ·
+> head `0126`). `npm run test:db` on a private `_test` DB: **271 files / 2688 tests passed** (+ new guards
+> `rank-floors.test.ts`, `product-numbers.test.ts`). 🔴→🟢 once merged: Dashboard "Status Pesanan" breakdown (was the 50 newest
+> orders only; Antrian Kerja + Uang tertahan were already fixed by #488). 🔴 still fake: Pelanggan totals/segment (no writer, O-03), Pemasaran channel cards (seed-only, O-06),
+> Notifikasi switches (persist nothing). Local dev DB re-synced from production 2026-11-16 10:53 UTC (127 migrations,
+> 101 tables / 180,122 rows identical) — `tokophi-sync-prod` reconfigured for the dedicated host.
+
 > **2026-11-14 10:30 UTC — AFFILIATE-V11 on `feat/affiliate-v11` (PR open, NOT merged, NOT deployed):** `/lp` + `/promo`
 > orders attribute `?ref=` (F-A13), Seller commission CSV (F-A11) + affiliate edit, Super Admin → Affiliate (reset
 > password / disable — interim AFFILIATE-PW-RESET), storefront `/affiliate` shows rate + hold days. **No migration**
