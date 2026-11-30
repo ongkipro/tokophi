@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { resetAffiliateAccountPassword, setAffiliateAccountDisabled } from "@/lib/actions/affiliate-accounts";
 import type { AffiliateAccountRow } from "@/lib/affiliate-accounts";
 import { refused } from "@/lib/refused";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 // The actions are the boundary (rank gate + one transaction + audit line); this screen asks first, then
 // shows what the server WROTE — including the one and only view of a reset password.
@@ -54,9 +55,11 @@ export function AffiliateAccountsClient({ rows, filtered }: { rows: Row[]; filte
   if (!rows.length)
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          {filtered ? "Tidak ada akun affiliate yang cocok dengan pencarian ini." : "Belum ada akun affiliate."}
-        </CardContent>
+        {filtered ? (
+          <EmptyState kind="filter" title="Tidak ada akun yang cocok" desc="Coba kata kunci lain, atau pakai Hapus pencarian di atas." />
+        ) : (
+          <EmptyState title="Belum ada akun affiliate" desc="Akun muncul di sini setelah affiliate mendaftar di area affiliate." />
+        )}
       </Card>
     );
 

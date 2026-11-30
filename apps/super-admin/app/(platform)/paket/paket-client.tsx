@@ -20,6 +20,7 @@ import { BILLING } from "@tokophi/lib/billing";
 import type { SubStats, Conversion, FinanceStats } from "@/lib/data";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 const INV_TABS: { key: "semua" | Invoice["status"]; label: string }[] = [
   { key: "semua", label: "Semua" },
@@ -181,7 +182,7 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
                 </TableRow>
               ))}
               {invoices.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">Tidak ada tagihan.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="p-0"><EmptyState title="Belum ada tagihan" desc="Tagihan langganan toko muncul di sini setelah dibuat." /></TableCell></TableRow>
               )}
             </TableBody>
           </Table>
