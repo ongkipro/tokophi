@@ -8,6 +8,22 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 10:55 UTC] — SA · Update Log brought up to 2026-11-25 (branch `docs/update-log-2026-11`)
+Executor: Main Session. Owner: "update update log di dalam superadmin".
+- **What was wrong:** `/update-log` stopped at v1.9.4 (2026-11-02); 22 feature/ops PRs merged since (#444 → #492) were invisible to the operator.
+- **Content:** 14 new entries v1.9.5–v1.13.5 in `apps/super-admin/lib/data/dev-logs.ts`, newest first, each figure copied from this log or the merge commit body (nothing estimated): CRM demo-only (#444), storefront redesign + list parser (#448/#451), 2FA races + media pagination (#428/#429), Mengantar second provider (#446/#457/#458/#460/#462), provider per store (#466), Bayar ulang (#465), pricing Rp178.500 + code discount (#468), Kelola plugin (#469), Akun TokoΦ P1 dormant (#471/#473), affiliate programme (#476/#477/#479), 0126 FK indexes + backup globals (#481/#484), Seller streamline + PLUG-NAV (#487/#488), `/pengiriman` multi-seller + R2 restored (#490), Cloudflare SSL incident + scheduled probe (#491/#492). Docs-only PRs folded into the release they record. No UI change, no contract change.
+- **Verification:** `vitest run apps/super-admin` + `provider-label` + `no-conflict-markers` (after `git add`): 28 files / 234 passed, 27 DB-skipped; super-admin `tsc --noEmit` exit 0. Rendered `UpdateLogClient` to HTML with the real data (esbuild bundle, `renderToString`): header `Terbaru v1.13.5 · 25 Nov 2026 · 52 catatan`, 52 unique ids and versions, dates non-increasing, first page titles = the five newest entries.
+- **Two entries corrected while reviewing:** v1.13.5 no longer claims "every 10 minutes": `gh run list --workflow uptime.yml` shows GitHub ran the scheduled probe only every ~5–9 h between 2026-11-25 and 11-30 (16 runs, all green). v1.13.4 says #490 is live (REV-1130-4, read 2026-11-30 via `ssh tokophi-new-ops 'sudo docker ps'`: all seven web containers on `7931fa27`, healthy, up 13 days; disk 24 %; Coolify deployments queue `[]`). The deploy itself was never logged.
+- **Whole-repo review, same pass (read-only, nothing changed outside this branch):**
+  - Live 2026-11-30: apex, `app./login`, `rich./login`, `toko.`, `batiknusantara.tokophi.id`, `affiliate./masuk`, `panduan.` all 200 with full-size bodies. CI on `main` (`18c22d33`) green. Local DB 127 migrations = repo journal.
+  - 🔴 **Worktree `tokophi-ui-review` (branch `fix/seller-superadmin-review-1116`) holds UI-REVIEW-1116 UNCOMMITTED:** 49 files, 26 fixes incl. UIR-01 P0 (product price `150.000` saved as Rp150). No commit, no PR, last touched 2026-11-16. A trial `git apply --3way` onto `origin/main` in a throwaway worktree conflicts in 6 files; the code ones are the Dashboard counts (`page.tsx`, `dashboard-client.tsx`, `lib/data/dashboard.ts`), where #488 shipped its own `getDashboardOrderCounts()` next to this branch's `getOrderTotals()` for the same bug. The worktree itself was not modified.
+  - Worktrees `tokophi-kelola` and `tokophi-streamline`: clean, 0 commits ahead of `main` (fully merged), can be removed.
+  - Local branches kept on purpose 2026-11-15 and still unmerged: `feat/seller-release-h2`, `feat/autolaris-auto-confirm`, `fix/landing-review-r8` (local only, no remote). 162 remote branches are not merged into `main`, mostly superseded ports.
+  - `TASKS.md`: 31 open + 10 in progress. Stale: `BACKUP-OWNER` is still `[ ]` though steps 1–2 were done 2026-11-16 (BUILD-LOG 07:20 UTC); `AFFILIATE-PW-RESET`/`AFFILIATE-V11` still say "PR open" though #479 merged; the four 2026-11-14 CHANGELOG headings still say "PR pending, belum di-merge".
+- **Phased follow-up (REV-1130):** plan in `specs/docs/tasks/2026-11-30-review-followup.md`. Phase 1b doc drift fixed: CHANGELOG headings for #471/#477/#479, TASKS "PR open" → merged PR numbers (#471/#473/#476/#477/#479), `BACKUP-OWNER` → `[~]` (only step 3 open), new task lines `UPTIME-CADENCE` and `REV-1130`. Phase 2 lives on its own branch (`fix/ui-review-1116-port`, evidence in that branch's BUILD-LOG). Phase 3: worktrees `tokophi-kelola` + `tokophi-streamline` removed (`git worktree remove` without force, `git branch -d`); `tokophi-ui-review` kept until the port is committed.
+- **Guards after the doc edits:** `vitest run test apps/super-admin packages/lib/src/provider-label.test.ts` → 225 files / 2203 passed (48 files DB-skipped), incl. doc-counts and page-map-fresh.
+- **Files:** `apps/super-admin/lib/data/dev-logs.ts`, `specs/docs/TASKS.md`, `specs/docs/tasks/2026-11-30-review-followup.md`, `CHANGELOG.md`, `BUILD-LOG.md`.
+
 ### [2026-11-30 11:40 UTC] — FIX · REV-1130-2: UI-REVIEW-1116 rescued onto `main` (branch `fix/ui-review-1116-port`)
 Executor: Main Session. Owner: "buat task lengkapnya … kemudian jalankan task dan development bertahap". Plan: `specs/docs/tasks/2026-11-30-review-followup.md`.
 - **Preserved first:** the uncommitted tree of worktree `tokophi-ui-review` (49 files on base `d6db6598`) archived to `/data/backups/tokophi-worktrees/uir-1116-20261130.{tracked.patch,tar.gz,untracked.list,base}`. That worktree was not modified.
@@ -25,7 +41,7 @@ Executor: Main Session. Owner: "buat task lengkapnya … kemudian jalankan task 
     - **UIR-02:** PPN switched on, `11,5` typed (field holds `115`) → toast "Tarif PPN harus angka bulat antara 0 dan 100.", DB unchanged (`off / 11`).
     - **UIR-04:** "Tandai selesai" on `PHI-4970` opens "Tandai pesanan selesai? … Dana pesanan ini dilepas ke Saldo …"; Escape leaves the order `dikirim`.
     - Only console noise: 404 on `/api/uploads/*.webp` (the worktree has no uploads mirror).
-- **Not done:** no commit / PR / deploy (owner's word). Clone `tokophi_uirport` kept for the PR review; drop with `dropdb`.
+- **Outcome:** committed `5286f181`, PR #493, CI 7/7 green, merged `851c3a2a` (owner: "jalankan bertahap rekomendasimu"). NOT deployed — production deploy waits for the owner's explicit go. Clone `tokophi_uirport` kept; drop with `dropdb`.
 
 ### [2026-11-25 10:40 UTC] — OPS · L2 uptime probe scheduled (BACKLOG P1.8) after the 2026-11-22 incident
 Executor: Main Session. Owner: "lanjut dan sempurnakan yang belum, pastikan tokophi live dulu".

@@ -2,7 +2,7 @@
 
 All notable changes. Dates are absolute. Phase: local backend done (Postgres + Drizzle, RBAC + RLS enforcing) · **rebranded to TokoΦ 2026-07-08** · focus = admin-client feature depth (VPS infra deferred).
 
-## 2026-11-16 — Review tombol & tampilan Dashboard Seller dan Super Admin (UI-REVIEW-1116) — branch `fix/seller-superadmin-review-1116`, belum di-merge
+## 2026-11-16 — Review tombol & tampilan Dashboard Seller dan Super Admin (UI-REVIEW-1116) — PR #493, merged (851c3a2a), belum di-deploy
 
 - **Seller — uang & angka:** harga produk tidak lagi salah simpan ("150.000" dulu tersimpan Rp150, "150,000" Rp0) — kolom angka hanya menerima digit dan server menolak angka tidak valid. Tarif PPN "11,5" tidak lagi diam-diam jadi 100% (ditolak dengan pesan). Dashboard menghitung **semua** pesanan (dulu hanya 50 terbaru: "Perlu dikirim" 17 padahal 41).
 - **Seller — konfirmasi:** Batalkan / Selesaikan pesanan (daftar & detail), Arsipkan produk, dan Keluarkan anggota tim sekarang minta konfirmasi dulu.
@@ -10,7 +10,7 @@ All notable changes. Dates are absolute. Phase: local backend done (Postgres + D
 - **Super Admin:** peran support bisa membalas & menutup tiket; mengangkat/mencopot Owner toko butuh peran owner; label peran lengkap; dialog Pengiriman tidak menghapus isian saat gagal; halaman error & "Data tidak ditemukan" berbahasa Indonesia.
 - Tanpa migrasi. Temuan yang belum diperbaiki + keputusan owner: `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md`.
 
-## 2026-11-14 — Affiliate: landing page, ekspor komisi, ubah data, reset kata sandi oleh tim (AFFILIATE-V11) — PR pending, belum di-merge
+## 2026-11-14 — Affiliate: landing page, ekspor komisi, ubah data, reset kata sandi oleh tim (AFFILIATE-V11) — PR #479, merged (5efd052b)
 
 - **Pembeli / landing page:** pesanan dari `/lp/<slug>` dan `/promo/<produk>` yang dibuka lewat link affiliate (`?ref=`, 30 hari) sekarang tercatat sebagai komisi affiliate — sama seperti checkout biasa.
 - **Seller:** Promo → Affiliate → Komisi: **Unduh CSV komisi** per rentang tanggal pesanan (hanya owner/admin/advertiser). Tab Affiliate: **Ubah data** affiliate (nama, WhatsApp, email, rekening, catatan) — kode dan komisi tidak berubah.
@@ -18,7 +18,7 @@ All notable changes. Dates are absolute. Phase: local backend done (Postgres + D
 - **Super Admin → Affiliate:** daftar akun affiliate, **reset kata sandi** (kata sandi sementara tampil sekali, semua sesi dikeluarkan) dan **nonaktifkan / aktifkan** akun. "Lupa kata sandi?" di area affiliate sekarang menyebut bahwa tim TokoΦ bisa meresetnya, dengan kontak `ongkiardiansyah@gmail.com`.
 - Tanpa migrasi.
 
-## 2026-11-14 — Tampilan program affiliate dirapikan (AFFILIATE-UX) — PR pending, belum di-merge
+## 2026-11-14 — Tampilan program affiliate dirapikan (AFFILIATE-UX) — PR #477, merged (7125fb14)
 
 - **Affiliate (affiliate.tokophi.com):** ringkasan komisi dengan arti tiap status (Siap dibayar / Ditahan / Sudah dibayar) dan "Kapan komisi bisa dicairkan?"; tiap toko aktif punya tombol **Bagikan ke WhatsApp**, **Salin link**, **Salin kode**; status menunggu/ditolak/nonaktif dijelaskan dengan kata; riwayat komisi terbaca di HP; tombol tampilkan kata sandi; "Lupa kata sandi?" menjelaskan jujur bahwa reset belum ada. Menu jadi tab bawah di HP.
 - **Seller:** banner "pendaftar menunggu persetujuan", ringkasan ringkas, daftar affiliate dan komisi berbentuk kartu di HP, konfirmasi sebelum Tolak / Nonaktifkan / Tandai dibayar.
@@ -31,7 +31,7 @@ All notable changes. Dates are absolute. Phase: local backend done (Postgres + D
 - **Pembeli:** link `?ref=` (30 hari) atau kode di checkout; kode salah tidak pernah menggagalkan pesanan.
 - **Dormant:** tanpa `AFFILIATE_APP_URL` area affiliate menjawab "belum dibuka" (503). Migrasi `0125_affiliate_programme`.
 
-## 2026-11-14 — Akun TokoΦ untuk pembeli, fase 1 (ADR 0016, BUYER-ACCOUNT-P1) — PR pending, belum di-merge
+## 2026-11-14 — Akun TokoΦ untuk pembeli, fase 1 (ADR 0016, BUYER-ACCOUNT-P1) — PR #471, merged (6592fbae)
 
 - **Belanja tetap tanpa akun.** Setelah pesanan dibuat, halaman sukses boleh menawarkan **"Simpan ke Akun
   TokoΦ"**: pembeli masuk dengan Google di `account.tokophi.com`, menyetujui toko itu ditampilkan, lalu bisa
