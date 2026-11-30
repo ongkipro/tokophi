@@ -228,7 +228,7 @@ Events API) · `apps/admin/app/api/cron/tracking-events/route.ts` (the drain) ·
 | **Store lifecycle segments + VIP** | `stores.comped/compedReason/compedAt`, `stores.suspended_at` (0086), `store_stats.ship7dAvg` · Super Admin `/toko` tabs + `/toko/[id]` · `SegmentBadge` (`components/bits.tsx`) |
 | **Two-level courier / payment control** | `platform_*` tables · Super Admin Pengaturan · Seller Jasa Kirim card (`store_shipping_methods`) · `/api/public/ongkir` ∩ filter |
 | **Shopper payment fees** | `@tokophi/lib/payment-fees` (owner-ruled schedule; read by `/api/public/order`, checkout, landing). `store_settings.payment_fee_bearer` (0028) is a dead column — nothing reads it. Map: `FINANCE.md` |
-| **Support tickets (2-sided)** | `support_tickets`/`support_messages` · Seller `/bantuan` + `lib/actions/support.ts` · Super Admin `/tiket` (`replyTicketAdmin`, `setTicketStatus` — not audit-logged) |
+| **Support tickets (2-sided)** | `support_tickets`/`support_messages` · Seller `/bantuan` + `lib/actions/support.ts` · Super Admin `/tiket` (`replyTicketAdmin`, `setTicketStatus` — audit-logged with the operator since O-02) |
 | **Media library + WebP** | `media` (0033) · `lib/actions/media.ts` (`saveImage`) · `/files` · `/api/uploads/[name]` · 2 MB cap |
 | **Store Builder (ADR 0009)** | `page_templates` · `@tokophi/sections` · admin `/tema` (Puck, `lib/theme/puck-config.tsx`) · storefront renderer · `@tokophi/lib/colors` |
 | **Impersonation** | Super Admin `impersonateStore` → `impersonation_grants` (0098, one-time, sha256 only) → admin `app/impersonate/route.ts` (spend) + `impersonate/exit` · `@tokophi/lib/impersonation` |

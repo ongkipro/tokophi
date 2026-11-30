@@ -101,7 +101,7 @@ The defects sit one layer down, in what a button **does** and what a number **co
     buttons with the reason.
   - **Done when** a write on a suspended clone store shows the Indonesian reason in a toast on every listed screen,
     with input kept.
-- [ ] **O-02 ✔ Super Admin audit trail is anonymous for most writes.** 25 of 34 `platform_activity` writes do not name
+- [x] **O-02 ✔ Super Admin audit trail is anonymous for most writes.** **FIXED 2026-11-30 (branch `fix/o02-audit-operator`):** `logStore(who, …)`/`logPlatform(who, …)` take the operator as a required first argument (34 call sites threaded through `admin`/`gate.admin`; leaving it out is a `tsc` error) and `withOperator` appends " · oleh <email>" unless the sentence already names them; the redundant "oleh platform" phrases removed. The three silent actions now log: `replyTicketAdmin` (on the store's history, length only — the body stays in `support_messages`), `setTicketStatus` (subject + new state), `syncCouriersFromKiriminaja` (counts, new couriers, and every courier it switched OFF). Guard `apps/super-admin/lib/audit-operator.test.ts`. 25 of 34 `platform_activity` writes do not name
   the operator, while `app/login/page.tsx` promises a trail.
   - **Affected:** payouts, refunds, invoices, manual invoice, payout policy, VIP/comp/trial, the three password resets,
     store-user add/remove/role, gateways (platform COD switch), couriers. `syncCouriersFromKiriminaja`,
