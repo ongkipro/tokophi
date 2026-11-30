@@ -75,27 +75,22 @@ O-01…O-25 from the 2026-11-16 report §B, grouped so each PR stays reviewable.
 
 ---
 
-## ⏸ CHECKPOINT — 2026-11-30 ~14:15 UTC (owner going offline: "checkpoint dulu mau off")
+## ⏸ CHECKPOINT — 2026-11-30 14:29 UTC (owner going offline: "checkpoint dulu mau off")
 
-**Live on production:** `3fa63490` (O-02) verified — all seven web containers healthy, probe exit 0, disk 43 %.
-**In flight when the session stopped:** Coolify deployment `vchwwyvtymrjoxkwclr2iqk7` for `main` `ecd956ed`
-(#507 O-03 customer totals + O-04 stock compare-and-set). Coolify finishes it on its own.
+**Live on production, verified:** `ecd956ed` — O-02 (#506, deployment `urr9vnd7fw7x6dukhpbbupsd` → `3fa63490`), then O-03 + O-04
+(#507, deployment `vchwwyvtymrjoxkwclr2iqk7` → `ecd956ed`). All seven web containers `(healthy)`, `migrate`/`seed` Exited (0),
+`ops/tokophi-probe.sh` exit 0, apex / `app./login` / `rich./login` / `toko.` / `batiknusantara.tokophi.id` / `affiliate./masuk` /
+`panduan.` 200 with full-size bodies, disk 52 % (43 GB free). Nothing is in flight.
 
-**First thing next session (in order):**
-1. `tokophi-coolify "/api/v1/deployments/vchwwyvtymrjoxkwclr2iqk7"` → expect `finished`. If `failed`: read its logs; production
-   stays on `3fa63490` (fine), re-trigger only after checking disk < 60 %.
-2. Verify per DEPLOY.md step 4: `ssh tokophi-new-ops 'sudo docker ps -a --format "{{.Names}} {{.Image}} {{.Status}}"'` → all on
-   `…:ecd956ed…` `(healthy)`, `migrate`/`seed` Exited (0); `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0;
-   the seven public hosts 200.
-3. Record the two deploys (`urr9vnd7fw7x6dukhpbbupsd` → `3fa63490`, `vchwwyvtymrjoxkwclr2iqk7` → `ecd956ed`) in BUILD-LOG +
-   STATUS banner via a docs PR (this branch: `docs/record-o02-o04-deploy`, worktree `../tokophi-rec0204`).
-4. If disk ≥ 55 % before any further deploy: run the sanctioned cleanup with no `coolify-helper` running
+**First thing next session:**
+1. Re-sync the local DB if needed (`tokophi-sync-prod`, AGENTS.md "Database").
+2. Before any deploy: disk < 60 %; if ≥ 55 % run the sanctioned cleanup with no `coolify-helper` running
    (`sudo env TOKOPHI_CLEANUP_AGGRESSIVE_PCT=55 /usr/local/bin/tokophi-docker-cleanup.sh`).
 
-**Open work after that (priority order):**
+**Open work (priority order):**
 - UI-UNIFY phase 5 (status colours onto the tone tokens + fix the stock `destructive` badge at 3.97:1) — **blocked on owner
   decision D1** (order-status tones). D2–D4 for phases 6–8.
 - UI-REVIEW-1116 O-05…O-25 (report §B); O-09 Seller editors half (discount/halaman/blog/koleksi/PO/domain confirms).
 - Dead code: `apps/super-admin/lib/session.ts` (no importers).
-- Stored `customers.orders_count/total_spent_idr/segment` are seed-only and unread since O-03 — drop in a later migration.
+- `customers.orders_count/total_spent_idr/segment` are seed-only and unread since O-03 — drop in a later migration.
 - UPTIME-CADENCE (owner pick), BACKUP-OWNER step 3.
