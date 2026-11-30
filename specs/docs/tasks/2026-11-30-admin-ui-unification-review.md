@@ -101,6 +101,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 1440 px, light + dark, 0 console errors, on the screens it touches (CLAUDE.md "Adding a screen" §4).
 
 ### Phase 1 — One token source + working shadcn CLI (S)
+- **DONE 2026-11-30 (branch `feat/ui-unify-1-tokens`):** both apps' `globals.css` start with `@import "@tokophi/ui/styles.css"`; the package scans its own `src` (`@source ".."`), so the apps' `@source "../../../packages/ui/src"` is gone. Seller keeps only what is its own (storefront preview `@theme`, the thin page scrollbar, `scrollbar-none`). `packages/ui/components.json` added (aliases resolve into `packages/ui/src`, `shadcn info` confirmed); the stale `apps/admin/components.json` (pointing at the deleted local copy) removed. **Finding:** shadcn CLI 4.23 writes `import { cn } from "cn"` into every registry component regardless of `aliases.utils`, and tries `npm install cn` (refused here by `EALLOWSCRIPTS`). So the workflow is `npx shadcn view <name>` → write the file with `import { cn } from "../../lib/utils"`; guard `packages/ui/src/ui-library.test.ts` fails on a `from "cn"` import and on any app that re-copies the tokens.
 - **Scope:** both `globals.css` replace the shared block with `@import "@tokophi/ui/styles.css"`. Move
   `@source "../components"` (relative to the package stylesheet) into the package file, so consumers no
   longer need `@source "../../../packages/ui/src"`. Seller keeps the storefront preview `@theme` block and its
