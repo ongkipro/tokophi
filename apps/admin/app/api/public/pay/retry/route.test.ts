@@ -289,4 +289,27 @@ suite("POST /api/public/pay/retry (real PostgreSQL, stubbed vendor)", () => {
       await client`update platform_payment_channels set enabled = true where channel = ${CHANNEL}`;
     }
   });
+
+  it("refuses manual bank transfer orders with 404 (both with NULL token hash and even if a hash were stored)", async () => {
+    // 1. Ordinary transfer order created by /api/public/order has pay_token_hash = NULL.
+    const numNull = `PHI-${randomUUID().slice(0, 12).toUpperCase()}`;
+    const [oNull] = await client<{ id: string }[]>`
+      insert into orders (store_id, customer_id, number, status, financial_status, total_idr, placed_at, pay_token_hash)
+      values (${storeId}, ${customerId}, ${numNull}, 'baru', 'pending', 100000, ${new Date(Date.now() - 3 * 3600_000)}, null)
+      returning id`;
+    await client`
+      insert into payments (order_id, store_id, method, amount_idr, admin_fee, total, status, provider, reff_id, channel_code)
+      values (${oNull.id}, ${storeId}, 'transfer', 100000, 0, 100000, 'menunggu', 'manual', ${numNull}, 'transfer')`;
+    const r1 = await retry({ storeSlug: slug, orderNumber: numNull, token: token() }, "203.0.113.20");
+    expect(r1.status).toBe(404);
+    expect((await r1.json()).code).toBe("not_found");
+
+    // 2. Defense in depth: even if a transfer order carried a matching pay_token_hash, retry still refuses 404.
+    const oHashed = await makeOrder({ first: { method: "transfer", status: "menunggu", expiresAt: new Date(Date.now() - 3600_000) } });
+    const r2 = await retry({ storeSlug: slug, orderNumber: oHashed.number, token: oHashed.token }, "203.0.113.21");
+    expect(r2.status).toBe(404);
+    expect((await r2.json()).code).toBe("not_found");
+    expect(await rowsOf(oHashed.id)).toHaveLength(1);
+    expect(vendor.calls).toHaveLength(0);
+  });
 });

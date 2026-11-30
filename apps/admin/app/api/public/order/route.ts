@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { db, schema } from "@tokophi/db";
+import type { TransferDestination } from "@tokophi/db/schema";
 import { runOrderCreated } from "@/lib/plugins/registry";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { alCreateOrder, autolarisConfigured } from "@tokophi/lib/autolaris";
@@ -46,7 +47,7 @@ import { adChannel } from "@/lib/ad-channel";
 import { defaultInventoryLevelId } from "@/lib/inventory-location";
 import { attachAffiliateCommission } from "@/lib/affiliate-attribution";
 import type { Db } from "@/lib/ledger-credit";
-import { hashPayToken, mintPayToken } from "@/lib/pay-retry";
+import { ORDER_TTL_MS, hashPayToken, mintPayToken } from "@/lib/pay-retry";
 import { qrImageDataUrl } from "@/lib/pay-instruction";
 
 // Public (no-auth) storefront checkout → creates a REAL order (customer + order + line items),
@@ -135,6 +136,46 @@ const PAY_START_FAILED =
 
 /** Thrown inside the write transaction when the store was suspended after initial resolution. */
 class StoreUnavailable extends Error {}
+
+/** Thrown inside the write transaction when manual bank transfer was disabled or bank details cleared. */
+class TransferUnavailable extends Error {}
+
+/**
+ * SOM-1a (ADR 0023): manual bank transfer is a STORE method, not a platform AutoLaris channel.
+ * Allowed only when `store_payment_methods(store_id, 'transfer', enabled=true)` exists AND the
+ * store's bank account (`bank_name`, `bank_account`, `bank_holder`) is complete.
+ */
+async function readTransferDestination(
+  q: Pick<typeof db, "select">,
+  storeId: string,
+): Promise<TransferDestination | null> {
+  const [methodRow] = await q
+    .select({ enabled: schema.storePaymentMethods.enabled })
+    .from(schema.storePaymentMethods)
+    .where(
+      and(
+        eq(schema.storePaymentMethods.storeId, storeId),
+        eq(schema.storePaymentMethods.method, "transfer"),
+        eq(schema.storePaymentMethods.enabled, true),
+      ),
+    )
+    .limit(1);
+  if (!methodRow) return null;
+  const [settings] = await q
+    .select({
+      bankName: schema.storeSettings.bankName,
+      bankAccount: schema.storeSettings.bankAccount,
+      bankHolder: schema.storeSettings.bankHolder,
+    })
+    .from(schema.storeSettings)
+    .where(eq(schema.storeSettings.storeId, storeId))
+    .limit(1);
+  const bank = settings?.bankName?.trim() ?? "";
+  const account = settings?.bankAccount?.trim() ?? "";
+  const holder = settings?.bankHolder?.trim() ?? "";
+  if (!bank || !account || !holder) return null;
+  return { bank, account, holder };
+}
 
 /** Thrown inside the write transaction when a variant sold out between the pre-check and the lock. */
 class OutOfStock extends Error {
@@ -273,6 +314,7 @@ async function handle(req: Request) {
   if (!items.length) return bad("Keranjang kosong.");
   const channelCode = body.channelCode ?? "cod";
   const isCod = channelCode === "cod";
+  const isTransfer = channelCode === "transfer";
   // The channel must be one the PLATFORM turned on — `platform_payment_channels` where
   // `enabled AND active` (ADR 0004: channels are a platform decision, super-admin owned). This used
   // to test `AUTOLARIS_KNOWN_CHANNELS`, which is the DISCOVERY roster of everything AutoLaris might
@@ -286,8 +328,9 @@ async function handle(req: Request) {
   // boundary. The storefront already reads exactly this list (`enabledPaymentChannels`).
   // The row is also what NAMES the channel in the response — the DB is the authority now, so the
   // label the shopper reads comes from the same row that authorised the payment.
+  // SOM-1a: `transfer` is a store-level manual method, gated below after the store is resolved.
   let payChannel: { code: string; label: string; kind: string } | null = null;
-  if (!isCod) {
+  if (!isCod && !isTransfer) {
     const [ch] = await db
       .select({
         channel: schema.platformPaymentChannels.channel,
@@ -323,6 +366,9 @@ async function handle(req: Request) {
     )
     .limit(1);
   if (!store) return storeUnavailable();
+  if (isTransfer && !(await readTransferDestination(db, store.id))) {
+    return bad("Metode pembayaran tidak tersedia.", "payment");
+  }
   const checkoutSessionId =
     typeof body.sessionId === "string" ? body.sessionId.slice(0, 64) : "";
   if (checkoutSessionId) {
@@ -858,17 +904,25 @@ async function handle(req: Request) {
   // Payment channel is known before the write; the row is created INSIDE the txn (below) so an order
   // can never commit without one.
   const payMethod =
-    channelCode === "QRIS" ? "qris" : channelCode === "DANA" ? "dana" : "va";
+    isTransfer
+      ? "transfer"
+      : channelCode === "QRIS"
+        ? "qris"
+        : channelCode === "DANA"
+          ? "dana"
+          : "va";
   const alConfigured = autolarisConfigured();
-  // PAY-RETRY — the shopper's one-order secret for "Bayar ulang" (lib/pay-retry.ts). Prepaid only: a
-  // COD order has no instruction to renew. Minted here, stored as a hash ON the order row inside the
-  // write txn, and handed back to the browser once in this response — never derivable from the order
-  // number, which is printed on labels and quoted in chats.
-  const payToken = isCod ? null : mintPayToken();
+  // PAY-RETRY — the shopper's one-order secret for "Bayar ulang" (lib/pay-retry.ts). Gateway prepaid
+  // only: COD and manual bank transfers have no gateway instruction to renew. Minted here, stored as
+  // a hash ON the order row inside the write txn, and handed back to the browser once in this
+  // response — never derivable from the order number, which is printed on labels and quoted in chats.
+  const payToken = isCod || isTransfer ? null : mintPayToken();
   let customerId: string;
-  let order: { id: string; number: string };
+  let order: { id: string; number: string; placedAt: Date };
+  let transferSnapshot: TransferDestination | null = null;
+  let transferExpiresAt: Date | null = null;
   try {
-    ({ customerId, order } = await db.transaction(async (tx) => {
+    ({ customerId, order, transferSnapshot, transferExpiresAt } = await db.transaction(async (tx) => {
       // The public lookup above fails common blocked requests before catalog/external work. Lock and
       // re-check the same servability fact before the first write as well: a suspension committed
       // while checkout was being priced must roll this transaction back rather than create a customer
@@ -885,6 +939,8 @@ async function handle(req: Request) {
         .limit(1)
         .for("update");
       if (!servableStore) throw new StoreUnavailable();
+      const freshTransfer = isTransfer ? await readTransferDestination(tx, store.id) : null;
+      if (isTransfer && !freshTransfer) throw new TransferUnavailable();
 
       // Customer: keyed on the WhatsApp number (canonical `62…`).
       let cid: string;
@@ -1074,7 +1130,11 @@ async function handle(req: Request) {
           checkoutSessionId: checkoutSessionId || null,
           payTokenHash: payToken ? hashPayToken(payToken) : null,
         })
-        .returning({ id: schema.orders.id, number: schema.orders.number });
+        .returning({
+          id: schema.orders.id,
+          number: schema.orders.number,
+          placedAt: schema.orders.placedAt,
+        });
 
       await tx.insert(schema.orderFinancials).values({
         storeId: store.id,
@@ -1128,6 +1188,8 @@ async function handle(req: Request) {
       // or an AutoLaris order the callback can't match (and the shopper retries → a second order+bill).
       // AutoLaris is a pending shell here; its gateway VA/trxId are filled in after the txn. (An
       // unconfigured-AutoLaris dev store inserts nothing and is handled below.)
+      let txTransferSnapshot: TransferDestination | null = null;
+      let txTransferExpiresAt: Date | null = null;
       if (isCod) {
         await tx.insert(schema.payments).values({
           orderId: ord.id,
@@ -1139,6 +1201,23 @@ async function handle(req: Request) {
           reffId: ord.number,
           channelCode: "COD",
           total,
+        });
+      } else if (isTransfer && freshTransfer) {
+        txTransferSnapshot = freshTransfer;
+        txTransferExpiresAt = new Date(ord.placedAt.getTime() + ORDER_TTL_MS);
+        await tx.insert(schema.payments).values({
+          orderId: ord.id,
+          storeId: store.id,
+          method: "transfer",
+          amountIdr: total,
+          status: "menunggu",
+          provider: "manual",
+          reffId: ord.number,
+          channelCode: "transfer",
+          adminFee: 0,
+          total,
+          transferDestination: freshTransfer,
+          expiresAt: txTransferExpiresAt,
         });
       } else if (alConfigured) {
         await tx.insert(schema.payments).values({
@@ -1205,11 +1284,19 @@ async function handle(req: Request) {
         console.error("[order] affiliate commission not recorded for", ord.number, err);
       }
 
-      return { customerId: cid, order: ord };
+      return {
+        customerId: cid,
+        order: ord,
+        transferSnapshot: txTransferSnapshot,
+        transferExpiresAt: txTransferExpiresAt,
+      };
     }));
   } catch (err) {
     if (err instanceof StoreUnavailable) {
       return storeUnavailable();
+    }
+    if (err instanceof TransferUnavailable) {
+      return bad("Metode pembayaran tidak tersedia.", "payment");
     }
     if (err instanceof OutOfStock) {
       // 409, not 500: nothing was written (the txn rolled back) and the shopper can act on it.
@@ -1396,6 +1483,42 @@ async function handle(req: Request) {
         total,
         buyerPayable: finance.buyerPayableIdr,
         tracking,
+      },
+      { headers: CORS },
+    );
+  }
+
+  // Manual bank transfer → payment row (with bank snapshot) was written atomically inside the order
+  // txn. No AutoLaris call, no gateway fee, no payToken; seller confirms payment via "Tandai lunas".
+  if (isTransfer && transferSnapshot && transferExpiresAt) {
+    return NextResponse.json(
+      {
+        ok: true,
+        orderNumber: order.number,
+        claimToken,
+        transfer: true,
+        subtotal,
+        lines,
+        shipping: shippingCost,
+        tax: tax.taxIdr,
+        discount: discountIdr,
+        goodsDiscount: finance.goodsDiscountIdr,
+        shippingDiscount: finance.shippingDiscountIdr,
+        total,
+        buyerPayable: finance.buyerPayableIdr,
+        tracking,
+        payment: {
+          channel: {
+            code: "transfer",
+            label: "Transfer Bank",
+            kind: "transfer",
+          },
+          transferDestination: transferSnapshot,
+          amount: total,
+          admin: 0,
+          total,
+          expiresAt: transferExpiresAt.toISOString(),
+        },
       },
       { headers: CORS },
     );

@@ -365,6 +365,10 @@ async function insertTenant({
       senderKelurahanName: input.senderKelurahanName ?? null,
       senderPostcode: input.senderPostcode ?? null,
     });
+    await tx
+      .insert(schema.storePaymentMethods)
+      .values({ storeId: st.id, method: "transfer", enabled: false })
+      .onConflictDoNothing();
     await tx.insert(schema.storeStats).values({ storeId: st.id, gmvIdr: 0, ordersCount: 0, productsCount: 0 });
     await tx.insert(schema.platformActivity).values({
       kind: "signup",

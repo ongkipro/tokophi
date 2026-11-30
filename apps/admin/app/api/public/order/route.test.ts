@@ -378,6 +378,36 @@ beforeAll(async () => {
         (${storeId}, ${SELF_CODE}, 'Pembeli Sendiri', ${BUYER_PHONE}, 'aktif')
     `;
   }
+  // SOM-1a (0128): manual bank transfer fixtures — complete+enabled, method disabled, incomplete bank.
+  await addStore("transferOk", { status: "active", approvedAt, suspendedAt: null });
+  await client`
+    insert into store_settings (store_id, bank_name, bank_account, bank_holder)
+    values (${fixtures.transferOk!.id}, 'BCA', '1234567890', 'PT Toko Nusantara')
+  `;
+  await client`
+    insert into store_payment_methods (store_id, method, enabled)
+    values (${fixtures.transferOk!.id}, 'transfer', true)
+  `;
+
+  await addStore("transferOff", { status: "active", approvedAt, suspendedAt: null });
+  await client`
+    insert into store_settings (store_id, bank_name, bank_account, bank_holder)
+    values (${fixtures.transferOff!.id}, 'BRI', '999888777', 'Toko Off')
+  `;
+  await client`
+    insert into store_payment_methods (store_id, method, enabled)
+    values (${fixtures.transferOff!.id}, 'transfer', false)
+  `;
+
+  await addStore("transferNoBank", { status: "active", approvedAt, suspendedAt: null });
+  await client`
+    insert into store_settings (store_id, bank_name, bank_account, bank_holder)
+    values (${fixtures.transferNoBank!.id}, 'Mandiri', '', 'Tanpa Rekening')
+  `;
+  await client`
+    insert into store_payment_methods (store_id, method, enabled)
+    values (${fixtures.transferNoBank!.id}, 'transfer', true)
+  `;
 });
 
 beforeEach(() => {
@@ -470,6 +500,14 @@ afterAll(async () => {
     `;
     await sql`
       delete from discounts
+       where store_id in (select id from stores where account_id = ${accountId})
+    `;
+    await sql`
+      delete from store_payment_methods
+       where store_id in (select id from stores where account_id = ${accountId})
+    `;
+    await sql`
+      delete from store_settings
        where store_id in (select id from stores where account_id = ${accountId})
     `;
     await sql`delete from stores where account_id = ${accountId}`;
@@ -907,5 +945,118 @@ suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)"
     `;
     // No voucher on this path, so the base is the full goods value: 10% of Rp100.000.
     expect([...rows]).toEqual([{ code: AFF_CODE, source: "link", base_idr: "100000", commission_idr: "10000" }]);
+  });
+});
+
+suite("POST /api/public/order — manual bank transfer (SOM-1a, 0128)", () => {
+  it("accepts transfer when enabled + bank account complete: fee 0, snapshot written, no payToken, no AutoLaris call", async () => {
+    const fixture = fixtures.transferOk!;
+    // Even if AutoLaris were configured, manual transfer must never call it.
+    gateway.mode = "refuse";
+    try {
+      const res = await POST(
+        orderRequest("transferOk", {
+          channelCode: "transfer",
+          sessionId: "",
+          ip: "198.51.100.241",
+        }),
+      );
+      const body = (await res.json()) as {
+        ok?: boolean;
+        transfer?: boolean;
+        orderNumber?: string;
+        total?: number;
+        buyerPayable?: number;
+        payToken?: string;
+        tracking?: { browserPurchase?: boolean } | null;
+        payment?: {
+          channel?: { code: string; label: string; kind: string };
+          transferDestination?: { bank: string; account: string; holder: string };
+          amount?: number;
+          admin?: number;
+          total?: number;
+          expiresAt?: string;
+        };
+      };
+      expect(res.status).toBe(200);
+      expect(body.ok).toBe(true);
+      expect(body.transfer).toBe(true);
+      expect(body.payToken).toBeUndefined();
+      // 100.000 goods - 1.000 voucher + 15.000 shipping = 114.000; 0 gateway fee
+      expect(body.total).toBe(114_000);
+      expect(body.buyerPayable).toBe(114_000);
+      expect(body.payment).toMatchObject({
+        channel: { code: "transfer", label: "Transfer Bank", kind: "transfer" },
+        transferDestination: { bank: "BCA", account: "1234567890", holder: "PT Toko Nusantara" },
+        amount: 114_000,
+        admin: 0,
+        total: 114_000,
+      });
+      expect(body.payment?.expiresAt).toBeTruthy();
+
+      const [ord] = await client<{ id: string; pay_token_hash: string | null }[]>`
+        select id, pay_token_hash from orders where store_id = ${fixture.id} and number = ${body.orderNumber ?? ""}
+      `;
+      expect(ord).toBeDefined();
+      expect(ord!.pay_token_hash).toBeNull();
+
+      const [pay] = await client<{
+        method: string;
+        provider: string | null;
+        status: string;
+        amount_idr: string;
+        admin_fee: string;
+        total: string;
+        channel_code: string | null;
+        transfer_destination: { bank: string; account: string; holder: string } | null;
+        expires_at: Date | null;
+      }[]>`
+        select method::text, provider, status::text, amount_idr::text, admin_fee::text, total::text,
+               channel_code, transfer_destination, expires_at
+          from payments where order_id = ${ord!.id}
+      `;
+      expect(pay).toMatchObject({
+        method: "transfer",
+        provider: "manual",
+        status: "menunggu",
+        amount_idr: "114000",
+        admin_fee: "0",
+        total: "114000",
+        channel_code: "transfer",
+        transfer_destination: { bank: "BCA", account: "1234567890", holder: "PT Toko Nusantara" },
+      });
+      expect(pay?.expires_at).toBeInstanceOf(Date);
+
+      // Editing the store's bank account later must not mutate the historic payment's snapshot.
+      await client`
+        update store_settings set bank_account = '0000000000', bank_holder = 'Berubah'
+         where store_id = ${fixture.id}
+      `;
+      const [afterEdit] = await client<{ transfer_destination: { bank: string; account: string; holder: string } | null }[]>`
+        select transfer_destination from payments where order_id = ${ord!.id}
+      `;
+      expect(afterEdit?.transfer_destination).toEqual({
+        bank: "BCA",
+        account: "1234567890",
+        holder: "PT Toko Nusantara",
+      });
+    } finally {
+      gateway.mode = "off";
+    }
+  });
+
+  it("refuses transfer (400) with zero mutations when store_payment_methods(transfer) is disabled or bank account is incomplete", async () => {
+    for (const [key, ip] of [["transferOff", "198.51.100.242"], ["transferNoBank", "198.51.100.243"]] as const) {
+      const fixture = fixtures[key]!;
+      const before = await mutationState(fixture.id);
+      const res = await POST(
+        orderRequest(key, { channelCode: "transfer", sessionId: "", ip }),
+      );
+      const body = (await res.json()) as { ok?: boolean; field?: string };
+      expect(res.status, key).toBe(400);
+      expect(body.ok).toBe(false);
+      expect(body.field).toBe("payment");
+      expect(await mutationState(fixture.id)).toEqual(before);
+    }
   });
 });

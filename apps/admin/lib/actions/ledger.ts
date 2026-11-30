@@ -1,5 +1,6 @@
 "use server";
 import { schema } from "@tokophi/db";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { requireCapability } from "@/lib/rbac";
@@ -56,16 +57,47 @@ export async function saveBankAccount(input: {
     return { ok: false, error: "Nama bank, nomor rekening, dan nama pemilik wajib diisi." };
   }
 
-  await withTenant(storeId, (db) =>
-    db
+  await withTenant(storeId, async (db) => {
+    const [prev] = await db
+      .select({
+        bankName: schema.storeSettings.bankName,
+        bankAccount: schema.storeSettings.bankAccount,
+        bankHolder: schema.storeSettings.bankHolder,
+      })
+      .from(schema.storeSettings)
+      .where(eq(schema.storeSettings.storeId, storeId))
+      .limit(1);
+    const wasComplete = Boolean(
+      prev?.bankName?.trim() && prev?.bankAccount?.trim() && prev?.bankHolder?.trim(),
+    );
+
+    await db
       .insert(schema.storeSettings)
       .values({ storeId, bankName, bankAccount, bankHolder })
       .onConflictDoUpdate({
         target: schema.storeSettings.storeId,
         set: { bankName, bankAccount, bankHolder },
-      }),
-  );
+      });
+
+    // SOM-1a (ADR 0023): completing a bank account enables bank transfer by default; editing an
+    // already-complete account preserves any explicit seller toggle on `store_payment_methods`.
+    if (!wasComplete) {
+      await db
+        .insert(schema.storePaymentMethods)
+        .values({ storeId, method: "transfer", enabled: true })
+        .onConflictDoUpdate({
+          target: [schema.storePaymentMethods.storeId, schema.storePaymentMethods.method],
+          set: { enabled: true },
+        });
+    } else {
+      await db
+        .insert(schema.storePaymentMethods)
+        .values({ storeId, method: "transfer", enabled: true })
+        .onConflictDoNothing();
+    }
+  });
   revalidatePath("/saldo");
+  revalidatePath("/pengaturan");
   return { ok: true };
 }
 

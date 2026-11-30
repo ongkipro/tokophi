@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import {
   creditSaleForPayment,
   collectCodOnDelivery,
+  refundUncreditedPayment,
   settleOrderLedger,
   type Db,
 } from "./ledger-credit";
@@ -935,6 +936,45 @@ suite(
           status: "batal",
         });
         expect(await payStatus(tx, orderId)).toBe("gagal");
+      });
+    });
+
+    it("SOM-1a: a manual bank transfer payment never writes ledger_entries or platform refunds", async () => {
+      await inTxn(async (tx) => {
+        const storeId = await mkStore(tx);
+        const orderId = await mkOrder(tx, storeId, "diproses", 150_000);
+        const [p] = await rows(
+          tx,
+          sql`insert into payments (order_id, store_id, method, provider, amount_idr, total, status)
+              values (${orderId}, ${storeId}, 'transfer'::payment_method, 'manual', 150000, 150000, 'berhasil'::payment_status)
+              returning id`,
+        );
+        const paymentId = p.id as string;
+
+        await creditSaleForPayment(tx, paymentId);
+        await settleOrderLedger(tx, {
+          storeId,
+          orderId,
+          status: "selesai",
+          prevStatus: "diproses",
+        });
+        await refundUncreditedPayment(tx, paymentId);
+        await applyOrderStatusChange(tx, {
+          storeId,
+          order: { id: orderId, status: "diproses" },
+          status: "batal",
+        });
+
+        const ledgerRows = await rows(
+          tx,
+          sql`select id from ledger_entries where order_id = ${orderId}`,
+        );
+        const refundRows = await rows(
+          tx,
+          sql`select id from refunds where order_id = ${orderId}`,
+        );
+        expect(ledgerRows).toHaveLength(0);
+        expect(refundRows).toHaveLength(0);
       });
     });
   },

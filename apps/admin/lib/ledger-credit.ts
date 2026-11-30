@@ -73,6 +73,10 @@ export async function creditSaleForPayment(
       left join order_financials f on f.order_id = o.id
      where p.id = ${paymentId}
        and p.status = 'berhasil'
+       -- SOM-1a (ADR 0023): manual bank transfer goes straight to the seller's bank account —
+       -- TokoΦ never holds that money and must never credit or refund it in the platform book.
+       and p.method <> 'transfer'
+       and coalesce(p.provider, '') <> 'manual'
        -- A cancelled OR RETURNED order collected nothing; money that still arrives is refunded, not
        -- credited. 'retur' was missing, and it is the worse of the two: the claw-back has ALREADY run
        -- by then (it found no sale to reverse and inserted nothing), the order is terminal so nothing
@@ -117,7 +121,8 @@ export async function refundUncreditedPayment(db: Db, paymentId: string): Promis
       join orders o on o.id = p.order_id
      where p.id = ${paymentId}
        and p.status = 'berhasil'
-       and p.method <> 'cod'
+       and p.method not in ('cod', 'transfer')
+       and coalesce(p.provider, '') <> 'manual'
        and (
          o.status in ('batal', 'retur')
          or exists (

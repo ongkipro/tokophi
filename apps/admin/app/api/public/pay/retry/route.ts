@@ -159,6 +159,7 @@ async function handle(req: Request) {
         id: schema.payments.id,
         status: schema.payments.status,
         method: schema.payments.method,
+        provider: schema.payments.provider,
         channelCode: schema.payments.channelCode,
         amountIdr: schema.payments.amountIdr,
         adminFee: schema.payments.adminFee,
@@ -175,6 +176,13 @@ async function handle(req: Request) {
       .where(eq(schema.payments.orderId, order.id))
       .orderBy(asc(schema.payments.createdAt), asc(schema.payments.id))
       .for("update");
+
+    // SOM-1a: manual bank transfers have no gateway instruction to renew. Orders created via
+    // `/api/public/order` already carry `pay_token_hash = NULL` (refused above with 404); checking
+    // the payment rows here guarantees the same 404 even if a row ever held a token hash.
+    if (payments.some((p) => p.method === "transfer" || p.provider === "manual")) {
+      return { kind: "not_found" as const };
+    }
 
     const decision = retryDecision(order, payments, now);
     if (!decision.ok) return { kind: "refused" as const, code: decision.code, live: decision.live ?? null, order };

@@ -423,6 +423,10 @@ export async function createStore(input: NewStoreInput): Promise<{ ok: boolean; 
       await tx.insert(schema.storeUsers).values({ storeId: st.id, userId: u.id, role: "owner", acceptedAt: new Date() });
       await tx.insert(schema.locations).values({ storeId: st.id, name: "Gudang Utama", isDefault: true });
       await tx.insert(schema.storeSettings).values({ storeId: st.id });
+      await tx
+        .insert(schema.storePaymentMethods)
+        .values({ storeId: st.id, method: "transfer", enabled: false })
+        .onConflictDoNothing();
       await tx.insert(schema.storeStats).values({ storeId: st.id, gmvIdr: 0, ordersCount: 0, productsCount: 0 });
       return st.id;
     });

@@ -134,7 +134,8 @@ export async function applyOrderStatusChange(
         from payments p
        where p.order_id = ${order.id}
          and p.status = 'berhasil'
-         and p.method <> 'cod'
+         and p.method not in ('cod', 'transfer')
+         and coalesce(p.provider, '') <> 'manual'
       on conflict do nothing
     `);
   }

@@ -1169,6 +1169,8 @@ export const orderLineItems = pgTable("order_line_items", {
     index("order_line_items_variant_idx").on(t.variantId),
   ]);
 
+export type TransferDestination = { bank: string; account: string; holder: string };
+
 export const payments = pgTable("payments", {
   id: pk(),
   orderId: uuid()
@@ -1200,6 +1202,9 @@ export const payments = pgTable("payments", {
   requestState: paymentRequestState(),
   requestError: text(),
   requestUpdatedAt: ts(),
+  // SOM-1a (0128): snapshot of the seller's bank account ({bank, account, holder}) shown at checkout
+  // for method='transfer', provider='manual'. Immutable so later store_settings edits never rewrite history.
+  transferDestination: jsonb().$type<TransferDestination>(),
   // PAY-RETRY (0118). When the provider stops accepting this instruction; NULL = unknown, bounded
   // conservatively by `lib/pay-retry.ts`. `createdAt` orders several attempts on one order.
   expiresAt: ts(),
