@@ -7,6 +7,8 @@ import { IDR, num } from "@tokophi/lib/format";
 import { BILLING } from "@tokophi/lib/billing";
 import { getStores, getFinanceStats, getSubscriptionStats, getSystemStatus, getServerMetrics, getGmvByCity, getPlatformFloat, getConversion, getCourierCostAbsorbed } from "@/lib/data";
 import { cronRows } from "./cron-liveness";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 
 export const dynamic = "force-dynamic";
 
@@ -65,22 +67,12 @@ export default async function AnalitikPage() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Keuangan &amp; Analitik</h1>
-        <p className="text-sm text-muted-foreground">Pendapatan langganan, GMV, dan status sistem platform.</p>
-      </div>
+      <PageHeader title="Keuangan & Analitik" desc="Pendapatan langganan, GMV, dan status sistem platform." />
 
       {/* finance KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
-          <Card key={k.label} className="gap-0 p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">{k.label}</span>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground"><k.icon className="size-4" /></span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{k.value}</div>
-            <p className="mt-1 text-xs text-muted-foreground">{k.hint}</p>
-          </Card>
+          <KpiTile key={k.label} icon={k.icon} label={k.label} value={k.value} caption={k.hint} />
         ))}
       </div>
 

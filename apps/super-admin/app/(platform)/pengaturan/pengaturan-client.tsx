@@ -48,6 +48,7 @@ import { saveGateways, saveCouriers, savePaymentChannels, syncPaymentChannels, i
 import { resetPlatformAdminPassword } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import type { PaymentChannelRow } from "@/lib/data";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 type Toggle = { key: string; name: string; desc: string; on: boolean };
 
@@ -275,13 +276,8 @@ export function PengaturanClient({
 
   return (
     <div className="mx-auto max-w-[1100px] space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1>
-        <p className="text-sm text-muted-foreground">
-          Pembayaran, COD, dan kurir diatur di sini oleh platform — berlaku untuk{" "}
-          <span className="font-medium text-foreground">semua toko</span>. Merchant hanya mengaktifkan yang tersedia.
-        </p>
-      </div>
+      <PageHeader title="Pengaturan" desc={<>Pembayaran, COD, dan kurir diatur di sini oleh platform — berlaku untuk{" "}
+          <span className="font-medium text-foreground">semua toko</span>. Merchant hanya mengaktifkan yang tersedia.</>} />
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         {/* LEFT RAIL */}

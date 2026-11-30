@@ -94,8 +94,9 @@ export function KpiTile({
 }: {
   icon: LucideIcon;
   label: string;
-  /** The pill on the right of the header — `<DeltaBadge>` or a worded verdict built on `pillClass`. */
-  badge: ReactNode;
+  /** The pill on the right of the header — `<DeltaBadge>` or a worded verdict built on `pillClass`.
+   *  Optional: a count with nothing to compare against has no verdict to show (Super Admin's tiles). */
+  badge?: ReactNode;
   value: string;
   /** What the figure is measured against. Omit it and the figure keeps the whole group to itself. */
   caption?: ReactNode;

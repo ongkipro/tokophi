@@ -3,6 +3,7 @@ import { RouteDenied } from "@/components/route-denied";
 import { getPayouts, getPayoutSummary, getPayoutPolicy, getRefunds, getRefundSummary } from "@/lib/data";
 import { PencairanClient } from "./pencairan-client";
 import { RefundQueue } from "./refund-queue";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +22,8 @@ export default async function PencairanPage() {
   ]);
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Pencairan</h1>
-        <p className="text-sm text-muted-foreground">
-          Permintaan tarik saldo dari semua toko. Saldo merchant sudah dipotong sejak permintaan dibuat —{" "}
-          <span className="font-medium text-foreground">menolak akan mengembalikannya</span>.
-        </p>
-      </div>
+      <PageHeader title="Pencairan" desc={<>Permintaan tarik saldo dari semua toko. Saldo merchant sudah dipotong sejak permintaan dibuat —{" "}
+          <span className="font-medium text-foreground">menolak akan mengembalikannya</span>.</>} />
       <PencairanClient payouts={payouts} summary={summary} policy={policy} />
       {/* Task 8.31 — the other direction of money: what we owe BUYERS on cancelled prepaid orders. */}
       <RefundQueue refunds={refunds} summary={refundSummary} />
