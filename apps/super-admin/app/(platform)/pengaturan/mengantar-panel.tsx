@@ -63,13 +63,13 @@ function PartnerForm({ env, encryptionAvailable }: { env: Env; encryptionAvailab
         <Input id={`mg-partner-id-${env}`} autoComplete="off" spellCheck={false} placeholder="Partner ID" value={partnerId} onChange={(e) => setPartnerId(e.target.value)} disabled={disabled} />
       </div>
       <div className="min-w-0 flex-1 basis-56">
-        <Label htmlFor={`mg-partner-secret-${env}`} className="sr-only">Partner secret {env}</Label>
+        <Label htmlFor={`mg-partner-secret-${env}`} className="sr-only">Partner secret (partner key) {env}</Label>
         <Input
           id={`mg-partner-secret-${env}`}
           type="password"
           autoComplete="off"
           spellCheck={false}
-          placeholder={encryptionAvailable ? "Partner secret" : "INTEGRATION_TOKEN_KEY belum diset — tidak bisa disimpan"}
+          placeholder={encryptionAvailable ? "Partner secret / partner key" : "INTEGRATION_TOKEN_KEY belum diset — tidak bisa disimpan"}
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           disabled={disabled}
