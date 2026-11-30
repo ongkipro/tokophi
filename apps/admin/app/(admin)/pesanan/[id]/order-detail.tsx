@@ -407,8 +407,11 @@ export function OrderDetail({
 
   // cancel / void the shipment
   const [cancelling, setCancelling] = React.useState(false);
+  // The same in-app confirm as "Tandai selesai" — the browser's own `confirm()` was an unstyled,
+  // English-buttoned box on the one Seller action that voids a waybill (UI-UNIFY 4b).
+  const [cancelAsk, setCancelAsk] = React.useState(false);
   const cancelNow = () => {
-    if (!confirm("Batalkan pengiriman (void resi) untuk pesanan ini?")) return;
+    setCancelAsk(false);
     setCancelling(true);
     startRate(async () => {
       const r = await cancelShipment(order.id.replace("#", ""));
@@ -1203,11 +1206,20 @@ export function OrderDetail({
                           size="sm"
                           variant="outline"
                           disabled={cancelling}
-                          onClick={cancelNow}
+                          onClick={() => setCancelAsk(true)}
                           className="text-red-600 hover:text-red-600"
                         >
                           {cancelling ? "…" : "Batalkan"}
                         </Button>
+                        <ConfirmDelete
+                          open={cancelAsk}
+                          onOpenChange={setCancelAsk}
+                          title="Batalkan pengiriman?"
+                          description="Resi pesanan ini dibatalkan (void) di kurir. Kalau kurir belum mengonfirmasi, resi dan debit ongkir tetap tercatat sampai konfirmasinya datang."
+                          confirmLabel="Ya, batalkan pengiriman"
+                          onConfirm={cancelNow}
+                          pending={cancelling}
+                        />
                       </div>
                     )}
                   </div>

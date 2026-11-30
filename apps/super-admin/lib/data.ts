@@ -706,6 +706,23 @@ export async function getServerMetrics(): Promise<ServerMetrics> {
 }
 
 // Real subscription state for a store (single-plan lifecycle).
+/**
+ * What the store's billing WOULD read if VIP were revoked right now — the "Cabut VIP" confirmation
+ * states that outcome instead of the old toast's blanket "kembali berbayar". A comped store whose
+ * trial and paid period are both behind it goes straight to past-due or read-only the moment VIP is
+ * lifted (UI-REVIEW-1116 O-09); the operator must see that BEFORE confirming. Same rule, same row:
+ * `computeBilling` with `comped: false`.
+ */
+export async function getStoreBillingIfUncomped(id: string): Promise<BillingState | null> {
+  const [s] = await db
+    .select({ trialEndsAt: schema.stores.trialEndsAt, currentPeriodEnd: schema.stores.currentPeriodEnd, firstInvoicePaid: schema.stores.firstInvoicePaid, comped: schema.stores.comped, suspendedAt: schema.stores.suspendedAt, suspendedReason: schema.stores.suspendedReason, approvedAt: schema.stores.approvedAt })
+    .from(schema.stores)
+    .where(eq(schema.stores.id, id))
+    .limit(1);
+  if (!s || !s.comped) return null;
+  return computeBilling({ ...s, comped: false, codeDiscountIdr: 0 });
+}
+
 export async function getStoreBilling(id: string): Promise<BillingState | null> {
   const [s] = await db
     .select({ trialEndsAt: schema.stores.trialEndsAt, currentPeriodEnd: schema.stores.currentPeriodEnd, firstInvoicePaid: schema.stores.firstInvoicePaid, comped: schema.stores.comped, suspendedAt: schema.stores.suspendedAt, suspendedReason: schema.stores.suspendedReason, approvedAt: schema.stores.approvedAt })

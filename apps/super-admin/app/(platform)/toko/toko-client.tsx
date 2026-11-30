@@ -64,6 +64,8 @@ import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 
 type StatusFilter = "semua" | Store["status"];
 type HealthFilter = "semua" | HealthVerdict;
@@ -270,26 +272,20 @@ export function TokoClient({
 
       <Card className="gap-0 py-0">
         {/* segment tabs (the 4 sessions) */}
-        <div className="flex flex-wrap gap-1 border-b p-2">
-          {SEGMENT_TABS.map((t) => {
-            const active = segment === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setSegment(t.key)}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                  active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {t.key === "vip" && <Crown className="size-3.5" />}
-                {t.label}
-                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{segmentCount(t.key)}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Real tabs (role=tablist/tab, aria-selected, arrow keys) — were plain buttons (UI-UNIFY 4b). */}
+        <Tabs value={segment} onValueChange={(v) => setSegment(v as SegmentTab)} className="border-b p-2">
+          <TabStrip>
+            <TabsList className="w-max">
+              {SEGMENT_TABS.map((t) => (
+                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                  {t.key === "vip" && <Crown className="size-3.5" />}
+                  {t.label}
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{num(segmentCount(t.key))}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </TabStrip>
+        </Tabs>
 
         {/* toolbar */}
         <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">

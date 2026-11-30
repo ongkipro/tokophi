@@ -158,6 +158,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 - **Risk:** visual only. `platform-shell-contract.test.ts` is unaffected.
 
 ### Phase 4b — Behaviour patterns: confirm + tabs (S–M)
+- **DONE 2026-11-30 (branch `feat/ui-unify-4b-confirm`):** confirm dialog (`@tokophi/ui/admin/confirm-delete`) in front of: store page — remove member, reset member password, reset owner password, Cabut VIP (×2); Pengaturan — reset another operator's password; Seller order page — void shipment (was the browser's `confirm()`). Cabut VIP's copy states the OUTCOME, computed server-side (`getStoreBillingIfUncomped` = `computeBilling` with `comped: false`) — e.g. "Toko langsung masuk mode baca-saja …" — instead of the old toast "kembali berbayar". Real tabs (`Tabs`/`TabsList`/`TabsTrigger` in `TabStrip`) on Toko, Tiket and Pencairan: `role=tablist/tab`, `aria-selected`, arrow-key navigation; same count chip as Seller's Pesanan. Guard `apps/super-admin/lib/no-one-click-destroy.test.ts` (red against `main`'s store page).
 - **Scope:** `ConfirmDelete` before Super Admin "Hapus" user (UX-03) and the O-09 Super Admin items (Cabut VIP,
   the three password resets). Seller shipment void (UX-15). `Tabs` + `TabStrip` for the hand-rolled tabs
   (UX-10). Extend `no-silent-delete.test.ts`, or add a Super Admin twin, so the new confirms are pinned.
