@@ -132,7 +132,7 @@ The defects sit one layer down, in what a button **does** and what a number **co
     until supplier CRUD exists.
 - [ ] **O-08 Files "Hapus" deletes the file from disk on one click, with no in-use check** *(agent)*. Product, category
   and theme images that use it 404. The overlay is hover-only, so it is invisible on touch.
-- [ ] **O-09 One-click irreversible actions still open** *(agent)*. Each needs `ConfirmDelete` and an entry in
+- [~] **O-09 One-click irreversible actions still open** — **Super Admin half + shipment void DONE 2026-11-30 (UI-UNIFY 4b):** store member removal, the three password resets, Cabut VIP, void resi. Seller editors (discount/halaman/blog/koleksi/PO/domain) still open. *(agent)*. Each needs `ConfirmDelete` and an entry in
   `no-silent-delete.test.ts`:
   - **Seller:** discount editor "Hapus diskon" (also wipes usages), Halaman "Hapus halaman", Blog "Hapus artikel",
     kategori editor "Hapus koleksi", PO "Batalkan" (hard delete), domain delete / "Jadikan utama".

@@ -49,6 +49,7 @@ import { resetPlatformAdminPassword } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import type { PaymentChannelRow } from "@/lib/data";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
 type Toggle = { key: string; name: string; desc: string; on: boolean };
 
@@ -187,6 +188,8 @@ export function PengaturanClient({
   // N47 — hand a locked-out operator their way back in. Owner-only, and the server says so too:
   // hiding the button is courtesy, `platformGate("owner")` inside the action is the boundary.
   const [resetting, startReset] = useTransition();
+  // Confirm first (UI-UNIFY 4b): a reset ends every session that operator has, wherever they are.
+  const [resetAsk, setResetAsk] = useState<TeamMember | null>(null);
   const resetOperator = (m: TeamMember) =>
     startReset(async () => {
       const r = await resetPlatformAdminPassword(m.id);
@@ -638,7 +641,7 @@ export function PengaturanClient({
                             action refuses it too — this only keeps the operator from finding out by
                             being logged out. Their own path is “Ubah kata sandi” in the shell menu. */}
                         {me.role === "owner" && m.id !== me.adminId && (
-                          <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" disabled={resetting} onClick={() => resetOperator(m)}>
+                          <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" disabled={resetting} onClick={() => setResetAsk(m)}>
                             <KeyRound className="size-3.5" /> Reset password
                           </Button>
                         )}
@@ -653,6 +656,19 @@ export function PengaturanClient({
           )}
         </div>
       </div>
+      <ConfirmDelete
+        open={!!resetAsk}
+        onOpenChange={(o) => !o && setResetAsk(null)}
+        title={`Reset password ${resetAsk?.email ?? ""}?`}
+        description="Password lamanya langsung tidak berlaku dan semua sesinya dicabut. Password sementara tampil sekali di sini untuk diberikan ke operator itu."
+        confirmLabel="Ya, reset"
+        pending={resetting}
+        onConfirm={() => {
+          const m = resetAsk;
+          setResetAsk(null);
+          if (m) resetOperator(m);
+        }}
+      />
     </div>
   );
 }

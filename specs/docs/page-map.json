@@ -4683,6 +4683,7 @@
           "getStoreActivity",
           "getStoreBalance",
           "getStoreBilling",
+          "getStoreBillingIfUncomped",
           "getStoreById",
           "getStoreComp",
           "getStoreInvoices",
