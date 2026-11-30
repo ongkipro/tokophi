@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 08:42 UTC] — DEPLOY · #495 (O-01 gate refusals + UI-UNIFY review docs) live as `0f34f73c`
+Executor: Main Session. Owner: "rekomendasimu" / "kerjakan dan sempurnakan".
+- **Pre-checks:** PR #495 CI 7/7 on head `bd7a1029`; merged `0f34f73c`; CI on `main` `0f34f73c` success; Coolify queue `[]`; disk 29 %.
+- **Deploy:** manual Coolify trigger → `p3pnrkxz29b3tbckqcbrf8qt` → `finished`.
+- **Landed:** admin, super-admin, storefront, landing, docs, account, affiliate on `…:0f34f73c…` `(healthy)`; `migrate` and `seed` Exited (0) (no migration, 127); disk 38 % after the build.
+- **Live:** `ops/tokophi-probe.sh` exit 0; apex / `app./login` / `rich./login` / `toko.` / `batiknusantara.tokophi.id` / `affiliate./masuk` / `panduan.` 200 with full-size bodies.
+- **Not exercised on production:** a refused write (needs a read-only real store); proven on a production build against a lapsed private clone before merge (BUILD-LOG 08:00 UTC).
+
 ### [2026-11-30 08:20 UTC] — REVIEW · UI-UNIFY: Seller + Super Admin as one library (read-only agent review + main-session spot check)
 Executor: one read-only review agent (report) + Main Session (verification). Owner: "jalankan agent untuk review admin dashboard ui ux dan super admin jadi 1 kesatuan librari … pastikan pakai shadcn".
 - **Report:** `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` (verdict, architecture options A–E, findings with file:line, 8-phase plan, 4 owner decisions). Static review at `3b1ce65a`; nothing rendered — contrast figures are computed, visual claims marked "needs browser check".
