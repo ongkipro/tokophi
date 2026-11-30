@@ -67,4 +67,6 @@ Report: `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md` in that wor
 
 ## Phase 5 — REV-1130-5 · UI-REVIEW-1116 open findings
 
+- [x] O-01 (2026-11-30): PR #495, live `0f34f73c`. Next in this phase: O-02 (Super Admin audit lines name the operator), O-03 (customer totals derived from orders), O-04 (product save overwrites live stock).
+
 O-01…O-25 from the 2026-11-16 report §B, grouped so each PR stays reviewable. The biggest is O-01: about 30 handlers let a thrown gate error replace the page. Sized and ordered after Phase 2 lands, because that report is the input.
