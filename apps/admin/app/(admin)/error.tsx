@@ -4,6 +4,7 @@ import * as React from "react";
 import { RotateCcw } from "lucide-react";
 
 import { EmptyState } from "@/components/admin/empty-state";
+import { gateErrorMessage } from "@/lib/gate-error";
 
 /**
  * THE THIRD EMPTY STATE. Every screen under `(admin)` reads through `lib/data/*`, and a read that
@@ -26,6 +27,23 @@ export default function AdminError({
   React.useEffect(() => {
     console.error(error);
   }, [error]);
+
+  // A gate refusal is not a failed READ. `useActionTransition` turns it into a toast; this is the net
+  // for a path that still lets one through — it names the actual reason (role / read-only store)
+  // instead of "datanya tidak berhasil diambil". See `lib/gate-error.ts`.
+  const refusal = gateErrorMessage(error);
+  if (refusal) {
+    return (
+      <EmptyState
+        card
+        kind="galat"
+        title="Perubahan tidak disimpan"
+        desc={refusal}
+        action={{ label: "Kembali ke halaman", icon: RotateCcw, onClick: reset }}
+        secondary={{ label: "Ke Dashboard", href: "/" }}
+      />
+    );
+  }
 
   return (
     <EmptyState

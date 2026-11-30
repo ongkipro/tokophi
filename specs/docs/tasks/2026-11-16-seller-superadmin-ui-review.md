@@ -82,7 +82,7 @@ The defects sit one layer down, in what a button **does** and what a number **co
 
 ### P1
 
-- [ ] **O-01 ✔ Errors thrown inside transitions replace the page (systemic).** `requireCapability` throws
+- [x] **O-01 ✔ Errors thrown inside transitions replace the page (systemic).** **FIXED 2026-11-30 (REV-1130-5, branch `fix/o01-gate-errors`):** the two gate errors carry their sentence in `digest` (`lib/gate-error.ts`, survives a production build); every Seller transition is `useActionTransition` (80 hooks in 60 files) which toasts the refusal and keeps the page; 50 local `catch` toasts show it via `refusalOr`; `error.tsx` names the refusal if one still slips through. Guard `lib/gate-error.test.ts`. Measured on a lapsed clone: product Simpan → toast "Langganan ditangguhkan — …", title + price kept, 0 crashes. `requireCapability` throws
   `SuspendedError` / `ForbiddenError` (`lib/rbac.ts:42-48`). About 30 Seller handlers await an action inside
   `startTransition` with no `catch`.
   - **What happens:** on a read-only store (lapsed subscription, operator suspension, new store awaiting review) or a

@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -58,7 +60,7 @@ function daysAgoLabel(days: number): string {
 function RowActions({ id }: { id: string }) {
   const canWrite = useCan("content:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const del = () =>
     start(async () => {
@@ -67,8 +69,8 @@ function RowActions({ id }: { id: string }) {
         if (res.ok) toast.success("Halaman dihapus.");
         else toast.error(res.error ?? "Gagal menghapus — coba lagi.");
         router.refresh(); // either way: on a refusal this is what clears the row that is already gone
-      } catch {
-        toast.error("Gagal menghapus — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }

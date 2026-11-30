@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,10 +24,10 @@ import { Label } from "@tokophi/ui/label";
 export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; aiEnabled: boolean }) {
   const router = useRouter();
   const canWrite = useCan("content:write");
-  const [saving, startSave] = React.useTransition();
+  const [saving, startSave] = useActionTransition();
   const [copied, setCopied] = React.useState(false);
 
-  const [generating, startGenerate] = React.useTransition();
+  const [generating, startGenerate] = useActionTransition();
   const [cfg, setCfg] = React.useState<PromoConfig>(editor.config);
   const set = <K extends keyof PromoConfig>(k: K, v: PromoConfig[K]) => setCfg((c) => ({ ...c, [k]: v }));
   const setContent = <K extends keyof PromoContent>(k: K, v: PromoContent[K]) =>

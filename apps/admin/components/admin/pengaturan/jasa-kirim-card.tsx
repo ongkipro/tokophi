@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
 import { toast } from "sonner";
@@ -39,7 +40,7 @@ const key = (s: { courier: string; type: string }) => `${s.courier}:${s.type}`;
 export function JasaKirimCard() {
   const canWrite = useCan("settings:write");
   const [loading, setLoading] = React.useState(true);
-  const [saving, start] = React.useTransition();
+  const [saving, start] = useActionTransition();
 
   const [services, setServices] = React.useState<PlatformService[]>([]);
   const [on, setOn] = React.useState<Record<string, boolean>>({});

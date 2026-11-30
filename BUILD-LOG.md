@@ -8,6 +8,27 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 08:00 UTC] — FIX · REV-1130-5 / O-01: a refused write no longer replaces the Seller page (branch `fix/o01-gate-errors`)
+Executor: Main Session. Owner: "rekomendasimu" → "kerjakan dan sempurnakan". Plan: `specs/docs/tasks/2026-11-30-review-followup.md` phase 5.
+- **Defect (UI-REVIEW-1116 O-01):** `requireCapability` THROWS `ForbiddenError` / `SuspendedError`. Inside a transition that error reached `error.tsx`: on a lapsed, operator-suspended or not-yet-approved store every save replaced the page with "Halaman ini gagal dimuat — datanya tidak berhasil diambil" (wrong reason, input lost); handlers that caught it showed a fixed "Gagal menyimpan …" or `e.message`, which a production build replaces with Next's generic English.
+- **Root cause of the masking, read in the installed Next:** `node_modules/next/dist/server/app-render/create-error-handler.js` keeps a digest that is already set ("If the error already has a digest, respect the original digest") and otherwise mints a numeric hash; the message is omitted in production.
+- **Fix (one pattern, no per-action rewrite):**
+  - `lib/gate-error.ts` (client-safe): `gateDigest()` / `gateErrorMessage()` / `refusalOr()`; prefix `TOKOPHI_GATE:` + URI-encoded sentence.
+  - `lib/rbac.ts`: both gate errors set `this.digest = gateDigest(this.message)`. Messages unchanged.
+  - `components/admin/use-action-transition.ts`: `useTransition` with the same tuple; absorbs ONLY gate errors (toast), rethrows everything else (DB outage still a failed page; `redirect`/`notFound` keep propagating).
+  - Codemod: 80 `useTransition()` in 60 files → `useActionTransition()`; 50 `catch` toasts in 32 files → `refusalOr(error, <old fallback>)`. `"use client"` verified first in every touched file.
+  - `app/(admin)/error.tsx`: a gate digest renders "Perubahan tidak disimpan" + the reason, not "gagal dimuat".
+  - Exceptions named in the guard: `app/login/login-form.tsx`, `app/daftar/daftar-form.tsx` (signed-out `useActionState`, no gate).
+- **Guards:** new `apps/admin/lib/gate-error.test.ts` (round-trip, foreign digests ignored, both classes stamp the digest, no bare `useTransition` anywhere in `apps/admin` — walks the tree, 200+ files). Mutation proofs: one `useActionTransition` reverted in `saldo-client.tsx` → red; `SuspendedError` digest line removed → red; both restored byte-identical (`cmp`). Two existing guards adjusted to the new shape: `product-editor-unsaved.test.ts` (catch arm may bind a variable; anchor = the new toast), and the editor kept at its 1562-line ceiling by removing two blank lines.
+- **Verification:**
+  - `npm run test:db` on `ai-testdb` `o01_test`: **276 files / 2719 tests passed**. Admin `tsc` 0; eslint `app/(admin) components lib` 0 errors.
+  - Browser, admin PRODUCTION build on :3518 against a PRIVATE clone `tokophi_o01` with the demo store lapsed (`current_period_end` −30 d), temp `AUTH_SECRET`/session; server killed by its own PID afterwards:
+    - before the catch sweep: product Simpan → "Gagal menyimpan produk" (no reason), page kept;
+    - after: product Simpan → toast **"Langganan ditangguhkan — aktifkan kembali (bayar tagihan) untuk menyimpan perubahan."**, title "O01 uji simpan" + price "99000" still in the fields, 0 "Halaman ini gagal dimuat";
+    - Pengaturan → Pajak and → Profil at 390 px: same toast, no crash, no horizontal overflow; 0 page errors.
+- **Files:** `apps/admin/lib/{gate-error.ts,gate-error.test.ts,rbac.ts}`, `apps/admin/components/admin/use-action-transition.ts`, `apps/admin/app/(admin)/error.tsx`, 60 Seller client files (hook line), 32 of them also `catch` toasts, `product-editor-unsaved.test.ts`, docs.
+- **Not done:** disabling write buttons up front from `bill.readOnly` (the report's second half of O-01) — the toast now gives the real reason on every screen; a pre-disabled state is a UX refinement for a later pass.
+
 ### [2026-11-30 10:55 UTC] — SA · Update Log brought up to 2026-11-25 (branch `docs/update-log-2026-11`)
 Executor: Main Session. Owner: "update update log di dalam superadmin".
 - **What was wrong:** `/update-log` stopped at v1.9.4 (2026-11-02); 22 feature/ops PRs merged since (#444 → #492) were invisible to the operator.

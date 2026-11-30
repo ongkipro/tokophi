@@ -3,6 +3,7 @@
 // The stored VALUE stays a plain URL string (back-compat: old templates keep working, storefront reads
 // it unchanged). Sources: the store's media library, a fresh upload, a pasted URL, or a product /
 // category's own photo. Everything it reads is already tenant-scoped server-side.
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { UploadCloud, ImageIcon, X, Check, Link2, LayoutGrid, Package, Tag, ArrowLeft } from "lucide-react";
@@ -103,7 +104,7 @@ export function ImagePickerField({
   const [tab, setTab] = React.useState<TabKey>("galeri");
   const [q, setQ] = React.useState("");
   const [urlDraft, setUrlDraft] = React.useState("");
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   // ── Galeri is PAGED (owner request 2026-08-24) ─────────────────────────────────────────────────

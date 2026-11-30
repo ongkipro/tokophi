@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -17,7 +18,7 @@ const fmt = (d: Date | string | null) =>
 export function KelolaOrderPanel({ orderNumber }: { orderNumber: string }) {
   const canOrders = useCan("orders:write");
   const [panel, setPanel] = React.useState<Panel | null>(null);
-  const [busy, startBusy] = React.useTransition();
+  const [busy, startBusy] = useActionTransition();
 
   const load = React.useCallback(() => {
     getKelolaOrderPanel(orderNumber).then(setPanel).catch(() => setPanel(null));

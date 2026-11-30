@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Plus,
@@ -191,15 +193,15 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
   const { icon: SourceIcon, className: sourceClass } = SOURCE_META[lead.source];
   const canWrite = useCan("crm:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const move = (stage: LeadStage) =>
     start(async () => {
       try {
         await setLeadStage(lead.id, stage);
         toast.success(`${lead.name} dipindah ke ${stage}.`);
         router.refresh();
-      } catch {
-        toast.error("Gagal memindah tahap — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal memindah tahap — coba lagi."));
       }
     });
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -209,8 +211,8 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
         await deleteLead(lead.id);
         toast.success("Prospek dihapus.");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }
@@ -306,7 +308,7 @@ function AddLeadDialog() {
   const [nilai, setNilai] = React.useState("");
   const [note, setNote] = React.useState("");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
 
   const save = () =>
     start(async () => {
@@ -323,7 +325,7 @@ function AddLeadDialog() {
         setOpen(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Gagal menambah prospek.");
+        toast.error(refusalOr(e, e instanceof Error ? e.message : "Gagal menambah prospek."));
       }
     });
 

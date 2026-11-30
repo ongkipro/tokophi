@@ -1,4 +1,6 @@
 "use client";
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { Calendar, Check, ChevronDown, Download, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -117,7 +119,7 @@ export function SaldoFilters({
   total: number;
 }) {
   const { filter } = useSaldoUrl();
-  const [busy, start] = React.useTransition();
+  const [busy, start] = useActionTransition();
 
   const status = filters.status ?? "semua";
   const active = !!filters.from || !!filters.to || status !== "semua";
@@ -137,8 +139,8 @@ export function SaldoFilters({
         const period = filters.from || filters.to ? `-${filters.from ?? "awal"}_${filters.to ?? "kini"}` : "";
         exportCsv(`${CSV_NAME[tab]}${period}`, rows);
         toast.success(`${rows.length} baris diekspor.`);
-      } catch {
-        toast.error("Gagal mengekspor CSV.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal mengekspor CSV."));
       }
     });
 

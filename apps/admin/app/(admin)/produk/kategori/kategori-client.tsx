@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,7 +54,7 @@ function StatusBadge({ published }: { published: boolean }) {
 function RowActions({ c, storefrontBase }: { c: Collection; storefrontBase: string }) {
   const canWrite = useCan("content:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   // The live storefront page only resolves for a published category with a handle; a draft would 404.
   const storeUrl = c.published && c.handle && storefrontBase ? `${storefrontBase}/kategori/${c.handle}` : null;
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -62,8 +64,8 @@ function RowActions({ c, storefrontBase }: { c: Collection; storefrontBase: stri
         await deleteCollection(c.id);
         toast.success("Kategori dihapus.");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }

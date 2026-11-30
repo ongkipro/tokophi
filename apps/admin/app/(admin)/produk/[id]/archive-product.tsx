@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -17,7 +19,7 @@ import { deleteProduct } from "@/lib/actions/products";
  */
 export function ArchiveProductButton({ productId, disabled }: { productId: string; disabled?: boolean }) {
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const archive = () =>
     start(async () => {
@@ -26,8 +28,8 @@ export function ArchiveProductButton({ productId, disabled }: { productId: strin
         toast.success("Produk diarsipkan");
         router.push("/produk");
         router.refresh();
-      } catch {
-        toast.error("Gagal mengarsipkan produk");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal mengarsipkan produk"));
         setConfirmOpen(false);
       }
     });

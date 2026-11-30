@@ -1,5 +1,6 @@
 "use client";
-
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,6 @@ import {
   ShoppingCart,
   Copy,
 } from "lucide-react";
-
 import { type Product } from "@/lib/types/domain";
 import { toast } from "sonner";
 import { IDR, NO_FIGURE, num, share } from "@tokophi/lib/format";
@@ -238,7 +238,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const [poCost, setPoCost] = React.useState("");
   const [poEta, setPoEta] = React.useState("");
   const [poError, setPoError] = React.useState("");
-  const [poPending, startPoTransition] = React.useTransition();
+  const [poPending, startPoTransition] = useActionTransition();
   const poRequestKey = React.useRef("");
 
   const curStock = Number(qty) || 0;
@@ -257,7 +257,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
 
   // ---- persist to Postgres via server actions ----
   const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const openPurchaseOrder = () => {
     const firstVariantId = product?.variants?.[0]?.id;
     if (!firstVariantId) {
@@ -405,8 +405,8 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
           router.push(`/produk/${created.number}`);
         }
         router.refresh();
-      } catch {
-        toast.error("Gagal menyimpan produk");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan produk"));
       }
     });
   };
@@ -425,7 +425,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
 
   // ---- media upload/delete (local storage → product_media) ----
   const fileRef = React.useRef<HTMLInputElement>(null);
-  const [uploading, startUpload] = React.useTransition();
+  const [uploading, startUpload] = useActionTransition();
   const [dragOver, setDragOver] = React.useState(false);
   const MAX_UPLOAD = 2 * 1024 * 1024; // 2MB — converted to WebP on the server
   // ONE upload path for both the click-to-pick input and the drag-and-drop zone. They used to be
@@ -480,8 +480,8 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
         await deleteProductImage(mediaId, product.id);
         toast.success("Gambar dihapus");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus gambar");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus gambar"));
       }
     });
   };

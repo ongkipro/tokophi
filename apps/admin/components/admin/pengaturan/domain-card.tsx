@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Globe, Loader2, Copy, Check, Star, Trash2, ShieldCheck, TriangleAlert, Lock, ExternalLink, LifeBuoy } from "lucide-react";
@@ -88,7 +89,7 @@ export function DomainCard() {
   const [cnameTarget, setCnameTarget] = React.useState("cname.tokophi.cc");
   const [systemDomain, setSystemDomain] = React.useState("");
   const [host, setHost] = React.useState("");
-  const [busy, start] = React.useTransition();
+  const [busy, start] = useActionTransition();
   const [busyId, setBusyId] = React.useState<string | null>(null);
 
   const load = React.useCallback(() => {

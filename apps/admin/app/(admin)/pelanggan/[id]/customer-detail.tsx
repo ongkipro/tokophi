@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -119,7 +121,7 @@ export function CustomerDetail({
 
   const router = useRouter();
   const canWrite = useCan("customers:write");
-  const [saving, startSaving] = React.useTransition();
+  const [saving, startSaving] = useActionTransition();
   const saveProfile = () => {
     if (!canWrite) {
       toast.error("Akses ditolak — peran Anda tidak bisa mengubah pelanggan");
@@ -130,8 +132,8 @@ export function CustomerDetail({
         await updateCustomer(customer.id, { tags, notes: note });
         toast.success("Catatan pelanggan disimpan");
         router.refresh();
-      } catch {
-        toast.error("Gagal menyimpan");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan"));
       }
     });
   };

@@ -1,4 +1,6 @@
 "use client";
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -196,7 +198,7 @@ export function SaldoClient({
   const router = useRouter();
   const { filter } = useSaldoUrl();
   const canWrite = useCan("settings:write");
-  const [busy, start] = React.useTransition();
+  const [busy, start] = useActionTransition();
 
   /**
    * Wipe every filter this screen owns; `filter()` also resets the page for us.
@@ -224,8 +226,8 @@ export function SaldoClient({
     setLoadingInvoice(true);
     try {
       setDetail(await fetchInvoiceDetail(orderId));
-    } catch {
-      toast.error("Gagal memuat rincian invoice.");
+    } catch (error) {
+      toast.error(refusalOr(error, "Gagal memuat rincian invoice."));
     } finally {
       setLoadingInvoice(false);
     }
@@ -250,8 +252,8 @@ export function SaldoClient({
       try {
         const d = await fetchInvoiceDetail(orderId);
         setRowDetail((prev) => ({ ...prev, [orderId]: d }));
-      } catch {
-        toast.error("Gagal memuat rincian pesanan.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal memuat rincian pesanan."));
         setRowDetail((prev) => ({ ...prev, [orderId]: null }));
       } finally {
         setRowLoading(null);

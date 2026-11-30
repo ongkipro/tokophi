@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { brandShades, DEFAULT_BRAND_COLOR } from "@tokophi/lib/colors";
 import { toast } from "sonner";
@@ -31,7 +33,7 @@ export function BrandColorDialog({
   const canWrite = useCan("theme:write");
   const [hex, setHex] = React.useState(initialColor || DEFAULT_BRAND_COLOR);
   const [open, setOpen] = React.useState(false);
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const openedWith = React.useRef(initialColor || DEFAULT_BRAND_COLOR);
   const savedRef = React.useRef(false);
 
@@ -71,8 +73,8 @@ export function BrandColorDialog({
         } else {
           toast.error(res.error);
         }
-      } catch {
-        toast.error("Gagal menyimpan warna brand");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan warna brand"));
       }
     });
   };

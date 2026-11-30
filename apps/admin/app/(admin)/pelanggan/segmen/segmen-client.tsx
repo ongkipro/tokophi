@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Users, TrendingUp, TrendingDown, Plus, MoreHorizontal,
@@ -46,7 +48,7 @@ function segmentVisual(name: string): { Icon: typeof Users; tint: string } {
 function SegmentActions({ segment }: { segment: CustSegment }) {
   const router = useRouter();
   const canWrite = useCan("crm:write");
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [editOpen, setEditOpen] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const remove = () =>
@@ -55,8 +57,8 @@ function SegmentActions({ segment }: { segment: CustSegment }) {
         await deleteSegment(segment.id);
         toast.success(`Segmen "${segment.name}" dihapus`);
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus segmen");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus segmen"));
       } finally {
         setConfirmOpen(false);
       }
@@ -94,7 +96,7 @@ function SegmentActions({ segment }: { segment: CustSegment }) {
 // Mounted only while open, so the fields seed fresh from the segment each time.
 function EditSegmentDialog({ segment, onOpenChange }: { segment: CustSegment; onOpenChange: (o: boolean) => void }) {
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [name, setName] = React.useState(segment.name);
   const [description, setDescription] = React.useState(segment.description);
   const save = () =>
@@ -169,7 +171,7 @@ function CreateSegmentDialog({ onOpenChange }: { onOpenChange: (o: boolean) => v
   const router = useRouter();
   const [name, setName] = React.useState("");
   const [desc, setDesc] = React.useState("");
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const create = () => {
     if (!name.trim()) {
       toast.error("Nama segmen wajib diisi");
@@ -181,8 +183,8 @@ function CreateSegmentDialog({ onOpenChange }: { onOpenChange: (o: boolean) => v
         toast.success("Segmen dibuat");
         onOpenChange(false);
         router.refresh();
-      } catch {
-        toast.error("Gagal membuat segmen");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal membuat segmen"));
       }
     });
   };

@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Image from "next/image";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ const KIND_ORDER = ["qris", "va", "ewallet", "retail"];
 // Subscription payment: pick cycle → Lanjutkan → choose channel (platform-enabled) → show VA/QRIS.
 // An existing unpaid invoice is RESUMED (never duplicated).
 export function PaySubscription({ firstInvoicePaid, codeDiscountIdr, discountCode, pending, channels, ppnEnabled }: { firstInvoicePaid: boolean; codeDiscountIdr: number; discountCode: string | null; pending: PaymentDetail | null; channels: PlatformChannel[]; ppnEnabled: boolean }) {
-  const [saving, start] = React.useTransition();
+  const [saving, start] = useActionTransition();
   const [cycle, setCycle] = React.useState<Cycle>("monthly");
   const [pickOpen, setPickOpen] = React.useState(false);
   const [chosen, setChosen] = React.useState<string>("");

@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -149,7 +151,7 @@ export function InventoriClient({
   // Persist only the rows whose stock the user changed.
   const router = useRouter();
   const canWrite = useCan("inventory:write");
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const changed = React.useMemo(() => {
     const list: NonNullable<Product["variants"]>[0][] = [];
     for (const p of products) {
@@ -196,8 +198,8 @@ export function InventoriClient({
           toast.success(`Stok ${res.updated.length} varian diperbarui`);
         }
         router.refresh();
-      } catch {
-        toast.error("Gagal memperbarui stok");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal memperbarui stok"));
       }
     });
   };

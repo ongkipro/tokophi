@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -54,7 +56,7 @@ function daysAgoLabel(days: number) {
 function RowActions({ id }: { id: string }) {
   const canWrite = useCan("content:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const del = () =>
     start(async () => {
@@ -62,8 +64,8 @@ function RowActions({ id }: { id: string }) {
         await deleteArticle(id);
         toast.success("Artikel dihapus.");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }

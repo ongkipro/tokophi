@@ -3,6 +3,7 @@ import { getSession, type Session } from "@/lib/auth";
 import { can, type Capability } from "@/lib/rbac-policy";
 import { getBilling } from "@/lib/data/billing";
 import { logImpersonation } from "@/lib/impersonation";
+import { gateDigest } from "@/lib/gate-error";
 
 // Server-side RBAC guard. The role→capability matrix lives in the client-safe
 // lib/rbac-policy.ts (shared with the UI). This module adds the enforcement that
@@ -11,10 +12,13 @@ export { can, ROLE_CAPS, ROLE_LABEL, type Role, type Capability } from "@/lib/rb
 
 export class ForbiddenError extends Error {
   readonly capability: Capability;
+  /** Carries the sentence to the browser through a production build — see `lib/gate-error.ts`. */
+  readonly digest: string;
   constructor(cap: Capability) {
     super(`Akses ditolak — peran Anda tidak punya izin “${cap}”.`);
     this.name = "ForbiddenError";
     this.capability = cap;
+    this.digest = gateDigest(this.message);
   }
 }
 
@@ -24,6 +28,8 @@ export class ForbiddenError extends Error {
 // is fixed by paying, an operator suspension is not (paying it will not unlock anything). Telling a
 // merchant we locked for abuse to "bayar tagihan" invites a payment that changes nothing.
 export class SuspendedError extends Error {
+  /** Carries the sentence to the browser through a production build — see `lib/gate-error.ts`. */
+  readonly digest: string;
   constructor(reason?: string | null) {
     super(
       reason === undefined
@@ -31,6 +37,7 @@ export class SuspendedError extends Error {
         : `Toko ditangguhkan oleh TokoΦ${reason ? ` — ${reason}` : ""}. Perubahan tidak bisa disimpan; hubungi kami lewat Bantuan.`,
     );
     this.name = "SuspendedError";
+    this.digest = gateDigest(this.message);
   }
 }
 

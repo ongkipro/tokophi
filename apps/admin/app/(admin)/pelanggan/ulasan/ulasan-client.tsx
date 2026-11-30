@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { setReviewStatus, deleteReview, replyToReview } from "@/lib/actions/reviews";
@@ -302,7 +304,7 @@ function ReviewRow({ review: r }: { review: Review }) {
 
 function ReviewActions({ id, status, reply = "" }: { id: string; status: ReviewStatus; reply?: string }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [replyOpen, setReplyOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const run = (fn: () => Promise<{ ok: boolean }>, msg: string) =>
@@ -312,8 +314,8 @@ function ReviewActions({ id, status, reply = "" }: { id: string; status: ReviewS
         if (!r.ok) throw new Error();
         toast.success(msg);
         router.refresh();
-      } catch {
-        toast.error("Gagal — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal — coba lagi."));
       }
     });
   // Closes the confirm when the delete settles either way; `run` owns the toasts.

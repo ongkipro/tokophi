@@ -1,6 +1,7 @@
 "use client";
 // Pengaturan → Affiliate: the seller's OWN switch for the store affiliate programme (ADR 0022 — no Super
 // Admin gate). Rates, approvals and payouts live on the Affiliate screen; this card only turns it on/off.
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { getAffiliateProgramEnabled, setAffiliateProgramEnabled } from "@/lib/ac
 export function AffiliateCard() {
   const canWrite = useCan("affiliates:write");
   const [enabled, setEnabled] = React.useState<boolean | null>(null);
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
 
   React.useEffect(() => {
     getAffiliateProgramEnabled().then(setEnabled);

@@ -1,5 +1,6 @@
 "use client";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useActionTransition } from "@/components/admin/use-action-transition";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -139,7 +140,7 @@ export function Topbar({
 }) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const router = useRouter();
-  const [, startSwitch] = useTransition();
+  const [, startSwitch] = useActionTransition();
   // The switcher's rows are the layout's `listMemberships` read — the SESSION user's live
   // memberships, so an impersonated session shows exactly the one granted store. The mock STORES
   // list this used to fall back to offered shops the user had no membership in at all.

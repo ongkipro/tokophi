@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,8 +29,8 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
   // on the shop's origin, on the page carrying the COD order form. Everything ELSE on this screen
   // stays `content:write` — the escalation is on the executable markup, not on the feature.
   const canEditHtml = useCan("landing:html");
-  const [saving, startSave] = React.useTransition();
-  const [deleting, startDelete] = React.useTransition();
+  const [saving, startSave] = useActionTransition();
+  const [deleting, startDelete] = useActionTransition();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
 

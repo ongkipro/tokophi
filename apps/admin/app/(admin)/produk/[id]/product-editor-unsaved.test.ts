@@ -47,7 +47,7 @@ function check(src: string) {
       new RegExp(`await\\s+${action}\\s*\\([^)]*\\)\\s*;\\s*setSavedSnapshot\\s*\\(\\s*snapshot\\s*\\)\\s*;[\\s\\S]{0,200}?router\\s*\\.\\s*push`),
     );
   }
-  const catchArm = code.slice(code.indexOf("await updateProduct")).match(/catch\s*\{[\s\S]*?\}/);
+  const catchArm = code.slice(code.indexOf("await updateProduct")).match(/catch\s*(?:\(\s*\w+\s*\)\s*)?\{[\s\S]*?\}/);
   expect(catchArm, "save catch arm not found").not.toBeNull();
   expect(catchArm![0]).not.toMatch(/setSavedSnapshot/);
 }
@@ -73,7 +73,7 @@ describe("product editor unsaved-changes guard", () => {
     expect(real).toContain(reset);
     expect(() => check(real.replace(reset, "await updateProduct(product.id, input);"))).toThrow();
 
-    const failed = 'toast.error("Gagal menyimpan produk");';
+    const failed = 'toast.error(refusalOr(error, "Gagal menyimpan produk"));';
     expect(real).toContain(failed);
     expect(() => check(real.replace(failed, `setSavedSnapshot(snapshot);\n        ${failed}`))).toThrow();
   });

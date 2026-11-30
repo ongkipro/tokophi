@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
@@ -12,7 +13,7 @@ export function ReturCard() {
   const canWrite = useCan("settings:write");
   const [loaded, setLoaded] = React.useState(false);
   const [days, setDays] = React.useState("");
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
 
   React.useEffect(() => {
     getReturnWindow().then((d) => {

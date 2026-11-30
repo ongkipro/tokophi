@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -18,7 +20,7 @@ export function PromoHubCard({ initial }: { initial: PromoHubConfig }) {
   const [title, setTitle] = React.useState(initial.title);
   const [subtitle, setSubtitle] = React.useState(initial.subtitle);
   const [banner, setBanner] = React.useState(initial.bannerUrl);
-  const [saving, start] = React.useTransition();
+  const [saving, start] = useActionTransition();
 
   const dirty = title !== initial.title || subtitle !== initial.subtitle || banner !== initial.bannerUrl;
 
@@ -27,8 +29,8 @@ export function PromoHubCard({ initial }: { initial: PromoHubConfig }) {
       try {
         const r = await setPromoHub({ title, subtitle, bannerUrl: banner });
         if (r.ok) toast.success("Halaman promo disimpan.");
-      } catch {
-        toast.error("Gagal menyimpan — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan — coba lagi."));
       }
     });
 

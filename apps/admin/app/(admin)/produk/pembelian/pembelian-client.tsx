@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Plus, MoreHorizontal, Eye, PackageCheck, XCircle, Undo2,
@@ -93,15 +95,15 @@ function StatCard({ icon, label, value, accent, hint }: {
 function RowActions({ po }: { po: PurchaseOrder }) {
   const router = useRouter();
   const canWrite = useCan("purchases:write");
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const receive = () =>
     startTransition(async () => {
       try {
         await receivePurchaseOrder(po.id);
         toast.success(`${po.id} diterima — stok diperbarui`);
         router.refresh();
-      } catch {
-        toast.error("Gagal menerima pesanan");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menerima pesanan"));
       }
     });
   // Diterima karena salah klik: kembalikan stok yang sempat ditambahkan, PO kembali ke "Dipesan".
@@ -130,8 +132,8 @@ function RowActions({ po }: { po: PurchaseOrder }) {
         await cancelPurchaseOrder(po.id);
         toast.success(`${po.id} dibatalkan`);
         router.refresh();
-      } catch {
-        toast.error("Gagal membatalkan pesanan");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal membatalkan pesanan"));
       }
     });
   const received = po.status === "diterima";
@@ -170,7 +172,7 @@ function CreateOrderDialog({ products }: { products: POProduct[] }) {
   const [eta, setEta] = React.useState("");
   const [note, setNote] = React.useState("");
   const [lines, setLines] = React.useState<Line[]>([]);
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const requestKey = React.useRef("");
 
   const addLine = () => setLines((l) => [...l, { variantId: "", qty: 1, cost: 0 }]);
@@ -216,8 +218,8 @@ function CreateOrderDialog({ products }: { products: POProduct[] }) {
         setOpen(false);
         reset();
         router.refresh();
-      } catch {
-        toast.error("Gagal membuat pesanan");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal membuat pesanan"));
       }
     });
   };

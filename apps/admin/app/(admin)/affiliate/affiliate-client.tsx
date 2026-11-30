@@ -4,6 +4,7 @@
 // (lib/actions/affiliates.ts), which carry the capability check. Phones get labelled cards instead of
 // the tables (which clipped the actions off-screen); reject / deactivate / mark-paid ask first.
 
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -140,7 +141,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 
 function useAction() {
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, success: string) =>
     start(async () => {
       const r = await fn();
@@ -243,7 +244,7 @@ function ExportCommissions({ range }: { range: AffiliateProgram["exportRange"] }
   const canWrite = useCan("affiliates:write");
   const [from, setFrom] = React.useState(range.from);
   const [to, setTo] = React.useState(range.to);
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   if (!canWrite) return null;
   const download = () =>
     start(async () => {
@@ -732,7 +733,7 @@ function AddAffiliateDialog() {
   const canWrite = useCan("affiliates:write");
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [f, setF] = React.useState({ name: "", phone: "", email: "", code: "", bankName: "", bankAccount: "", bankHolder: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   if (!canWrite) return null;
@@ -786,7 +787,7 @@ function AddAffiliateDialog() {
 function EditAffiliateDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const initial = () => ({
     name: a.name,
     phone: a.phone,

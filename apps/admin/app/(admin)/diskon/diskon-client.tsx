@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -175,7 +177,7 @@ function UsageCell({ used, limit }: { used: number; limit: number }) {
 function RowActions({ id }: { id: string }) {
   const canWrite = useCan("discounts:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const del = () =>
     start(async () => {
@@ -183,8 +185,8 @@ function RowActions({ id }: { id: string }) {
         await deleteDiscount(id);
         toast.success("Diskon dihapus.");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }

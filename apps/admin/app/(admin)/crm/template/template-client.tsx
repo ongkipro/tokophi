@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Plus, MoreHorizontal, Pencil, Copy, Trash2, MessageSquare,
@@ -130,7 +132,7 @@ function renderBody(text: string) {
 function CardActions({ t }: { t: WaTemplate }) {
   const canWrite = useCan("crm:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [editOpen, setEditOpen] = React.useState(false);
 
   const dup = () =>
@@ -139,8 +141,8 @@ function CardActions({ t }: { t: WaTemplate }) {
         await createWaTemplate({ name: `${t.name} (salinan)`, type: t.type, body: t.body });
         toast.success("Template diduplikat.");
         router.refresh();
-      } catch {
-        toast.error("Gagal menduplikat — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menduplikat — coba lagi."));
       }
     });
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -150,8 +152,8 @@ function CardActions({ t }: { t: WaTemplate }) {
         await deleteWaTemplate(t.id);
         toast.success("Template dihapus.");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }
@@ -223,7 +225,7 @@ function TemplateDialog({
 }: { initial?: WaTemplate; onOpenChange: (o: boolean) => void }) {
   const editing = !!initial;
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [name, setName] = React.useState(initial?.name ?? "");
   const [jenis, setJenis] = React.useState<TemplType>(initial?.type ?? "keranjang");
   const [body, setBody] = React.useState(initial?.body ?? "");
@@ -239,7 +241,7 @@ function TemplateDialog({
         onOpenChange(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Gagal menyimpan template.");
+        toast.error(refusalOr(e, e instanceof Error ? e.message : "Gagal menyimpan template."));
       }
     });
 

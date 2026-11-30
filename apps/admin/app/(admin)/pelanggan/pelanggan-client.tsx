@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -96,7 +98,7 @@ type AccountTab = "semua" | "terdaftar" | "tamu";
 function RowMenu({ c }: { c: CustomerRow }) {
   const canWrite = useCan("customers:write");
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const del = () =>
     start(async () => {
@@ -105,7 +107,7 @@ function RowMenu({ c }: { c: CustomerRow }) {
         toast.success("Pelanggan dihapus.");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Gagal menghapus — coba lagi.");
+        toast.error(refusalOr(e, e instanceof Error ? e.message : "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }
@@ -162,7 +164,7 @@ function AddCustomerDialog() {
   const canWrite = useCan("customers:write");
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -178,7 +180,7 @@ function AddCustomerDialog() {
         setOpen(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Gagal menambah pelanggan.");
+        toast.error(refusalOr(e, e instanceof Error ? e.message : "Gagal menambah pelanggan."));
       }
     });
 

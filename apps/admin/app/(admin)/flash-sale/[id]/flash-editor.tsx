@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,7 +55,7 @@ export function FlashEditor({
   const [prices, setPrices] = React.useState<Record<string, string>>(() =>
     Object.fromEntries((sale?.items ?? []).map((i) => [i.productId, String(i.salePriceIdr)])),
   );
-  const [saving, start] = React.useTransition();
+  const [saving, start] = useActionTransition();
 
   const setPrice = (id: string, v: string) =>
     setPrices((p) => ({ ...p, [id]: v.replace(/[^\d]/g, "") }));
@@ -105,7 +107,7 @@ export function FlashEditor({
         router.push("/flash-sale");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Gagal menyimpan — coba lagi.");
+        toast.error(refusalOr(e, e instanceof Error ? e.message : "Gagal menyimpan — coba lagi."));
       }
     });
 
@@ -120,8 +122,8 @@ export function FlashEditor({
         toast.success("Flash sale dihapus.");
         router.push("/flash-sale");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }
