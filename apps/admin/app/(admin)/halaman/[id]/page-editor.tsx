@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -81,7 +83,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
 
   // ---- persist ----
   const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const buildInput = (): PageInput => ({
     title: title.trim(),
     handle: effectiveHandle,
@@ -117,8 +119,8 @@ export function PageEditor({ page }: { page?: CmsPage }) {
         }
         router.push("/halaman");
         router.refresh();
-      } catch {
-        toast.error("Gagal menyimpan halaman");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan halaman"));
       }
     });
   };
@@ -135,8 +137,8 @@ export function PageEditor({ page }: { page?: CmsPage }) {
         toast.success("Halaman dihapus");
         router.push("/halaman");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus halaman");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus halaman"));
       }
     });
   };

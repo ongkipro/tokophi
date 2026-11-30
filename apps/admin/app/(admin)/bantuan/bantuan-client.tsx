@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ import { TicketStatus } from "./ticket-status";
 export function BantuanClient({ tickets }: { tickets: TicketRow[] }) {
   const router = useRouter();
   const canWrite = useCan("support:write");
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [open, setOpen] = React.useState(false);
   const [subject, setSubject] = React.useState("");
   const [body, setBody] = React.useState("");

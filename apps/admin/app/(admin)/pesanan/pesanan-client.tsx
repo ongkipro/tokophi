@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useActionTransition } from "@/components/admin/use-action-transition";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -67,7 +68,7 @@ export function PesananClient({
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const canWrite = useCan("orders:write");
 
   const { rows, counts, total, page, pageCount, pageSize, couriers, methods } = list;

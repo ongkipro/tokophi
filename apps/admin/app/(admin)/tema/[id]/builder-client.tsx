@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -44,7 +46,7 @@ export function BuilderClient({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  const [isPending, startTransition] = React.useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [previewBrandColor, setPreviewBrandColor] = React.useState(initialBrandColor);
   const [previewTheme, setPreviewTheme] = React.useState<{ font: FontPairingId; tone: NeutralTone }>(() => {
     const theme = (initialStoreTheme ?? {}) as { font?: FontPairingId; tone?: NeutralTone };
@@ -107,8 +109,8 @@ export function BuilderClient({
         const res = await saveTemplate(templateId, data);
         if (res.ok) { setDirty(false); toast.success("Template tersimpan"); }
         else toast.error(res.error);
-      } catch {
-        toast.error("Gagal menyimpan template");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan template"));
       }
     });
   };

@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Loader2, PauseCircle, Plug, ShieldAlert } from "lucide-react";
@@ -35,7 +36,7 @@ export function PluginCard() {
   const canManage = useCan("plugins:manage");
   const [card, setCard] = React.useState<PluginCardState | null>(null);
   const [loadError, setLoadError] = React.useState(false);
-  const [busy, startBusy] = React.useTransition();
+  const [busy, startBusy] = useActionTransition();
   const [url, setUrl] = React.useState("");
   const [secret, setSecret] = React.useState("");
   const [confirmRemove, setConfirmRemove] = React.useState(false);

@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -167,8 +169,8 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
       if (!newest) { toast.error("Gambar terunggah tapi tidak ditemukan di Files."); return; }
       setImageUrl(newest.url);
       toast.success("Gambar diunggah (WebP) — tekan Simpan untuk menyimpannya ke koleksi.");
-    } catch {
-      toast.error("Gagal mengunggah gambar.");
+    } catch (error) {
+      toast.error(refusalOr(error, "Gagal mengunggah gambar."));
     } finally {
       setImgBusy(false);
     }
@@ -176,7 +178,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
 
   // ---- persist ----
   const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const buildInput = (): CollectionInput => ({
     name: name.trim(),
     description,
@@ -212,8 +214,8 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
         }
         router.push("/produk/kategori");
         router.refresh();
-      } catch {
-        toast.error("Gagal menyimpan koleksi");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan koleksi"));
       }
     });
   };
@@ -225,8 +227,8 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
         toast.success("Koleksi dihapus");
         router.push("/produk/kategori");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus koleksi");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus koleksi"));
       }
     });
   };

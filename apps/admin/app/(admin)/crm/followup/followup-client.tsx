@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { setFollowupStatus } from "@/lib/actions/crm";
@@ -179,7 +181,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
   const router = useRouter();
   const canWrite = useCan("crm:write");
   const storeName = useStoreName();
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useActionTransition();
 
   function markDone(id: string) {
     setDone((prev) => {
@@ -192,8 +194,8 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
         await setFollowupStatus(id, "selesai");
         toast.success("Follow-up ditandai selesai");
         router.refresh();
-      } catch {
-        toast.error("Gagal memperbarui follow-up");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal memperbarui follow-up"));
       }
     });
   }

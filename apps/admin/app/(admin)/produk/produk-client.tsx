@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -114,7 +116,7 @@ function RowActions({ id, number, className }: { id: string; number?: number; cl
   const canDelete = useCan("products:delete");
   const canWrite = useCan("products:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const dup = () =>
     start(async () => {
       const r = await duplicateProduct(id);
@@ -128,8 +130,8 @@ function RowActions({ id, number, className }: { id: string; number?: number; cl
         await deleteProduct(id);
         toast.success("Produk diarsipkan.");
         router.refresh();
-      } catch {
-        toast.error("Gagal mengarsipkan — coba lagi.");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal mengarsipkan — coba lagi."));
       } finally {
         setConfirmOpen(false);
       }
@@ -260,7 +262,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
       return next;
     });
   const clearSel = () => setSelected(new Set());
-  const [bulkPending, startBulk] = React.useTransition();
+  const [bulkPending, startBulk] = useActionTransition();
   const [bulkArchiveOpen, setBulkArchiveOpen] = React.useState(false);
   const doBulk = async (fn: (ids: string[]) => Promise<{ ok: boolean; count: number }>, verb: string) => {
     const ids = [...selected];
@@ -270,8 +272,8 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
       toast.success(`${num(r.count)} produk ${verb}.`);
       clearSel();
       router.refresh();
-    } catch {
-      toast.error(`Gagal — coba lagi.`);
+    } catch (error) {
+      toast.error(refusalOr(error, `Gagal — coba lagi.`));
     }
   };
   const runBulk = (fn: (ids: string[]) => Promise<{ ok: boolean; count: number }>, verb: string) =>

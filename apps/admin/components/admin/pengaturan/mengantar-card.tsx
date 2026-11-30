@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Loader2, Truck, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
@@ -35,7 +36,7 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
   const canOwn = useCan("settings:write");
   // undefined = still loading · null = this store is not on Mengantar (or the read failed) → render nothing.
   const [card, setCard] = React.useState<MengantarCardState | null | undefined>(undefined);
-  const [busy, startBusy] = React.useTransition();
+  const [busy, startBusy] = useActionTransition();
 
   const load = React.useCallback(() => {
     getMengantarCard().then(setCard).catch(() => setCard(null));

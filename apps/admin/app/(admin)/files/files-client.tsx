@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,7 @@ const kb = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${
 export function FilesClient({ media, total, page, pageSize }: { media: MediaItem[]; total: number; page: number; pageSize: number }) {
   const router = useRouter();
   const canWrite = useCan("media:write");
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [drag, setDrag] = React.useState(false);
   const [toDelete, setToDelete] = React.useState<MediaItem | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);

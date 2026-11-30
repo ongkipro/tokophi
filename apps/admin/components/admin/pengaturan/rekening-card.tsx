@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Landmark, Loader2, Info, ShieldCheck } from "lucide-react";
@@ -19,7 +20,7 @@ import { saveBankAccount } from "@/lib/actions/ledger";
 export function RekeningCard() {
   const canWrite = useCan("settings:write");
   const [loading, setLoading] = React.useState(true);
-  const [saving, start] = React.useTransition();
+  const [saving, start] = useActionTransition();
 
   const [bankName, setBankName] = React.useState("");
   const [bankAccount, setBankAccount] = React.useState("");

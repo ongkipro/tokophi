@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
@@ -235,7 +237,7 @@ export function OrderDetail({
   const action = primaryAction(order.status);
   const router = useRouter();
   const canWrite = useCan("orders:write");
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const advance = () => {
     if (!action) return;
     startTransition(async () => {
@@ -244,8 +246,8 @@ export function OrderDetail({
         if (res.applied) toast.success(action.toast);
         else toast.error(orderStatusRefusalMessage(res.reason));
         router.refresh();
-      } catch {
-        toast.error("Gagal memperbarui status pesanan");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal memperbarui status pesanan"));
       } finally {
         setConfirmOpen(false);
       }
@@ -283,15 +285,15 @@ export function OrderDetail({
         setReturnOpen(false);
         toast.success("Pesanan ditandai retur — stok dikembalikan.");
         router.refresh();
-      } catch {
-        toast.error("Gagal menandai retur");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menandai retur"));
       }
     });
   };
 
   // live shipping rates from KiriminAja (platform-managed aggregator)
   const [rateOpen, setRateOpen] = React.useState(false);
-  const [ratePending, startRate] = React.useTransition();
+  const [ratePending, startRate] = useActionTransition();
   const [rates, setRates] = React.useState<Rate[]>([]);
   const [rateMeta, setRateMeta] = React.useState<{
     origin?: string;
@@ -442,7 +444,7 @@ export function OrderDetail({
 
   // DEMO/SANDBOX ONLY — "Cetak resi" itself stamps a placeholder AWB then prints when there is no real
   // resi yet (see printLabel). The action refuses in production; the button path only runs when allowed.
-  const [demoPending, startDemo] = React.useTransition();
+  const [demoPending, startDemo] = useActionTransition();
 
   // Create a real payment bill (VA/QRIS/DANA) for this order via the platform PSP.
   const PAY_CHANNELS = [
@@ -583,9 +585,9 @@ export function OrderDetail({
         totalQty,
         weightLabel: formatWeight(shipment.weightGrams),
       });
-    } catch {
+    } catch (error) {
       if (win) win.close();
-      toast.error("Label tidak bisa dibuat — nomor resi tidak valid.");
+      toast.error(refusalOr(error, "Label tidak bisa dibuat — nomor resi tidak valid."));
       return;
     }
     const w = win ?? window.open("", "_blank", "width=460,height=700");

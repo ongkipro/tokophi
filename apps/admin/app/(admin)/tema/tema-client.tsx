@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -82,7 +84,7 @@ export function TemaClient({ templates, collections, products, brandColor, galle
   const canWrite = useCan("theme:write");
   const router = useRouter();
   const [tab, setTab] = React.useState<TemplateType>("homepage");
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   // Every theme action returns { ok } | { ok: false, error } (see lib/actions/theme.ts) — a
   // thrown error means something unexpected (or RBAC), so it gets a generic toast.
@@ -101,8 +103,8 @@ export function TemaClient({ templates, collections, products, brandColor, galle
           } else {
             toast.error(res.error ?? "Gagal menyimpan");
           }
-        } catch {
-          toast.error("Gagal menyimpan — coba lagi");
+        } catch (error) {
+          toast.error(refusalOr(error, "Gagal menyimpan — coba lagi"));
         }
       });
     },

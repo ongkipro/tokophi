@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { UserPlus, MoreHorizontal, Copy, Check } from "lucide-react";
@@ -46,7 +47,7 @@ export function PenggunaCard() {
   const canManage = useCan("settings:write");
   const [rows, setRows] = React.useState<StoreUserRow[] | null>(null);
   const [inviteOpen, setInviteOpen] = React.useState(false);
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   // Who is about to lose access. "Keluarkan" used to run straight from the menu item — one
   // mis-tap and a team member was locked out (TASKS Epic 1: no silent destructive clicks).
   const [removing, setRemoving] = React.useState<{ userId: string; email: string } | null>(null);
@@ -162,7 +163,7 @@ function InviteDialog({ onOpenChange, onDone }: { onOpenChange: (o: boolean) => 
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [role, setRole] = React.useState<ManageableRole>("staff");
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   // Set ONLY on `outcome: "created"` — the branch where the action wrote the row carrying this
   // string's hash. Locks the form into a "done" state; the password is shown once and never re-read.
   const [created, setCreated] = React.useState<{ email: string; password: string } | null>(null);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Plus,
@@ -389,7 +390,7 @@ function CreateMenuDialog({
   const [open, setOpen] = React.useState(false);
   const [title, setTitle] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
-  const [pending, startCreating] = React.useTransition();
+  const [pending, startCreating] = useActionTransition();
   const handle = title.trim() ? toHandle(title) : "";
 
   function submit() {
@@ -493,7 +494,7 @@ export function NavigasiClient({ menus: initialMenus }: { menus: NavMenu[] }) {
 
   const router = useRouter();
   const canWrite = useCan("content:write");
-  const [saving, startSaving] = React.useTransition();
+  const [saving, startSaving] = useActionTransition();
   const handleSaveMenu = () => {
     if (!activeMenu) return;
     if (!canWrite) { toast.error("Akses ditolak — peran Anda tidak bisa mengubah menu"); return; }

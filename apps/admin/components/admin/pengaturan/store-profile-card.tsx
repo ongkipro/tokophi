@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Store, Loader2, MessageCircle, MapPin, Phone, Share2, Mail } from "lucide-react";
@@ -38,7 +39,7 @@ import { BrandingUpload } from "@/components/admin/pengaturan/branding-upload";
 export function StoreProfileCard() {
   const canWrite = useCan("settings:write");
   const [loading, setLoading] = React.useState(true);
-  const [saving, start] = React.useTransition();
+  const [saving, start] = useActionTransition();
 
   const [name, setName] = React.useState("");
   const [tagline, setTagline] = React.useState("");

@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Image from "next/image";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { ShieldCheck, KeyRound, Smartphone } from "lucide-react";
 import { changePassword, setup2FA, enable2FA, disable2FA } from "@/lib/actions/security";
 
 export function SecurityClient({ email, twoFactor }: { email: string; twoFactor: boolean }) {
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
 
   // change password
   const [cur, setCur] = React.useState("");

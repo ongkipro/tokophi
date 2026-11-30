@@ -1,6 +1,8 @@
 "use client";
 // "Katalog Iklan" — surfaces the always-on product feed URL (ADR 0011) so the merchant can actually
 // paste it into Google Merchant / Meta Commerce / TikTok. A feed no one can find is a dead feature.
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { Rss, Copy, Check, ExternalLink, ShoppingBag, Sparkles, TriangleAlert } from "lucide-react";
@@ -40,7 +42,7 @@ function FeedRow({ label, url, copied, onCopy }: { label: string; url: string; c
 function CatalogIdSection({ scheme, published }: { scheme: string; published: number }) {
   const canWrite = useCan("integrations:write");
   const router = useRouter();
-  const [busy, start] = React.useTransition();
+  const [busy, start] = useActionTransition();
   const [confirming, setConfirming] = React.useState(false);
 
   if (scheme === "number") {
@@ -115,8 +117,8 @@ export function FeedCard({ feed }: { feed: FeedStatus }) {
       setCopied(url);
       toast.success("URL feed disalin");
       setTimeout(() => setCopied(""), 1500);
-    } catch {
-      toast.error("Gagal menyalin — salin manual");
+    } catch (error) {
+      toast.error(refusalOr(error, "Gagal menyalin — salin manual"));
     }
   };
 

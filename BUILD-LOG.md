@@ -8,6 +8,42 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 08:20 UTC] — REVIEW · UI-UNIFY: Seller + Super Admin as one library (read-only agent review + main-session spot check)
+Executor: one read-only review agent (report) + Main Session (verification). Owner: "jalankan agent untuk review admin dashboard ui ux dan super admin jadi 1 kesatuan librari … pastikan pakai shadcn".
+- **Report:** `specs/docs/tasks/2026-11-30-admin-ui-unification-review.md` (verdict, architecture options A–E, findings with file:line, 8-phase plan, 4 owner decisions). Static review at `3b1ce65a`; nothing rendered — contrast figures are computed, visual claims marked "needs browser check".
+- **Recommendation:** grow `@tokophi/ui` (no new package): primitives at `@tokophi/ui/<name>`, domain-free composed admin patterns at `@tokophi/ui/admin/*` MOVED from `apps/admin/components/admin/`; app shells stay separate (different data, separately contract-tested).
+- **Spot-checked by the main session (true at `3b1ce65a`):** `apps/super-admin/app/globals.css` lines 1–151 = `packages/ui/src/styles/globals.css` byte for byte, and neither app imports the package stylesheet; `apps/admin/components.json` → `@/components/ui`, `@/lib/utils` (both absent), no `packages/ui/components.json`; raw palette classes 1084 in the two apps (agent counted 1123 with a wider pattern) vs 0 in `packages/ui`; `bits.tsx` STATUS_STYLES uses `text-amber-600` on `bg-amber-500/12`; `store-detail.tsx` "Hapus" calls `removeStoreUser` directly from `onClick`.
+- **Not done:** no code change. Task line `UI-UNIFY` added to TASKS.md.
+
+### [2026-11-30 07:56 UTC] — DEPLOY · #493 (UI-REVIEW-1116) + #494 (Update Log) live as `3b1ce65a` (REV-1130)
+Executor: Main Session. Owner: "rekomendasimu" (deploy first, then O-01).
+- **Pre-checks (DEPLOY.md step 1):** CI on `main` `3b1ce65a` success; `tokophi-coolify /api/v1/deployments` → `[]`; disk 24 %; `ops/tokophi-probe.sh` exit 0.
+- **Deploy:** manual `POST /api/v1/deploy?uuid=qbd85i0yfaugxctv8pb15djw` → `ickrugxlgjl7bg1pcjryjext`, build started 07:46:32 UTC, `finished` ≈07:53 (queued ~16 min before that).
+- **Landed:** admin, super-admin, storefront, landing, docs, account, affiliate all on `…_<app>:3b1ce65a…` `(healthy)`; `migrate` Exited (0) (no migration in this release, 127); `seed` Exited (0); cron-tracking `ok:true … errors:0`; disk 35 % after the build.
+- **Live:** `ops/tokophi-probe.sh` exit 0 (incl. `db_ongkir` 200 with rows); apex / `app./login` / `rich./login` / `toko.` / `batiknusantara.tokophi.id` / `affiliate./masuk` / `panduan.` 200 with full-size bodies; `app.tokophi.com/login` form carries no `action` attribute (UIR-08 `onSubmit` shipped), 0 console errors at 390 px.
+- **Not exercised on production:** the product-price and PPN fixes (they need a signed-in write on a real store); proven on a private clone before merge (BUILD-LOG 11:40 UTC).
+
+### [2026-11-30 08:00 UTC] — FIX · REV-1130-5 / O-01: a refused write no longer replaces the Seller page (branch `fix/o01-gate-errors`)
+Executor: Main Session. Owner: "rekomendasimu" → "kerjakan dan sempurnakan". Plan: `specs/docs/tasks/2026-11-30-review-followup.md` phase 5.
+- **Defect (UI-REVIEW-1116 O-01):** `requireCapability` THROWS `ForbiddenError` / `SuspendedError`. Inside a transition that error reached `error.tsx`: on a lapsed, operator-suspended or not-yet-approved store every save replaced the page with "Halaman ini gagal dimuat — datanya tidak berhasil diambil" (wrong reason, input lost); handlers that caught it showed a fixed "Gagal menyimpan …" or `e.message`, which a production build replaces with Next's generic English.
+- **Root cause of the masking, read in the installed Next:** `node_modules/next/dist/server/app-render/create-error-handler.js` keeps a digest that is already set ("If the error already has a digest, respect the original digest") and otherwise mints a numeric hash; the message is omitted in production.
+- **Fix (one pattern, no per-action rewrite):**
+  - `lib/gate-error.ts` (client-safe): `gateDigest()` / `gateErrorMessage()` / `refusalOr()`; prefix `TOKOPHI_GATE:` + URI-encoded sentence.
+  - `lib/rbac.ts`: both gate errors set `this.digest = gateDigest(this.message)`. Messages unchanged.
+  - `components/admin/use-action-transition.ts`: `useTransition` with the same tuple; absorbs ONLY gate errors (toast), rethrows everything else (DB outage still a failed page; `redirect`/`notFound` keep propagating).
+  - Codemod: 80 `useTransition()` in 60 files → `useActionTransition()`; 50 `catch` toasts in 32 files → `refusalOr(error, <old fallback>)`. `"use client"` verified first in every touched file.
+  - `app/(admin)/error.tsx`: a gate digest renders "Perubahan tidak disimpan" + the reason, not "gagal dimuat".
+  - Exceptions named in the guard: `app/login/login-form.tsx`, `app/daftar/daftar-form.tsx` (signed-out `useActionState`, no gate).
+- **Guards:** new `apps/admin/lib/gate-error.test.ts` (round-trip, foreign digests ignored, both classes stamp the digest, no bare `useTransition` anywhere in `apps/admin` — walks the tree, 200+ files). Mutation proofs: one `useActionTransition` reverted in `saldo-client.tsx` → red; `SuspendedError` digest line removed → red; both restored byte-identical (`cmp`). Two existing guards adjusted to the new shape: `product-editor-unsaved.test.ts` (catch arm may bind a variable; anchor = the new toast), and the editor kept at its 1562-line ceiling by removing two blank lines.
+- **Verification:**
+  - `npm run test:db` on `ai-testdb` `o01_test`: **276 files / 2719 tests passed**. Admin `tsc` 0; eslint `app/(admin) components lib` 0 errors.
+  - Browser, admin PRODUCTION build on :3518 against a PRIVATE clone `tokophi_o01` with the demo store lapsed (`current_period_end` −30 d), temp `AUTH_SECRET`/session; server killed by its own PID afterwards:
+    - before the catch sweep: product Simpan → "Gagal menyimpan produk" (no reason), page kept;
+    - after: product Simpan → toast **"Langganan ditangguhkan — aktifkan kembali (bayar tagihan) untuk menyimpan perubahan."**, title "O01 uji simpan" + price "99000" still in the fields, 0 "Halaman ini gagal dimuat";
+    - Pengaturan → Pajak and → Profil at 390 px: same toast, no crash, no horizontal overflow; 0 page errors.
+- **Files:** `apps/admin/lib/{gate-error.ts,gate-error.test.ts,rbac.ts}`, `apps/admin/components/admin/use-action-transition.ts`, `apps/admin/app/(admin)/error.tsx`, 60 Seller client files (hook line), 32 of them also `catch` toasts, `product-editor-unsaved.test.ts`, docs.
+- **Not done:** disabling write buttons up front from `bill.readOnly` (the report's second half of O-01) — the toast now gives the real reason on every screen; a pre-disabled state is a UX refinement for a later pass.
+
 ### [2026-11-30 10:55 UTC] — SA · Update Log brought up to 2026-11-25 (branch `docs/update-log-2026-11`)
 Executor: Main Session. Owner: "update update log di dalam superadmin".
 - **What was wrong:** `/update-log` stopped at v1.9.4 (2026-11-02); 22 feature/ops PRs merged since (#444 → #492) were invisible to the operator.

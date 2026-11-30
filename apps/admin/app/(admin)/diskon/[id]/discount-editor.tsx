@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -113,7 +115,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
   const previewCode = code || "KODE";
 
   const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const buildInput = (): DiscountInput => ({
     code: code.trim(),
     type,
@@ -158,8 +160,8 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
         toast.success(`Diskon ${discount.code} dihapus`);
         router.push("/diskon");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus diskon");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus diskon"));
       }
     });
   }

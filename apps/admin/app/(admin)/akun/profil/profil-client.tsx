@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -14,7 +15,7 @@ import { updateProfile, type Profile } from "@/lib/actions/profile";
 import { ROLE_LABEL, type Role } from "@/lib/rbac-policy";
 
 export function ProfilClient({ profile }: { profile: Profile }) {
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [name, setName] = React.useState(profile.name);
   const [email, setEmail] = React.useState(profile.email);
   const [currentPassword, setCurrentPassword] = React.useState("");

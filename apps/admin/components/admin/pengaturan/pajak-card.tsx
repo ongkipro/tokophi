@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
@@ -15,7 +16,7 @@ export function PajakCard() {
   const [enabled, setEnabled] = React.useState(false);
   const [rate, setRate] = React.useState("11");
   const [inclusive, setInclusive] = React.useState(false);
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
 
   React.useEffect(() => {
     getTaxSettings().then((s) => {

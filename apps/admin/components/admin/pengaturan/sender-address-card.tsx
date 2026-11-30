@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { MapPin, Search, Check } from "lucide-react";
@@ -38,7 +39,7 @@ export function SenderAddressCard() {
   const [q, setQ] = React.useState("");
   const [results, setResults] = React.useState<{ id: number; text: string }[]>([]);
   const [searching, setSearching] = React.useState(false);
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   React.useEffect(() => {
     getSenderAddress().then((s) => {

@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +22,7 @@ const time = (d: Date) => new Date(d).toLocaleString("id-ID", { day: "numeric", 
 export function ThreadClient({ ticket }: { ticket: TicketDetail }) {
   const router = useRouter();
   const canWrite = useCan("support:write");
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [body, setBody] = React.useState("");
   const closed = ticket.status === "closed";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,7 +32,7 @@ function StatusBadge({ row }: { row: FlashSaleRow }) {
 function RowActions({ id }: { id: string }) {
   const canWrite = useCan("discounts:write");
   const router = useRouter();
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const del = () =>
     start(async () => {

@@ -11,7 +11,7 @@
 > copy `--immutable`, Seller Dashboard Antrian Kerja = the Pesanan tab counts (25, not 15). **No migration** (still 127 · head `0126`). `npm run test:db` on an ai-testdb clone: **271 files green**
 > after the two expected fixes. R2 offsite restored 2026-11-16 07:16 UTC (`offsite-ok`, bucket lock on `postgres/`).
 
-> **2026-11-16 — UI-REVIEW-1116 (written on `fix/seller-superadmin-review-1116`, left uncommitted; ported onto `main` 2026-11-30, PR #493 merged `851c3a2a`, NOT deployed):** Seller + Super Admin
+> **2026-11-16 — UI-REVIEW-1116 (written on `fix/seller-superadmin-review-1116`, left uncommitted; ported onto `main` 2026-11-30, PR #493 merged `851c3a2a`, DEPLOYED `3b1ce65a` 2026-11-30):** Seller + Super Admin
 > review; 25 fixes (report `specs/docs/tasks/2026-11-16-seller-superadmin-ui-review.md`). **No migration** (still 127 ·
 > head `0126`). `npm run test:db` on a private `_test` DB: **271 files / 2688 tests passed** (+ new guards
 > `rank-floors.test.ts`, `product-numbers.test.ts`). 🔴→🟢 once merged: Dashboard "Status Pesanan" breakdown (was the 50 newest

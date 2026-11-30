@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -398,9 +399,9 @@ function TrackingCard({ cfg, health }: { cfg: TrackingConfig; health?: TrackingH
   const [capiToken, setCapiToken] = React.useState(""); // blank = leave stored token unchanged
   const [testCode, setTestCode] = React.useState(cfg.testEventCode);
   const [adsSendTo, setAdsSendTo] = React.useState(cfg.adsSendTo);
-  const [saving, start] = React.useTransition();
-  const [retrying, startRetry] = React.useTransition();
-  const [testing, startTest] = React.useTransition();
+  const [saving, start] = useActionTransition();
+  const [retrying, startRetry] = useActionTransition();
+  const [testing, startTest] = useActionTransition();
 
   const test = () =>
     startTest(async () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -41,7 +43,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
   const canContact = useCan("crm:write");
   const [tab, setTab] = React.useState<Tab>("semua");
   const [query, setQuery] = React.useState("");
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [busyId, setBusyId] = React.useState<string | null>(null);
 
   // TRUE totals (SQL counts over the whole 30-day window), not the length of the loaded slice — the
@@ -86,8 +88,8 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
           description: "Status kirim/baca tidak bisa kami pastikan dari wa.me.",
         });
         router.refresh();
-      } catch {
-        toast.error("Gagal mencatat upaya kontak");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal mencatat upaya kontak"));
       } finally {
         setBusyId(null);
       }

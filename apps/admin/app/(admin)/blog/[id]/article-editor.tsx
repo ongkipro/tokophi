@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -109,7 +111,7 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
 
   // ---- persist ----
   const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const slugFallback = title.trim().toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const buildInput = (): ArticleInput => ({
     title: title.trim(),
@@ -143,8 +145,8 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
         }
         router.push("/blog");
         router.refresh();
-      } catch {
-        toast.error("Gagal menyimpan artikel");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan artikel"));
       }
     });
   };
@@ -156,8 +158,8 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
         toast.success("Artikel dihapus");
         router.push("/blog");
         router.refresh();
-      } catch {
-        toast.error("Gagal menghapus artikel");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menghapus artikel"));
       }
     });
   };

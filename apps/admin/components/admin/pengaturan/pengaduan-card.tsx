@@ -1,4 +1,5 @@
 "use client";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
@@ -13,7 +14,7 @@ export function PengaduanCard() {
   const [loaded, setLoaded] = React.useState(false);
   const [days, setDays] = React.useState("");
   const [hasWhatsapp, setHasWhatsapp] = React.useState(true);
-  const [pending, start] = React.useTransition();
+  const [pending, start] = useActionTransition();
 
   React.useEffect(() => {
     getComplaintService().then((s) => {

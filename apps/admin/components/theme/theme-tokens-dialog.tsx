@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import {
@@ -50,7 +52,7 @@ export function ThemeTokensDialog({
   const [font, setFont] = React.useState<FontPairingId>(resolved.font.id);
   const [tone, setTone] = React.useState<NeutralTone>(resolved.tone);
   const [open, setOpen] = React.useState(false);
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
   const openedWith = React.useRef<{ font: FontPairingId; tone: NeutralTone }>({ font: resolved.font.id, tone: resolved.tone });
   const savedRef = React.useRef(false);
 
@@ -84,8 +86,8 @@ export function ThemeTokensDialog({
         savedRef.current = true;
         toast.success("Tampilan toko tersimpan");
         setOpen(false);
-      } catch {
-        toast.error("Gagal menyimpan tampilan");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan tampilan"));
       }
     });
   };

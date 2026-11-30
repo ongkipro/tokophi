@@ -2,7 +2,7 @@
 
 All notable changes. Dates are absolute. Phase: local backend done (Postgres + Drizzle, RBAC + RLS enforcing) · **rebranded to TokoΦ 2026-07-08** · focus = admin-client feature depth (VPS infra deferred).
 
-## 2026-11-16 — Review tombol & tampilan Dashboard Seller dan Super Admin (UI-REVIEW-1116) — PR #493, merged (851c3a2a), belum di-deploy
+## 2026-11-16 — Review tombol & tampilan Dashboard Seller dan Super Admin (UI-REVIEW-1116) — PR #493, merged (851c3a2a), live 2026-11-30
 
 - **Seller — uang & angka:** harga produk tidak lagi salah simpan ("150.000" dulu tersimpan Rp150, "150,000" Rp0) — kolom angka hanya menerima digit dan server menolak angka tidak valid. Tarif PPN "11,5" tidak lagi diam-diam jadi 100% (ditolak dengan pesan). Dashboard menghitung **semua** pesanan (dulu hanya 50 terbaru: "Perlu dikirim" 17 padahal 41).
 - **Seller — konfirmasi:** Batalkan / Selesaikan pesanan (daftar & detail), Arsipkan produk, dan Keluarkan anggota tim sekarang minta konfirmasi dulu.

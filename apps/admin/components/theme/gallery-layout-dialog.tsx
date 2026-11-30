@@ -1,5 +1,7 @@
 "use client";
 
+import { refusalOr } from "@/lib/gate-error";
+import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
 import { saveProductCardAspect, saveProductGalleryAspect, saveProductGalleryLayout } from "@/lib/actions/theme";
@@ -97,7 +99,7 @@ export function GalleryLayoutDialog({ initialLayout, initialAspect, initialCardA
   const [aspect, setAspect] = React.useState<GalleryAspect>(initialAspect);
   const [cardAspect, setCardAspect] = React.useState<GalleryAspect>(initialCardAspect);
   const [open, setOpen] = React.useState(false);
-  const [pending, startTransition] = React.useTransition();
+  const [pending, startTransition] = useActionTransition();
 
   const handleSave = () => {
     if (!canWrite) {
@@ -116,8 +118,8 @@ export function GalleryLayoutDialog({ initialLayout, initialAspect, initialCardA
         if (!res3.ok) { toast.error(`Galeri tersimpan, tapi rasio kartu gagal: ${res3.error}`); return; }
         toast.success("Layout galeri tersimpan");
         setOpen(false);
-      } catch {
-        toast.error("Gagal menyimpan layout galeri");
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menyimpan layout galeri"));
       }
     });
   };
