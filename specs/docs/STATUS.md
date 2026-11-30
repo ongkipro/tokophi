@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-11-30 12:47 UTC — production on `4e6f028b`:** UI-UNIFY 1–4b live (one token source; tone tokens; `@tokophi/ui/admin/*`; Super Admin on the shared PageHeader/KpiTile/EmptyState with a 3-up dashboard; confirm before destructive operator actions; real tabs), O-01 (gate refusals as toasts) and **Next.js 16.4.6** (7 medium advisories closed). No migration (127). Disk 34 % after cleanup. BUILD-LOG 2026-11-30 12:47.
+>
 > **2026-11-25 09:08 UTC — INCIDENT closed: every public host was down since 2026-11-22 08:17 UTC** (302 loop / 503) because the
 > Cloudflare SSL mode of `tokophi.com`, `tokophi.id`, `tokophi.cc` had been flipped to `flexible` in an account-wide sweep. Restored
 > (com/id `strict`, cc `full`); apex, `app.`, `rich.`, `toko.`, `panduan.`, `batiknusantara.tokophi.id`, redirects and `op:"search"`
