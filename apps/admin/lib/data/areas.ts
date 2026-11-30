@@ -1,9 +1,12 @@
 import "server-only";
 import { pickKelurahan, pickMengantarKelurahan } from "@/lib/kelurahan-pick";
 import { db, schema } from "@tokophi/db";
+import { areaNameCandidates, mgNorm } from "@tokophi/db/mengantar-bridges";
 import { or, ilike, eq, asc, sql } from "drizzle-orm";
 import { kaAddressByName } from "@tokophi/lib/kiriminaja";
+import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { likeEscape } from "@tokophi/lib/like";
+import { mgSearchArea, type MgArea, type MgCallOptions } from "@tokophi/lib/mengantar";
 
 // The STRUCTURED parts, not just the display string: the storefront checkout uses them to auto-fill
 // Kota and Provinsi from the chosen kecamatan, so the shopper types the district once instead of
@@ -251,4 +254,94 @@ export async function mengantarDestination(
     .where(eq(schema.kiriminajaAreas.id, districtId))
     .limit(1);
   return rep?.areaId ? { areaId: rep.areaId, from: "district" } : null;
+}
+
+const MG_DEST_FALLBACK_TTL_MS = 24 * 3600_000;
+
+/**
+ * Pure, deterministic selection from `mgSearchArea` results for an unbridged district (SOM Step C2).
+ * Accepts ONLY exact normalised `(district, province)` candidate matches belonging to a SINGLE
+ * `(city, district)` in Mengantar's response — never guesses across ambiguous cities.
+ */
+export function pickMengantarLiveArea(
+  area: { district?: string | null; city?: string | null; province?: string | null },
+  hits: MgArea[],
+  kelurahanName?: string | null,
+): string | null {
+  const wantDistricts = new Set(areaNameCandidates(area.district));
+  const wantProvinces = new Set(areaNameCandidates(area.province));
+  if (!wantDistricts.size || !wantProvinces.size || !hits.length) return null;
+
+  const overlaps = (set: Set<string>, raw: string) => areaNameCandidates(raw).some((c) => set.has(c));
+  const matched = hits.filter((h) => h.id && overlaps(wantDistricts, h.district) && overlaps(wantProvinces, h.province));
+  if (!matched.length) return null;
+
+  const wantCities = new Set(areaNameCandidates(area.city));
+  const byCity = wantCities.size ? matched.filter((h) => overlaps(wantCities, h.city)) : [];
+  const pool = byCity.length ? byCity : matched;
+
+  // Ambiguity guard: refuse if matches span more than one distinct normalised (city, district).
+  const distinctGroups = new Set(pool.map((h) => `${mgNorm(h.city)}|${mgNorm(h.district)}`));
+  if (distinctGroups.size !== 1) return null;
+
+  if ((kelurahanName ?? "").trim()) {
+    const wantKel = new Set(areaNameCandidates(kelurahanName));
+    const kelHit = pool.find((h) => overlaps(wantKel, h.subdistrict));
+    if (kelHit) return kelHit.id;
+  }
+
+  const sorted = [...pool].sort((a, b) =>
+    `${a.postalCode}|${a.subdistrict}|${a.id}`.localeCompare(`${b.postalCode}|${b.subdistrict}|${b.id}`),
+  );
+  return sorted[0]?.id ?? null;
+}
+
+/** Primary keyword to search Mengantar when a KiriminAja district has no local bridge. */
+function searchKeywordForDistrict(district: string): string {
+  const base = district.replace(/\([^)]*\)/g, " ").replace(/\s*\/\s*/g, "/").trim();
+  const firstVariant = base
+    .split(/\s+/)
+    .map((tok) => (tok.includes("/") ? tok.split("/")[0] : tok))
+    .join(" ")
+    .trim();
+  return firstVariant || district.trim();
+}
+
+/**
+ * SOM Step C2 — deterministic Mengantar destination resolver with live `mgSearchArea` fallback:
+ *   1. Local bridge (`mengantarDestination`: exact kelurahan bridge → district representative).
+ *   2. If still unbridged AND we have a real `(district, province)` row in `kiriminaja_areas`,
+ *      query Mengantar's `GET /address/search` (cached 24h on positive hits so checkout quote and
+ *      order re-quote agree deterministically) and accept ONLY an unambiguous match via `pickMengantarLiveArea`.
+ *   3. Otherwise `null` — the caller refuses cleanly ("Ongkir belum tersedia untuk kecamatan ini.").
+ */
+export async function resolveMengantarDestinationFallback(
+  districtId: number,
+  kelurahanName: string | null | undefined,
+  call: MgCallOptions,
+): Promise<{ areaId: string; from: "kelurahan" | "district" | "live-search" } | null> {
+  const local = await mengantarDestination(districtId, kelurahanName);
+  if (local) return local;
+  if (!Number.isFinite(districtId) || districtId <= 0) return null;
+
+  const area = await areaById(districtId);
+  if (!area?.district || !area?.province) return null;
+
+  const normKel = (kelurahanName ?? "").trim().toLowerCase();
+  const cacheKey = `mg:dest-fallback:${call.cfg.env}:${districtId}:${normKel}`;
+  const cached = cacheGet<string>(cacheKey);
+  if (cached) return { areaId: cached, from: "live-search" };
+
+  const keyword = searchKeywordForDistrict(area.district);
+  if (!keyword) return null;
+  try {
+    const r = await mgSearchArea(keyword, call);
+    if (!r.ok || !r.data.length) return null;
+    const picked = pickMengantarLiveArea(area, r.data, kelurahanName);
+    if (!picked) return null;
+    cacheSet(cacheKey, picked, MG_DEST_FALLBACK_TTL_MS);
+    return { areaId: picked, from: "live-search" };
+  } catch {
+    return null;
+  }
 }

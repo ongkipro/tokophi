@@ -3803,9 +3803,11 @@
           "kelurahanForDistrict",
           "kelurahanWithKaIdForDistrict",
           "mengantarDestination",
+          "pickMengantarLiveArea",
           "provinceForDistrict",
           "resolveArea",
           "resolveDestinationKelurahan",
+          "resolveMengantarDestinationFallback",
           "searchAreaLocal"
         ]
       },

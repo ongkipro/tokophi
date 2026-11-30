@@ -29,7 +29,7 @@ import { DEFAULT_SHIPPING_PROVIDER, type MengantarConfig, type ShippingProvider 
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { isInstantCourier } from "@tokophi/lib/couriers";
 import { kaServiceGroups, mengantarRates, type QuotedRate } from "@/lib/shipping-quote";
-import { mengantarDestination } from "@/lib/data/areas";
+import { resolveMengantarDestinationFallback } from "@/lib/data/areas";
 import { weightForOrder } from "@/lib/shipping-weight";
 import { composePickupAddress } from "@/lib/pickup-address";
 import { applyOrderStatusChange, shipmentLocked, type OrderStatus } from "@/lib/order-status";
@@ -178,7 +178,7 @@ async function orderRates(storeId: string, ctx: NonNullable<OrderCtx>, call: Cal
   const origin = s?.senderMengantarAreaId?.trim();
   if (!origin) return { ok: false, error: "Alamat pengambilan toko belum diatur (Pengaturan → Alamat)." };
   if (!o.shipDistrictId) return { ok: false, error: "Kecamatan tujuan pesanan tidak diketahui — pesanan ini tidak bisa dihitung ongkirnya." };
-  const priceDest = await mengantarDestination(o.shipDistrictId, null);
+  const priceDest = await resolveMengantarDestinationFallback(o.shipDistrictId, null, call);
   if (!priceDest) return { ok: false, error: "Ongkir belum tersedia untuk kecamatan tujuan ini." };
 
   const platformRows = await db.select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled, services: schema.platformCouriers.services }).from(schema.platformCouriers);
@@ -430,7 +430,7 @@ export async function bookMengantar(
   // kecamatan's REPRESENTATIVE kelurahan — same kecamatan, while the street, kelurahan name and kodepos
   // the courier reads travel in the address text. Upgrade path if a misroute is ever reported: stamp
   // `from` at checkout and surface it like `destinationGuessed`.
-  const destAreaId = o.shipAreaId?.trim() || (o.shipDistrictId ? (await mengantarDestination(o.shipDistrictId, o.shipKelurahanName))?.areaId : null);
+  const destAreaId = o.shipAreaId?.trim() || (o.shipDistrictId ? (await resolveMengantarDestinationFallback(o.shipDistrictId, o.shipKelurahanName, call))?.areaId : null);
   if (!destAreaId) return { ok: false, error: `Area tujuan pesanan ${o.number} tidak ditemukan di Mengantar.` };
 
   // Re-price on the server immediately before booking; `input.cost` is display state.

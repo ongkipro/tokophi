@@ -8,7 +8,7 @@ import { getProviderConfig, DEFAULT_SHIPPING_PROVIDER, type MengantarConfig, typ
 import { openStoreMengantar, refreshStoreMengantarKey, storeShippingProvider } from "@tokophi/db/mengantar-account";
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { courierName, isInstantCourier, isInstantService } from "@tokophi/lib/couriers";
-import { resolveArea, mengantarDestination } from "@/lib/data/areas";
+import { resolveArea, mengantarDestination, resolveMengantarDestinationFallback } from "@/lib/data/areas";
 import { getCodPolicy } from "@/lib/cod";
 import { weightForCart, type CartItemRef } from "@/lib/shipping-weight";
 
@@ -456,7 +456,7 @@ async function quoteMengantar(input: QuoteInput, mg: MengantarConfig): Promise<Q
   // "price shown" == "price charged". The kelurahan (when known) is only the BOOKING address, stamped
   // on the order as `ship_mengantar_area_id`. Whether Mengantar prices differ by kelurahan inside one
   // kecamatan is UNVERIFIED — this choice makes the answer irrelevant to what the shopper pays.
-  const priceDest = await mengantarDestination(input.destinationId, null);
+  const priceDest = await resolveMengantarDestinationFallback(input.destinationId, null, { cfg: mg });
   if (!priceDest) return { ok: false, error: "Ongkir belum tersedia untuk kecamatan ini." };
   const dest = (await mengantarDestination(input.destinationId, input.kelurahan)) ?? priceDest;
 

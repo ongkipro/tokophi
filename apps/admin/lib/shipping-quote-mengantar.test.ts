@@ -52,6 +52,7 @@ vi.mock("@/lib/cod", () => ({
 }));
 
 const { quoteShipping, mengantarRates, kaServiceGroups, mgEstimateCacheKey, findRate } = await import("./shipping-quote");
+const { pickMengantarLiveArea } = await import("@/lib/data/areas");
 
 const STORE = "00000000-0000-4000-8000-000000000001";
 const ORIGIN = "aaaaaaaaaaaaaaaaaaaaaaaa";
@@ -430,5 +431,58 @@ describe("mengantarRates — the courier rule (pure)", () => {
 
   it("never quotes a key with no TokoΦ courier", () => {
     expect(mengantarRates([rate("Ninja"), rate("JNECargo")], { pickupMode: "dropOff", platformOn: ["ninja", "jne"], merchant: null, picked: [] })).toEqual([]);
+  });
+});
+
+describe("SOM Step C2 — deterministic live Mengantar destination fallback", () => {
+  it("pickMengantarLiveArea matches exact (district, province) alias and refuses ambiguous multi-city hits", () => {
+    const hits = [
+      { id: "a1", province: "KALIMANTAN BARAT", city: "KAB. MEMPAWAH", district: "SUNGAI KUNYIT", subdistrict: "DESA B", postalCode: "78372", originCode: null, destinationCode: null },
+      { id: "a2", province: "KALIMANTAN BARAT", city: "KAB. MEMPAWAH", district: "SUNGAI KUNYIT", subdistrict: "DESA A", postalCode: "78371", originCode: null, destinationCode: null },
+    ];
+    expect(pickMengantarLiveArea({ district: "Sei/Sungai Kunyit", city: "Kabupaten Pontianak (Mempawah)", province: "Kalimantan Barat" }, hits, null)).toBe("a2");
+    expect(pickMengantarLiveArea({ district: "Sei/Sungai Kunyit", city: "Kabupaten Pontianak (Mempawah)", province: "Kalimantan Barat" }, hits, "Desa B")).toBe("a1");
+
+    // Ambiguous: same district name in two different cities of the same province when city does not match → null
+    const ambig = [
+      { id: "b1", province: "JAWA TENGAH", city: "KOTA SATU", district: "KEMBAR", subdistrict: "X", postalCode: "50001", originCode: null, destinationCode: null },
+      { id: "b2", province: "JAWA TENGAH", city: "KOTA DUA", district: "KEMBAR", subdistrict: "Y", postalCode: "50002", originCode: null, destinationCode: null },
+    ];
+    expect(pickMengantarLiveArea({ district: "Kembar", city: "Kabupaten Lama", province: "Jawa Tengah" }, ambig, null)).toBeNull();
+  });
+
+  it("quoteShipping resolves an unbridged district via mgSearchArea once and caches it deterministically", async () => {
+    config("mengantar");
+    seed({ rep: null });
+    const liveAreaId = uniq();
+    // Put full area metadata on the unbridged row so areaById returns district + province
+    h.tables.set(schema.kiriminajaAreas, [
+      { id: 9001, areaId: null, districtName: "Sei/Sungai Kunyit", cityType: "Kabupaten", cityName: "Pontianak (Mempawah)", provinceName: "Kalimantan Barat" },
+    ]);
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes("/address/search")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: [
+              { _id: liveAreaId, PROVINCE_NAME: "KALIMANTAN BARAT", CITY_NAME: "KAB. MEMPAWAH", DISTRICT_NAME: "SUNGAI KUNYIT", SUBDISTRICT_NAME: "KUNYIT", ZIP_CODE: "78371" },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ success: true, data: ESTIMATE }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const q1 = await quoteShipping({ storeId: STORE, destinationId: 9001, items: CART });
+    expect(q1).toMatchObject({ ok: true, provider: "mengantar", destinationAreaId: liveAreaId });
+    const searchCalls1 = fetchMock.mock.calls.filter(([u]) => String(u).includes("/address/search"));
+    expect(searchCalls1).toHaveLength(1);
+
+    // Second quote (e.g. /api/public/order re-quote) hits cache — zero extra /address/search calls
+    const q2 = await quoteShipping({ storeId: STORE, destinationId: 9001, items: CART });
+    expect(q2).toMatchObject({ ok: true, provider: "mengantar", destinationAreaId: liveAreaId });
+    const searchCalls2 = fetchMock.mock.calls.filter(([u]) => String(u).includes("/address/search"));
+    expect(searchCalls2).toHaveLength(1);
   });
 });

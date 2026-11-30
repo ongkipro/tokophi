@@ -322,7 +322,7 @@
 | `activity.ts` | `getActivityFeed` |
 | `affiliates.ts` | `getAffiliateProgram` `getPendingAffiliateCount` |
 | `analytics.ts` | `SERIES_DAYS` `dailyStatsRows` `getCategorySales` `getChannelSalesDaily` `getCustomerMix` `getDailyStats` `getHourlyStats` `getOrderStats` `getProductSalesDaily` `getRegionSales` `hourlyStatsRows` |
-| `areas.ts` | `areaById` `kelurahanForDistrict` `kelurahanWithKaIdForDistrict` `mengantarDestination` `provinceForDistrict` `resolveArea` `resolveDestinationKelurahan` `searchAreaLocal` |
+| `areas.ts` | `areaById` `kelurahanForDistrict` `kelurahanWithKaIdForDistrict` `mengantarDestination` `pickMengantarLiveArea` `provinceForDistrict` `resolveArea` `resolveDestinationKelurahan` `resolveMengantarDestinationFallback` `searchAreaLocal` |
 | `articles.ts` | `getArticle` `getArticles` `getBlogs` |
 | `billing.ts` | `getBilling` `getFaktur` `getMyInvoices` `getOwedCodeDiscount` |
 | `bulk-labels.ts` | `bulkLabels` `getBulkLabels` |
