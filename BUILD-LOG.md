@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-11-30 12:55 UTC] — SEC · Next.js 16.4.3 → 16.4.6 (branch `chore/next-16.4.6-security`)
+Executor: Main Session. Owner: "5 urutan rekomendasimu kerjakan" (step 3 of 5).
+- **Why:** every `next build` today stopped once with `SecurityFatalError: Your version of Next.js is affected by a known security vulnerability`. GitHub advisories for `vercel/next.js` published 2026-11-03, all **medium**, all `<= 16.4.4`, patched in **16.4.5**: GHSA-pc58-hwjq-p385 (cross-client response injection, self-hosted fetch forwarding), GHSA-rhh4-g77r-r9qj, GHSA-vvgp-ww4w-46vf, GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8 (cache disclosure/poisoning), GHSA-7qx7-33qx-rqx2 (SVG rejection bypass in image optimization), GHSA-f3mh-rxg3-f5g2 (HttpOnly cookie exposure on Edge routes). No advisory published after 2026-11-04. Picked 16.4.6 (latest 16.x, 2026-11-09).
+- **Change:** `apps/admin` + `apps/super-admin` `package.json`: `next` and `eslint-config-next` 16.4.3 → 16.4.6; `npm install` moved ONLY `next`, `@next/env`, `@next/eslint-plugin-next`, `@next/swc-*`, `eslint-config-next` in `package-lock.json` (reviewed line by line).
+- **Verification:** `build:admin` + `build:super` exit 0 with **0** `SecurityFatalError`; `tsc` 0 on both; admin lint 0 errors, same 13 warnings as `main`; `npm run test:db` (ai-testdb) **278 files / 2747 tests**; `npm audit --omit=dev`: `next` gone (4 → 3 moderate; the rest — `@measured/puck`, `astro`, `uuid` — pre-existing). Browser on production builds against a private clone (`▲ Next.js 16.4.6`): 10 Seller + 7 Super Admin routes 200 with signed-in sessions, a Server Action save ("Pengaturan pajak disimpan."), client navigation, 0 console errors.
+- **Files:** `apps/admin/package.json`, `apps/super-admin/package.json`, `package-lock.json`, `specs/docs/TASKS.md`, `BUILD-LOG.md`.
+
 ### [2026-11-30 13:30 UTC] — UI · UI-UNIFY phase 4a part 2: shared EmptyState in Super Admin; dashboard KPIs 3-up (branch `feat/ui-unify-4a2-empty`, on top of #501)
 Executor: Main Session. Owner: "5 urutan rekomendasimu kerjakan" (step 4 of 5, including the recommended 3-column dashboard).
 - **EmptyState** (`@tokophi/ui/admin/empty-state`) on 11 list-level empties: Toko (no stores vs filtered out, two different states), Tiket (`Belum ada tiket` vs `Tidak ada tiket di tab ini`), Pencairan, refund queue, Pengiriman (none vs filtered), Log Sistem + Akun Affiliate (`kind="filter"` when searched; they point at the page's existing "Hapus filter"/"Hapus pencarian" instead of adding a second button), Paket invoices, store-page transactions. Inline one-liners inside small cards deliberately left as text.
