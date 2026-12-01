@@ -489,6 +489,14 @@ function RowAction({
     );
   }
   if (o.status === "baru") {
+    // O-10: an unpaid non-COD order cannot be advanced to `diproses` (mirrors setOrderStatus).
+    if (!o.paid && o.paymentMethod !== "cod") {
+      return (
+        <Button variant="outline" size="sm" className={className} nativeButton={false} render={<Link href={`/pesanan/${o.number}`} />}>
+          Lihat
+        </Button>
+      );
+    }
     return (
       <Button size="sm" className={cn("gap-1.5", className)} disabled={pending} onClick={() => onAdvance(o, "diproses", "diproses")}>
         <PackageCheck className="size-4" /> Proses

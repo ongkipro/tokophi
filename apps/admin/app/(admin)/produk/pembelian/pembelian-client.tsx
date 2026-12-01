@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { IDR, num } from "@tokophi/lib/format";
 import { type PurchaseOrder, type POStatus } from "@/lib/types/domain";
 import { type POProduct } from "@/lib/data/purchases";
@@ -126,39 +127,53 @@ function RowActions({ po }: { po: PurchaseOrder }) {
       }
       router.refresh();
     });
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
   const cancel = () =>
     startTransition(async () => {
       try {
         await cancelPurchaseOrder(po.id);
+        setConfirmOpen(false);
         toast.success(`${po.id} dibatalkan`);
         router.refresh();
       } catch (error) {
+        setConfirmOpen(false);
         toast.error(refusalOr(error, "Gagal membatalkan pesanan"));
       }
     });
   const received = po.status === "diterima";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Aksi pesanan" />}>
-        <MoreHorizontal />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        {/* No PO detail route/query exists — honest disabled rather than a no-op click. */}
-        <DropdownMenuItem disabled className="opacity-60"><Eye /> Lihat<span className="ml-auto text-[10px] text-muted-foreground">segera</span></DropdownMenuItem>
-        {canWrite && <DropdownMenuItem disabled={pending || received} onClick={receive}><PackageCheck /> Tandai diterima</DropdownMenuItem>}
-        {canWrite && received && <DropdownMenuItem disabled={pending} onClick={unreceive}><Undo2 /> Batalkan penerimaan</DropdownMenuItem>}
-        {canWrite && <DropdownMenuSeparator />}
-        {/* A received PO cannot be cancelled — the server refuses it (deleting it would strand the
-            stock the receipt added). Show that as a disabled item with the way out, instead of an
-            enabled button whose only outcome is "Gagal membatalkan pesanan". */}
-        {canWrite && (
-          <DropdownMenuItem variant="destructive" disabled={pending || received} onClick={cancel}>
-            <XCircle /> Batalkan
-            {received && <span className="ml-auto text-[10px] font-normal text-muted-foreground">sudah diterima</span>}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Aksi pesanan" />}>
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          {/* No PO detail route/query exists — honest disabled rather than a no-op click. */}
+          <DropdownMenuItem disabled className="opacity-60"><Eye /> Lihat<span className="ml-auto text-[10px] text-muted-foreground">segera</span></DropdownMenuItem>
+          {canWrite && <DropdownMenuItem disabled={pending || received} onClick={receive}><PackageCheck /> Tandai diterima</DropdownMenuItem>}
+          {canWrite && received && <DropdownMenuItem disabled={pending} onClick={unreceive}><Undo2 /> Batalkan penerimaan</DropdownMenuItem>}
+          {canWrite && <DropdownMenuSeparator />}
+          {/* A received PO cannot be cancelled — the server refuses it (deleting it would strand the
+              stock the receipt added). Show that as a disabled item with the way out, instead of an
+              enabled button whose only outcome is "Gagal membatalkan pesanan". */}
+          {canWrite && (
+            <DropdownMenuItem variant="destructive" disabled={pending || received} onClick={() => setConfirmOpen(true)}>
+              <XCircle /> Batalkan
+              {received && <span className="ml-auto text-[10px] font-normal text-muted-foreground">sudah diterima</span>}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ConfirmDelete
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`Batalkan ${po.id}?`}
+        description={`Pesanan pembelian ${po.id} ke ${po.supplier} dihapus permanen beserta daftar itemnya (stok tidak berubah karena barang belum diterima).`}
+        confirmLabel="Ya, batalkan"
+        onConfirm={cancel}
+        pending={pending}
+      />
+    </>
   );
 }
 

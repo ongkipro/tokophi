@@ -71,8 +71,8 @@ async function makeOrder(status: string): Promise<string> {
   h.storeId = store.id;
   const number = `INV-${token}`;
   await db.execute(sql`
-    insert into orders (store_id, number, status, channel)
-    values (${store.id}, ${number}, ${sql.raw(`'${status}'`)}, 'meta_ads')`);
+    insert into orders (store_id, number, status, financial_status, channel)
+    values (${store.id}, ${number}, ${sql.raw(`'${status}'`)}, 'dibayar', 'meta_ads')`);
   return number;
 }
 
@@ -152,6 +152,7 @@ describe("every refusal owes the merchant a sentence", () => {
     "status-unchanged",
     "terminal-order",
     "transition-not-allowed",
+    "unpaid-order",
   ];
 
   it.each(ALL)("%s has its own message", (reason) => {

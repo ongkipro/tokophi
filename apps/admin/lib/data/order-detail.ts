@@ -230,6 +230,8 @@ export type OrderAffiliateRecord = {
 };
 
 export type OrderDetail = {
+  /** Authoritative paid flag (`orders.financial_status === "dibayar"`). */
+  paid: boolean;
   lines: OrderLine[];
   money: OrderMoney;
   shipment: OrderShipment;
@@ -669,6 +671,7 @@ export async function getOrderDetail(
     });
 
     return {
+      paid: o.financialStatus === "dibayar",
       lines,
       money,
       shipment: {
