@@ -886,8 +886,17 @@ suite("POST /api/public/order — the first bill's failure modes (PAY-RETRY)", (
     client<{ status: string; request_error: string | null }[]>`
       select status::text, request_error from payments where store_id = ${storeId}`;
 
-  it("gateway REFUSAL → the shell is `gagal` (retryable), the shopper gets a token and our words only", async () => {
+  it("gateway REFUSAL → the shell is `gagal` (retryable), the shopper gets a token, 'Metode ini sedang tidak tersedia.' and transferFallback when bank transfer is enabled", async () => {
     const f = fixtures.alRefused!;
+    await client`
+      insert into store_settings (store_id, bank_name, bank_account, bank_holder)
+      values (${f.id}, 'BCA', '1234567890', 'PT Batik Nusantara')
+      on conflict (store_id) do update
+        set bank_name = excluded.bank_name, bank_account = excluded.bank_account, bank_holder = excluded.bank_holder`;
+    await client`
+      insert into store_payment_methods (store_id, method, enabled)
+      values (${f.id}, 'transfer', true)
+      on conflict (store_id, method) do update set enabled = true`;
     gateway.mode = "refuse";
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -895,8 +904,19 @@ suite("POST /api/public/order — the first bill's failure modes (PAY-RETRY)", (
       const text = await res.text();
       expect(res.status).toBe(502);
       expect(text).not.toContain("kata-kata vendor");
-      expect(JSON.parse(text)).toMatchObject({ orderCreated: true, code: "payment_start_failed" });
-      expect(JSON.parse(text).payToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      const body = JSON.parse(text);
+      expect(body).toMatchObject({
+        orderCreated: true,
+        code: "payment_start_failed",
+        payError: "Metode ini sedang tidak tersedia.",
+        transferFallback: {
+          bank: "BCA",
+          account: "1234567890",
+          holder: "PT Batik Nusantara",
+          amount: body.total,
+        },
+      });
+      expect(body.payToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect([...(await payRows(f.id))]).toEqual([{ status: "gagal", request_error: "rc=07 kata-kata vendor" }]);
     } finally {
       spy.mockRestore();

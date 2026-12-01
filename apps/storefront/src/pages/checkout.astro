@@ -2816,6 +2816,7 @@ const RECOVER = recovered && {
               settled = true;
               order.number = res.orderNumber;
               order.paymentError = res.payError || res.error;
+              if (res.transferFallback) order.transferFallback = res.transferFallback;
               if (typeof res.shipping === "number") order.shipping.price = res.shipping;
               if (typeof res.tax === "number") order.tax = res.tax;
               if (typeof res.total === "number") order.total = res.total;

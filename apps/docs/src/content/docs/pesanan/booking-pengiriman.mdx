@@ -54,7 +54,7 @@ Pakai **Pengiriman Massal** untuk pekerjaan harian. Pakai detail pesanan kalau l
 1. Buka pesanan dengan mengklik nomornya, atau klik **Atur Pengiriman** untuk pesanan berstatus Diproses.
 2. Klik **Cek Ongkir**. Pada pesanan QRIS atau VA yang belum dibayar, tombol ini bertuliskan **Menunggu pembayaran** dan tidak bisa diklik.
 3. Daftar layanan muncul dengan **Estimasi** dan **Ongkir**. Centang **Asuransi** bila perlu, lalu klik **Pilih** pada layanan yang diinginkan.
-4. Jendela **Konfirmasi biaya pengiriman** membandingkan ongkir yang **Dibayar pembeli** dengan tarif layanan pilihan Anda. Kalau lebih mahal, selisihnya dipotong dari hasil pesanan, dan kekurangannya memakai saldo tersedia. Kalau lebih murah, selisihnya menjadi margin pengiriman TokoΦ dan tidak masuk saldo Anda.
+4. Jendela **Konfirmasi biaya pengiriman** membandingkan ongkir yang **Dibayar pembeli** dengan tarif layanan pilihan Anda. Ongkir dibayar langsung dari saldo akun Mengantar toko Anda; layanan yang tarifnya lebih mahal dari ongkir yang dibayar pembeli akan ditolak.
 5. Klik **Konfirmasi & booking**. Muncul pesan *"Pengiriman dibooking ke kurir."* dan kartu **Pengiriman** bertuliskan **Dibooking — belum ada resi**. Klik **Lacak** untuk mengambil resi lebih cepat.
 
 </Steps>
@@ -63,7 +63,7 @@ Pakai **Pengiriman Massal** untuk pekerjaan harian. Pakai detail pesanan kalau l
 
 - Pesanan berstatus **Baru** otomatis pindah ke **Diproses**. Status menjadi **Dikirim** saat kurir melaporkan paket sudah dijemput.
 - Kurir dijadwalkan menjemput **besok pukul 10.00 WIB** di alamat jemput Anda, baik dari Pengiriman Massal maupun dari detail pesanan.
-- Untuk membatalkan, klik **Batalkan** di kartu **Pengiriman** pada detail pesanan. Pembatalan butuh nomor resi dan tidak bisa dilakukan lagi setelah pesanan Selesai, Batal, atau Retur. Pesan *"Permintaan pembatalan dikirim. Resi dan debit ongkir tetap tercatat sampai kurir mengonfirmasi."* berarti permintaan masih menunggu jawaban kurir.
+- Untuk membatalkan, klik **Batalkan** di kartu **Pengiriman** pada detail pesanan. Pembatalan butuh nomor resi dan tidak bisa dilakukan lagi setelah pesanan Selesai, Batal, atau Retur. Pesan *"Permintaan pembatalan dikirim. Resi tetap tercatat sampai kurir mengonfirmasi."* berarti permintaan masih menunggu jawaban kurir.
 
 :::note[Catatan]
 **Menunggu resi** tepat setelah booking itu normal, bukan gagal. Resi terbit setelah kurir menerima permintaan jemput.
@@ -74,6 +74,6 @@ Pakai **Pengiriman Massal** untuk pekerjaan harian. Pakai detail pesanan kalau l
 - *"Alamat pengirim belum lengkap: … Lengkapi di Pengaturan → Alamat sebelum membuat pengiriman."* Lengkapi alamat jemput, termasuk kecamatan, di **Pengaturan → Alamat**.
 - *"Layanan … tidak tersedia lagi untuk tujuan ini."* atau *"Pesanan tidak punya kurir/layanan tersimpan."* (Pengiriman Massal) Pesan dari detail pesanan lewat **Cek Ongkir**.
 - *"Tarif berubah menjadi Rp…. Periksa dan konfirmasi ulang sebelum booking."* Buka **Cek Ongkir** lagi dan pilih ulang.
-- *"Saldo Seller tidak cukup untuk selisih ongkir Rp…."* Pilih layanan yang tarifnya sama atau lebih murah dari yang dibayar pembeli.
+- *"Tarif layanan melebihi ongkir yang dibayar pembeli."* Pilih layanan yang tarifnya sama atau lebih murah dari yang dibayar pembeli.
 - *"Nomor resi belum terbit dari kurir, dan pembatalan butuh nomor resi. …"* Klik **Lacak** sampai resi muncul, lalu batalkan.
 - Peringatan *"Tujuan pengiriman ditebak dari nama kota"*. Pesanan lama ini tidak menyimpan kecamatan tujuan. Periksa kecamatan yang disebut di pesan itu, dan batalkan pengiriman sebelum kurir menjemput kalau salah.

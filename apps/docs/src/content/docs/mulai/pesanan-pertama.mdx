@@ -1,9 +1,9 @@
 ---
 title: "Proses pesanan pertama"
-seoTitle: "Proses Pesanan Pertama: Kirim Paket dan Tarik Saldo"
-description: "Dari pesanan masuk sampai paket dijemput kurir: cek pembayaran, pesan pengiriman, tunggu resi, cetak label, dan lihat kapan uangnya masuk saldo."
+seoTitle: "Proses Pesanan Pertama: Konfirmasi dan Kirim Paket"
+description: "Dari pesanan masuk sampai paket dijemput kurir: cek transfer pembeli, tandai lunas, pesan pengiriman, tunggu resi, cetak label, dan pantau dana masuk."
 routes: ["/pesanan", "/pesanan/massal", "/saldo"]
-verified: 2026-10-12
+verified: 2026-12-01
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -12,7 +12,7 @@ import massal from "../../../assets/screens/seller-pengiriman-massal-1600.webp";
 import saldo from "../../../assets/screens/seller-saldo-1600.webp";
 
 
-Di akhir langkah ini pesanan pertama Anda sudah dipesankan kurir, labelnya tercetak, dan Anda tahu kapan hasil penjualannya bisa ditarik.
+Di akhir langkah ini pesanan pertama Anda sudah dikonfirmasi pembayarannya, dipesankan kurir, labelnya tercetak, dan Anda tahu alur dana masuk ke rekening atau akun Mengantar toko.
 
 :::caution[Penting (per 12 Oktober 2026)]
 Layanan pengiriman TokoΦ Kirim masih berjalan dalam mode uji. Pemesanan kurir dan nomor resi terlihat seperti aslinya, tetapi **belum ada kurir yang datang menjemput**. Tombol bertanda *"mode demo"* atau *"resi contoh"* juga berasal dari mode ini. Sebelum mengirim pesanan sungguhan, hubungi tim TokoΦ lewat menu [**Bantuan**](https://app.tokophi.com/bantuan). Langkah di bawah tetap berguna untuk mengenal alurnya.
@@ -54,33 +54,31 @@ Kolom resi bertuliskan **Menunggu resi** tepat setelah pemesanan. Itu normal, bu
 
 ### Satu pesanan dengan kurir lain
 
-Di halaman detail pesanan, tombol **Cek Ongkir** menampilkan semua layanan beserta tarifnya, dan Anda boleh memilih layanan yang berbeda dari pilihan pembeli. Sebelum memesan, jendela **Konfirmasi biaya pengiriman** menunjukkan selisihnya. Kalau layanan pilihan Anda lebih mahal, selisihnya dipotong dari hasil pesanan atau dari saldo Anda. Klik **Konfirmasi & booking** untuk memesan.
+Di halaman detail pesanan, tombol **Cek Ongkir** menampilkan semua layanan beserta tarifnya, dan Anda boleh memilih layanan yang berbeda dari pilihan pembeli selama tarifnya tidak melebihi ongkir yang dibayar pembeli. Ongkir ke kurir dibayar langsung dari saldo akun Mengantar toko Anda. Klik **Konfirmasi & booking** untuk memesan.
 
 ## Setelah paket jalan
 
 - Status pesanan diperbarui otomatis dari kurir: **Dikirim**, lalu **Selesai** setelah paket diterima. Anda juga bisa menekan **Tandai selesai** sendiri.
-- Kalau paket ditolak atau kembali, buka pesanannya dan klik **Tandai retur**. Stok kembali, dan hasil penjualannya ditarik dari saldo.
+- Kalau paket ditolak atau kembali, buka pesanannya dan klik **Tandai retur**. Stok otomatis kembali ke inventori.
 
 ## Kapan uangnya masuk
 
-<Shot src={saldo} alt="Halaman Saldo dengan empat kartu: Saldo tersedia, Dana dalam proses, Sudah ditarik, dan Ditarik kembali (retur)." caption="Halaman Saldo toko demo." />
+<Shot src={saldo} alt="Halaman Riwayat Saldo baca-saja di Dashboard Seller untuk transaksi lama." caption="Halaman Riwayat Saldo menampilkan catatan transaksi platform lama secara baca-saja." />
 
 <Steps>
 
-1. Pesanan QRIS atau VA tercatat di **Saldo → Dana dalam proses** begitu pembayaran berhasil. Pesanan COD tercatat setelah pesanannya selesai.
-2. Dana menjadi **Saldo tersedia** saat pesanan berstatus **Selesai**.
-3. Di **Saldo**, klik **Tarik** di kartu **Tarik saldo**. Penarikan diperiksa tim TokoΦ dan diproses dalam 1–2 hari kerja, tanpa biaya. Rekening harus sudah diisi ([langkah 3](/mulai/profil-dan-alamat/)).
+1. **Transfer Bank:** pembeli mentransfer langsung ke rekening bank Anda ([langkah 3](/mulai/profil-dan-alamat/)). Setelah Anda cocokkan mutasi bank dan klik **Tandai lunas**, dana sudah ada di rekening Anda sejak awal.
+2. **COD:** kurir menagih tunai saat paket tiba dan hasil pencairan COD masuk langsung ke saldo akun Mengantar toko Anda (terlihat baca-saja di **Pengaturan → Pengiriman**).
+3. **Riwayat Saldo:** menu **Riwayat → Saldo** hanya menyimpan catatan baca-saja dari transaksi lama sebelum pemindahan ke model dana langsung milik seller; tidak ada penarikan saldo baru dari TokoΦ.
 
 </Steps>
 
-Ongkir dan biaya transaksi dibayar pembeli dan tidak masuk ke saldo Anda. Yang masuk adalah harga barang.
-
 ## Kalau ada masalah
 
-- *"Pesanan prepaid hanya dapat dikirim setelah pembayaran berhasil."* Tunggu sampai pesanan pindah ke tab **Perlu Dikirim**.
+- *"Pesanan prepaid hanya dapat dikirim setelah pembayaran berhasil."* Konfirmasi pembayaran dulu (**Tandai lunas** untuk Transfer Bank) sampai pesanan pindah ke tab **Perlu Dikirim**.
 - *"Layanan … tidak tersedia lagi untuk tujuan ini."* Layanan yang dipilih pembeli sudah tidak melayani rute itu. Pesan dari halaman detail lewat **Cek Ongkir**.
-- *"Saldo Seller tidak cukup untuk selisih ongkir …"* Pilih layanan yang tarifnya sama atau lebih murah dari yang dibayar pembeli.
-- *"Lengkapi rekening bank dulu sebelum menarik saldo."* Isi **Pengaturan → Rekening**.
+- *"Tarif layanan melebihi ongkir yang dibayar pembeli."* Pilih layanan yang tarifnya sama atau lebih murah dari yang dibayar pembeli.
+- *"Saldo Mengantar tidak cukup."* Isi saldo di akun Mengantar toko Anda, lalu bayar ongkir pengiriman dari halaman pesanan.
 
 
 Toko Anda siap berjualan. Masih bingung? Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) di Dashboard Seller.
