@@ -27,13 +27,13 @@ describe("logStore / logPlatform require and record the operator", () => {
 
   it("every call passes the gated operator (admin or gate.admin) first", () => {
     const calls = [...code.matchAll(/\blog(?:Store|Platform)\s*\(\s*(\w+(?:\s*\.\s*\w+)?)\s*,/g)].map((m) => m[1].replace(/\s+/g, ""));
-    expect(calls.length).toBeGreaterThan(30);
+    expect(calls.length).toBeGreaterThan(25);
     const bad = calls.filter((who) => who !== "admin" && who !== "gate.admin" && who !== "who");
     expect(bad).toEqual([]);
   });
 
-  it("the three formerly silent actions now write a line", () => {
-    for (const fn of ["replyTicketAdmin", "setTicketStatus", "syncCouriersFromKiriminaja"]) {
+  it("the formerly silent ticket actions now write a line", () => {
+    for (const fn of ["replyTicketAdmin", "setTicketStatus"]) {
       const start = code.search(new RegExp(`export async function ${fn}\\b`));
       expect(start, fn).toBeGreaterThanOrEqual(0);
       const next = code.slice(start + 1).search(/export async function \w+/);

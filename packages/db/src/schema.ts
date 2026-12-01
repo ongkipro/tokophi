@@ -313,7 +313,7 @@ export const stores = pgTable("stores", {
   // code (`provisionStore`); the seller never chooses. Read by the ONE dispatch (`quoteShipping`) and by
   // every Mengantar registration path (`mengantar-account.ts`): an account is registered only for a
   // store set to 'mengantar'. text + CHECK, not an enum (see the migration header).
-  shippingProvider: text().notNull().default("kiriminaja"),
+  shippingProvider: text().notNull().default("mengantar"),
   // 0117: the signup code this store registered with (FK → signup_codes.code). NULL = none.
   signupCode: text().references((): AnyPgColumn => signupCodes.code, { onDelete: "restrict" }),
   // Branding read-only by the storefront/checkout (ADR 0009 — checkout is locked/uniform,
@@ -2242,7 +2242,7 @@ export const mengantarAreas = pgTable(
 // secret AES-GCM at rest (same helper as shipping_aggregator 0111) — swappable (owner O1).
 export const shippingProviderConfig = pgTable("shipping_provider_config", {
   id: smallint().primaryKey().default(1),
-  activeProvider: text().notNull().default("kiriminaja"),
+  activeProvider: text().notNull().default("mengantar"),
   mengantarSandboxPartnerId: text(),
   mengantarSandboxPartnerSecretEnc: text(),
   mengantarProductionPartnerId: text(),
@@ -2258,7 +2258,7 @@ export const shippingProviderConfig = pgTable("shipping_provider_config", {
 // (`@tokophi/lib/signup-code` normalises; a CHECK pins the shape).
 export const signupCodes = pgTable("signup_codes", {
   code: text().primaryKey(),
-  shippingProvider: text().notNull(),
+  shippingProvider: text().notNull().default("mengantar"),
   // 0119 / ADR 0020: IDR (DPP) off the FIRST PAID subscription invoice of a store that signed up with
   // this code; 0 = provider-only code. Set at creation, never edited; honoured after deactivation.
   discountFirstInvoiceIdr: money().notNull().default(0),

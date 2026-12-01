@@ -14,7 +14,22 @@ Legend: **Size** S < 1 day · M 1–3 days · L > 3 days. **Gate** = what must b
 | Step | State |
 |---|---|
 | SOM-0 docs (ADR 0023, plan, payment spec, readiness) | PR #509 open |
-| MGO-1 production Partner origin field in Super Admin (migration 0127) | PR #510 — built and verified; owner fills Partner ID + Partner Secret ("partner key") + origin after deploy |
+| C0 · MGO-1 production Partner origin field in Super Admin (migration `0127`) | PR #510 open — built & verified; owner fills production origin after deploy (Partner ID + Secret already saved) |
+| A1 · SOM-1a manual bank transfer data + order API (migration `0128`) | PR #511 open — built & verified |
+| A2 · SOM-1b Seller "Tandai lunas" + dashboard transfer queue | PR #512 open — built & verified |
+| A3 · SOM-1c + SOM-2 storefront transfer checkout/thanks + Seller Rekening + Landing/Panduan copy | PR #513 open — built & verified |
+| B1 · SOM-3 plugin payment hooks + ADR 0021 amendment | PR #514 open — built & verified |
+| A4 · SOM-5 platform AutoLaris key removed from buyer order paths | PR #515 open — built & verified |
+| A5 · SOM-6a ledger, Saldo, Pencairan, refund queue frozen read-only | PR #516 open — built & verified |
+| C2 · Area bridge gap closure + deterministic live destination fallback | PR #517 open — built & verified (6,990/7,030 districts bridged; 0 unbridged historic destinations) |
+| C3 · SOM-7a universal Mengantar signup + consent + dedicated email (migration `0129`) | PR #518 open — built & verified |
+| C4 · SOM-7b estimated Mengantar partner share per booking + Super Admin bps rules (migration `0130`) | PR #519 open — built & verified |
+| C5 · SOM-7c read-only Mengantar invoices/wallet sync + suspension/deactivation lifecycle | PR #520 open — built & verified |
+| D1 · SOM-8 COD on Mengantar for every courier, SPX default ON (migration `0131`) | PR #521 open — built & verified |
+| D2 + D3 · SOM-9 + SOM-10 full KiriminAja runtime removal + housekeeping (migration `0132`) | Stacked PR open (`feat/som-d2-remove-kiriminaja`) — built & verified |
+| B2 · SOM-4 AutoLaris per-seller payment plugin | Vendor-gated on AutoLaris (1 account per seller + per-account callback auth, `PAYMENT_PLUGIN_SPEC.md` §5.3) |
+| A6 · SOM-6b remove read-only `/saldo` & `/pencairan` history screens | Operational gate — wait until every historic balance is Rp0 and open rows are terminal |
+| C1 · O2 second half (egress IP allow-list + production Partner origin) | Operational gate — owner fills origin after PR #510 deploy & confirms egress IP with Mengantar |
 
 ## Review findings that shape the order
 

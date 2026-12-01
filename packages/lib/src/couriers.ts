@@ -76,3 +76,32 @@ export const isInstantCourier = (code: string | null | undefined): boolean => {
 /** True for a courier/service pair that is instant delivery — by courier code OR by service group. */
 export const isInstantService = (s: { courier?: string | null; group?: string | null }): boolean =>
   isInstantCourier(s.courier) || (!!s.group && INSTANT_GROUPS.includes(normalize(s.group)));
+
+// ─── Waybill & sorting-code helpers (provider-neutral, shared by labels & tracking sync) ─────────
+
+export const SORTING_CODE_MAX = 64;
+const SORTING_CODE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9 ._/:-]*[A-Za-z0-9])?$/;
+
+/** A clean sorting code, or null for anything absent, empty, too long or outside allowed characters. */
+export function normalizeSortingCode(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim().replace(/ {2,}/g, " ");
+  if (!s || s.length > SORTING_CODE_MAX || !SORTING_CODE_RE.test(s)) return null;
+  return s;
+}
+
+export const SORTING_CODE_COURIERS = ["spx", "idx", "jnt", "jtcargo"] as const;
+export function courierNeedsSortingCode(courier: string | null | undefined): boolean {
+  const c = (courier ?? "").trim().toLowerCase();
+  return (SORTING_CODE_COURIERS as readonly string[]).includes(c);
+}
+
+/** Rejects booking refs echoed back or placeholder waybills (MOCK/DUMMY/DEMO/TEST-). */
+export function realWaybill(awb: string | null | undefined, ref: string | null | undefined): string | null {
+  const a = typeof awb === "string" ? awb.trim() : "";
+  if (!a) return null;
+  const r = typeof ref === "string" ? ref.trim() : "";
+  if (r && (a === r || a.includes(r))) return null;
+  if (/^(mock|dummy|demo)/i.test(a) || /^test[-_ ]/i.test(a)) return null;
+  return a;
+}

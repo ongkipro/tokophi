@@ -8,8 +8,6 @@ import { markPayoutPaidInTxn, type PayoutConflict } from "./payout-transition";
 import { processRefundInTxn, markRefundPaidInTxn, rejectRefundInTxn, type RefundConflict } from "./refund-transition";
 import { GRANT_TTL_SECONDS, grantExpiresAt, grantTokenHash, mintGrantToken } from "@tokophi/lib/impersonation";
 import { tempPassword, hashPassword } from "@tokophi/lib/password";
-import { kaTestConnection, kaServices } from "@tokophi/lib/kiriminaja";
-import { isInstantService } from "@tokophi/lib/couriers";
 import { alTestConnection, alProbeChannels, compareChannelFees, type FeeComparisonRow } from "@tokophi/lib/autolaris";
 import { BILLING, addMonths, computeBilling, type BillingStatus } from "@tokophi/lib/billing";
 
@@ -20,12 +18,7 @@ import { isProviderEnv, type ProviderEnv } from "@tokophi/lib/provider-config";
 import {
   loadProviderRows,
   markAutolarisTested,
-  markKiriminajaTested,
   writeAutolarisKey,
-  writeKiriminajaActiveEnv,
-  writeKiriminajaKey,
-  writeKiriminajaOrderPrefix,
-  writeActiveShippingProvider,
   writeMengantarPartner,
   writeMengantarProductionOrigin,
 } from "@tokophi/db/provider-config";
@@ -35,15 +28,13 @@ import { enqueueMengantarConnect, kickMengantarConnect, mengantarAccountStatus, 
 import {
   createSignupCodeWith,
   setSignupCodeActiveWith,
-  setStoreShippingProviderWith,
   SHIPPING_PROVIDER_MIN_RANK,
   type SignupCodeDeps,
-  type StoreProviderDeps,
 } from "./store-shipping-provider";
-import { saveMengantarPartnerWith, saveMengantarProductionOriginWith, switchShippingProviderWith, type MengantarDeps } from "./mengantar-credentials";
+import { saveMengantarPartnerWith, saveMengantarProductionOriginWith, type MengantarDeps } from "./mengantar-credentials";
 import { planChannelSync } from "./payment-channel-sync";
 import { reconcileUnknownBookingWith, saveMengantarShareRuleInDb, type ReconcileInput, type SaveShareRuleInput } from "./mengantar-ops";
-import { saveCredentials, saveOrderPrefix, switchKiriminajaEnv, testStoredKey, type CredentialDeps, type ProviderId } from "./provider-credentials";
+import { saveCredentials, testStoredKey, type CredentialDeps, type ProviderId } from "./provider-credentials";
 // Audit helpers — every operator line NAMES the operator (UI-REVIEW-1116 O-02). `who` is REQUIRED, so
 // a new call site that forgets it is a type error, not an anonymous line: 25 of 34 writes used to say
 // "oleh platform" (or nothing) while the login page promises a trail. `withOperator` appends
@@ -627,152 +618,27 @@ export async function saveCodAllowed(updates: { courier: string; type: string; a
 }
 
 // ---- KiriminAja aggregator: live connectivity test (platform key) ----
-export async function testKiriminajaConnection(): Promise<{ ok: boolean; env?: string; provinces?: number; message: string }> {
-  // These three report through `message`, not `error` — their callers print one string either way.
-  // A refusal that arrives with no `message` renders as an empty red toast, which is the N48 bug
-  // again one layer down, so it is translated into the shape THIS caller reads.
-  const gate = await platformGate();
-  if (!gate.ok) return { ok: false, message: gate.error };
-  return kaTestConnection();
-}
-
-/**
- * Pull the REAL courier roster from KiriminAja into platform_couriers.
- *
- * The roster used to be a hand-written list (packages/lib/couriers.ts) and had drifted: it named
- * TIKI and Pos Indonesia, which KiriminAja does not return, and gave SPX the services
- * "Standard"/"Hemat" when the live service_types are "1" and "3". Merchants could switch on
- * services that do not exist, and the storefront filter would silently never match them.
- *
- * Now the API is the source of truth. Each service keeps KiriminAja's own `cod` flag plus a
- * platform `codAllowed` decision on top.
- *
- * ⚠️ `codAllowed` for a NEWLY DISCOVERED service defaults to **false**, not to KiriminAja's `cod`
- * flag. It used to default to the flag — which meant that clicking "Sync" (a *catalogue refresh*)
- * silently OPENED COD on every service KiriminAja happens to support. Proven on 2026-07-14: a sync
- * pulled in Jagopack and Sicepat CARGO and both came back COD-enabled, against a platform policy
- * that is deliberately SPX-only, with nobody having decided anything.
- *
- * COD is a MONEY decision, not a capability: KiriminAja reports cod=true on 13 of 20 services, but
- * when a COD buyer refuses the parcel SPX ships it back free while every other courier bills the
- * merchant for the return leg. A permission that costs money must be granted deliberately — so a new
- * service arrives switched OFF and the super-admin ticks the box. `cod` remains the ceiling (a
- * service KiriminAja will not COD can never be ticked).
- *
- * Re-syncing preserves the existing enabled/codAllowed decisions; only the service catalogue is
- * refreshed. A courier that disappears from KiriminAja is disabled, never deleted (stores may
- * still hold orders that reference it).
- */
-export async function syncCouriersFromKiriminaja(): Promise<{ ok: boolean; couriers: number; services: number; message: string }> {
-  const gate = await platformGate();
-  if (!gate.ok) return { ok: false, couriers: 0, services: 0, message: gate.error };
-
-  const r = await kaServices();
-  if (!r.ok || !r.services.length) {
-    return { ok: false, couriers: 0, services: 0, message: r.error ?? "KiriminAja tidak mengembalikan layanan." };
-  }
-
-  const existing = await db.select().from(schema.platformCouriers);
-  const prev = new Map(existing.map((e) => [e.courier, e]));
-
-  // group the flat service list by courier
-  const byCourier = new Map<string, { type: string; name: string; group: string; cod: boolean; codAllowed: boolean }[]>();
-  for (const s of r.services) {
-    // INSTANT COURIERS NEVER ENTER THE ROSTER (isInstantService — @tokophi/lib/couriers).
-    // Instant delivery is out of scope for launch; the product ships via expedition couriers only.
-    // KiriminAja's express endpoint does not return gosend/grab today, so this is a GUARD at the
-    // source: if it ever did, the row would never be written and no store could offer it.
-    if (isInstantService({ courier: s.courier, group: s.group })) continue;
-    const old = (prev.get(s.courier)?.services as { type: string; codAllowed?: boolean }[] | null) ?? [];
-    const keptDecision = old.find((o) => typeof o === "object" && o.type === s.serviceType)?.codAllowed;
-    const list = byCourier.get(s.courier) ?? [];
-    list.push({
-      type: s.serviceType,
-      name: s.name,
-      group: s.group,
-      cod: s.cod,
-      // Keep the super-admin's previous decision. A service we have never seen before starts CLOSED
-      // for COD — a catalogue refresh must not hand out a money-risk permission (see above).
-      codAllowed: s.cod && (keptDecision ?? false),
-    });
-    byCourier.set(s.courier, list);
-  }
-
-  for (const [courier, services] of byCourier) {
-    const was = prev.get(courier);
-    if (was) {
-      await db
-        .update(schema.platformCouriers)
-        .set({ services, enabled: was.enabled })
-        .where(eq(schema.platformCouriers.courier, courier));
-    } else {
-      await db.insert(schema.platformCouriers).values({ courier, services, enabled: true });
-    }
-  }
-
-  // couriers KiriminAja no longer offers: disable, don't delete (old orders still reference them)
-  for (const e of existing) {
-    if (!byCourier.has(e.courier) && e.enabled) {
-      await db.update(schema.platformCouriers).set({ enabled: false }).where(eq(schema.platformCouriers.courier, e.courier));
-    }
-  }
-
-  revalidatePath("/pengaturan");
-  const stale = existing.filter((e) => !byCourier.has(e.courier)).map((e) => e.courier);
-  // O-02: this sync can switch a courier OFF for every store on the platform — that is an operator
-  // decision and gets an audit line naming who ran it and what changed.
-  const added = [...byCourier.keys()].filter((c) => !prev.has(c));
-  await logPlatform(
-    gate.admin,
-    `Sinkron kurir dari KiriminAja: ${byCourier.size} kurir · ${r.services.length} layanan` +
-      (added.length ? ` · baru: ${added.join(", ")}` : "") +
-      (stale.length ? ` · DINONAKTIFKAN (tidak lagi ditawarkan): ${stale.join(", ")}` : ""),
-  );
-  return {
-    ok: true,
-    couriers: byCourier.size,
-    services: r.services.length,
-    message:
-      `${byCourier.size} kurir · ${r.services.length} layanan disinkronkan dari KiriminAja.` +
-      (stale.length ? ` Dinonaktifkan (tidak lagi ditawarkan): ${stale.join(", ")}.` : ""),
-  };
-}
-
-// ---- AutoLaris payment gateway: live connectivity test ----
+// ---- AutoLaris payment gateway (TokoΦ subscription billing): live connectivity test ----
 export async function testAutolarisConnection(): Promise<{ ok: boolean; message: string }> {
   const gate = await platformGate();
   if (!gate.ok) return { ok: false, message: gate.error };
   return alTestConnection();
 }
 
-// ---- Task 8.33: provider credentials + environment, managed here instead of by redeploy ----
-//
-// The rules (store only after a passed test; switch env only after the TARGET key passed a test)
-// live in `provider-credentials.ts` with every side effect injected, so they are tested against a
-// stubbed provider. This file supplies the real ones. The plaintext key crosses exactly two
-// boundaries — the cipher and the provider's test call — and is never logged, returned or stored
-// bare; the audit line carries the operator's e-mail and `maskKey()`'s four-character tail.
+// ---- Task 8.33 / SOM-9: provider credentials (AutoLaris subscription billing) ----
 const credentialDeps: CredentialDeps = {
   rows: loadProviderRows,
   env: () => ({
-    KIRIMINAJA_ENV: process.env.KIRIMINAJA_ENV,
-    KIRIMINAJA_API_KEY: process.env.KIRIMINAJA_API_KEY,
-    KIRIMINAJA_ORDER_PREFIX: process.env.KIRIMINAJA_ORDER_PREFIX,
     AUTOLARIS_API_KEY: process.env.AUTOLARIS_API_KEY,
     AUTOLARIS_BASE: process.env.AUTOLARIS_BASE,
   }),
-  testKiriminaja: kaTestConnection,
   testAutolaris: alTestConnection,
-  writeKiriminajaKey,
-  markKiriminajaTested,
-  writeKiriminajaActiveEnv,
-  writeKiriminajaOrderPrefix,
   writeAutolarisKey,
   markAutolarisTested,
   log: logPlatformNamed,
 };
 
-const isProviderId = (v: unknown): v is ProviderId => v === "kiriminaja" || v === "autolaris";
+const isProviderId = (v: unknown): v is ProviderId => v === "autolaris";
 
 /** OWNER only: a stored key outranks the container env on every replica, so this is a platform-wide credential change. */
 export async function saveProviderCredentials(provider: string, env: string, key: string): Promise<{ ok: boolean; message: string }> {
@@ -780,28 +646,6 @@ export async function saveProviderCredentials(provider: string, env: string, key
   if (!gate.ok) return { ok: false, message: gate.error };
   if (!isProviderId(provider) || !isProviderEnv(env)) return { ok: false, message: "Provider atau lingkungan tidak dikenal." };
   const r = await saveCredentials(credentialDeps, gate.admin.email, provider, env, key);
-  if (r.ok) revalidatePath("/pengaturan");
-  return r;
-}
-
-/** OWNER only: flips which KiriminAja host bookings go to. Tests the TARGET env's key first and refuses on failure. */
-export async function setProviderEnv(provider: string, env: string): Promise<{ ok: boolean; message: string }> {
-  const gate = await platformGate("owner");
-  if (!gate.ok) return { ok: false, message: gate.error };
-  if (provider !== "kiriminaja") return { ok: false, message: "Hanya KiriminAja yang punya lingkungan sandbox/production." };
-  if (!isProviderEnv(env)) return { ok: false, message: "Lingkungan tidak dikenal." };
-  const r = await switchKiriminajaEnv(credentialDeps, gate.admin.email, env);
-  if (r.ok) revalidatePath("/pengaturan");
-  return r;
-}
-
-/** `admin` rank, like the two test buttons above: re-tests the key a slot resolves to and re-stamps `tested_at`. */
-/** 0115 — owner only, like the key: the prefix decides which account a booking is filed under. */
-export async function saveProviderOrderPrefix(env: string, prefix: string): Promise<{ ok: boolean; message: string }> {
-  const gate = await platformGate("owner");
-  if (!gate.ok) return { ok: false, message: gate.error };
-  if (!isProviderEnv(env)) return { ok: false, message: "Lingkungan tidak dikenal." };
-  const r = await saveOrderPrefix(credentialDeps, gate.admin.email, env, prefix);
   if (r.ok) revalidatePath("/pengaturan");
   return r;
 }
@@ -815,14 +659,14 @@ export async function testProviderKey(provider: string, env: string): Promise<{ 
   return r;
 }
 
-// ---- Mengantar Partner Business API (0116): partner credential + the shipping-provider switch ----
-//
-// The rules (partner credential stored only after a read-only probe when the env has a Partner origin;
-// switch TO Mengantar only with a credential + origin for the active env; a written reason; the audit
-// line reports the re-read outcome) live in `mengantar-credentials.ts` with every side effect injected.
+// ---- Mengantar Partner Business API (0116 / 0127 / SOM-9): partner credentials & origin ----
 const mengantarDeps: MengantarDeps = {
   rows: loadProviderRows,
-  env: () => ({ MENGANTAR_ENV: process.env.MENGANTAR_ENV, MENGANTAR_PARTNER_ID: process.env.MENGANTAR_PARTNER_ID, MENGANTAR_PARTNER_SECRET: process.env.MENGANTAR_PARTNER_SECRET, SHIPPING_PROVIDER: process.env.SHIPPING_PROVIDER }),
+  env: () => ({
+    MENGANTAR_ENV: process.env.MENGANTAR_ENV,
+    MENGANTAR_PARTNER_ID: process.env.MENGANTAR_PARTNER_ID,
+    MENGANTAR_PARTNER_SECRET: process.env.MENGANTAR_PARTNER_SECRET,
+  }),
   testPartner: async (cfg) => {
     try {
       const r = await partnerListSellers({ size: 1 }, { cfg });
@@ -833,7 +677,6 @@ const mengantarDeps: MengantarDeps = {
   },
   writePartner: writeMengantarPartner,
   writeProductionOrigin: writeMengantarProductionOrigin,
-  writeActiveProvider: writeActiveShippingProvider,
   log: logPlatformNamed,
 };
 
@@ -851,15 +694,6 @@ export async function saveMengantarProductionOrigin(origin: string): Promise<{ o
   const gate = await platformGate("owner");
   if (!gate.ok) return { ok: false, message: gate.error };
   const r = await saveMengantarProductionOriginWith(mengantarDeps, gate.admin.email, origin);
-  if (r.ok) revalidatePath("/pengaturan");
-  return r;
-}
-
-/** OWNER only: which provider quotes and books NEW checkouts of connected stores. Reason required; readiness enforced; outcome audited. */
-export async function setShippingProvider(provider: string, reason: string): Promise<{ ok: boolean; message: string }> {
-  const gate = await platformGate("owner");
-  if (!gate.ok) return { ok: false, message: gate.error };
-  const r = await switchShippingProviderWith(mengantarDeps, gate.admin.email, provider, reason);
   if (r.ok) revalidatePath("/pengaturan");
   return r;
 }
@@ -906,35 +740,7 @@ export async function saveMengantarShareRule(input: SaveShareRuleInput): Promise
   return { ok: true, message: `Aturan bagi hasil ${r.courier.toUpperCase()} tersimpan (${r.source}).` };
 }
 
-// ---- ADR 0019: per-store shipping provider + signup codes ----
-// ONE rank for all three (`SHIPPING_PROVIDER_MIN_RANK`, owner today) — lowering it is one line in
-// store-shipping-provider.ts, which also moves the `/kode-daftar` route floor.
-
-const storeProviderDeps: StoreProviderDeps = {
-  read: async (storeId) => {
-    const [r] = await db.select({ name: schema.stores.name, provider: schema.stores.shippingProvider }).from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1);
-    return r ?? null;
-  },
-  write: async (storeId, provider) => {
-    const [r] = await db.update(schema.stores).set({ shippingProvider: provider }).where(eq(schema.stores.id, storeId)).returning({ provider: schema.stores.shippingProvider });
-    return r?.provider ?? null;
-  },
-  accountState: async (storeId) => (await mengantarAccountStatus(storeId)).state,
-  queueAccount: (storeId) => enqueueMengantarConnect(storeId, { source: "operator" }),
-  log: logStoreNamed,
-};
-
-/** Super Admin: put ONE store on KiriminAja or Mengantar. Reason required; outcome re-read; audited on the store. */
-export async function setStoreShippingProvider(storeId: string, provider: string, reason: string): Promise<{ ok: boolean; message: string }> {
-  const gate = await platformGate(SHIPPING_PROVIDER_MIN_RANK);
-  if (!gate.ok) return { ok: false, message: gate.error };
-  if (!isUuid(storeId)) return { ok: false, message: "Toko tidak dikenal." };
-  const r = await setStoreShippingProviderWith(storeProviderDeps, gate.admin.email, storeId, provider, reason);
-  revalidatePath(`/toko/${storeId}`);
-  revalidatePath("/pengiriman");
-  return r;
-}
-
+// ---- Signup codes (ADR 0020 / SOM-9) ----
 const signupCodeDeps: SignupCodeDeps = {
   insert: async (row) => {
     const done = await db
@@ -951,11 +757,11 @@ const signupCodeDeps: SignupCodeDeps = {
   log: logPlatformNamed,
 };
 
-/** Super Admin: create a signup code that puts a new store on `provider` and may carry a first-invoice discount (ADR 0020). */
-export async function createSignupCode(code: string, provider: string, note: string, discountIdr: string | number): Promise<{ ok: boolean; message: string }> {
+/** Super Admin: create a signup code (always Mengantar; optional first-invoice discount per ADR 0020). */
+export async function createSignupCode(code: string, _provider: string, note: string, discountIdr: string | number): Promise<{ ok: boolean; message: string }> {
   const gate = await platformGate(SHIPPING_PROVIDER_MIN_RANK);
   if (!gate.ok) return { ok: false, message: gate.error };
-  const r = await createSignupCodeWith(signupCodeDeps, { id: isUuid(gate.admin.adminId) ? gate.admin.adminId : null, email: gate.admin.email }, code, provider, note, discountIdr);
+  const r = await createSignupCodeWith(signupCodeDeps, { id: isUuid(gate.admin.adminId) ? gate.admin.adminId : null, email: gate.admin.email }, code, "mengantar", note, discountIdr);
   if (r.ok) revalidatePath("/kode-daftar");
   return r;
 }

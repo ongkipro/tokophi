@@ -13,7 +13,13 @@ Every claim below is labelled **Observed** (measured on a running system or read
 **Decision** (a deliberate choice, with its reason), or **Gap** (known and unfixed). An unlabelled
 sentence is a bug in this document.
 
-Last measured **2026-08-05** against `origin/main` and production. Re-verification commands are §11.
+> **2026-12-01 update (ADR 0023 · SOM-5 / SOM-9):** Platform AutoLaris credentials serve TokoΦ subscription
+> invoices only (never buyer orders), and all KiriminAja runtime code, webhook (`/api/public/kiriminaja/webhook`),
+> stored secrets (wiped by migration `0132`), and env vars (`KIRIMINAJA_*`, `SHIPPING_PROVIDER`) have been
+> removed (enforced by `packages/lib/src/no-kiriminaja-runtime.test.ts`). Per-store Mengantar seller keys are
+> AES-256-GCM encrypted with `INTEGRATION_TOKEN_KEY` in `store_mengantar_accounts`.
+>
+> Last measured **2026-08-05** against `origin/main` and production. Re-verification commands are §11.
 
 ---
 

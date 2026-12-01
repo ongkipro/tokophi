@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  KA_BASE,
   MENGANTAR_ORIGINS,
   normaliseMengantarOrigin,
   PROVIDER_CONFIG_TTL_MS,
@@ -10,55 +9,11 @@ import {
   maskKey,
   providerConfigSync,
   resolveAutolaris,
-  resolveKiriminaja,
   resolveMengantar,
   resolveProviderConfig,
   resolveShippingProvider,
   setProviderConfigLoader,
 } from "./provider-config";
-
-// Task 8.33 — the precedence rule (DB row > env var > default), the mask, and the 60 s cache.
-// The resolvers are pure, so every branch is a table row; the cache is driven with an injected
-// clock, never a real sleep.
-
-describe("resolveKiriminaja — DB row wins over env, env is the fallback", () => {
-  const env = { KIRIMINAJA_ENV: "sandbox", KIRIMINAJA_API_KEY: "env-key-0000" };
-
-  it("uses the row's key for the row's active env, and reports both as db", () => {
-    const c = resolveKiriminaja({ row: { activeEnv: "production", productionKey: "prod-key-1234", sandboxKey: "sbx-key-5678" }, env });
-    expect(c).toMatchObject({ env: "production", envSource: "db", key: "prod-key-1234", keySource: "db", base: KA_BASE.production });
-  });
-
-  it("picks the SANDBOX key when the row says sandbox, even if a production key is stored", () => {
-    const c = resolveKiriminaja({ row: { activeEnv: "sandbox", productionKey: "prod-key-1234", sandboxKey: "sbx-key-5678" }, env });
-    expect(c).toMatchObject({ env: "sandbox", key: "sbx-key-5678", keySource: "db", base: KA_BASE.sandbox });
-  });
-
-  it("falls back to the env key when the row has no key for the active env", () => {
-    const c = resolveKiriminaja({ row: { activeEnv: "production", productionKey: null, sandboxKey: "sbx-key-5678" }, env });
-    expect(c).toMatchObject({ env: "production", envSource: "db", key: "env-key-0000", keySource: "env" });
-  });
-
-  it("treats a blank stored key as absent — whitespace is not a credential", () => {
-    const c = resolveKiriminaja({ row: { activeEnv: "sandbox", sandboxKey: "   " }, env });
-    expect(c).toMatchObject({ key: "env-key-0000", keySource: "env" });
-  });
-
-  it("with no row at all resolves exactly as the old module constants did", () => {
-    const c = resolveKiriminaja({ row: null, env: { KIRIMINAJA_ENV: "production", KIRIMINAJA_API_KEY: "env-key-0000" } });
-    expect(c).toMatchObject({ env: "production", envSource: "env", key: "env-key-0000", keySource: "env", base: KA_BASE.production });
-  });
-
-  it("defaults to SANDBOX when neither row nor env names an environment — the failure mode stays sandbox", () => {
-    const c = resolveKiriminaja({ row: null, env: {} });
-    expect(c).toMatchObject({ env: "sandbox", envSource: "default", key: null, keySource: "none", base: KA_BASE.sandbox });
-  });
-
-  it("ignores an unknown active_env value rather than booking against it", () => {
-    const c = resolveKiriminaja({ row: { activeEnv: "staging" }, env: { KIRIMINAJA_ENV: "production" } });
-    expect(c).toMatchObject({ env: "production", envSource: "env" });
-  });
-});
 
 describe("resolveAutolaris", () => {
   it("row key wins; env base is honoured; default base otherwise", () => {
@@ -92,13 +47,12 @@ describe("maskKey — the only shape of a key that may be logged or shown", () =
 describe("getProviderConfig — injectable loader with a 60 s in-process cache", () => {
   const saved = { ...process.env };
   beforeEach(() => {
-    process.env.KIRIMINAJA_ENV = "sandbox";
-    process.env.KIRIMINAJA_API_KEY = "env-key-0000";
+    process.env.AUTOLARIS_API_KEY = "env-al-key-0000";
     setProviderConfigLoader(null);
   });
   afterEach(() => {
     setProviderConfigLoader(null);
-    for (const k of ["KIRIMINAJA_ENV", "KIRIMINAJA_API_KEY", "AUTOLARIS_API_KEY", "AUTOLARIS_BASE"]) {
+    for (const k of ["AUTOLARIS_API_KEY", "AUTOLARIS_BASE", "MENGANTAR_ENV", "MENGANTAR_PARTNER_ID", "MENGANTAR_PARTNER_SECRET"]) {
       if (saved[k] === undefined) delete process.env[k];
       else process.env[k] = saved[k];
     }
@@ -107,16 +61,17 @@ describe("getProviderConfig — injectable loader with a 60 s in-process cache",
 
   it("with no loader registered resolves from env and caches nothing", async () => {
     const c = await getProviderConfig();
-    expect(c.kiriminaja).toMatchObject({ key: "env-key-0000", keySource: "env", env: "sandbox" });
+    expect(c.autolaris).toMatchObject({ key: "env-al-key-0000", keySource: "env" });
+    expect(c.shipping).toBe("mengantar");
     expect(_providerConfigCacheForTests()).toEqual({ cached: false, hasLoader: false });
   });
 
   it("calls the loader once inside the TTL and again after it", async () => {
-    const loader = vi.fn(async () => ({ kiriminaja: { activeEnv: "production", productionKey: "prod-key-1234" }, autolaris: null }));
+    const loader = vi.fn(async () => ({ autolaris: { key: "al-db-key-1234" }, mengantar: null }));
     setProviderConfigLoader(loader);
     const t0 = 1_000_000;
     const a = await getProviderConfig({ now: t0 });
-    expect(a.kiriminaja).toMatchObject({ env: "production", key: "prod-key-1234", keySource: "db" });
+    expect(a.autolaris).toMatchObject({ key: "al-db-key-1234", keySource: "db" });
     await getProviderConfig({ now: t0 + PROVIDER_CONFIG_TTL_MS - 1 });
     expect(loader).toHaveBeenCalledTimes(1);
     await getProviderConfig({ now: t0 + PROVIDER_CONFIG_TTL_MS });
@@ -124,7 +79,7 @@ describe("getProviderConfig — injectable loader with a 60 s in-process cache",
   });
 
   it("invalidateProviderConfig forces the next call back to the loader", async () => {
-    const loader = vi.fn(async () => ({ kiriminaja: null, autolaris: { key: "al-row-key-1" } }));
+    const loader = vi.fn(async () => ({ autolaris: { key: "al-row-key-1" } }));
     setProviderConfigLoader(loader);
     await getProviderConfig({ now: 5 });
     invalidateProviderConfig();
@@ -133,11 +88,11 @@ describe("getProviderConfig — injectable loader with a 60 s in-process cache",
   });
 
   it("de-duplicates concurrent loads — one DB round-trip, not one per caller", async () => {
-    let resolve!: (v: { kiriminaja: null; autolaris: null }) => void;
-    const loader = vi.fn(() => new Promise<{ kiriminaja: null; autolaris: null }>((r) => (resolve = r)));
+    let resolve!: (v: { autolaris: null }) => void;
+    const loader = vi.fn(() => new Promise<{ autolaris: null }>((r) => (resolve = r)));
     setProviderConfigLoader(loader);
     const p = Promise.all([getProviderConfig({ now: 1 }), getProviderConfig({ now: 1 }), getProviderConfig({ now: 1 })]);
-    resolve({ kiriminaja: null, autolaris: null });
+    resolve({ autolaris: null });
     await p;
     expect(loader).toHaveBeenCalledTimes(1);
   });
@@ -149,38 +104,20 @@ describe("getProviderConfig — injectable loader with a 60 s in-process cache",
     });
     setProviderConfigLoader(loader);
     const c = await getProviderConfig({ now: 10 });
-    expect(c.kiriminaja).toMatchObject({ key: "env-key-0000", keySource: "env" });
+    expect(c.autolaris).toMatchObject({ key: "env-al-key-0000", keySource: "env" });
     await getProviderConfig({ now: 11 });
     expect(loader).toHaveBeenCalledTimes(1);
   });
 
   it("providerConfigSync returns env before the first load and the cached row after it", async () => {
-    const loader = vi.fn(async () => ({ kiriminaja: { activeEnv: "production", productionKey: "prod-key-1234" }, autolaris: null }));
+    const loader = vi.fn(async () => ({ autolaris: { key: "al-db-key-1234" } }));
     setProviderConfigLoader(loader);
-    expect(providerConfigSync().kiriminaja.keySource).toBe("env");
-    // the sync call kicked the load off; let it land
+    expect(providerConfigSync().autolaris.keySource).toBe("env");
     await new Promise((r) => setTimeout(r, 0));
-    expect(providerConfigSync().kiriminaja).toMatchObject({ env: "production", keySource: "db" });
+    expect(providerConfigSync().autolaris).toMatchObject({ key: "al-db-key-1234", keySource: "db" });
   });
 });
 
-// 0115 — the order_id prefix follows the SAME precedence as the key, per env.
-describe("resolveKiriminaja — order prefix per env: row > env var > default", () => {
-  const env = { KIRIMINAJA_ENV: "sandbox", KIRIMINAJA_API_KEY: "env-key-0000", KIRIMINAJA_ORDER_PREFIX: "ENVPFX" };
-  const row = { activeEnv: "production", sandboxKey: "s", productionKey: "p", sandboxOrderPrefix: "5758", productionOrderPrefix: "PHI" };
-
-  it("takes the active env's own prefix from the row — production PHI, sandbox 5758", () => {
-    expect(resolveKiriminaja({ row, env })).toMatchObject({ env: "production", orderPrefix: "PHI", orderPrefixSource: "db" });
-    expect(resolveKiriminaja({ row: { ...row, activeEnv: "sandbox" }, env })).toMatchObject({ env: "sandbox", orderPrefix: "5758", orderPrefixSource: "db" });
-  });
-
-  it("falls back to KIRIMINAJA_ORDER_PREFIX when the active env's slot is empty, then to the code default", () => {
-    expect(resolveKiriminaja({ row: { ...row, productionOrderPrefix: " " }, env })).toMatchObject({ orderPrefix: "ENVPFX", orderPrefixSource: "env" });
-    expect(resolveKiriminaja({ row: null, env: { KIRIMINAJA_ENV: "sandbox" } })).toMatchObject({ orderPrefix: "TOKOPHI", orderPrefixSource: "default" });
-  });
-});
-
-// Mengantar Partner Business API (2026-11-05) — the PARTNER credential per env; no platform shipping key.
 describe("resolveMengantar — env from MENGANTAR_ENV (sandbox default), partner pair row > env > none", () => {
   const row = { sandboxPartnerId: "row-sbx", sandboxPartnerSecret: "row-sbx-secret", productionPartnerId: "row-prd", productionPartnerSecret: "row-prd-secret" };
 
@@ -193,7 +130,7 @@ describe("resolveMengantar — env from MENGANTAR_ENV (sandbox default), partner
     }
   });
 
-  it("production has a Public origin but NO Partner origin yet (onboarding refuses until it is known)", () => {
+  it("production has a Public origin; Partner origin comes from DB (0127)", () => {
     const c = resolveMengantar({ row, env: { MENGANTAR_ENV: "production" } });
     expect(c).toMatchObject({ env: "production", envSource: "env", partnerBase: null, publicBase: "https://api-public.mengantar.com", partnerId: "row-prd", source: "db" });
   });
@@ -210,41 +147,23 @@ describe("resolveMengantar — env from MENGANTAR_ENV (sandbox default), partner
   });
 });
 
-describe("resolveShippingProvider — row > SHIPPING_PROVIDER > kiriminaja", () => {
-  it.each([
-    [{ activeProvider: "mengantar" }, {}, "mengantar"],
-    [{ activeProvider: "kiriminaja" }, { SHIPPING_PROVIDER: "mengantar" }, "kiriminaja"],
-    [null, { SHIPPING_PROVIDER: "mengantar" }, "mengantar"],
-    [null, { SHIPPING_PROVIDER: " Mengantar " }, "mengantar"],
-    [{ activeProvider: "jne" }, { SHIPPING_PROVIDER: "mengantar" }, "mengantar"],
-    [{ activeProvider: "" }, {}, "kiriminaja"],
-    [null, { SHIPPING_PROVIDER: "autolaris" }, "kiriminaja"],
-    [null, {}, "kiriminaja"],
-    [undefined, { SHIPPING_PROVIDER: "" }, "kiriminaja"],
-  ] as const)("row %j + env %j → %s", (row, env, expected) => {
-    expect(resolveShippingProvider({ row, env })).toBe(expected);
+describe("resolveShippingProvider — Mengantar-only (SOM-9)", () => {
+  it("always resolves to mengantar regardless of legacy DB rows", () => {
+    expect(resolveShippingProvider()).toBe("mengantar");
+    expect(resolveShippingProvider({ row: { activeProvider: "legacy" } })).toBe("mengantar");
+    expect(resolveShippingProvider({ row: null })).toBe("mengantar");
   });
 });
 
-describe("resolveProviderConfig — Mengantar is additive", () => {
-  it("a loader that predates Mengantar still resolves; KiriminAja is unchanged and stays the default", () => {
-    const env = { KIRIMINAJA_ENV: "production", KIRIMINAJA_API_KEY: "env-key-0000" };
-    const c = resolveProviderConfig({ kiriminaja: null, autolaris: null }, env);
-    expect(c.kiriminaja).toEqual(resolveKiriminaja({ row: null, env }));
-    expect(c.shipping).toBe("kiriminaja");
-    expect(c.mengantar).toMatchObject({ env: "sandbox", partnerId: null, source: "none" });
-  });
-
-  it("reads the partner row and the switch when the loader provides them", () => {
-    const c = resolveProviderConfig({ kiriminaja: null, autolaris: null, mengantar: { sandboxPartnerId: "p", sandboxPartnerSecret: "secret-1234" }, shipping: { activeProvider: "mengantar" } }, {});
+describe("resolveProviderConfig", () => {
+  it("resolves Mengantar partner credentials and always sets shipping = mengantar", () => {
+    const c = resolveProviderConfig({ autolaris: null, mengantar: { sandboxPartnerId: "p", sandboxPartnerSecret: "secret-1234" } }, {});
     expect(c.mengantar).toMatchObject({ partnerId: "p", source: "db" });
     expect(c.shipping).toBe("mengantar");
     expect(maskKey(c.mengantar.partnerSecret)).toBe("…1234");
   });
 });
 
-// 0127 — the production Partner origin entered in Super Admin. It decides where every store's seller key
-// is sent, so the accepted shape is as narrow as Mengantar's own hosts.
 describe("normaliseMengantarOrigin — only https://<host>.mengantar.com", () => {
   it.each([
     ["https://partner.mengantar.com", "https://partner.mengantar.com"],
@@ -254,16 +173,16 @@ describe("normaliseMengantarOrigin — only https://<host>.mengantar.com", () =>
 
   it.each([
     "", "   ", null, undefined,
-    "http://partner.mengantar.com",          // not TLS
-    "https://partner.mengantar.com/api",     // a path
-    "https://partner.mengantar.com:8443",    // a port
-    "https://partner.mengantar.com?x=1",     // a query
-    "https://partner.mengantar.com#x",       // a fragment
-    "https://user:pw@partner.mengantar.com", // credentials
-    "https://mengantar.com.evil.example",    // suffix trick
-    "https://evilmengantar.com",             // not a subdomain
-    "https://mengantar.com",                 // bare apex is not a Partner host
-    "partner.mengantar.com",                 // no scheme
+    "http://partner.mengantar.com",
+    "https://partner.mengantar.com/api",
+    "https://partner.mengantar.com:8443",
+    "https://partner.mengantar.com?x=1",
+    "https://partner.mengantar.com#x",
+    "https://user:pw@partner.mengantar.com",
+    "https://mengantar.com.evil.example",
+    "https://evilmengantar.com",
+    "https://mengantar.com",
+    "partner.mengantar.com",
     "javascript:alert(1)",
   ])("refuses %s", (raw) => expect(normaliseMengantarOrigin(raw as string)).toBeNull());
 });

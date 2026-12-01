@@ -1,5 +1,14 @@
 # TokoΦ — CRITICAL FLOWS
 
+> **2026-12-01 update (ADR 0023 · SOM-1–SOM-10):** KiriminAja runtime, `/api/public/kiriminaja/webhook`,
+> platform AutoLaris on buyer orders, and new platform ledger/payout writes were removed. Every store now
+> quotes, books (prepaid & COD), tracks, and cancels shipping exclusively through its own Mengantar account
+> (`apps/admin/lib/shipping-quote.ts`, `mengantar-shipping.ts`, `mengantar-tracking.ts`,
+> `shipment-tracking-sync.ts`); buyer checkout uses direct bank transfer (`transfer`), COD, or per-store
+> payment plugins. Diagrams below that show KiriminAja or platform-key buyer AutoLaris are retained only as
+> pre-cutover history — see [`rules/shipping-cod.md`](./rules/shipping-cod.md) and [`FINANCE.md`](./FINANCE.md)
+> for the live contract.
+>
 > Every diagram below carries the **real file and function names** and the **actual guards** as they exist
 > in the tree on **2026-07-13**. Read with [`SYSTEM_MAP.md`](./SYSTEM_MAP.md) (structure) and
 > [`STATUS.md`](./STATUS.md) (what is real vs. seeded vs. fake).

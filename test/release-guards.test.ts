@@ -36,8 +36,8 @@ describe("verify-openapi.mjs (Task 5.13)", () => {
     const dir = tmp();
     const copy = join(dir, "storefront-api.yaml");
     const text = readFileSync(specs[1], "utf8").replace(
-      "\n  /api/public/kiriminaja/webhook:",
-      "\n  /api/public/nope:\n    post:\n      operationId: nope\n      responses:\n        '200':\n          description: never\n  /api/public/kiriminaja/webhook:",
+      "\n  /api/public/ongkir:",
+      "\n  /api/public/nope:\n    post:\n      operationId: nope\n      responses:\n        '200':\n          description: never\n  /api/public/ongkir:",
     );
     expect(text).toContain("/api/public/nope");
     writeFileSync(copy, text);

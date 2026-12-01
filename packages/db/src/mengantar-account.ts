@@ -61,10 +61,10 @@ export type MgAccountState = "pending" | "registering" | "connected" | "email_ta
 /** GCM scope of a seller key: bound to the store, env, seller AND key version — a blob replayed into another row, env, seller or version does not decrypt. */
 export const mengantarKeyScope = (storeId: string, env: ProviderEnv, sellerId: string, version: number) => `mengantar:${storeId}:${env}:${sellerId}:v${version}`;
 
-/** ADR 0019: the provider THIS store is on (`stores.shipping_provider`). No such store → the default. */
+/** SOM-9: Mengantar is the sole shipping provider across TokoΦ. */
 export async function storeShippingProvider(storeId: string): Promise<ShippingProvider> {
-  const [r] = await db.select({ p: stores.shippingProvider }).from(stores).where(eq(stores.id, storeId)).limit(1);
-  return r?.p === "mengantar" ? "mengantar" : "kiriminaja";
+  void storeId;
+  return "mengantar";
 }
 
 /** What a KiriminAja store is told when something asks to register it. No default-provider brand (ADR 0004). */

@@ -194,7 +194,7 @@ done
 
 # ---------------------------------------------------------------------------- 2. Postgres, for real
 # Judged on the BODY, not the status code. The route answers 200 with {ok:false,"Shipping belum
-# dikonfigurasi."} when KIRIMINAJA_API_KEY is unset — a 200 that means "misconfigured", which is
+# dikonfigurasi."} when MENGANTAR_ENV is unset — a 200 that means "misconfigured", which is
 # still worth knowing about but is NOT the same emergency as "the database is gone". Both are
 # failures here; the message distinguishes them so whoever is paged knows which runbook to open.
 db_body="$(curl -sS --max-time "$CURL_TIMEOUT" -X POST "$DB_PROBE_URL" \
@@ -209,7 +209,7 @@ if [ "$db_code" != "200" ]; then
 elif printf '%s' "$db_body" | grep -q '"ok":true' && printf '%s' "$db_body" | grep -q '"id"'; then
   record db_ongkir ok "POST /api/public/ongkir op=search → 200 with rows (kiriminaja_areas is readable)"
 elif printf '%s' "$db_body" | grep -q 'belum dikonfigurasi'; then
-  record db_ongkir fail "shipping not configured (KIRIMINAJA_API_KEY unset) — the DB was never reached, so this proves NOTHING about Postgres"
+  record db_ongkir fail "shipping not configured (MENGANTAR_ENV unset) — the DB was never reached, so this proves NOTHING about Postgres"
 else
   record db_ongkir fail "POST /api/public/ongkir op=search → 200 but no rows: $(printf '%s' "$db_body" | head -c 200)"
 fi

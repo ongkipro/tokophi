@@ -18,20 +18,15 @@ describe("accountView — why a store's Mengantar account waits", () => {
     expect(accountView(row({ partnerId: null }))).toMatchObject({ label: "Terhubung · akun owner", bucket: "connected" });
   });
 
-  it("a row whose store moved to KiriminAja is history whatever its state (ADR 0019)", () => {
-    expect(accountView(row({ provider: "kiriminaja", state: "connected" })).bucket).toBe("history");
-  });
-
   it("refusals are problems", () => {
     for (const state of ["email_taken", "failed", "blocked"]) expect(accountView(row({ state })).bucket).toBe("problem");
   });
 });
 
 describe("accountView.action — only a button that can help", () => {
-  it("no key rotation for an owner-attached account (O11) nor for a KiriminAja store's history row", () => {
+  it("no key rotation for an owner-attached account (O11)", () => {
     expect(accountView(row({})).action).toBe("rotate");
     expect(accountView(row({ partnerId: null })).action).toBeNull();
-    expect(accountView(row({ provider: "kiriminaja" })).action).toBeNull();
   });
   it("no retry while the account waits on the owner's consent or store approval", () => {
     expect(accountView(row({ state: "pending", lastErrorCode: "awaiting_consent" })).action).toBeNull();
@@ -42,28 +37,26 @@ describe("accountView.action — only a button that can help", () => {
 });
 
 describe("summarize", () => {
-  it("counts only stores on Mengantar", () => {
+  it("counts every store across connected, waiting, and problem buckets", () => {
     const s = summarize([
       row({}),
       row({ state: "pending", lastErrorCode: "awaiting_consent" }),
       row({ state: "email_taken" }),
-      row({ provider: "kiriminaja", state: "connected" }),
     ]);
     expect(s).toEqual({ onMengantar: 3, connected: 1, waiting: 1, problem: 1 });
   });
 });
 
-describe("readinessSteps — production today (2026-11-16)", () => {
+describe("readinessSteps — Mengantar-only platform gates (SOM-9)", () => {
   const slot = { partnerId: null, secretMasked: "—", source: "none" as const, originKnown: false };
   const steps = readinessSteps({
     encryptionAvailable: true,
-    shipping: { active: "mengantar", source: "db" },
     mengantar: { env: "production", envNamed: true, ready: false, why: "origin", slots: { production: slot, sandbox: { ...slot, originKnown: true } }, productionOrigin: { stored: null, fixed: false } },
   });
   const byKey = Object.fromEntries(steps.map((s) => [s.key, s.ok]));
 
   it("reads the ACTIVE env's slot: production origin unknown blocks registration even when sandbox's is known", () => {
-    expect(byKey).toEqual({ env: true, origin: false, partner: false, encryption: true, switch: true });
+    expect(byKey).toEqual({ env: true, origin: false, partner: false, encryption: true });
     expect(steps.find((s) => s.key === "origin")?.detail).toContain("O2");
   });
 });

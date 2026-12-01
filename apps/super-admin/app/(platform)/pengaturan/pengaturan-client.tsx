@@ -2,15 +2,13 @@
 
 import { useState, useTransition, type Dispatch, type SetStateAction, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, Truck, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Smartphone, Store, RefreshCw, Info, KeyRound, Receipt, CircleCheck, CircleX, WifiOff, CircleDashed, Wallet } from "lucide-react";
+import { CreditCard, Truck, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Smartphone, Store, KeyRound, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import type { CourierRow, ProviderStatus } from "@/lib/data";
-import type { KaProbe, KaProbeState } from "@/lib/ka-probe";
-import type { KaBalanceView } from "@/lib/data";
 import { IDR } from "@tokophi/lib/format";
 import { BILLING, subscriptionCharge } from "@tokophi/lib/billing";
-import { AutolarisKey, KiriminajaKeys } from "./provider-keys";
-import { MengantarKeys, ShippingProviderSwitch } from "./mengantar-panel";
+import { AutolarisKey } from "./provider-keys";
+import { MengantarKeys } from "./mengantar-panel";
 
 import {
   Card,
@@ -44,7 +42,7 @@ import {
 import { cn } from "@tokophi/ui/lib/utils";
 import { initials } from "@/components/bits";
 import type { FeeComparisonRow } from "@tokophi/lib/autolaris";
-import { saveGateways, saveCouriers, savePaymentChannels, syncPaymentChannels, invitePlatformAdmin, testKiriminajaConnection, testAutolarisConnection, saveCodAllowed, syncCouriersFromKiriminaja, setSubscriptionPpn } from "@/lib/actions";
+import { saveGateways, saveCouriers, savePaymentChannels, syncPaymentChannels, invitePlatformAdmin, testAutolarisConnection, saveCodAllowed, setSubscriptionPpn } from "@/lib/actions";
 import { resetPlatformAdminPassword } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import type { PaymentChannelRow } from "@/lib/data";
@@ -88,11 +86,8 @@ export function PengaturanClient({
   gateways: initGateways,
   couriers: initCouriers,
   channels: initChannels,
-  aggregator,
   team,
   finance,
-  kaProbe,
-  kaBalance,
   providers,
   me,
   initialSection,
@@ -100,11 +95,8 @@ export function PengaturanClient({
   gateways: Toggle[];
   couriers: CourierRow[];
   channels: PaymentChannelRow[];
-  aggregator: { provider: string; env: string };
   team: TeamMember[];
   finance: { subscriptionPpnEnabled: boolean };
-  kaProbe: KaProbe;
-  kaBalance: KaBalanceView;
   /** Task 8.33 — masked provider keys, their test stamps, and the live env. Never a key value. */
   providers: ProviderStatus;
   me: { adminId: string; role: string };
@@ -131,17 +123,6 @@ export function PengaturanClient({
   const autoGateway = gateways.find((g) => g.key === "autolaris");
   const codGateway = gateways.find((g) => g.key === "cod");
   const activeChannels = channels.filter((c) => c.active).length;
-
-  // KiriminAja live connectivity test
-  const [ping, setPing] = useState<{ ok: boolean; message: string } | null>(null);
-  const [pinging, startPing] = useTransition();
-  const testConn = () =>
-    startPing(async () => {
-      const r = await testKiriminajaConnection();
-      setPing({ ok: r.ok, message: r.message });
-      if (r.ok) toast.success(r.message);
-      else toast.error(r.message);
-    });
 
   // AutoLaris payment-gateway connectivity test + channel sync
   const [payPing, setPayPing] = useState<{ ok: boolean; message: string } | null>(null);
@@ -218,20 +199,6 @@ export function PengaturanClient({
 
   // per-service COD overrides, keyed `${courier}:${service_type}`. Unset = keep what the DB says.
   const [codOn, setCodOn] = useState<Record<string, boolean>>({});
-  const [syncing, setSyncing] = useState(false);
-
-  const syncRoster = async () => {
-    setSyncing(true);
-    const r = await syncCouriersFromKiriminaja();
-    setSyncing(false);
-    if (r.ok) {
-      toast.success(r.message);
-      setCodOn({}); // the roster changed — drop stale overrides and re-read from the DB
-      router.refresh();
-    } else {
-      toast.error(r.message);
-    }
-  };
 
   const saveCouriersFn = () =>
     startTransition(async () => {
@@ -399,129 +366,21 @@ export function PengaturanClient({
           )}
 
           {section === "kurir" && (
-            <>
-            {/* SHIP-MENGANTAR — which provider NEW checkouts use. Owner-only switch; the action gates. */}
-            <ShippingProviderSwitch shipping={providers.shipping} mengantar={providers.mengantar} canEdit={me.role === "owner"} />
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Truck className="size-4 text-muted-foreground" /> Integrasi Kurir
+                <CardTitle className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <Truck className="size-4 text-muted-foreground" /> Integrasi Kurir · Mengantar
+                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {couriers.filter((c) => c.on).length}/{couriers.length} kurir aktif
+                  </span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-0">
-                {/* ADR 0023 (owner 2026-12-01): Mengantar is the provider being filled in now, so its fields come FIRST.
-                    Everything KiriminAja-only folds into one closed section below: it still serves the stores that have
-                    not moved and every COD order until SOM-8/SOM-9, so it is collapsed, not deleted. */}
                 <MengantarKeys status={providers.mengantar} canEdit={me.role === "owner"} encryptionAvailable={providers.encryptionAvailable} />
-                <details className="mb-3 rounded-lg border bg-muted/20 p-3" data-legacy-provider="kiriminaja">
-                  <summary className="cursor-pointer text-sm font-medium">
-                    KiriminAja — penyedia lama (dipensiunkan){" "}
-                    <span className="font-normal text-muted-foreground">· masih melayani toko yang belum pindah ke Mengantar dan semua COD</span>
-                    {(kaProbe.state === "refused" || kaProbe.state === "unreachable") && (
-                      <span className="ml-2 font-medium text-red-600 dark:text-red-400" data-ka-summary-alert={kaProbe.state}>
-                        · ⚠ {kaProbe.word}
-                      </span>
-                    )}
-                  </summary>
-                  <div className="mt-3">
-                  <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Truck className="size-4 text-emerald-600 dark:text-emerald-400" />
-                        <span>Agregator pengiriman: <span className="font-medium">{aggregator.provider}</span> · <span className="font-medium">{couriers.filter((c) => c.on).length}</span>/{couriers.length} kurir aktif</span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {/* N35 — WHICH KEY is live, on the card itself. Production is the one that books
-                            a real parcel and bills a merchant, so it is the one that gets the loud
-                            colour; the label is the raw env value, not a prettified synonym, because
-                            it is the string an operator will compare against `.env`. */}
-                        <Badge
-                          variant="secondary"
-                          className={cn(
-                            "border-transparent",
-                            aggregator.env === "production"
-                              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                              : "bg-muted text-muted-foreground",
-                          )}
-                          title={aggregator.env === "production" ? "Kunci produksi — pemesanan nyata, ditagihkan." : "Kunci sandbox — tidak ada paket yang benar-benar dikirim."}
-                        >
-                          {aggregator.env}
-                        </Badge>
-                        {/* ⚠️ NO "Aktif" BADGE HERE, DELIBERATELY (Task 8.12, 2026-09-09 — the same ruling
-                            as the payment banner above, 2026-08-20). It used to render from
-                            `aggregator.enabled`, i.e. `shipping_aggregator.enabled` — a column NO
-                            shipping path consults. `shipping-quote.ts`, `api/public/ongkir` and
-                            `actions/shipping.ts` gate on `platform_couriers.enabled` ∩
-                            `store_shipping_methods.enabled` (+ `platform_cod.enabled` for COD), so a
-                            green "Aktif" sat directly beside the red "Ditolak" of a real upstream 401 —
-                            the control plane saying "on" over an aggregator that cannot price a single
-                            parcel. There is no Switch for it either, so it was a status light wired to
-                            nothing. The courier counter and the probe badge beside it ARE the enforced
-                            and the measured facts and stay. If a platform-wide aggregator kill-switch is
-                            ever wanted, it has to be ENFORCED at `shipping-quote.ts` first — the way
-                            `platform_cod.enabled` is — and only then surfaced. */}
-                        {/* Task 8.3 — the LIVE state, not the key's presence. Glyph + word, never colour
-                            alone; the time is when the cached probe last ran (≤5 min old), not now. */}
-                        <KaProbeBadge probe={kaProbe} />
-                        {/* Task 8.16 — the platform's prepaid float AT KiriminAja, read live (cached
-                            5 min). It is the money a booking spends, and it used to be visible nowhere:
-                            a refusal for an empty float read like any other rejection. `null` renders
-                            as "—" with the reason, never Rp0 — a Term-of-Payment account HAS no wallet,
-                            and printing zero there would say the platform is broke. */}
-                        <KaBalanceBadge balance={kaBalance} />
-                        <Button variant="outline" size="sm" className="gap-1.5" disabled={pinging} onClick={testConn}>
-                          <Plug className="size-3.5" /> {pinging ? "Menguji…" : "Test koneksi"}
-                        </Button>
-                      </div>
-                    </div>
-                    {kaProbe.state !== "ok" && (
-                      <p className="mt-2 text-xs text-red-600 dark:text-red-400" data-ka-probe-detail>
-                        {/* The vendor's own sentence, verbatim — a 401 here names the IP the allow-list dropped. */}
-                        {kaProbe.detail}
-                      </p>
-                    )}
-                    {ping && (
-                      <p className={`mt-2 text-xs ${ping.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
-                        {ping.ok ? "✓ " : "✕ "}{ping.message}
-                      </p>
-                    )}
-                  </div>
-                  {/* Task 8.33 — the keys themselves, per environment, and the switch. Owner-only
-                      affordances are drawn only for an owner; the action's gate is the boundary. */}
-                  <KiriminajaKeys status={providers.kiriminaja} canEdit={me.role === "owner"} encryptionAvailable={providers.encryptionAvailable} />
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <p className="max-w-xl text-xs text-muted-foreground">
-                      Kurir &amp; layanan datang langsung dari <b>KiriminAja</b> — bukan daftar yang kita tulis sendiri.
-                      Aktifkan yang ditawarkan ke semua toko; merchant lalu memilih layanan mana yang ia pakai.
-                      Centang <b>COD</b> untuk layanan yang boleh menerima bayar-di-tempat.
-                    </p>
-                    <Button variant="outline" size="sm" className="gap-1.5 shrink-0" disabled={syncing} onClick={syncRoster}>
-                      <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> {syncing ? "Menyinkronkan…" : "Sync dari KiriminAja"}
-                    </Button>
-                  </div>
-
-                  {/* Klaim "retur gratis di SPX" BELUM diverifikasi tertulis dari KiriminAja/SPX
-                      (Task 5.19 / F-S9 — specs/docs/REQUIREMENTS.md). Jangan hapus caveat ini sampai
-                      ada bukti tertulis dan ADR-nya ditulis; operator memakai baris ini untuk
-                      keputusan allow/deny COD per layanan, jadi ini tidak boleh dibaca sebagai fakta. */}
-                  <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
-                    <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <span>
-                      KiriminAja mendukung COD di hampir semua layanan <b>Reguler</b>. Yang membedakan adalah <b>ongkos retur</b> bila
-                      pembeli menolak paket — <b>diyakini</b> gratis di SPX, ditagihkan ke merchant di kurir lain, tapi ini{" "}
-                      <b>belum diverifikasi tertulis</b> dari KiriminAja/SPX. Buka COD hanya pada layanan yang risikonya Anda terima
-                      sampai ada konfirmasi resmi.
-                    </span>
-                  </div>
-
-                  </div>
-                </details>
-                {/* Toggle kurir (`platform_couriers.enabled`) + `services[].group` dipakai Mengantar maupun KiriminAja;
-                    centang COD (`services[].codAllowed`) masih khusus jalur KiriminAja sampai SOM-8 selesai. */}
                 <p className="mb-1 text-xs text-muted-foreground">
-                  Saklar kurir berlaku untuk <b>Mengantar</b> maupun KiriminAja; merchant lalu memilih layanan yang dipakai.
-                  Centang <b>COD</b> per layanan mengatur bayar-di-tempat yang saat ini masih berjalan lewat KiriminAja
-                  (catatan ongkos retur ada di bagian penyedia lama di atas).
+                  Aktifkan kurir yang ditawarkan lewat <b>Mengantar</b> untuk semua toko; seller lalu memilih layanan dan kurir COD yang diizinkan di tokonya.
                 </p>
                 {couriers.map((c, i) => (
                   <div key={c.key}>
@@ -572,7 +431,6 @@ export function PengaturanClient({
                 </div>
               </CardContent>
             </Card>
-            </>
           )}
 
           {section === "keuangan" && (
@@ -772,6 +630,8 @@ const VERDICT: Record<FeeComparisonRow["verdict"], { word: string; className: st
   "not-compared": { word: "Tidak dibandingkan", className: "bg-muted text-muted-foreground" },
 };
 
+const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
+
 function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number }) {
   if (rows.length === 0) return null;
   const differs = rows.filter((r) => r.verdict === "differs").length;
@@ -827,58 +687,3 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
   );
 }
 
-// ── Task 8.3 ───────────────────────────────────────────────────────────────────────────────────────
-// Three failure states need three different people, so they get three different words:
-// `refused` = the vendor answered and said no (KiriminAja dashboard — the IP allow-list lapses);
-// `unreachable` = nothing parseable came back within the ceiling (network, gateway, or our timeout);
-// `unconfigured` = no key at all. The time is formatted with a FIXED zone so the server and the
-// client render the same string — `timeAgo()` would compare against `Date.now()` and mismatch.
-const KA_PROBE_STYLE: Record<KaProbeState, { icon: typeof CircleCheck; className: string }> = {
-  ok: { icon: CircleCheck, className: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400" },
-  refused: { icon: CircleX, className: "bg-red-500/12 text-red-700 dark:text-red-400" },
-  unreachable: { icon: WifiOff, className: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  unconfigured: { icon: CircleDashed, className: "bg-muted text-muted-foreground" },
-};
-const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
-
-/** The vendor-side float. Low is a WARNING, not an error — bookings still work until it runs out. */
-const KA_BALANCE_LOW_IDR = 250_000;
-
-function KaBalanceBadge({ balance }: { balance: KaBalanceView }) {
-  const at = `${WIB.format(new Date(balance.readAt))} WIB`;
-  const unknown = balance.idr === null;
-  const low = !unknown && (balance.idr as number) < KA_BALANCE_LOW_IDR;
-  return (
-    <Badge
-      variant="secondary"
-      className={cn(
-        "gap-1 border-transparent",
-        unknown ? "bg-muted text-muted-foreground" : low ? "bg-amber-500/15 text-amber-700 dark:text-amber-400" : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
-      )}
-      title={`${balance.note} · dicek ${at}`}
-      data-ka-balance={unknown ? "unknown" : low ? "low" : "ok"}
-    >
-      <Wallet className="size-3" aria-hidden="true" />
-      Saldo kurir {unknown ? "—" : IDR(balance.idr as number)}
-      {low && <span className="font-normal">· menipis</span>}
-      <span className="font-normal opacity-80">· {at}</span>
-    </Badge>
-  );
-}
-
-function KaProbeBadge({ probe }: { probe: KaProbe }) {
-  const { icon: Icon, className } = KA_PROBE_STYLE[probe.state];
-  const at = `${WIB.format(new Date(probe.probedAt))} WIB`;
-  return (
-    <Badge
-      variant="secondary"
-      className={cn("gap-1 border-transparent", className)}
-      title={`${probe.detail} · dicek ${at}`}
-      data-ka-probe={probe.state}
-    >
-      <Icon className="size-3" aria-hidden="true" />
-      {probe.word}
-      <span className="font-normal opacity-80">· {at}</span>
-    </Badge>
-  );
-}

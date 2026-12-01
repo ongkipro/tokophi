@@ -296,57 +296,6 @@ paths:
                     const: false
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/public/kiriminaja/webhook:
-    post:
-      operationId: receiveShipmentWebhook
-      tags: [Shipping callbacks]
-      summary: Accept a courier-aggregator tracking push as a hint
-      description: |
-        Server-to-server push from the shipping aggregator (registered once per
-        account at the provider's set-callback endpoint). The body is a HINT,
-        never a fact: the provider signs nothing, so the receiver extracts at
-        most 50 `data[].order_id` values and runs a verified pull of the
-        tracking endpoint for each. A forged request can only make the platform
-        re-check truth its 15-minute poller would have fetched anyway. Always
-        acknowledged with HTTP 200 once authorized — a foreign or stale id is
-        not this platform's delivery failure, and a non-2xx would put the
-        provider into a retry storm. No CORS headers: there is no browser caller.
-      security:
-        - shipmentWebhookBearer: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ShipmentWebhookRequest'
-      responses:
-        '200':
-          description: Hints accepted; `known` counts ids that matched an order, `changed` the orders whose tracking moved.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ShipmentWebhookResult'
-        '400':
-          description: Body is not JSON.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [ok, error]
-                properties:
-                  ok: { const: false }
-                  error: { type: string }
-        '401':
-          description: Bearer token absent or not the configured aggregator key. Fails CLOSED when no key is configured.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [ok]
-                properties:
-                  ok: { const: false }
-        '413':
-          $ref: '#/components/responses/PayloadTooLarge'
 # Public routes that are deliberately NOT part of this contract. Task 5.13 / NF-15: `npm run
 # verify:openapi` fails on any public route that is neither documented above nor listed here, so an
 # exclusion is a decision recorded in the spec's own diff. Every entry needs a `reason`; an entry
@@ -667,7 +616,7 @@ components:
         destId:
           type: integer
           minimum: 1
-          description: KiriminAja destination district ID.
+          description: Destination district ID from the area reference catalog (`kiriminaja_areas`).
     TrackingCookies:
       type: object
       description: Opaque attribution values; they are not authorization credentials.

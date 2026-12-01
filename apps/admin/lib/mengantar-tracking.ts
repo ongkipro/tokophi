@@ -4,7 +4,7 @@ import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { mgTrackByCnote, mgTrackByOrderId, type MgCallOptions, type MgResult, type MgTracking } from "@tokophi/lib/mengantar";
 import { openFailureMessage, openStoreMengantar, refreshStoreMengantarKey, type MgOpen } from "@tokophi/db/mengantar-account";
 import { MengantarNotWhitelistedError } from "@tokophi/lib/mengantar";
-import { syncOrderFromKa } from "@/lib/ka-tracking";
+import { syncOrderFromTracking } from "@/lib/shipment-tracking-sync";
 import { withTenant } from "@/lib/tenant";
 import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
 import type { TrackResult } from "@/lib/actions/shipping";
@@ -72,10 +72,10 @@ export const MG_VANISHED_NOTE =
 export async function applyMengantarPull(o: Pollable, t: MgTracking | null, pendingCancel: boolean, now: number = Date.now()): Promise<string[]> {
   const guard = { mgOrderId: o.mgOrderId };
   if (!t) {
-    if (pendingCancel) return (await syncOrderFromKa(o.number, null, null, null, { kind: "not_found" }, null, guard)).changed;
+    if (pendingCancel) return (await syncOrderFromTracking(o.number, null, null, null, { kind: "not_found" }, null, guard)).changed;
     const age = o.bookedAt ? now - new Date(o.bookedAt).getTime() : Infinity;
     if (!(age >= MG_VANISH_MIN_AGE_MS)) return [];
-    return (await syncOrderFromKa(o.number, "problem", null, MG_VANISHED_NOTE, undefined, null, guard)).changed;
+    return (await syncOrderFromTracking(o.number, "problem", null, MG_VANISHED_NOTE, undefined, null, guard)).changed;
   }
   const cnote = realCnote(t, o);
   const outcome = t.outcome;
@@ -84,7 +84,7 @@ export async function applyMengantarPull(o: Pollable, t: MgTracking | null, pend
     outcome === "problem"
       ? `Kurir melaporkan kendala pengiriman (${(t.flags[0] ?? "status tidak dikenal").slice(0, 60)}). Hubungi kurir atau pembeli untuk memastikan paket.`
       : null;
-  const s = await syncOrderFromKa(o.number, outcome, cnote, note, undefined, null, guard);
+  const s = await syncOrderFromTracking(o.number, outcome, cnote, note, undefined, null, guard);
   // A waybill only exists once the shipment is paid for: an unpaid booking (`false`), or one whose
   // pay-unpaid outcome is still unknown (`null`, Super Admin claim), that now has one WAS paid.
   if (cnote && o.mgIsPaid !== true) {

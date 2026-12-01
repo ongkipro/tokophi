@@ -1,5 +1,11 @@
 # TokoΦ — Deployment Runbook (Docker + Coolify)
 
+> **2026-12-01 update (ADR 0023 · SOM-9):** KiriminAja runtime, webhook, and env vars (`KIRIMINAJA_*`,
+> `SHIPPING_PROVIDER`) were removed. Set `MENGANTAR_ENV=production` (or `sandbox` in staging) explicitly in
+> Coolify, enter `Origin Partner API production (dari Mengantar)` and Partner credentials in Super Admin →
+> Pengaturan → Kurir, and confirm egress IP allow-listing with Mengantar (`O2`). Platform `AUTOLARIS_*`
+> serves TokoΦ subscription invoices only.
+>
 > Precise deploy steps + **every gotcha/error we hit and its fix**, so migrating servers
 > (Vultr → Hetzner) or re-provisioning is exact. Companion: `PROD_PLAN.md` (decisions),
 > `.env.coolify.example` (env). Topology: **Cloudflare edge → Coolify/Traefik (origin) → containers**.

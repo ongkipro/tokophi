@@ -39,7 +39,7 @@ export default async function PengirimanPage() {
     <div className="mx-auto max-w-[1400px] space-y-5">
       <PageHeader
         title="Pengiriman · Mengantar"
-        desc={`Toko memakai KiriminAja kecuali dipindah ke Mengantar (halaman toko atau kode daftar). Toko Mengantar mendapat akun Mengantar sendiri (${env}), dibuat dengan email pemiliknya setelah ia setuju, dan membayar ongkir dari saldo Mengantar-nya. COD selalu lewat KiriminAja.`}
+        desc={`Setiap toko memakai akun Mengantar miliknya sendiri (${env}) untuk ongkir dan booking (prepaid maupun COD), dibuat dengan email pemiliknya setelah persetujuan. Ongkir dibayar dari saldo Mengantar toko.`}
       >
           {canCodes && (
             <Button variant="outline" size="sm" className="gap-1.5" nativeButton={false} render={<Link href="/kode-daftar" />}>
@@ -47,7 +47,7 @@ export default async function PengirimanPage() {
             </Button>
           )}
           <Button variant="outline" size="sm" className="gap-1.5" nativeButton={false} render={<Link href="/pengaturan?section=kurir" />}>
-            <KeyRound className="size-3.5" /> Kredensial &amp; saklar
+            <KeyRound className="size-3.5" /> Kredensial Partner
           </Button>
       </PageHeader>
       <PengirimanClient

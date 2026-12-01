@@ -44,9 +44,7 @@ const CLIENT_SURFACES = ["apps/admin/", "apps/storefront/", "apps/landing/"];
 
 // Every remaining prose-shaped match, NAMED, with the reason it is not client-visible. An entry
 // must still match something — an allowance that matches nothing is a hole that reads like a rule.
-const ALLOWED: { snippet: string; why: string }[] = [
-  { snippet: '"[shipping] cannot build a KiriminAja order_id"', why: "console.error — a server log, not a screen" },
-];
+const ALLOWED: { snippet: string; why: string }[] = [];
 
 function clientFiles(): string[] {
   return execFileSync("git", ["ls-files"], { encoding: "utf8" })

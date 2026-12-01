@@ -1825,7 +1825,8 @@ async function main() {
   await db.insert(schema.platformPaymentGateways).values([
     { provider: "autolaris", enabled: true, isCod: false },
   ]);
-  await db.insert(schema.shippingAggregator).values({ provider: "kiriminaja", enabled: true });
+  // SOM-9: shipping_aggregator (retired KiriminAja table) is no longer seeded; Mengantar Partner
+  // credentials live in platform_mengantar_partner (configured in Super Admin → Pengaturan → Kurir).
   // ⚠️ The seed used to write `services: c.services` — a plain STRING array ("REG", "BEST") from the
   // hand-written roster. But every reader now expects OBJECTS ({type, name, group, cod, codAllowed}),
   // written by syncCouriersFromKiriminaja(). The result on a fresh database: ZERO services were

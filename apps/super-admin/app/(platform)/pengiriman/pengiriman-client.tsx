@@ -44,29 +44,27 @@ const TONE: Record<MgTone, string> = {
   muted: "border-transparent bg-muted text-muted-foreground",
 };
 
-type Filter = "semua" | "tindakan" | "terhubung" | "riwayat";
+type Filter = "semua" | "tindakan" | "terhubung";
 const FILTERS: { id: Filter; label: string; match: (b: MgBucket) => boolean }[] = [
   { id: "semua", label: "Semua", match: () => true },
   { id: "tindakan", label: "Perlu tindakan", match: (b) => b === "waiting" || b === "problem" },
   { id: "terhubung", label: "Terhubung", match: (b) => b === "connected" },
-  { id: "riwayat", label: "Riwayat", match: (b) => b === "history" },
 ];
 
 function Readiness({ steps, env }: { steps: MgReadinessStep[]; env: string }) {
-  // Steps 1–4 gate registration; the switch decides whether connected stores quote Mengantar.
-  const canRegister = steps.filter((s) => s.key !== "switch").every((s) => s.ok);
+  const canRegister = steps.every((s) => s.ok);
   return (
     <Card data-mg-readiness={canRegister ? "ready" : "blocked"}>
       <CardHeader>
         <CardTitle>Kesiapan multi-seller ({env})</CardTitle>
         <p className={cn("text-sm", canRegister ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
           {canRegister
-            ? "Siap: TokoΦ bisa membuatkan akun Mengantar untuk toko yang dipindah ke Mengantar."
+            ? "Siap: TokoΦ bisa membuatkan akun Mengantar untuk setiap toko."
             : "Belum siap: akun Mengantar untuk toko baru belum bisa dibuat. Toko yang sudah terhubung tetap berjalan."}
         </p>
       </CardHeader>
       <CardContent>
-        <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+        <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {steps.map((s, i) => (
             <li key={s.key} data-mg-step={s.key} data-ok={s.ok} className="flex gap-2.5 rounded-lg border p-3">
               {s.ok ? (
@@ -179,7 +177,7 @@ export function PengirimanClient({
           )}
         </CardHeader>
         {accounts.length === 0 ? (
-<EmptyState title="Belum ada toko yang memakai Mengantar" desc="Pindahkan toko di halaman tokonya, atau buat kode daftar Mengantar." />
+<EmptyState title="Belum ada akun Mengantar toko" desc="Akun Mengantar dibuat otomatis saat toko mendaftar atau disetujui." />
         ) : shown.length === 0 ? (
 <EmptyState kind="filter" title="Tidak ada akun di saringan ini" desc="Pilih saringan lain untuk melihat akun Mengantar." />
         ) : (
@@ -188,7 +186,6 @@ export function PengirimanClient({
               <TableHeader>
                 <TableRow>
                   <TableHead>Toko</TableHead>
-                  <TableHead>Penyedia toko</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Seller · partner</TableHead>
                   <TableHead>Yang perlu dilakukan</TableHead>
@@ -203,10 +200,6 @@ export function PengirimanClient({
                         {r.storeName}
                       </Link>
                       <div className="text-xs text-muted-foreground">{when(r.updatedAt)}</div>
-                    </TableCell>
-                    {/* ADR 0019: the store's provider. A KiriminAja store's row is history — it is not quoted. */}
-                    <TableCell data-store-provider={r.provider}>
-                      <Badge variant={r.provider === "mengantar" ? "default" : "outline"}>{r.provider === "mengantar" ? "Mengantar" : "KiriminAja"}</Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary" className={cn("whitespace-nowrap", TONE[v.tone])}>{v.label}</Badge>

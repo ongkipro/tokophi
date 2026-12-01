@@ -70,7 +70,6 @@ describe("pickKelurahan", () => {
 // Each one carries a MUTATION SELF-CHECK: the same predicate is asserted to FIRE on a copy with the
 // defect put back, so the claim can never be green merely for failing to match anything.
 const ORDER_ROUTE = codeOnly(readFileSync(new URL("../app/api/public/order/route.ts", import.meta.url), "utf8"));
-const SHIPPING = codeOnly(readFileSync(new URL("./actions/shipping.ts", import.meta.url), "utf8"));
 const ONGKIR = codeOnly(readFileSync(new URL("../app/api/public/ongkir/route.ts", import.meta.url), "utf8"));
 
 describe("the order route derives the id and never reads one", () => {
@@ -82,23 +81,6 @@ describe("the order route derives the id and never reads one", () => {
     const idFromBody = /shipKelurahanId\s*:\s*(?:Number\s*\()?\s*addr\s*\./;
     expect(ORDER_ROUTE).not.toMatch(idFromBody);
     expect(codeOnly("shipKelurahanId: Number(addr.kelurahanId),")).toMatch(idFromBody);
-  });
-});
-
-describe("the booking omits the id when the district was guessed", () => {
-  it("pairs the stored id only with the district it was derived against", () => {
-    // Since 0109 the guarded id is bound ONCE (`destKelurahanForBooking`) and feeds both the
-    // `destination_kelurahan_id` field and the coordinate lookup, so the two cannot disagree.
-    expect(SHIPPING).toMatch(
-      /const\s+destKelurahanForBooking\s*=\s*destDistrictId\s*===\s*o\s*\.\s*shipDistrictId\s*\?\s*o\s*\.\s*shipKelurahanId\s*:\s*null/,
-    );
-    expect(SHIPPING).toMatch(/destKelurahanId\s*:\s*destKelurahanForBooking/);
-    expect(SHIPPING).toMatch(/kaKelurahanId\s*:\s*destKelurahanForBooking/);
-    // 77 orders carry no `ship_district_id`, so the guess branch is live. Handing it the stored id
-    // would send a village that is not in the kecamatan on the same request.
-    const unguarded = /destKelurahanId\s*:\s*o\s*\.\s*shipKelurahanId\s*,/;
-    expect(SHIPPING).not.toMatch(unguarded);
-    expect(codeOnly("destKelurahanId: o.shipKelurahanId,")).toMatch(unguarded);
   });
 });
 

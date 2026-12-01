@@ -83,7 +83,7 @@ export function barcodeSvg(text: string, opts: { height?: number; module?: numbe
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${total.toFixed(2)}" height="${height}" viewBox="0 0 ${total.toFixed(2)} ${height}" shape-rendering="crispEdges" role="img" aria-label="Barcode Code 128 resi ${text}">${rects.join("")}</svg>`;
 }
 
-import { courierNeedsSortingCode } from "@tokophi/lib/kiriminaja-tracking";
+import { courierNeedsSortingCode } from "@tokophi/lib/couriers";
 
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);

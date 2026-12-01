@@ -113,7 +113,8 @@ async function main() {
     .returning({ state: T.state, sellerId: T.sellerId, v: T.keyVersion, partnerId: T.partnerId, pickup: T.pickupAddressId });
   say("written", { ...w, at: now.toISOString() });
   if (prov?.p !== "mengantar") {
-    say("note", { quoting: "kiriminaja", hint: "set Super Admin → Toko → Penyedia pengiriman = Mengantar for this store to quote through the attached account (ADR 0019)" });
+    await db.update(schema.stores).set({ shippingProvider: "mengantar" }).where(eq(schema.stores.id, st.id));
+    say("note", { quoting: "mengantar", updated: true });
   }
 }
 

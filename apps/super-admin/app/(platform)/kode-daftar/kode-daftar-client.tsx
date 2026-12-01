@@ -16,21 +16,13 @@ import { IDR } from "@tokophi/lib/format";
 import { createSignupCode, setSignupCodeActive } from "@/lib/actions";
 import type { SignupCodeRow } from "@/lib/shipping-data";
 
-// ADR 0019 — list, create, deactivate / re-activate. The actions are the boundary (rank + validation);
-// this screen only shapes the input and reads their answer back.
-
-const LABEL = { kiriminaja: "KiriminAja", mengantar: "Mengantar" } as const;
-type Provider = keyof typeof LABEL;
 const fmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
 export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]; signupBase: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [code, setCode] = useState("");
-  const [provider, setProvider] = useState<Provider>("mengantar");
   const [note, setNote] = useState("");
-  // ADR 0020 — first-invoice discount, stored per code. Pre-filled with the owner's default (Rp100.000);
-  // 0 = a provider-only code. The action is the boundary (bounds in `parseSignupCodeDiscount`).
   const [discount, setDiscount] = useState(String(BILLING.SIGNUP_CODE_DISCOUNT_DEFAULT_IDR));
   const norm = normalizeSignupCode(code);
   const discountN = discount === "" ? 0 : Number(discount);
@@ -68,7 +60,7 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
             className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end"
             onSubmit={(e) => {
               e.preventDefault();
-              run(() => createSignupCode(code, provider, note, discount), () => {
+              run(() => createSignupCode(code, "mengantar", note, discount), () => {
                 setCode("");
                 setNote("");
               });
@@ -111,36 +103,13 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
                     ? `Maksimal ${IDR(BILLING.MONTHLY_IDR - 1)} — harus di bawah harga bulanan.`
                     : discountN > 0
                       ? `Tagihan pertama: bulanan ${IDR(BILLING.MONTHLY_IDR - discountN)}, tahunan ${IDR(BILLING.ANNUAL_IDR - discountN)}. Sekali per toko; isi 0 bila tanpa potongan.`
-                      : "Tanpa potongan — kode ini hanya menentukan penyedia pengiriman."}
+                      : "Tanpa potongan — kode ini mencatat kohort pendaftaran."}
                 </p>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 sm:col-span-2">
                 <Label htmlFor="sc-note">Catatan (opsional)</Label>
                 <Input id="sc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Mis. mitra gudang Surabaya" />
               </div>
-              <fieldset className="flex flex-col gap-2 sm:col-span-2">
-                <legend className="mb-2 text-sm font-medium">Penyedia pengiriman toko yang memakai kode ini</legend>
-                <div role="radiogroup" aria-label="Penyedia pengiriman" className="flex flex-wrap gap-2">
-                  {(Object.keys(LABEL) as Provider[]).map((p) => (
-                    <Button
-                      key={p}
-                      type="button"
-                      role="radio"
-                      aria-checked={provider === p}
-                      variant={provider === p ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setProvider(p)}
-                    >
-                      {LABEL[p]}
-                    </Button>
-                  ))}
-                </div>
-                {provider === "mengantar" && (
-                  <p className="text-xs text-muted-foreground">
-                    Calon seller melihat persetujuan Mengantar di halaman daftar; akunnya dibuat setelah toko disetujui.
-                  </p>
-                )}
-              </fieldset>
             </div>
             <Button type="submit" disabled={pending || !norm || discountBad}>
               {pending ? "Menyimpan…" : "Buat kode"}
@@ -155,14 +124,13 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
         </CardHeader>
         <CardContent>
           {codes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada kode. Tanpa kode, setiap toko baru memakai KiriminAja.</p>
+            <p className="text-sm text-muted-foreground">Belum ada kode daftar.</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Kode</TableHead>
-                    <TableHead>Penyedia</TableHead>
                     <TableHead className="text-right">Potongan tagihan pertama</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Dipakai</TableHead>
@@ -175,7 +143,6 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
                   {codes.map((c) => (
                     <TableRow key={c.code} data-signup-code={c.code}>
                       <TableCell className="font-mono text-xs">{c.code}</TableCell>
-                      <TableCell>{LABEL[c.provider]}</TableCell>
                       <TableCell className="text-right tabular-nums">{c.discountIdr > 0 ? `−${IDR(c.discountIdr)}` : "—"}</TableCell>
                       <TableCell>
                         <Badge variant={c.active ? "default" : "outline"}>{c.active ? "Aktif" : "Nonaktif"}</Badge>

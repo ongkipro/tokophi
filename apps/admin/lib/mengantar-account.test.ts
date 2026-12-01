@@ -280,8 +280,8 @@ suite("provisioning never waits on, or fails because of, Mengantar", () => {
   });
 });
 
-suite("SOM-7a — every store registers its own Mengantar account (consent + approval gated; checkout routing stays on stores.shipping_provider)", () => {
-  it("a store still on kiriminaja registers via Partner API once approved and consented, while shipping_provider stays kiriminaja until moved", async () => {
+suite("SOM-7a / SOM-9 — every store registers its own Mengantar account (consent + approval gated; Mengantar is the sole runtime provider)", () => {
+  it("a legacy store row registers via Partner API once approved and consented, and storeShippingProvider resolves to mengantar", async () => {
     const s = await newStore({ provider: "kiriminaja" });
     const p = fakePartner({
       register: { status: 201, body: { success: true, data: { sellerId: `ka-${runId}`, email: s.email, apiKey: `API-KA-${runId}` } } },
@@ -289,12 +289,12 @@ suite("SOM-7a — every store registers its own Mengantar account (consent + app
     });
     const r = await acct.connectStoreMengantar(s.storeId, opts(p.fetch));
     expect(r.state).toBe("connected");
-    expect(await acct.storeShippingProvider(s.storeId)).toBe("kiriminaja");
+    expect(await acct.storeShippingProvider(s.storeId)).toBe("mengantar");
     const open = await acct.openStoreMengantar(s.storeId);
     expect(open.ok && open.cfg.key).toBe(`API-KA-${runId}`);
   });
 
-  it("the retry sweep picks up consented queued rows for every store regardless of stores.shipping_provider", async () => {
+  it("the retry sweep picks up consented queued rows for every store regardless of historical shipping_provider column", async () => {
     const s = await newStore({ provider: "kiriminaja" });
     await client`insert into store_mengantar_accounts (store_id, env, external_user_id, state, consent_source, consented_at) values (${s.storeId}, 'sandbox', ${s.ext}, 'pending', 'signup', now())`;
     const sid = (ext: unknown) => `kb-${String(ext).slice(-12)}`;
@@ -315,7 +315,7 @@ suite("SOM-7a — every store registers its own Mengantar account (consent + app
       list: listed(s.ext, `kr-${runId}`),
     });
     expect((await acct.connectStoreMengantar(s.storeId, { source: "cron", partner: { cfg: PCFG, fetch: p.fetch } })).state).toBe("connected");
-    expect(await acct.storeShippingProvider(s.storeId)).toBe("kiriminaja");
+    expect(await acct.storeShippingProvider(s.storeId)).toBe("mengantar");
   });
 });
 

@@ -1,6 +1,13 @@
 # Changelog — TokoΦ
 
-All notable changes. Dates are absolute. Phase: local backend done (Postgres + Drizzle, RBAC + RLS enforcing) · **rebranded to TokoΦ 2026-07-08** · focus = admin-client feature depth (VPS infra deferred).
+All notable changes. Dates are absolute. Phase: local backend done (Postgres + Drizzle, RBAC + RLS enforcing) · **rebranded to TokoΦ 2026-07-08** · focus = Seller-Owned Money & Mengantar-only cutover (ADR 0023).
+
+## 2026-12-01 — Seller-Owned Money & Mengantar-only cutover (ADR 0023, MGO-1 / SOM-1…SOM-10) — PRs #510–#522 (stacked, pending merge)
+
+- **Uang milik seller (SOM-1…SOM-6a):** checkout Transfer Bank langsung ke rekening toko + konfirmasi "Tandai lunas" oleh seller; kunci AutoLaris platform dihapus dari jalur pesanan pembeli (hanya untuk tagihan langganan TokoΦ); arsitektur plugin pembayaran ADR 0021 siap; ledger/Saldo/Pencairan/refund platform dibekukan baca-saja untuk pesanan baru (riwayat & penyelesaian baris lama tetap terjaga).
+- **Mengantar universal + COD + bagi hasil partner (MGO-1, C2, SOM-7a…SOM-8):** origin Partner API production tersimpan di Super Admin (`0127`); cakupan area Mengantar diperluas 99,43% + fallback pencarian langsung deterministik; registrasi akun Mengantar otomatis untuk semua toko + solusi email duplikat (`0129`); pelacakan estimasi bagi hasil partner (`0130`); ringkasan tagihan/COD Mengantar baca-saja & jeda toko ditangguhkan; COD penuh lewat Mengantar dengan pilihan kurir per toko (`0131`, bawaan `['spx']`).
+- **Penghapusan penuh runtime KiriminAja (SOM-9 + SOM-10, `0132`):** seluruh modul runtime KiriminAja (`@tokophi/lib/kiriminaja*`), webhook `/api/public/kiriminaja/webhook`, kunci/probe/sync/saklar KiriminAja di Seller & Super Admin, serta variabel env `KIRIMINAJA_*` & `SHIPPING_PROVIDER` dihapus. Tabel referensi wilayah statis (`kiriminaja_areas`, `kelurahan`) dan kolom/riwayat pesanan lama tetap dipertahankan baca-saja tanpa `DROP TABLE`/`DROP COLUMN`; dijaga oleh `no-kiriminaja-runtime.test.ts`.
+
 
 ## 2026-11-16 — Review tombol & tampilan Dashboard Seller dan Super Admin (UI-REVIEW-1116) — PR #493, merged (851c3a2a), live 2026-11-30
 

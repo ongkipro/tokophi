@@ -1,14 +1,11 @@
 import "server-only";
 import { db, schema } from "@tokophi/db";
 import { courierName, COURIER_CODES, isInstantCourier, isInstantService } from "@tokophi/lib/couriers";
-import { kaCreditBalance, kaTestConnection, type KaTestResult } from "@tokophi/lib/kiriminaja";
-import { cached } from "@tokophi/lib/cache";
-import { classifyKaProbe, type KaProbe } from "./ka-probe";
-import { isShippingProvider, mengantarReadiness } from "./mengantar-credentials";
+import { mengantarReadiness } from "./mengantar-credentials";
 import { autolarisConfigured } from "@tokophi/lib/autolaris";
-import { getProviderConfig, maskKey, MENGANTAR_ORIGINS, resolveAutolaris, resolveKiriminaja, resolveMengantar, resolveShippingProvider, type ProviderEnv, type ShippingProvider } from "@tokophi/lib/provider-config";
+import { maskKey, MENGANTAR_ORIGINS, resolveAutolaris, resolveMengantar, type ProviderEnv, type ShippingProvider } from "@tokophi/lib/provider-config";
 import { encryptionAvailable } from "@tokophi/lib/crypto";
-import { autolarisRow, kiriminajaRow, loadProviderRows } from "@tokophi/db/provider-config";
+import { autolarisRow, loadProviderRows } from "@tokophi/db/provider-config";
 import { and, asc, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
 import { likeContains } from "@tokophi/lib/like";
 import { LOG_PAGE_SIZE, logPages, type LogQuery } from "./activity-log";
@@ -447,50 +444,22 @@ export async function getConversion(): Promise<Conversion> {
   };
 }
 
-/**
- * Which KiriminAja key is live — `sandbox` books nothing and moves no parcel, `production` books
- * for real and bills a merchant.
- *
- * ONE reader, called by both surfaces that print it (Analitik → Sistem, and the connection card on
- * Pengaturan → Kurir). A second `process.env.KIRIMINAJA_ENV ?? "sandbox"` next to the card would be
- * a second place to drift, and the two would then disagree about which environment is live — the
- * exact failure the card exists to prevent. Since Task 8.33 it reads the SAME seam that chooses the
- * base URL (`@tokophi/lib/provider-config`: the Super Admin's row first, `KIRIMINAJA_ENV` second),
- * so the badge cannot disagree with the booking.
- */
-export const kaEnvName = async (): Promise<ProviderEnv> => (await getProviderConfig()).kiriminaja.env;
-
-/**
- * What Super Admin → Pengaturan shows about the platform's own provider keys (Task 8.33): WHICH
- * environment is live and where that decision came from, whether a key is stored per environment,
- * its MASKED tail, and when it last passed a live test. Never the key itself — `maskKey` is the only
- * shape that leaves the server, and the row's ciphertext never leaves `packages/db`.
- */
 export type ProviderKeyStatus = {
   /** A key exists for this slot — stored in the DB row, or (fallback) in the container env. */
   present: boolean;
   source: "db" | "env" | "none";
   /** `…1234` — the last four characters — or `—`. */
   masked: string;
-  /** 0115: the order_id prefix this slot's account books under, and where it came from. */
-  orderPrefix?: string;
-  orderPrefixSource?: "db" | "env" | "default";
   /** ISO timestamp of the last successful live test of the STORED key; null = never / not stored. */
   testedAt: string | null;
 };
 export type ProviderStatus = {
   /** `INTEGRATION_TOKEN_KEY` is set, so a key can be stored at all. Without it the inputs are disabled, with the reason. */
   encryptionAvailable: boolean;
-  kiriminaja: {
-    activeEnv: ProviderEnv;
-    envSource: "db" | "env" | "default";
-    sandbox: ProviderKeyStatus;
-    production: ProviderKeyStatus;
-  };
   autolaris: ProviderKeyStatus;
   /**
-   * Mengantar Partner Business API (0116): the PARTNER credential per env (no shipping key — every store
-   * has its own seller account) + readiness of the ACTIVE env for the switch.
+   * Mengantar Partner Business API (0116 / 0127 / SOM-9): the PARTNER credential per env (every store
+   * has its own seller account) + readiness of the ACTIVE env.
    */
   mengantar: {
     env: ProviderEnv;
@@ -499,129 +468,53 @@ export type ProviderStatus = {
     productionOrigin: { stored: string | null; fixed: boolean };
     ready: boolean;
     why: string | null;
-    /** `MENGANTAR_ENV` is set explicitly on the server (unset reads as sandbox and blocks the switch). */
+    /** `MENGANTAR_ENV` is set explicitly on the server. */
     envNamed: boolean;
   };
-  /** Which provider quotes NEW checkouts, and which side decided it. */
-  shipping: { active: ShippingProvider; source: "db" | "env" | "default" };
+  /** Sole platform shipping provider (`"mengantar"`). */
+  shipping: { active: ShippingProvider; source: "default" };
 };
 export async function getProviderStatus(): Promise<ProviderStatus> {
-  const [rows, ka, al] = await Promise.all([loadProviderRows(), kiriminajaRow(), autolarisRow()]);
+  const [rows, al] = await Promise.all([loadProviderRows(), autolarisRow()]);
   const env = {
-    KIRIMINAJA_ENV: process.env.KIRIMINAJA_ENV,
-    KIRIMINAJA_API_KEY: process.env.KIRIMINAJA_API_KEY,
-    KIRIMINAJA_ORDER_PREFIX: process.env.KIRIMINAJA_ORDER_PREFIX,
     AUTOLARIS_API_KEY: process.env.AUTOLARIS_API_KEY,
     AUTOLARIS_BASE: process.env.AUTOLARIS_BASE,
     MENGANTAR_ENV: process.env.MENGANTAR_ENV,
     MENGANTAR_PARTNER_ID: process.env.MENGANTAR_PARTNER_ID,
     MENGANTAR_PARTNER_SECRET: process.env.MENGANTAR_PARTNER_SECRET,
-    SHIPPING_PROVIDER: process.env.SHIPPING_PROVIDER,
-  };
-  const active = resolveKiriminaja({ row: rows.kiriminaja, env });
-  // Each slot is resolved AS IF it were the active env, so a slot shows the same key the platform
-  // would use after switching to it — including the env-var fallback, which is what "present" means
-  // on a deploy that has never opened this card.
-  const slot = (e: ProviderEnv): ProviderKeyStatus => {
-    const r = resolveKiriminaja({ row: { ...rows.kiriminaja, activeEnv: e }, env });
-    const testedAt = e === "production" ? ka?.productionTestedAt : ka?.sandboxTestedAt;
-    return {
-      present: !!r.key,
-      source: r.keySource,
-      masked: maskKey(r.key),
-      orderPrefix: r.orderPrefix,
-      orderPrefixSource: r.orderPrefixSource,
-      testedAt: r.keySource === "db" ? (testedAt?.toISOString() ?? null) : null,
-    };
   };
   const alCfg = resolveAutolaris({ row: rows.autolaris, env });
-  // Each slot resolved AS IF it were the active env, so the card shows what that env would use.
   const mgSlot = (e: ProviderEnv) => {
     const c = resolveMengantar({ row: rows.mengantar, env: { ...env, MENGANTAR_ENV: e } });
     return { partnerId: c.partnerId, secretMasked: maskKey(c.partnerSecret), source: c.source, originKnown: !!c.partnerBase };
   };
   const mgReady = mengantarReadiness(rows, env);
   const productionOrigin = { stored: rows.mengantar?.productionPartnerOrigin ?? null, fixed: MENGANTAR_ORIGINS.production.partner !== null };
-  const shippingActive = resolveShippingProvider({ row: rows.shipping, env });
-  // Same order and same normalisation as `resolveShippingProvider` (an unrecognised value is skipped).
-  const valid = (v: string | null | undefined) => isShippingProvider((v ?? "").trim().toLowerCase());
-  const shippingSource: "db" | "env" | "default" = valid(rows.shipping?.activeProvider) ? "db" : valid(env.SHIPPING_PROVIDER) ? "env" : "default";
   return {
     encryptionAvailable: encryptionAvailable(),
-    kiriminaja: { activeEnv: active.env, envSource: active.envSource, sandbox: slot("sandbox"), production: slot("production") },
     autolaris: { present: !!alCfg.key, source: alCfg.keySource, masked: maskKey(alCfg.key), testedAt: alCfg.keySource === "db" ? (al?.testedAt?.toISOString() ?? null) : null },
     mengantar: { env: mgReady.cfg.env, slots: { sandbox: mgSlot("sandbox"), production: mgSlot("production") }, ready: mgReady.ready, why: mgReady.why, envNamed: mgReady.cfg.envSource === "env", productionOrigin },
-    shipping: { active: shippingActive, source: shippingSource },
+    shipping: { active: "mengantar", source: "default" },
   };
 }
 
 /**
  * One compose cron sidecar's last tick, as recorded by `apps/admin/app/api/cron/record-run.ts`.
- *
- * `intervalSec` is the loop's OWN `sleep`, forwarded by the sidecar as `?every=`; the staleness
- * threshold is derived from it (`analitik/cron-liveness.ts`) so the alarm's cadence cannot drift from
- * the schedule it is watching. `null` = the caller did not report one, and the reader then refuses to
- * judge rather than invent a number.
  */
 export type CronRunRow = { job: string; lastRunAt: Date; intervalSec: number | null; ok: boolean; result: unknown };
 
-// ── Task 8.3: KiriminAja HEALTH, not key presence ────────────────────────────────────────────────
-//
-// `SystemStatus.kiriminaja` was `kiriminajaConfigured()` — the env key is non-empty. It read green
-// for the whole of 2026-09-07 while the sandbox answered 401 (IP allow-list lapsed) and every quote
-// on every checkout failed; only a container log said so. The tile now reads a LIVE probe of the
-// province endpoint (free), cached in-process for five minutes so a page render costs at most one
-// vendor call per replica per interval — and a FAILED probe is cached too, or an outage would turn
-// every Pengaturan/Analitik render into a fresh 4-second stall. The manual "Test koneksi" button
-// calls `kaTestConnection` directly and therefore bypasses this cache on purpose.
-//
-// The timeout races the vendor call: `ka()` already aborts at 8 s, but a page must not wait that
-// long for a status badge. The loser is abandoned, not cancelled — it holds no resource but a socket.
-const KA_PROBE_TTL_MS = 5 * 60_000;
-const KA_PROBE_TIMEOUT_MS = 4_000;
-
-export async function getKiriminajaProbe(): Promise<KaProbe> {
-  // Keyed per environment: a probe cached under sandbox must not paint the badge for five minutes
-  // after the switch to production.
-  const env = await kaEnvName();
-  return cached(`ka:probe:${env}`, KA_PROBE_TTL_MS, async () => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<KaTestResult>((resolve) => {
-      timer = setTimeout(
-        () => resolve({ ok: false, env, configured: true, message: `Tidak ada jawaban dari KiriminAja dalam ${KA_PROBE_TIMEOUT_MS / 1000} detik.` }),
-        KA_PROBE_TIMEOUT_MS,
-      );
-    });
-    const r = await Promise.race([kaTestConnection(), timeout]).finally(() => clearTimeout(timer));
-    return { ...classifyKaProbe(r), probedAt: Date.now() };
-  });
-}
-
-// Platform system + integration status.
-/**
- * The platform's prepaid float AT KiriminAja (Task 8.16). `null` = this account has no credit wallet
- * (Term-of-Payment) or the read failed — never rendered as "Rp0", which would read as "we are broke".
- */
-export type KaBalanceView = { idr: number | null; note: string; readAt: number };
-
-export async function getKiriminajaBalance(): Promise<KaBalanceView> {
-  return cached("ka:balance-view", KA_PROBE_TTL_MS, async () => {
-    const r = await kaCreditBalance();
-    if (r.ok) return { idr: r.balance, note: "Saldo KA Credit di akun KiriminAja platform.", readAt: Date.now() };
-    return {
-      idr: null,
-      note: r.unsupported
-        ? "Akun ini tanpa dompet KA Credit (Term-of-Payment) — ongkir ditagihkan, bukan dipotong saldo."
-        : `Saldo tidak terbaca: ${r.error}`,
-      readAt: Date.now(),
-    };
-  });
-}
-
-export type SystemStatus = { kiriminaja: boolean; kiriminajaProbe: KaProbe; autolaris: boolean; kaEnv: string; stores: number; dbOk: boolean; region: string; crons: CronRunRow[] };
+export type SystemStatus = {
+  mengantarReady: boolean;
+  mengantarEnv: ProviderEnv;
+  mengantarNote: string;
+  autolaris: boolean;
+  stores: number;
+  dbOk: boolean;
+  region: string;
+  crons: CronRunRow[];
+};
 export async function getSystemStatus(): Promise<SystemStatus> {
-  // Kicked off first so the vendor round-trip overlaps the DB reads below.
-  const probe = getKiriminajaProbe();
+  const providerStatus = getProviderStatus();
   let stores = 0;
   let dbOk = true;
   try {
@@ -630,9 +523,6 @@ export async function getSystemStatus(): Promise<SystemStatus> {
   } catch {
     dbOk = false;
   }
-  // Cron liveness (0091). Its OWN try/catch: a container running ahead of the migration must not take
-  // out the integrations card beside it — a missing table means "nothing has reported", which is
-  // already the honest neutral state the reader renders for an absent row.
   let crons: CronRunRow[] = [];
   try {
     crons = await db
@@ -647,16 +537,15 @@ export async function getSystemStatus(): Promise<SystemStatus> {
   } catch (err) {
     console.error("[super-admin] cron_runs unreadable", err);
   }
-  const kiriminajaProbe = await probe;
+  const p = await providerStatus;
   return {
-    // Green means the vendor ANSWERED and said yes — never "a key exists". Pinned by `ka-probe.test.ts`.
-    kiriminaja: kiriminajaProbe.state === "ok",
-    kiriminajaProbe,
+    mengantarReady: p.mengantar.ready,
+    mengantarEnv: p.mengantar.env,
+    mengantarNote: p.mengantar.ready ? `Siap · ${p.mengantar.env}` : (p.mengantar.why ?? `Belum siap (${p.mengantar.env})`),
     autolaris: autolarisConfigured(),
-    kaEnv: await kaEnvName(),
     stores,
     dbOk,
-    region: process.env.DEPLOY_REGION ?? "lokal", // was hardcoded "Singapore" on a laptop
+    region: process.env.DEPLOY_REGION ?? "lokal",
     crons,
   };
 }
@@ -1102,17 +991,6 @@ export async function getPlatformAdmins(): Promise<PlatformAdminRow[]> {
     .from(schema.platformAdmins)
     .orderBy(asc(schema.platformAdmins.createdAt));
   return rows.map((r) => ({ id: r.id, name: r.name ?? r.email, email: r.email, role: r.role }));
-}
-
-// `enabled` is deliberately NOT returned (Task 8.12): `shipping_aggregator.enabled` is a record no
-// shipping path reads, and its only consumer was a status light — see the Kurir card's comment.
-export async function getAggregator(): Promise<{ provider: string; env: string }> {
-  const agg = (await db.select().from(schema.shippingAggregator))[0];
-  const PROVIDER_NAME: Record<string, string> = { biteship: "Biteship", rajaongkir: "RajaOngkir", shipper: "Shipper", kiriminaja: "KiriminAja" };
-  // N35: the card said WHICH aggregator but never WHICH KEY. "Terhubung" against the sandbox and
-  // "Terhubung" against production read identically, and only one of them moves a real parcel — the
-  // operator had to press Test koneksi (whose message carries it) or leave for Analitik to find out.
-  return { provider: agg ? PROVIDER_NAME[agg.provider] ?? agg.provider : "—", env: await kaEnvName() };
 }
 
 // Single-row platform finance config (0101). Missing row = the migration default: PPN OFF —
