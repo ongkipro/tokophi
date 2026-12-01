@@ -409,7 +409,7 @@ Pesan yang masuk di luar jam kerja tetap kami baca dan balas di hari kerja berik
 
 3. Isi data pengiriman di halaman checkout. Ongkir dihitung otomatis begitu kota tujuan terisi, dari kurir yang benar-benar melayani alamat Anda.
 
-4. Pilih cara bayar — transfer bank (virtual account), QRIS, e-wallet, atau COD bila tersedia di daerah Anda. Pesanan kami proses setelah pembayaran terkonfirmasi.
+4. Pilih cara bayar — transfer bank ke rekening toko, COD bila tersedia di daerah Anda, atau pembayaran online bila toko mengaktifkannya. Pesanan kami proses setelah pembayaran terkonfirmasi.
 
 Nomor resi kami kirimkan lewat WhatsApp begitu paket diserahkan ke kurir, biasanya di hari kerja yang sama bila pesanan masuk sebelum pukul 14.00 WIB.` },
   { title: "Kebijakan Pengembalian & Refund", handle: "kebijakan-pengembalian", published: true, updatedDaysAgo: 21, template: "page", views: 640, body: `Kami ingin Anda puas dengan yang Anda terima. Kalau ada yang tidak beres, kabari kami.
@@ -559,7 +559,7 @@ const WA_TEMPLATES: Array<{ name: string; type: string; body: string }> = [
   //     checkout session — so they CANNOT mint a link. `fillTemplate` leaves an unknown token
   //     verbatim, so seeding `{{link}}` would send the literal string `{{link}}` to a customer.
   { name: "Keranjang ditinggalkan", type: "keranjang", body: "Halo kak {{nama}} 👋, produk *{{produk}}* masih ada di keranjang. Mau saya bantu proses sekarang? Stok terbatas ya kak 😊 — {{toko}}" },
-  { name: "Pengingat pembayaran", type: "pembayaran", body: "Hai kak {{nama}}, pesanan {{no_pesanan}} sebesar *{{total}}* menunggu pembayaran. Konfirmasi ya kak biar segera kami kirim 🙏 — {{toko}}" },
+  { name: "Pengingat pembayaran", type: "pembayaran", body: "Hai kak {{nama}}, pesanan {{no_pesanan}} sebesar *{{total}}* menunggu transfer ke rekening toko. Kirim bukti transfer ke WhatsApp ini ya kak biar segera kami konfirmasi & kirim 🙏 — {{toko}}" },
   { name: "Konfirmasi pesanan", type: "konfirmasi", body: "Halo kak {{nama}}, pesanan {{no_pesanan}} sudah kami terima dan sedang diproses. Terima kasih sudah belanja di {{toko}}! 📦" },
   { name: "Terima kasih (pasca-beli)", type: "pascabeli", body: "Terima kasih kak {{nama}} sudah belanja di {{toko}} 🙏 Semoga suka dengan {{produk}}-nya! Kalau butuh apa-apa, chat kami ya 😊" },
   { name: "Minta ulasan", type: "ulasan", body: "Hai kak {{nama}}, gimana {{produk}}-nya? 😊 Boleh minta tolong kasih ulasan/bintang ya kak, sangat membantu toko kami 🙏 — {{toko}}" },
@@ -845,6 +845,9 @@ async function main() {
   await db.insert(schema.storeSettings).values({
     storeId: store.id,
     codEnabled: true,
+    bankName: "BCA",
+    bankAccount: "0000000000",
+    bankHolder: "Batik Nusantara (Demo)",
     senderName: "Gudang Batik Nusantara",
     senderPhone: "081234567890",
     senderAddress: "Jl. Raya Gubeng No. 42, Gubeng",
@@ -852,6 +855,10 @@ async function main() {
     senderKecamatanName: "Gubeng, Surabaya, Jawa Timur",
     // no senderLat/senderLng — those columns are dead (instant/same-day delivery removed).
   });
+  await db
+    .insert(schema.storePaymentMethods)
+    .values({ storeId: store.id, method: "transfer", enabled: true })
+    .onConflictDoNothing();
   await db.insert(schema.storeStats).values({ storeId: store.id, gmvIdr: STORE.gmv, ordersCount: STORE.orders, productsCount: CATALOG.length, ship7dAvg: 15, updatedAt: TODAY });
 
   // One demo custom domain so the CNAME flow is reproducible from a fresh seed. `.test` never resolves

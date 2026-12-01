@@ -5,7 +5,7 @@ import { QrCode, Landmark, Wallet, Store, CreditCard } from "@lucide/astro";
 
 type Props = { kind: string };
 const { kind } = Astro.props;
-const Icon = kind === "qris" ? QrCode : kind === "va" ? Landmark : kind === "ewallet" ? Wallet : kind === "retail" ? Store : CreditCard;
+const Icon = kind === "qris" ? QrCode : kind === "va" || kind === "transfer" ? Landmark : kind === "ewallet" ? Wallet : kind === "retail" ? Store : CreditCard;
 ---
 
 {/* `currentColor`, not a hardcoded `text-brand-600`. This is used only by the checkout, which has its

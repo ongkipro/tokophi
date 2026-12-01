@@ -20,6 +20,7 @@
 //
 // A check that needs a specific PAGE derives it from the base URL. It does NOT get its own env var —
 // per-script knobs are what this file exists to delete.
+import { existsSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { readDatabaseUrl } from "@tokophi/lib/env-file";
@@ -78,8 +79,18 @@ export const getAsTenant = (pathname = "/") =>
 
 /** Chromium cannot be given a Host header (it is a forbidden header), so the tenant hostname is made
  *  to resolve to the loopback server instead. Every browser check needs exactly this. */
-export const launchChromium = () =>
-  chromium.launch({ args: ["--no-sandbox", `--host-resolver-rules=MAP ${HOSTNAME} 127.0.0.1`] });
+export const launchChromium = () => {
+  const bundled = chromium.executablePath();
+  const executablePath = existsSync(bundled)
+    ? undefined
+    : existsSync("/usr/bin/google-chrome")
+      ? "/usr/bin/google-chrome"
+      : undefined;
+  return chromium.launch({
+    executablePath,
+    args: ["--no-sandbox", `--host-resolver-rules=MAP ${HOSTNAME} 127.0.0.1`],
+  });
+};
 
 /** Checks that talk to Postgres take `DATABASE_URL` from the environment, like everything else here.
  *  An explicit env var always wins; failing that `@tokophi/lib/env-file` reads the same two `.env`

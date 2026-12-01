@@ -1,4 +1,5 @@
 import { isInstantCourier } from "@tokophi/lib/couriers";
+import type { ShippingProvider } from "@tokophi/lib/provider-config";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // COD policy — the DECISION half, kept PURE (no DB, no server-only imports) so the five-condition gate
@@ -32,6 +33,8 @@ export type CodRequest = {
   total?: number | null;
   /** buyer's province, as typed at checkout (free text — normalised below) */
   province?: string | null;
+  /** Live provider quote COD capability for this route (`!unsupported_cod && coverage_cod !== false`). */
+  providerRateCod?: boolean;
 };
 
 export type CodPolicy = {
@@ -45,23 +48,33 @@ export type CodPolicy = {
   maxAmountIdr: number;
   /** platform_cod.allowed_provinces, normalised ([] = every province) */
   allowedProvinces: string[];
-  /** …and this courier+service is COD-allowed at the platform level. */
+  /** SOM-8: canonical courier codes allowed for COD on Mengantar (store allow-list ∩ platform enabled couriers). */
+  allowedCouriers: string[];
+  /** …and this courier+service is COD-allowed at the policy level. */
   allows(courier?: string | null, serviceType?: string | null): boolean;
+  /** SOM-8: Mengantar per-courier COD gate (`rateCodSupported` from live `mgEstimate` always wins). */
+  allowsCourier(courier?: string | null, rateCodSupported?: boolean): boolean;
   /** why COD is unavailable for THIS request (Bahasa Indonesia) — null = allowed. */
   reason(req: CodRequest): string | null;
 };
 
 export type StoredService = { type?: string; name?: string; group?: string; cod?: boolean; codAllowed?: boolean };
 
-/** The three rows `cod.ts` loads from the DB — passed here as plain data. */
+/** The rows `cod.ts` loads from the DB — passed here as plain data. */
 export type CodPolicyInput = {
   /** store_settings.cod_enabled for this store */
   storeCodEnabled: boolean | null | undefined;
+  /** SOM-8: store_settings.cod_couriers (defaults to ['spx'] when omitted on Mengantar). */
+  storeCodCouriers?: string[] | null;
+  /** Active shipping provider for this store (`mengantar` uses per-store courier switches; legacy uses platform service `codAllowed`). */
+  shippingProvider?: ShippingProvider;
   /** the single platform_cod row (or null if none) */
   platformCod: { enabled: boolean | null; maxAmountIdr: number | string | null; allowedProvinces: unknown } | null | undefined;
   /** every platform_couriers row */
   couriers: { courier: string; services: unknown; enabled: boolean | null }[];
 };
+
+export const DEFAULT_MENGANTAR_COD_COURIERS = ["spx"] as const;
 
 const key = (courier: string, type: string) => `${courier.trim().toLowerCase()}:${type.trim().toLowerCase()}`;
 
@@ -88,14 +101,16 @@ export function buildCodPolicy(input: CodPolicyInput): CodPolicy {
   const provinceList = Array.isArray(input.platformCod?.allowedProvinces) ? (input.platformCod!.allowedProvinces as unknown[]) : [];
   const allowedProvinces = provinceList.filter((p): p is string => typeof p === "string" && !!p.trim());
   const allowedProvinceKeys = new Set(allowedProvinces.map(normProvince));
+  const useMengantar = input.shippingProvider === "mengantar";
 
-  // courier:service → COD permitted by the platform (and supported by KiriminAja)
+  const platformEnabledCouriers = new Set<string>();
   const allowedServices = new Set<string>();
   for (const row of input.couriers) {
     if (!row.enabled) continue;
     // Instant couriers are out of scope (@tokophi/lib/couriers) — a stale row cannot grant COD on a
     // service the product no longer ships with.
     if (isInstantCourier(row.courier)) continue;
+    platformEnabledCouriers.add(row.courier.trim().toLowerCase());
     const list = (row.services as StoredService[] | null) ?? [];
     for (const s of list) {
       // legacy rows stored plain strings ("REG") — no cod info, so no COD
@@ -104,8 +119,29 @@ export function buildCodPolicy(input: CodPolicyInput): CodPolicy {
     }
   }
 
-  const allows = (courier?: string | null, serviceType?: string | null) =>
-    enabled && !!courier && !!serviceType && allowedServices.has(key(courier, serviceType));
+  // SOM-8: on Mengantar, COD is per-store per-courier (SPX on by default for new stores; seller
+  // toggles other couriers in Pengaturan → Pengiriman), bounded by the platform-enabled courier pool.
+  const storePick = input.storeCodCouriers === undefined || input.storeCodCouriers === null
+    ? [...DEFAULT_MENGANTAR_COD_COURIERS]
+    : input.storeCodCouriers;
+  const allowedCourierSet = new Set(
+    storePick
+      .map((c) => String(c ?? "").trim().toLowerCase())
+      .filter((c) => c && platformEnabledCouriers.has(c)),
+  );
+  const allowedCouriers = [...allowedCourierSet].sort();
+
+  const allowsCourier = (courier?: string | null, rateCodSupported = true) => {
+    if (!enabled || !rateCodSupported || !courier) return false;
+    const c = courier.trim().toLowerCase();
+    return allowedCourierSet.has(c);
+  };
+
+  const allows = (courier?: string | null, serviceType?: string | null) => {
+    if (!enabled || !courier) return false;
+    if (useMengantar) return allowsCourier(courier, true);
+    return !!serviceType && allowedServices.has(key(courier, serviceType));
+  };
 
   const idr = (n: number) => "Rp" + n.toLocaleString("id-ID");
 
@@ -115,8 +151,10 @@ export function buildCodPolicy(input: CodPolicyInput): CodPolicy {
     enabled,
     maxAmountIdr,
     allowedProvinces,
+    allowedCouriers,
     allows,
-    reason({ courier, serviceType, total, province }: CodRequest) {
+    allowsCourier,
+    reason({ courier, serviceType, total, province, providerRateCod }: CodRequest) {
       if (!platformEnabled) return "COD sedang tidak tersedia.";
       if (!storeEnabled) return "Toko ini tidak menerima COD (bayar di tempat).";
 
@@ -137,9 +175,18 @@ export function buildCodPolicy(input: CodPolicyInput): CodPolicy {
         if (!allowedProvinceKeys.has(p)) return "COD belum tersedia untuk provinsi tujuanmu.";
       }
 
-      // 5 — the service actually picked.
-      if (!courier || !serviceType) return "COD memerlukan layanan pengiriman yang mendukung COD.";
-      if (!allowedServices.has(key(courier, serviceType))) {
+      // 5 — the service/courier actually picked (and live provider route capability).
+      if (providerRateCod === false) {
+        return "Layanan pengiriman yang dipilih tidak mendukung COD untuk rute ini.";
+      }
+      if (!courier || (!useMengantar && !serviceType)) {
+        return "COD memerlukan layanan pengiriman yang mendukung COD.";
+      }
+      if (useMengantar) {
+        if (!allowedCourierSet.has(courier.trim().toLowerCase())) {
+          return "Kurir yang dipilih belum diaktifkan untuk COD oleh toko ini.";
+        }
+      } else if (!allowedServices.has(key(courier, serviceType!))) {
         return "Layanan pengiriman yang dipilih tidak mendukung COD.";
       }
       return null;

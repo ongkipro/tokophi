@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import type { Sql } from "postgres";
 import type { CreateOrderPaymentResult } from "./actions/payments";
+import type { PaymentMethodOffer, PluginOrderPaymentInput, RetryPluginPaymentResult } from "./plugins/registry";
 
 type TenantRunner = <T>(
   storeId: string,
@@ -15,7 +16,8 @@ type TenantRunner = <T>(
 const h = vi.hoisted(() => ({
   storeId: "",
   tenant: null as unknown as TenantRunner,
-  provider: vi.fn(),
+  offers: [] as PaymentMethodOffer[],
+  retryPlugin: vi.fn(),
   transactionCompleted: (() => {}) as (count: number) => void,
   transactionCount: 0,
 }));
@@ -34,15 +36,15 @@ vi.mock("@/lib/tenant", () => ({
     fn: (db: PostgresJsDatabase) => Promise<T>,
   ) => h.tenant(storeId, fn),
 }));
-vi.mock("@tokophi/lib/autolaris", () => ({
-  autolarisConfigured: () => true,
-  // AL-ORDER 2026-08-24: the action calls alCreateOrder (digital order via /api/h2h/submit) now.
-  // Both names route to the same harness so the suite keeps proving request identity, not the wire.
-  alCreatePayment: (input: unknown) => h.provider(input),
-  alCreateOrder: (input: unknown) => h.provider(input),
-}));
-vi.mock("@tokophi/lib/pay-callback", () => ({
-  payCallbackUrl: () => "https://example.test/pay/callback",
+vi.mock("@/lib/plugins/registry", () => ({
+  listPluginPaymentMethods: async () => h.offers,
+  runPluginRetryPayment: (
+    storeId: string,
+    pluginId: string,
+    channelCode: string,
+    order: PluginOrderPaymentInput,
+  ): Promise<RetryPluginPaymentResult> =>
+    h.retryPlugin({ storeId, pluginId, channelCode, order }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -94,7 +96,7 @@ afterAll(async () => {
   if (client) await client.end();
 });
 
-suite("createOrderPayment durable request identity (real Postgres)", () => {
+suite("createOrderPayment durable request identity via payment plugin (real Postgres)", () => {
   it("coordinates one owner, rejects intent mismatch, and replays accepted and failed state after reload", async () => {
     const fixture = `pay-request-${randomUUID()}`;
     const [account] = (await db.execute(sql`
@@ -119,15 +121,13 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
       values (${store.id}, ${customer.id}, ${otherOrderNumber}, 'baru', 'pending', 100000)
     `);
     h.storeId = store.id;
-    // The re-bill reads the channel's kind from the PLATFORM list (Task 8.25) and refuses a
-    // channel that is not active+enabled. `channel` carries no unique index, so "exactly one
-    // usable row" is delete-then-insert, the same way commerce-lifecycle.test.ts seeds it.
-    await db.execute(sql`delete from platform_payment_channels where channel in ('VABCA', 'QRIS')`);
-    await db.execute(sql`insert into platform_payment_channels (channel, label, kind, active, enabled)
-      values ('VABCA', 'VA BCA', 'va', true, true), ('QRIS', 'QRIS', 'qris', true, true)`);
+    h.offers = [
+      { pluginId: "test-pay", code: "VABCA", label: "VA BCA", kind: "va" },
+      { pluginId: "test-pay", code: "QRIS", label: "QRIS", kind: "qris" },
+    ];
 
     try {
-      h.provider.mockReset();
+      h.retryPlugin.mockReset();
       const providerStarted = deferred<void>();
       const releaseProvider = deferred<void>();
       const secondClaimCommitted = deferred<void>();
@@ -135,15 +135,23 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
       h.transactionCompleted = (count) => {
         if (count === 2) secondClaimCommitted.resolve(undefined);
       };
-      h.provider.mockImplementationOnce(async () => {
+      h.retryPlugin.mockImplementationOnce(async () => {
         providerStarted.resolve(undefined);
         await releaseProvider.promise;
         return {
-          ok: true,
-          trxId: "trx-concurrent-1",
-          virtualAccount: "880012345678",
-          admin: 2500,
-          total: 102500,
+          ok: true as const,
+          instruction: {
+            provider: "test-pay",
+            externalId: "trx-concurrent-1",
+            method: "va" as const,
+            channelCode: "VABCA",
+            channelLabel: "VA BCA",
+            channelKind: "va" as const,
+            amountIdr: 100000,
+            adminFeeIdr: 0,
+            totalIdr: 100000,
+            virtualAccount: "880012345678",
+          },
         };
       });
 
@@ -160,21 +168,25 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
       if (!accepted[0].ok) {
         throw new Error(`Expected acceptance, received ${accepted[0].code}`);
       }
-      expect(h.provider).toHaveBeenCalledTimes(1);
-      expect(h.provider).toHaveBeenCalledWith(
+      expect(h.retryPlugin).toHaveBeenCalledTimes(1);
+      expect(h.retryPlugin).toHaveBeenCalledWith(
         expect.objectContaining({
-          reffId: requestKey,
+          storeId: store.id,
+          pluginId: "test-pay",
           channelCode: "VABCA",
-          // Task 8.25: order total + OUR fee (VABCA Rp6.500 flat), never the bare order total.
-          amount: 106500,
+          order: expect.objectContaining({
+            reffId: requestKey,
+            amountIdr: 100000,
+            adminFeeIdr: 0,
+            totalIdr: 100000,
+          }),
         }),
       );
-      // The stored bill carries OUR fee, not the provider's reply (admin 2500 / total 102500 above).
       const [bill] = (await db.execute(sql`
-        select amount_idr::int as amount, admin_fee::int as fee, total::int as total
+        select amount_idr::int as amount, admin_fee::int as fee, total::int as total, provider
           from payments where order_id = ${order.id}
-      `)) as unknown as { amount: number; fee: number; total: number }[];
-      expect(bill).toEqual({ amount: 100000, fee: 6500, total: 106500 });
+      `)) as unknown as { amount: number; fee: number; total: number; provider: string }[];
+      expect(bill).toEqual({ amount: 100000, fee: 0, total: 100000, provider: "test-pay" });
       const rows = (await db.execute(sql`
         select id::text as id, status::text as status, request_state::text as state
           from payments
@@ -221,7 +233,7 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
         ok: false,
         code: "idempotency_conflict",
       });
-      expect(h.provider).toHaveBeenCalledTimes(1);
+      expect(h.retryPlugin).toHaveBeenCalledTimes(1);
 
       // Reload the action module while retaining only PostgreSQL and the explicit adapter seams.
       vi.resetModules();
@@ -232,9 +244,14 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
         requestKey,
       );
       expect(reloadedAccepted).toEqual(accepted[0]);
-      expect(h.provider).toHaveBeenCalledTimes(1);
+      expect(h.retryPlugin).toHaveBeenCalledTimes(1);
 
-      h.provider.mockResolvedValueOnce({ ok: false, error: "Gateway menolak" });
+      h.retryPlugin.mockResolvedValueOnce({
+        ok: false,
+        outcome: "refused",
+        error: "Metode ini sedang tidak tersedia.",
+        sellerReason: "Gateway menolak",
+      });
       const failedKey = randomUUID();
       const failed = await createOrderPayment(
         otherOrderNumber,
@@ -247,7 +264,7 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
         error: "Gateway menolak",
         terminal: true,
       });
-      // A second reload proves terminal failure is replayed rather than calling the provider again.
+      // A second reload proves terminal failure is replayed rather than calling the plugin again.
       vi.resetModules();
       ({ createOrderPayment } = await import("./actions/payments"));
       const reloadedFailure = await createOrderPayment(
@@ -256,12 +273,9 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
         failedKey,
       );
       expect(reloadedFailure).toEqual(failed);
-      expect(h.provider).toHaveBeenCalledTimes(2);
+      expect(h.retryPlugin).toHaveBeenCalledTimes(2);
     } finally {
       h.transactionCompleted = () => {};
-      // This path creates only mutable payment-request rows. It deliberately neither inserts nor
-      // deletes order_financials/ledger facts, whose immutability triggers make cleanup-by-deletion
-      // invalid. Child-first cleanup is therefore complete without disabling any financial guard.
       await db.execute(sql`delete from payments where store_id = ${store.id}`);
       await db.execute(sql`delete from orders where store_id = ${store.id}`);
       await db.execute(sql`delete from customers where store_id = ${store.id}`);
@@ -270,11 +284,7 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
     }
   });
 
-  // PAY-RETRY: the Seller's re-bill reads "is a bill already live?" through `instructionState`. It
-  // used to be `status in (menunggu, berhasil)`, so a QR that expired without its EXPIRED callback
-  // (production carries such rows from July) blocked the re-bill for ever. A live bill, a COD order
-  // and a paid one still block.
-  it("an EXPIRED unpaid bill no longer blocks the re-bill; a live one, COD and a paid one still do", async () => {
+  it("refuses re-bill when no active payment plugin offers the channel, and expired bill still allows plugin re-bill", async () => {
     const fixture = `pay-retry-seller-${randomUUID()}`;
     const channel = `VAT${randomUUID().slice(0, 6)}`.toUpperCase();
     const [account] = (await db.execute(sql`insert into accounts (name) values (${fixture}) returning id`)) as unknown as { id: string }[];
@@ -282,8 +292,6 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
       insert into stores (account_id, name, slug) values (${account.id}, ${fixture}, ${fixture}) returning id
     `)) as unknown as { id: string }[];
     h.storeId = store.id;
-    await db.execute(sql`insert into platform_payment_channels (channel, label, kind, active, enabled)
-      values (${channel}, 'VA Uji', 'va', true, true)`);
     const mk = async (payment: { method: string; status: string; expiresAt: Date | null }) => {
       const number = `PAY-${randomUUID()}`;
       const [o] = (await db.execute(sql`
@@ -292,18 +300,42 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
       `)) as unknown as { id: string }[];
       await db.execute(sql`
         insert into payments (order_id, store_id, method, status, amount_idr, provider, reff_id, expires_at)
-        values (${o.id}, ${store.id}, ${payment.method}::payment_method, ${payment.status}::payment_status, 100000, 'autolaris', ${number}, ${payment.expiresAt?.toISOString() ?? null}::timestamptz)
+        values (${o.id}, ${store.id}, ${payment.method}::payment_method, ${payment.status}::payment_status, 100000, 'test-pay', ${number}, ${payment.expiresAt?.toISOString() ?? null}::timestamptz)
       `);
       return { id: o.id, number };
     };
     try {
-      h.provider.mockReset();
-      h.provider.mockResolvedValue({ ok: true, trxId: "trx-seller-rebill", virtualAccount: "880099", expiresAt: "2099-01-01T00:00:00.000Z" });
+      h.retryPlugin.mockReset();
       const expired = await mk({ method: "va", status: "menunggu", expiresAt: new Date(Date.now() - 60_000) });
       const live = await mk({ method: "va", status: "menunggu", expiresAt: new Date(Date.now() + 3_600_000) });
       const cod = await mk({ method: "cod", status: "menunggu", expiresAt: null });
       const paidOrder = await mk({ method: "va", status: "berhasil", expiresAt: null });
 
+      // No active plugin -> refused without calling any provider.
+      h.offers = [];
+      expect(await createOrderPayment(expired.number, channel, `SB-${randomUUID().slice(0, 16)}`)).toMatchObject({
+        ok: false,
+        code: "invalid_request",
+      });
+
+      // Active plugin offers `channel` -> expired bill can be re-billed; live/cod/paid still blocked.
+      h.offers = [{ pluginId: "test-pay", code: channel, label: "VA Uji", kind: "va" }];
+      h.retryPlugin.mockResolvedValue({
+        ok: true,
+        instruction: {
+          provider: "test-pay",
+          externalId: "trx-seller-rebill",
+          method: "va",
+          channelCode: channel,
+          channelLabel: "VA Uji",
+          channelKind: "va",
+          amountIdr: 100000,
+          adminFeeIdr: 0,
+          totalIdr: 100000,
+          virtualAccount: "880099",
+          expiresAt: "2099-01-01T00:00:00.000Z",
+        },
+      });
       const ok = await createOrderPayment(expired.number, channel, `SB-${randomUUID().slice(0, 16)}`);
       expect(ok).toMatchObject({ ok: true });
       const rows = (await db.execute(sql`
@@ -316,13 +348,12 @@ suite("createOrderPayment durable request identity (real Postgres)", () => {
       expect(await createOrderPayment(live.number, channel, `SB-${randomUUID().slice(0, 16)}`)).toMatchObject({ ok: false, code: "active_payment" });
       expect(await createOrderPayment(cod.number, channel, `SB-${randomUUID().slice(0, 16)}`)).toMatchObject({ ok: false, code: "active_payment" });
       expect(await createOrderPayment(paidOrder.number, channel, `SB-${randomUUID().slice(0, 16)}`)).toMatchObject({ ok: false, code: "already_paid" });
-      expect(h.provider).toHaveBeenCalledTimes(1);
+      expect(h.retryPlugin).toHaveBeenCalledTimes(1);
     } finally {
       await db.execute(sql`delete from payments where store_id = ${store.id}`);
       await db.execute(sql`delete from orders where store_id = ${store.id}`);
       await db.execute(sql`delete from stores where id = ${store.id}`);
       await db.execute(sql`delete from accounts where id = ${account.id}`);
-      await db.execute(sql`delete from platform_payment_channels where channel = ${channel}`);
     }
   });
 });

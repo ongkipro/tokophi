@@ -16,9 +16,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { cn } from "@tokophi/ui/lib/utils";
 import { CircleCheck, CircleAlert } from "lucide-react";
 
-import type { StoreAccountRow, StrandedOrderRow, UnknownBookingRow } from "@/lib/mengantar-ops";
-import { reconcileMengantarBooking, retryStoreMengantar, rotateStoreMengantar } from "@/lib/actions";
+import type { MengantarShareRuleRow, MengantarShareSummary, StoreAccountRow, StrandedOrderRow, UnknownBookingRow } from "@/lib/mengantar-ops";
+import { reconcileMengantarBooking, retryStoreMengantar, rotateStoreMengantar, saveMengantarShareRule } from "@/lib/actions";
 import { accountView, summarize, type MgBucket, type MgReadinessStep, type MgTone } from "@/lib/mengantar-overview";
+import { IDR } from "@tokophi/lib/format";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 const RECONCILE_REASON_MIN = 10;
@@ -97,7 +98,25 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: MgT
   );
 }
 
-export function PengirimanClient({ accounts, unknown, stranded, steps, env, isOwner }: { accounts: StoreAccountRow[]; unknown: UnknownBookingRow[]; stranded: StrandedOrderRow[]; steps: MgReadinessStep[]; env: string; isOwner: boolean }) {
+export function PengirimanClient({
+  accounts,
+  unknown,
+  stranded,
+  shareRules,
+  shareSummary,
+  steps,
+  env,
+  isOwner,
+}: {
+  accounts: StoreAccountRow[];
+  unknown: UnknownBookingRow[];
+  stranded: StrandedOrderRow[];
+  shareRules: MengantarShareRuleRow[];
+  shareSummary: MengantarShareSummary;
+  steps: MgReadinessStep[];
+  env: string;
+  isOwner: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [rotating, setRotating] = useState<StoreAccountRow | null>(null);
@@ -106,6 +125,11 @@ export function PengirimanClient({ accounts, unknown, stranded, steps, env, isOw
   const [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
   const [filter, setFilter] = useState<Filter>("semua");
+  const [shareCourier, setShareCourier] = useState("jne");
+  const [partnerBaseBps, setPartnerBaseBps] = useState("0");
+  const [partnerExtraBps, setPartnerExtraBps] = useState("0");
+  const [platformTakeBps, setPlatformTakeBps] = useState("1000");
+  const [effectiveFrom, setEffectiveFrom] = useState("");
   const sum = summarize(accounts);
   const views = accounts.map((r) => ({ r, v: accountView(r) }));
   const match = FILTERS.find((f) => f.id === filter)!.match;
@@ -309,6 +333,117 @@ export function PengirimanClient({ accounts, unknown, stranded, steps, env, isOw
             </Table>
           </div>
         )}
+      </Card>
+
+      <Card data-mg-partner-share>
+        <CardHeader className="gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Bagi Hasil Partner Mengantar</CardTitle>
+            <Badge className="border-transparent bg-amber-500/12 text-amber-700 dark:text-amber-400">Estimasi</Badge>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Perhitungan estimasi bagian platform dari diskon ongkir partner (basis poin; 100 bps = 1%, dibulatkan ke atas).
+            Status tetap <strong>Estimasi</strong> sampai syarat tertulis dari Mengantar dikonfirmasi.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border p-3">
+              <div className="text-xs text-muted-foreground">Booking tercatat</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums">{shareSummary.acceptedCount}</div>
+            </div>
+            <div className="rounded-lg border p-3">
+              <div className="text-xs text-muted-foreground">Total bagian platform (Estimasi)</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums">{IDR(shareSummary.estimatedShareIdr)}</div>
+            </div>
+            <div className="rounded-lg border p-3">
+              <div className="text-xs text-muted-foreground">Peringatan share negatif</div>
+              <div className={cn("mt-1 text-lg font-semibold tabular-nums", shareSummary.negativeCount > 0 && "text-destructive")}>
+                {shareSummary.negativeCount}
+              </div>
+            </div>
+          </div>
+
+          {shareRules.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Belum ada aturan basis poin yang disimpan. Bawaan 0 bps digunakan sampai Owner menyimpan konfigurasi per kurir.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Kurir</TableHead>
+                    <TableHead className="text-right">Base (bps)</TableHead>
+                    <TableHead className="text-right">Extra (bps)</TableHead>
+                    <TableHead className="text-right">Platform (bps)</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Berlaku sejak</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shareRules.map((rule) => (
+                    <TableRow key={rule.id}>
+                      <TableCell className="font-mono text-xs uppercase">{rule.courier}</TableCell>
+                      <TableCell className="text-right tabular-nums">{rule.partnerBaseBps}</TableCell>
+                      <TableCell className="text-right tabular-nums">{rule.partnerExtraBps}</TableCell>
+                      <TableCell className="text-right tabular-nums">{rule.platformTakeBps}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-xs">{rule.source}</Badge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{when(rule.effectiveFrom)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          {isOwner && (
+            <div className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="space-y-1">
+                <Label htmlFor="mg-share-courier" className="text-xs">Kurir</Label>
+                <Input id="mg-share-courier" value={shareCourier} onChange={(e) => setShareCourier(e.target.value)} placeholder="jne" className="h-9 font-mono text-xs" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="mg-share-base" className="text-xs">Diskon base (bps)</Label>
+                <Input id="mg-share-base" type="number" min={0} max={10000} value={partnerBaseBps} onChange={(e) => setPartnerBaseBps(e.target.value)} className="h-9 tabular-nums" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="mg-share-extra" className="text-xs">Diskon extra (bps)</Label>
+                <Input id="mg-share-extra" type="number" min={0} max={10000} value={partnerExtraBps} onChange={(e) => setPartnerExtraBps(e.target.value)} className="h-9 tabular-nums" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="mg-share-take" className="text-xs">Bagian platform (bps)</Label>
+                <Input id="mg-share-take" type="number" min={0} max={10000} value={platformTakeBps} onChange={(e) => setPlatformTakeBps(e.target.value)} className="h-9 tabular-nums" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="mg-share-eff" className="text-xs">Berlaku (opsional)</Label>
+                <Input id="mg-share-eff" type="datetime-local" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} className="h-9 text-xs" />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-5">
+                <Button
+                  size="sm"
+                  disabled={pending || !shareCourier.trim()}
+                  onClick={() =>
+                    run(() =>
+                      saveMengantarShareRule({
+                        courier: shareCourier,
+                        partnerBaseBps: Number(partnerBaseBps),
+                        partnerExtraBps: Number(partnerExtraBps),
+                        platformTakeBps: Number(platformTakeBps),
+                        effectiveFrom: effectiveFrom || null,
+                        source: "estimasi",
+                      }),
+                    )
+                  }
+                >
+                  Simpan aturan estimasi
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
       </Card>
 
       <Dialog open={!!rotating} onOpenChange={(o) => !o && setRotating(null)}>

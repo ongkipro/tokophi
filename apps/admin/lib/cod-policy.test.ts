@@ -117,3 +117,41 @@ describe("normProvince", () => {
     expect(normProvince("DKI Jakarta")).toBe("jakarta");
   });
 });
+
+describe("buildCodPolicy — SOM-8 Mengantar per-store per-courier COD", () => {
+  const COURIERS = [
+    { courier: "spx", enabled: true, services: [] },
+    { courier: "jne", enabled: true, services: [] },
+    { courier: "jnt", enabled: true, services: [] },
+    { courier: "gosend", enabled: true, services: [] },
+    { courier: "sicepat", enabled: false, services: [] },
+  ];
+  const PC = { enabled: true, maxAmountIdr: 2_000_000, allowedProvinces: ["Jawa Barat"] };
+
+  it("defaults new stores to SPX only when storeCodCouriers is omitted", () => {
+    const p = buildCodPolicy({ shippingProvider: "mengantar", storeCodEnabled: true, platformCod: PC, couriers: COURIERS });
+    expect(p.allowedCouriers).toEqual(["spx"]);
+    expect(p.allowsCourier("spx", true)).toBe(true);
+    expect(p.allowsCourier("jne", true)).toBe(false);
+    expect(p.reason({ courier: "spx", total: 100_000, province: "Jawa Barat", providerRateCod: true })).toBeNull();
+    expect(p.reason({ courier: "jne", total: 100_000, province: "Jawa Barat", providerRateCod: true })).toMatch(/belum diaktifkan/i);
+  });
+
+  it("allows every courier the seller enabled (intersected with enabled non-instant platform couriers) and lets unsupported_cod always win", () => {
+    const p = buildCodPolicy({
+      shippingProvider: "mengantar",
+      storeCodEnabled: true,
+      storeCodCouriers: ["spx", "jne", "gosend", "sicepat"],
+      platformCod: PC,
+      couriers: COURIERS,
+    });
+    expect(p.allowedCouriers).toEqual(["jne", "spx"]);
+    expect(p.allowsCourier("jne", true)).toBe(true);
+    expect(p.allowsCourier("jne", false)).toBe(false);
+    expect(p.allowsCourier("gosend", true)).toBe(false);
+    expect(p.allowsCourier("sicepat", true)).toBe(false);
+    expect(p.reason({ courier: "jne", total: 100_000, province: "Jawa Barat", providerRateCod: false })).toMatch(/tidak mendukung COD/);
+    expect(p.reason({ courier: "jne", total: 2_500_000, province: "Jawa Barat", providerRateCod: true })).toMatch(/Rp2\.000\.000/);
+    expect(p.reason({ courier: "jne", total: 100_000, province: "Papua", providerRateCod: true })).toMatch(/provinsi/);
+  });
+});

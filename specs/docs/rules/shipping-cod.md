@@ -137,14 +137,15 @@
   `mengantarConsentFor` equals the submitted code. KiriminAja sellers see no provider brand (ADR 0004).
 - **Rank.** Moving a store and managing codes share ONE constant, `SHIPPING_PROVIDER_MIN_RANK`
   (`apps/super-admin/lib/store-shipping-provider.ts`, owner today; it is also the `/kode-daftar` floor).
-- 🔴 **COD NEVER travels Mengantar (O4/D9).** Every Mengantar rate is `cod: false`; a COD quote passes
-  `cod: true`, which always lands on KiriminAja; `/api/public/order` refuses a COD order whose re-quote
-  came back `mengantar` (403 `cod_not_allowed`); `bookMengantar` refuses a COD order again. Three locks on
-  purpose — do not remove one because "the other two hold".
-- **`codRequote` (D12).** `/api/public/ongkir` answers `codRequote: true` when the prepaid quote came from
-  Mengantar; `checkout.astro` then re-quotes with `cod: true` when the shopper picks COD (and without it when
-  they leave COD), so the rates on screen match the payment method. A neutral boolean — the provider name
-  never reaches a shopper (ADR 0004; the Seller surface MAY say "Mengantar", O5/D10, `provider-label.test.ts`).
+- 🚚 **COD travels Mengantar (SOM-8 / ADR 0023):** when a store is on Mengantar and the platform switch is on,
+  both prepaid and COD quotes go through Mengantar. Every Mengantar rate's `cod` flag is
+  `r.cod` (`!unsupported_cod && coverage_cod !== false`, so Mengantar's per-route refusal always wins) ×
+  `getCodPolicy(store.id)` (`platform_cod` kill-switch + cap + allowed provinces + `store_settings.cod_enabled`
+  + `store_settings.cod_couriers`, defaulting to `['spx']` for new stores). `bookMengantar` sends `COD`
+  (omitting `goodsValue`) for COD orders and surfaces `MengantarPosCodIneligibleError` as a seller-readable refusal.
+- **`codRequote`:** `/api/public/ongkir` answers `codRequote: false` because Mengantar quotes already carry
+  the effective per-rate `cod` flag. The provider name never reaches a shopper (ADR 0004; Seller copy MAY say
+  "Mengantar", O5/D10, `provider-label.test.ts`).
 - **The order stamp decides everything after checkout.** `/api/public/order` re-quotes and writes
   `orders.shipping_provider` (+ `ship_mengantar_area_id`) from THAT quote. Rates, booking, cancel and
   tracking dispatch on the stamp (`isMengantarOrder` in `lib/actions/shipping.ts`; NULL = legacy = KiriminAja),

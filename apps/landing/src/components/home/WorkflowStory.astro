@@ -24,7 +24,7 @@ const steps = [
   },
   {
     title: "Pembeli checkout tanpa akun",
-    body: "Pembeli tidak perlu membuat akun. Begitu kecamatan tujuan dipilih, ongkir langsung dihitung dan pembeli memilih QRIS, Virtual Account, atau COD. Harga selalu dihitung ulang di server.",
+    body: "Pembeli tidak perlu membuat akun. Begitu kecamatan tujuan dipilih, ongkir langsung dihitung dan pembeli memilih Transfer Bank ke rekening Anda, COD, atau QRIS/Virtual Account lewat plugin. Harga selalu dihitung ulang di server.",
     screen: "storefront-checkout-qris",
     frames: ["storefront-checkout-kecamatan", "storefront-checkout-qris", "storefront-checkout-va", "storefront-checkout-cod"],
     kind: "phone",
@@ -38,8 +38,8 @@ const steps = [
     alt: "Halaman Pengiriman Massal dengan filter layanan, jasa kirim, dan status cetak label (nama pembeli disamarkan)",
   },
   {
-    title: "Pantau saldo, tarik ke rekening",
-    body: `Setiap pesanan selesai menambah saldo, dan mutasinya tercatat per pesanan. Daftarkan rekening sekali, lalu tarik saldo mulai ${MIN_PAYOUT} tanpa biaya.`,
+    title: "Terima dana langsung di rekening",
+    body: `Pembayaran Transfer Bank masuk langsung ke rekening bank toko Anda, lalu Anda menandai pesanan lunas satu klik. Riwayat saldo transaksi lama tetap bisa ditarik mulai ${MIN_PAYOUT} tanpa biaya.`,
     screen: "seller-saldo",
     narrow: "seller-saldo-narrow",
     alt: "Halaman Saldo di Dashboard Seller dengan saldo tersedia, dana dalam proses, dan riwayat mutasi",

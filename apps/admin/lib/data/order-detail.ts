@@ -177,6 +177,8 @@ export type OrderPaymentRecord = {
   /** `menunggu` in the row but past its window (lib/pay-retry.ts) — not payable, re-billable. */
   expired: boolean;
   expiresAtLabel: string | null;
+  /** SOM-1a/1b (0128): snapshot of seller's bank account shown at checkout for method='transfer'. */
+  transferDestination: { bank: string; account: string; holder: string } | null;
 };
 
 /** One bill in the order's history (PAY-RETRY). */
@@ -494,6 +496,7 @@ export async function getOrderDetail(
           channelCode: p.channelCode ?? null,
           expired: expired(p),
           expiresAtLabel: p.expiresAt ? FMT.format(p.expiresAt) : null,
+          transferDestination: p.transferDestination ?? null,
         }
       : null;
     // Read-only history, shown only when there is more than one bill (a retry happened).
@@ -590,8 +593,10 @@ export async function getOrderDetail(
         : (financial?.orderPayableIdr ?? o.total),
     );
     const sellerEntitlement = goodsProceeds - sellerDebit;
-    let ledgerExpected = sellerEntitlement;
-    if (o.status === "batal" || o.status === "retur")
+    const isManualTransfer = p?.method === "transfer" || p?.provider === "manual";
+    // SOM-1b: manual bank transfers go straight to the seller's bank account — 0 platform ledger rows.
+    let ledgerExpected = isManualTransfer ? 0 : sellerEntitlement;
+    if (!isManualTransfer && (o.status === "batal" || o.status === "retur"))
       ledgerExpected = -sellerDebit;
     const ledgerSum = Number(ledger?.total ?? 0);
     const mismatch =

@@ -10,14 +10,14 @@ import { COD, COURIER_COUNT, COURIER_NAMES, FEES, MIN_PAYOUT, PRICE, VA_BANKS } 
 // (lib/offer.ts). Fees were withheld from this page until the policy shipped; they are published
 // since 2026-10-11 (specs/docs/LANDING_PRD.md).
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
-const title = "Pembayaran QRIS, Virtual Account, COD dan 10 Kurir - TokoΦ";
-const description = "Cara TokoΦ menerima QRIS, Virtual Account 5 bank, dan COD, mengirim lewat 10 kurir, dan mencairkan saldo. Lengkap dengan biaya dan siapa yang membayarnya.";
+const title = "Pembayaran Transfer Bank, Plugin QRIS/VA, COD & 10 Kurir - TokoΦ";
+const description = "Pembeli transfer langsung ke rekening Anda, QRIS & Virtual Account lewat plugin akun sendiri, COD, dan 10 kurir lengkap dengan rincian biayanya.";
 
 const payment = [
-  { title: "QRIS", body: `Dibayar dari aplikasi bank atau dompet digital apa pun yang mendukung QRIS. Biayanya ${FEES.qris}.` },
-  { title: "Virtual Account", body: `${VA_BANKS.join(", ")}. Biayanya ${FEES.va}.` },
-  { title: "Status lunas otomatis", body: "Pesanan berubah menjadi lunas begitu pembayaran diterima. Anda tidak perlu mencocokkan bukti transfer." },
-  { title: "Biaya dibayar pembeli", body: "Biaya pembayaran ditambahkan di checkout dan terlihat sebelum pembeli membayar. Tidak ada potongan dari harga barang Anda." },
+  { title: "Transfer bank langsung ke rekening Anda", body: "Metode bawaan tanpa biaya admin: pembeli mentransfer langsung ke rekening toko dan mengirim bukti lewat WhatsApp, lalu Anda menandai pesanan lunas di Dashboard Seller." },
+  { title: "QRIS & Virtual Account lewat plugin", body: `Tersedia lewat plugin payment gateway dengan akun Anda sendiri (${VA_BANKS.join(", ")}, QRIS ${FEES.qris}, Virtual Account ${FEES.va} bila diaktifkan).` },
+  { title: "Konfirmasi sesuai metode", body: "Transfer bank dikonfirmasi satu klik oleh Anda lewat tombol Tandai lunas; transaksi plugin payment gateway terkonfirmasi otomatis lewat callback." },
+  { title: "Tanpa potongan dari TokoΦ", body: "Hasil penjualan transfer bank langsung masuk ke rekening Anda tanpa ditampung TokoΦ dan tanpa komisi penjualan." },
 ] as const;
 
 const cod = [
@@ -37,16 +37,16 @@ const shipping = [
 ] as const;
 
 const payout = [
-  { title: "Saldo per pesanan", body: "Setiap pesanan selesai menambah saldo toko, dan mutasinya tercatat per pesanan." },
-  { title: `Tarik mulai ${MIN_PAYOUT}`, body: "Tanpa biaya penarikan, ditransfer ke rekening yang Anda daftarkan." },
-  { title: "Diperiksa sebelum dikirim", body: "Setiap penarikan diperiksa tim TokoΦ sebelum ditransfer." },
+  { title: "Transfer langsung ke rekening Anda", body: "Uang dari pembayaran Transfer Bank langsung diterima di rekening bank toko Anda, tanpa menunggu pencairan platform." },
+  { title: "Riwayat saldo tetap bisa ditarik", body: `Bila toko Anda masih memiliki saldo dari transaksi lama, penarikan ke rekening tetap tersedia mulai ${MIN_PAYOUT} tanpa biaya.` },
+  { title: "Catatan pesanan rapi", body: "Setiap pesanan menyimpan salinan rekening tujuan dan status pembayaran agar pencocokan mutasi bank tetap jelas." },
 ] as const;
 ---
 
 <MarketingLayout {title} {description} path="/pembayaran-pengiriman/">
   <PageIntro
-    title="Pembayaran dan pengiriman, sudah tersambung."
-    lede={`Pembeli membayar dengan QRIS, Virtual Account, atau COD, lalu paket dikirim lewat ${COURIER_COUNT} kurir. Anda tidak perlu mendaftar payment gateway atau akun kurir sendiri.`}
+    title="Pembayaran langsung ke Anda, pengiriman tersambung."
+    lede={`Pembeli transfer langsung ke rekening Anda, atau bayar lewat plugin QRIS & Virtual Account akun Anda sendiri dan COD, lalu paket dikirim lewat ${COURIER_COUNT} kurir.`}
     primary={{ href: signupUrl, label: `Coba gratis ${PRICE.trialDays} hari` }}
     secondary={{ href: "#biaya", label: "Lihat biayanya" }}
   />
@@ -79,8 +79,8 @@ const payout = [
 
   <DetailSection
     id="saldo"
-    title="Hasil penjualan masuk ke saldo toko."
-    lede="Yang Anda terima adalah nilai barang setelah diskon, ditambah PPN barang bila toko Anda memungutnya."
+    title="Uang penjualan langsung ke rekening Anda."
+    lede="Pembeli mentransfer langsung ke rekening toko yang Anda daftarkan di Pengaturan → Rekening."
     items={payout}
     screen={{ name: "seller-saldo", narrow: "seller-saldo-narrow", alt: "Halaman Saldo di Dashboard Seller dengan saldo tersedia, dana dalam proses, dan riwayat mutasi" }}
   />

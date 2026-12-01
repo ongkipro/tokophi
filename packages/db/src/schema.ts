@@ -1139,6 +1139,12 @@ export const shipmentBookings = pgTable(
     shippingDeltaIdr: money().notNull().default(0),
     sellerDebitIdr: money().notNull().default(0),
     platformMarginIdr: money().notNull().default(0),
+    // SOM-7b (0130): Mengantar partner share breakdown at booking time (shipping tariff only).
+    mgNormalPriceIdr: money(),
+    mgSellerPriceIdr: money(),
+    mgChargeIdr: money(),
+    mgPlatformShareIdr: money(),
+    mgShareEstimated: boolean().notNull().default(true),
     failureNote: text(),
     acceptedAt: ts(),
     voidedAt: ts(),
@@ -1168,6 +1174,8 @@ export const orderLineItems = pgTable("order_line_items", {
   index("order_line_items_order_idx").on(t.orderId),
     index("order_line_items_variant_idx").on(t.variantId),
   ]);
+
+export type TransferDestination = { bank: string; account: string; holder: string };
 
 export const payments = pgTable("payments", {
   id: pk(),
@@ -1200,6 +1208,9 @@ export const payments = pgTable("payments", {
   requestState: paymentRequestState(),
   requestError: text(),
   requestUpdatedAt: ts(),
+  // SOM-1a (0128): snapshot of the seller's bank account ({bank, account, holder}) shown at checkout
+  // for method='transfer', provider='manual'. Immutable so later store_settings edits never rewrite history.
+  transferDestination: jsonb().$type<TransferDestination>(),
   // PAY-RETRY (0118). When the provider stops accepting this instruction; NULL = unknown, bounded
   // conservatively by `lib/pay-retry.ts`. `createdAt` orders several attempts on one order.
   expiresAt: ts(),
@@ -2051,6 +2062,9 @@ export const storeSettings = pgTable("store_settings", {
   // 0116 (SHIP-MENGANTAR): the seller's origin as a Mengantar area `_id`. The registered pickup
   // address lives on `store_mengantar_accounts` (it belongs to ONE seller account in ONE env).
   senderMengantarAreaId: text(),
+  // 0129 (SOM-7a / ADR 0023): optional dedicated email for registering a store's NEW Mengantar
+  // seller account when the owner's login email is already taken on Mengantar. NULL = owner login email.
+  mengantarEmail: text(),
   // Postcode of the chosen kelurahan. KiriminAja's `request_pickup` SENDER has no zipcode field
   // (only `destination_zipcode`, for the buyer), so this is NOT sent as its own key — it rides in the
   // written pickup `address` that the rider actually reads, together with the kelurahan name. That is
@@ -2068,11 +2082,15 @@ export const storeSettings = pgTable("store_settings", {
   paymentChannels: text().array(),
   // Who bears the payment-gateway fee on storefront transactions: seller | buyer | split.
   paymentFeeBearer: text().notNull().default("seller"),
-  // COD (bayar di tempat) — one switch for the whole store, surfaced on the Pengiriman page.
-  // OFF by default: COD ties up the merchant's cash until the courier settles, so it is an opt-in.
-  // Which SERVICES may carry it is not a merchant choice — KiriminAja reports a per-service `cod`
-  // flag (see kaServices()), and the platform narrows that further. See ADR/BACKLOG.
+  // COD (bayar di tempat) — store-level opt-in switch (`codEnabled`) plus per-courier allow-list
+  // (`codCouriers`, migration 0131 / SOM-8: defaults to ['spx'], seller toggles other couriers in
+  // Pengaturan -> Pengiriman). Mengantar's per-route `!unsupported_cod && coverage_cod !== false`
+  // and `platform_cod` (kill-switch + cap + provinces) always win.
   codEnabled: boolean().notNull().default(false),
+  codCouriers: text("cod_couriers")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['spx']::text[]`),
   /** Working days after receipt the store accepts a return request (2–90, check in 0123; floor = PP 80/2019 Pasal 69(1)). NULL = not declared. */
   returnWindowDays: integer(),
   /** Working days within which the store commits to resolve a complaint (1–60, check in 0124; PP 80/2019 Pasal 27(2)(e)). NULL = not declared. */
@@ -2282,6 +2300,28 @@ export const storeMengantarAccounts = pgTable(
     updatedAt: ts().notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.storeId, t.env], name: "store_mengantar_accounts_pk" })],
+);
+
+// 0130 (SOM-7b / ADR 0023): Super Admin basis-point rules for Mengantar partner share per courier
+// with effective date and source ('estimasi' until confirmed in writing). Platform owner pool only
+// (RLS enabled, no tenant policy).
+export const platformMengantarShares = pgTable(
+  "platform_mengantar_shares",
+  {
+    id: pk(),
+    courier: text().notNull(),
+    partnerBaseBps: integer().notNull().default(0),
+    partnerExtraBps: integer().notNull().default(0),
+    platformTakeBps: integer().notNull().default(0),
+    effectiveFrom: ts().notNull().defaultNow(),
+    source: text().notNull().default("estimasi"),
+    updatedBy: uuid().references(() => platformAdmins.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("platform_mengantar_shares_courier_eff_idx").on(t.courier, t.effectiveFrom),
+    index("platform_mengantar_shares_updated_by_idx").on(t.updatedBy),
+  ],
 );
 
 // KEL-001 / ADR 0021 (migration 0120): first-party plugins a store has activated — AdsBookCMS

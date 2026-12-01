@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { codeOnly } from "../../../test/source-code";
-import { bridgeMengantarAreas } from "./mengantar-bridges";
+import { areaNameCandidates, bridgeMengantarAreas } from "./mengantar-bridges";
 
 // EVERY DEPLOY RE-SEEDS THE AREA TABLES — the Mengantar bridge must survive it (2026-11-12: the first
 // production deploy after the area import left 0/7 030 kecamatan bridged; every Mengantar quote fell back).
@@ -65,6 +65,50 @@ suite("bridgeMengantarAreas — the same bridge after a wipe (real Postgres)", (
 
   it("is idempotent: a second run writes nothing for already-bridged rows", async () => {
     const c = await bridgeMengantarAreas(client);
-    expect(c.kelByPostcode + c.kelByDistrict + c.kecFromKel + c.kecFromDistrict).toBe(0);
+    expect(c.kelByPostcode + c.kelByDistrict + c.kelByAlias + c.kecFromKel + c.kecFromDistrict + c.kecByAlias).toBe(0);
+  });
+
+  it("SOM Step C2: bridges parenthetical/slash renames and province-unique districts, never ambiguous multi-city districts", async () => {
+    const dSlash = DISTRICT + 1;
+    const dProv = DISTRICT + 2;
+    const dAmbig = DISTRICT + 3;
+    const aSlash = hex();
+    const aProv = hex();
+    const aAmbig1 = hex();
+    const aAmbig2 = hex();
+    try {
+      await client`insert into kiriminaja_areas (id, district_name, city_name, province_name) values
+        (${dSlash}, ${`Sei/Sungai Kunyit ${run}`}, ${`Pontianak (Mempawah ${run})`}, 'Kalimantan Barat'),
+        (${dProv}, ${`Wermakatian (Wer Maktian ${run})`}, ${`Maluku Tenggara Barat (Tanimbar ${run})`}, 'Maluku'),
+        (${dAmbig}, ${`Kembar ${run}`}, ${`Kota Lama ${run}`}, 'Jawa Tengah')`;
+      await client`insert into mengantar_areas (id, province, city, district, subdistrict, postal_code, dataset_version) values
+        (${aSlash}, 'KALIMANTAN BARAT', ${`KAB. MEMPAWAH ${run}`}, ${`SUNGAI KUNYIT ${run}`}, 'DESA A', '78371', 'test'),
+        (${aProv}, 'MALUKU', ${`KEPULAUAN TANIMBAR ${run}`}, ${`WER MAKTIAN ${run}`}, 'DESA B', '97466', 'test'),
+        (${aAmbig1}, 'JAWA TENGAH', ${`KOTA SATU ${run}`}, ${`KEMBAR ${run}`}, 'DESA C', '50001', 'test'),
+        (${aAmbig2}, 'JAWA TENGAH', ${`KOTA DUA ${run}`}, ${`KEMBAR ${run}`}, 'DESA D', '50002', 'test')`;
+
+      const counts = await bridgeMengantarAreas(client);
+      expect(counts.kecByAlias).toBeGreaterThanOrEqual(2);
+      const rows = await client<{ id: number; m: string | null }[]>`
+        select id, mengantar_area_id m from kiriminaja_areas where id in (${dSlash}, ${dProv}, ${dAmbig})`;
+      const byId = new Map(rows.map((r) => [r.id, r.m]));
+      expect(byId.get(dSlash)).toBe(aSlash);
+      expect(byId.get(dProv)).toBe(aProv);
+      expect(byId.get(dAmbig)).toBeNull();
+    } finally {
+      await client`delete from kiriminaja_areas where id in (${dSlash}, ${dProv}, ${dAmbig})`;
+      await client`delete from mengantar_areas where id in (${aSlash}, ${aProv}, ${aAmbig1}, ${aAmbig2})`;
+    }
+  });
+});
+
+describe("areaNameCandidates — deterministic alias normalisation (SOM Step C2)", () => {
+  it("expands parenthetical renames and slash variants cleanly", () => {
+    expect(areaNameCandidates("Pontianak (Mempawah)")).toEqual(expect.arrayContaining(["PONTIANAK", "MEMPAWAH"]));
+    expect(areaNameCandidates("Sei/Sungai Kunyit")).toEqual(expect.arrayContaining(["SEIKUNYIT", "SUNGAIKUNYIT"]));
+    expect(areaNameCandidates("Pelabuhan/Palabuhan Ratu")).toEqual(expect.arrayContaining(["PELABUHANRATU", "PALABUHANRATU"]));
+    expect(areaNameCandidates("Selemadeg / Salamadeg Timur")).toEqual(expect.arrayContaining(["SELEMADEGTIMUR", "SALAMADEGTIMUR"]));
+    expect(areaNameCandidates("Pulau Gorong (Gorom)")).toEqual(expect.arrayContaining(["PULAUGORONG", "GOROM", "PULAUGOROM"]));
+    expect(areaNameCandidates("Kepulauan Tanimbar")).toEqual(expect.arrayContaining(["KEPULAUANTANIMBAR", "TANIMBAR"]));
   });
 });

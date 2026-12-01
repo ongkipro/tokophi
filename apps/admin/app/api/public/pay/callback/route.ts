@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, schema } from "@tokophi/db";
-import { and, eq, inArray, ne, notInArray, or } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { rateLimit } from "@tokophi/lib/cache";
 import { addMonths } from "@tokophi/lib/billing";
 import {
@@ -11,12 +11,11 @@ import {
   verifyPayCallbackSecret,
 } from "@tokophi/lib/pay-callback";
 import { clientIp, readPublicBody } from "@/lib/public-guard";
-import { creditSaleForPayment, refundUncreditedPayment } from "@/lib/ledger-credit";
-import { releasePurchase } from "@/lib/tracking-events";
 
-// AutoLaris payment callback — POSTed when a bill is paid/expired. Matches by trx_id / reff_id
-// and updates the payment row. Idempotent; always 200 (for authorized callers) so AutoLaris
-// doesn't retry forever. (Public URL needed in prod; locally AutoLaris can't reach localhost.)
+// AutoLaris subscription payment callback (SOM-5 / ADR 0023) — settles TokoΦ subscription invoices
+// ONLY (`invoices` with `kind = 'subscription'`). Buyer order payments never flow through TokoΦ's
+// platform AutoLaris account and are never mutated here. Idempotent; always 200 (for authorized
+// callers) so AutoLaris doesn't retry forever.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -153,140 +152,8 @@ export async function POST(req: Request) {
   {
     const mapped = status === "PAID" ? "berhasil" : status === "EXPIRED" ? "gagal" : null;
     if (mapped) {
-      // Exact identity resolution: prefer trx_id if provided, fall back to reff_id.
-      // Do NOT use OR queries that can ambiguously match multiple unrelated payment rows.
-      const match = trx ? eq(schema.payments.trxId, trx) : eq(schema.payments.reffId, reff);
-
-      const candidates = await db
-        .select({
-          id: schema.payments.id,
-          orderId: schema.payments.orderId,
-          amountIdr: schema.payments.amountIdr,
-          // Task 8.25 (a): the bill is submitted for `payments.total` (= buyerPayable, fee included),
-          // so a provider that echoes what it collected reports THAT. Both are our own figures.
-          total: schema.payments.total,
-          // Read back so a SIGNED callback can be bound to the row it names — see `bound()`.
-          reffId: schema.payments.reffId,
-        })
-        .from(schema.payments)
-        .where(match);
-
-      if (candidates.length > 1) {
-        console.error("[pay/callback] Ambiguous callback match resolved to multiple payment rows — rejected.");
-        return NextResponse.json({ ok: false, error: "ambiguous payment match" }, { status: 400 });
-      }
-      if (!bound(auth, candidates)) {
-        console.error("[pay/callback] signed callback does not name the payment it resolved — rejected.");
-        return NextResponse.json({ ok: false, error: "callback signature does not match this payment" }, { status: 403 });
-      }
-      const matched = mapped === "berhasil"
-        ? candidates.filter(
-            (payment) =>
-              payCallbackAmountMatches(body.amount, payment.total ?? payment.amountIdr) ||
-              payCallbackAmountMatches(body.amount, payment.amountIdr),
-          )
-        : candidates;
-
-      if (mapped === "berhasil" && matched.length !== candidates.length) {
-        console.error("[pay/callback] PAID amount does not match payments.total / amount_idr — callback ignored.");
-        // F9: the SHAPE of what arrived (names, types, lengths — never a value), so the first real
-        // rejection explains itself. Same discipline as the KiriminAja webhook's rejection line.
-        for (const p of candidates) console.error(`[pay/callback] paid-amount-mismatch shape=${payCallbackBodyShape(body, p.total ?? p.amountIdr)}`);
-      }
-
-      const rows = matched.length === 0
-        ? []
-        : await db
-          .update(schema.payments)
-          // idempotent: don't re-process a payment already in the target state (avoids paidAt churn
-          // + re-firing order sync on AutoLaris retries)
-          .set({ status: mapped, paidAt: mapped === "berhasil" ? new Date() : null })
-          // ⚠️ FORWARD ONLY OUT OF `berhasil`. `ne(status, mapped)` blocks a same-state replay and nothing
-          // else, so a late or replayed EXPIRED walked a COLLECTED payment back to `gagal` and nulled its
-          // `paid_at` — while `orders.financial_status` stayed `dibayar` and the ledger kept the credit.
-          // Three sources of truth, three answers, and the merchant's Keuangan screen the only one wrong.
-          // A VA lives 24 h and `applyOrderStatusChange` also writes `gagal`, so the out-of-order pair is
-          // ordinary, not exotic. Money that has been received is not un-received by a webhook.
-          .where(and(
-            inArray(schema.payments.id, matched.map((payment) => payment.id)),
-            ne(schema.payments.status, mapped),
-            ne(schema.payments.status, "berhasil"),
-          ))
-          .returning({ id: schema.payments.id, orderId: schema.payments.orderId });
-      // sync the linked order's financial status when newly paid
-      if (mapped === "berhasil") {
-        const orderIds = rows.map((r) => r.orderId).filter((id): id is string => !!id);
-        for (const oid of orderIds) {
-          // ⚠️ NOT ON A CANCELLED OR RETURNED ORDER. This update used to be unconditional, so a PAID
-          // callback arriving after the merchant cancelled stamped `dibayar` on a `batal` order — which
-          // then sat in Pesanan badged "Dibayar" with NO ledger row, because `creditSaleForPayment`
-          // (correctly) refuses terminal orders. The money is in the platform's account, never enters
-          // the merchant's book and never leaves; nothing in the product writes `refund` either.
-          // Reachable by ordinary timing: a VA lives 24 h and cancelling sets the payment to `gagal`,
-          // so `gagal → berhasil` fires long afterwards. Flagging it beats silently mislabelling it.
-          const done = await db
-            .update(schema.orders)
-            .set({ financialStatus: "dibayar" })
-            .where(and(eq(schema.orders.id, oid), notInArray(schema.orders.status, ["batal", "retur"])))
-            .returning({ id: schema.orders.id });
-          if (done.length === 0) {
-            console.error(`[pay/callback] PAID arrived for a cancelled/returned order ${oid} — money collected, NOT credited. Recorded in refunds (PAY-RETRY).`);
-          }
-        }
-        // Conversion tracking (ADR 0012 §14.4): a PREPAID order becomes a Purchase HERE — when the
-        // money is confirmed — not on the browser's success page, which shows an unpaid VA number.
-        // The row itself was created at checkout (that is the only moment the shopper's browser context
-        // exists) and held; this releases it.
-        //
-        // Deliberately over `matched`, NOT `rows`: `rows` is only the state TRANSITION, which happens
-        // once. If the release failed on that one callback, an AutoLaris retry would find nothing to
-        // transition and the conversion would be lost forever. `releasePurchase` is idempotent.
-        // Non-fatal: a marketing row must never fail a payment callback.
-        for (const m of matched) {
-          if (!m.orderId) continue;
-          try {
-            const [o] = await db
-              .select({ storeId: schema.orders.storeId })
-              .from(schema.orders)
-              .where(eq(schema.orders.id, m.orderId))
-              .limit(1);
-            if (o) await releasePurchase(o.storeId, m.orderId);
-          } catch (err) {
-            console.error("[pay/callback] tracking release failed", err);
-          }
-        }
-        // The money is now actually in hand → book it in the merchant's ledger (migration 0041).
-        // Without this the balance stays Rp0 forever no matter how much comes in. AutoLaris retries
-        // its callbacks, so this is deliberately safe to run twice: a partial unique index
-        // (ledger_one_sale_per_payment) makes a second credit for the same payment impossible.
-        for (const r of rows) await creditSaleForPayment(db, r.id);
-        // PAY-RETRY — an order can carry several instructions now. Once ONE is paid:
-        //  · every other still-`menunggu` instruction of that order is dead to us (`gagal`), so no
-        //    screen offers it as payable and no retry treats it as live. A late PAID on it is still
-        //    accepted above (`gagal → berhasil` is legal) — and then lands in the refund below.
-        //  · a collected payment the ledger did not credit (a second payment, or money arriving on a
-        //    closed order) gets a `refunds` row instead of a log line. Over `matched`, not `rows`, for
-        //    the same reason as the tracking release: a retried callback must still reach it.
-        for (const m of matched) {
-          if (!m.orderId) continue;
-          try {
-            await db
-              .update(schema.payments)
-              .set({ status: "gagal" })
-              .where(and(
-                eq(schema.payments.orderId, m.orderId),
-                ne(schema.payments.id, m.id),
-                eq(schema.payments.status, "menunggu"),
-                ne(schema.payments.method, "cod"),
-              ));
-            await refundUncreditedPayment(db, m.id);
-          } catch (err) {
-            console.error("[pay/callback] retry bookkeeping failed for payment", m.id, err);
-          }
-        }
-      }
-
-      // subscription invoice? → mark paid + extend the store's subscription one month.
+      // SOM-5 (ADR 0023): platform AutoLaris settles TokoΦ subscription invoices ONLY. Buyer order
+      // payments never use TokoΦ's platform key and are never mutated by this route.
       const invStatus = mapped === "berhasil" ? ("dibayar" as const) : ("gagal" as const);
       const invMatch = trx ? eq(schema.invoices.trxId, trx) : eq(schema.invoices.reffId, reff);
       const invoiceCandidates = await db

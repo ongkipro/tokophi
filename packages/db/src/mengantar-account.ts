@@ -77,17 +77,35 @@ const activeEnv = async (): Promise<ProviderEnv> => (await getProviderConfig()).
 
 // ─── The opener ──────────────────────────────────────────────────────────────────────────────────
 
-export type MgOpenFailure = "not_connected" | "rotating" | "key_unreadable" | "env_mismatch" | "seller_mismatch";
+export type MgOpenFailure = "not_connected" | "rotating" | "key_unreadable" | "env_mismatch" | "seller_mismatch" | "store_suspended";
 export type MgOpen = { ok: true; cfg: MengantarConfig; sellerId: string; env: ProviderEnv; pickupAddressId: string | null } | { ok: false; reason: MgOpenFailure };
 
 /**
  * The store's seller config for the CURRENT `MENGANTAR_ENV`. Pass `order` (its `mg_env` / `mg_seller_id`)
  * when acting on an existing shipment: a shipment booked in another env, or by a seller account the store
  * no longer holds, is REFUSED rather than handed to a key that never booked it.
+ *
+ * SOM-7c (lifecycle): a suspended/closed store (`stores.suspended_at IS NOT NULL` or `status = 'suspended'`)
+ * is refused before decrypting any key so quotes, new bookings, and wallet sync make zero outbound calls.
+ * In-transit tracking passes `{ allowSuspendedStore: true }` so booked parcels still track to completion.
  */
-export async function openStoreMengantar(storeId: string, order?: { mgEnv?: string | null; mgSellerId?: string | null }): Promise<MgOpen> {
+export async function openStoreMengantar(
+  storeId: string,
+  order?: { mgEnv?: string | null; mgSellerId?: string | null },
+  opts?: { allowSuspendedStore?: boolean },
+): Promise<MgOpen> {
   const env = await activeEnv();
   if (order?.mgEnv && order.mgEnv !== env) return { ok: false, reason: "env_mismatch" };
+  if (!opts?.allowSuspendedStore) {
+    const [st] = await db
+      .select({ status: stores.status, suspendedAt: stores.suspendedAt })
+      .from(stores)
+      .where(eq(stores.id, storeId))
+      .limit(1);
+    if (!st || st.suspendedAt !== null || st.status === "suspended") {
+      return { ok: false, reason: "store_suspended" };
+    }
+  }
   const [row] = await db
     .select({ state: storeMengantarAccounts.state, sellerId: storeMengantarAccounts.sellerId, enc: storeMengantarAccounts.apiKeyEnc, v: storeMengantarAccounts.keyVersion, pickup: storeMengantarAccounts.pickupAddressId })
     .from(storeMengantarAccounts)
@@ -113,6 +131,8 @@ export function openFailureMessage(reason: MgOpenFailure): string {
       return "Pengiriman ini dibuat di lingkungan Mengantar lain dan tidak bisa diproses dari sini.";
     case "seller_mismatch":
       return "Pengiriman ini dibuat dengan akun Mengantar toko yang lama. Hubungi dukungan TokoΦ.";
+    case "store_suspended":
+      return "Toko sedang ditangguhkan oleh TokoΦ, sehingga pembuatan pengiriman baru dan cek ongkir dihentikan sementara. Paket yang sedang dikirim tetap dilacak.";
     default:
       return "Akun Mengantar toko belum terhubung atau sedang tidak aktif, jadi pengiriman ini belum bisa diproses. Hubungkan di Pengaturan → Pengiriman; kalau tombolnya tidak membantu, hubungi dukungan TokoΦ.";
   }
@@ -180,6 +200,8 @@ export type MgAccountStatus = {
   partnerId: string | null;
   keyHint: string;
   ownerEmail: string | null;
+  /** SOM-7a: dedicated email configured in `store_settings.mengantar_email` (null = uses owner login email). */
+  requestedEmail: string | null;
   lastErrorCode: string | null;
   lastError: string | null;
   retryAfterAt: Date | null;
@@ -189,8 +211,12 @@ export type MgAccountStatus = {
 
 export async function mengantarAccountStatus(storeId: string): Promise<MgAccountStatus> {
   const env = await activeEnv();
-  const [r] = await db.select().from(storeMengantarAccounts).where(and(eq(storeMengantarAccounts.storeId, storeId), eq(storeMengantarAccounts.env, env))).limit(1);
-  if (!r) return { env, state: "none", sellerId: null, partnerId: null, keyHint: "—", ownerEmail: null, lastErrorCode: null, lastError: null, retryAfterAt: null, connectedAt: null, updatedAt: null };
+  const [[r], [ss]] = await Promise.all([
+    db.select().from(storeMengantarAccounts).where(and(eq(storeMengantarAccounts.storeId, storeId), eq(storeMengantarAccounts.env, env))).limit(1),
+    db.select({ mengantarEmail: storeSettings.mengantarEmail }).from(storeSettings).where(eq(storeSettings.storeId, storeId)).limit(1),
+  ]);
+  const requestedEmail = ss?.mengantarEmail?.trim().toLowerCase() || null;
+  if (!r) return { env, state: "none", sellerId: null, partnerId: null, keyHint: "—", ownerEmail: null, requestedEmail, lastErrorCode: null, lastError: null, retryAfterAt: null, connectedAt: null, updatedAt: null };
   return {
     env,
     state: r.state as MgAccountState,
@@ -198,6 +224,7 @@ export async function mengantarAccountStatus(storeId: string): Promise<MgAccount
     partnerId: r.partnerId,
     keyHint: r.keyHint ? `…${r.keyHint}` : "—",
     ownerEmail: r.ownerEmail,
+    requestedEmail,
     lastErrorCode: r.lastErrorCode,
     lastError: r.lastError,
     retryAfterAt: r.retryAfterAt,
@@ -236,10 +263,18 @@ async function partnerOpts(o: ConnectOptions): Promise<PartnerCallOptions> {
   return { ...o.partner, cfg };
 }
 
-/** The store owner's identity, read LIVE so a fixed phone fixes the next retry. */
+/** The store owner's identity, read LIVE so a fixed phone or dedicated `mengantar_email` fixes the next retry. */
 async function ownerIdentity(storeId: string) {
   const [o] = await db
-    .select({ email: users.email, name: users.name, userId: users.id, storeName: stores.name, storePhone: stores.phone, senderPhone: storeSettings.senderPhone })
+    .select({
+      email: users.email,
+      mengantarEmail: storeSettings.mengantarEmail,
+      name: users.name,
+      userId: users.id,
+      storeName: stores.name,
+      storePhone: stores.phone,
+      senderPhone: storeSettings.senderPhone,
+    })
     .from(storeUsers)
     .innerJoin(users, eq(users.id, storeUsers.userId))
     .innerJoin(stores, eq(stores.id, storeUsers.storeId))
@@ -249,7 +284,8 @@ async function ownerIdentity(storeId: string) {
     .limit(1);
   if (!o) return null;
   return {
-    email: o.email.trim().toLowerCase(),
+    // SOM-7a (readiness §9.1): dedicated Mengantar email overrides the owner's TokoΦ login email.
+    email: (o.mengantarEmail?.trim() || o.email.trim()).toLowerCase(),
     // The store name is the account's face, folded to what Mengantar accepts (ASCII only — sandbox-proven).
     name: partnerSellerName(o.storeName, o.name),
     phone: o.senderPhone?.trim() || o.storePhone?.trim() || null,
@@ -298,7 +334,7 @@ function nextWibMidnight(now: number): Date {
 
 const SELLER_MSG: Record<string, string> = {
   connected: "Akun Mengantar toko terhubung.",
-  email_taken: "Email pemilik toko sudah terdaftar sebagai akun Mengantar, jadi TokoΦ tidak bisa membuatkan akun baru. Toko tetap memakai pengiriman standar TokoΦ.",
+  email_taken: "Email ini sudah terdaftar di Mengantar. Pakai email lain khusus untuk TokoΦ.",
   pending: "Pendaftaran akun Mengantar dijadwalkan ulang otomatis. Toko tetap memakai pengiriman standar TokoΦ sementara itu.",
   registering: "Pendaftaran akun Mengantar sedang diproses.",
   failed: "Pendaftaran akun Mengantar ditolak. Periksa data di bawah lalu coba lagi.",
@@ -352,13 +388,9 @@ export async function connectStoreMengantar(storeId: string, o: ConnectOptions):
   try {
     const popts = await partnerOpts(o);
     env = popts.cfg.env;
-    // ADR 0019 — FIRST, before any row is written: only a store set to Mengantar gets an account. The one
-    // exception is a `registering` row (a register call that may already have landed before an operator
-    // moved the store away): it is let through to RECONCILE, never abandoned half-made.
-    if ((await storeShippingProvider(storeId)) !== "mengantar") {
-      const [cur] = await db.select({ state: storeMengantarAccounts.state }).from(storeMengantarAccounts).where(where(storeId, env)).limit(1);
-      if (cur?.state !== "registering") return { state: (cur?.state as MgAccountState | undefined) ?? "none", message: NOT_ON_MENGANTAR_MSG };
-    }
+    // SOM-7a (ADR 0023): every store gets its own NEW Partner-registered Mengantar account (consent +
+    // TokoΦ store approval still gate the provider call below; checkout routing still follows
+    // `stores.shipping_provider` until Wave D).
     await ensureRow(storeId, env, o);
     if (o.actorUserId) {
       // An owner who clicks (or signs up) records the consent; a cron retry never overwrites it.
@@ -576,8 +608,7 @@ async function seal(
  */
 export async function enqueueMengantarConnect(storeId: string, o: ConnectOptions): Promise<void> {
   try {
-    // ADR 0019: a KiriminAja store gets no row at all — nothing queued, nothing for the sweep to find.
-    if ((await storeShippingProvider(storeId)) !== "mengantar") return;
+    // SOM-7a (ADR 0023): every store queues a Mengantar account row (never throws into signup).
     const env = (o.partner?.cfg ?? (await getProviderConfig()).mengantar).env;
     await ensureRow(storeId, env, o);
   } catch (e) {
@@ -604,7 +635,6 @@ export function sellerConnectRefusal(st: Pick<MgAccountStatus, "state" | "update
 
 /** Put a terminal row back in the queue (owner clicked "Hubungkan" again, operator retry). */
 export async function requeueMengantar(storeId: string, o: ConnectOptions): Promise<void> {
-  if ((await storeShippingProvider(storeId)) !== "mengantar") return; // ADR 0019 — never (re)queue a KiriminAja store
   const env = (o.partner?.cfg ?? (await getProviderConfig()).mengantar).env;
   await ensureRow(storeId, env, o);
   // A provider rate limit SURVIVES a click (GeraiExpress SEC-05): only other waits are cleared.
@@ -739,7 +769,90 @@ export async function refreshStoreMengantarKey(storeId: string, o: { partner?: P
 
 // ─── The retry sweep (cron) ──────────────────────────────────────────────────────────────────────
 
-export type MgAccountSweep = { picked: number; connected: number; stillPending: number; recovered: number; partnerRefused?: string };
+export type MgAccountSweep = {
+  picked: number;
+  connected: number;
+  stillPending: number;
+  recovered: number;
+  deactivated?: number;
+  restored?: number;
+  partnerRefused?: string;
+};
+
+export type MgSellerSyncSummary = {
+  checked: number;
+  deactivated: number;
+  restored: number;
+  partnerRefused?: string;
+};
+
+/**
+ * SOM-7c (readiness §9.3): check Partner-registered seller accounts via `sellers/list {externalUserId}` so
+ * if Mengantar deactivates a seller (`active: false`), TokoΦ flips the row to `blocked` (`SELLER_DEACTIVATED`),
+ * pausing that store's Mengantar checkout & surfacing the status to both Seller and Super Admin. If Mengantar
+ * re-enables the seller (`active: true`) and a sealed key is present, the row restores to `connected`.
+ */
+export async function syncMengantarSellerStates(
+  o: { limit?: number; partner?: Partial<PartnerCallOptions>; now?: () => number } = {},
+): Promise<MgSellerSyncSummary> {
+  void o.now;
+  const popts = await partnerOpts({ source: "cron", partner: o.partner });
+  const env = popts.cfg.env;
+  if (!popts.cfg.partnerBase || !popts.cfg.partnerId || !popts.cfg.partnerSecret) {
+    return { checked: 0, deactivated: 0, restored: 0 };
+  }
+  const rows = await db
+    .select({
+      storeId: storeMengantarAccounts.storeId,
+      externalUserId: storeMengantarAccounts.externalUserId,
+      sellerId: storeMengantarAccounts.sellerId,
+      state: storeMengantarAccounts.state,
+      lastErrorCode: storeMengantarAccounts.lastErrorCode,
+      enc: storeMengantarAccounts.apiKeyEnc,
+    })
+    .from(storeMengantarAccounts)
+    .where(
+      and(
+        eq(storeMengantarAccounts.env, env),
+        sql`${storeMengantarAccounts.partnerId} is not null`,
+        sql`${storeMengantarAccounts.sellerId} is not null`,
+        sql`(${storeMengantarAccounts.state} = 'connected' or (${storeMengantarAccounts.state} = 'blocked' and ${storeMengantarAccounts.lastErrorCode} = 'SELLER_DEACTIVATED'))`,
+      ),
+    )
+    .orderBy(storeMengantarAccounts.updatedAt)
+    .limit(o.limit ?? 10);
+
+  const sum: MgSellerSyncSummary = { checked: 0, deactivated: 0, restored: 0 };
+  for (const r of rows) {
+    sum.checked++;
+    const list = await partnerListSellers({ externalUserId: r.externalUserId, size: 10 }, popts);
+    if (!list.ok) {
+      if (PARTNER_LEVEL.has(list.code)) {
+        sum.partnerRefused = list.code;
+        break;
+      }
+      continue;
+    }
+    const match = list.data.sellers.find((s) => s.sellerId === r.sellerId || s.externalUserId === r.externalUserId);
+    if (!match) continue;
+    if (match.active === false && r.state === "connected") {
+      await setState(r.storeId, env, ["connected"], {
+        state: "blocked",
+        lastErrorCode: "SELLER_DEACTIVATED",
+        lastError: "Akun seller dinonaktifkan oleh Mengantar. Pengiriman toko dijeda sampai akun diaktifkan kembali.",
+      });
+      sum.deactivated++;
+    } else if (match.active === true && r.state === "blocked" && r.lastErrorCode === "SELLER_DEACTIVATED" && r.enc) {
+      await setState(r.storeId, env, ["blocked"], {
+        state: "connected",
+        lastErrorCode: null,
+        lastError: null,
+      });
+      sum.restored++;
+    }
+  }
+  return sum;
+}
 
 /**
  * Finish queued work, bounded per tick (the 60/min partner budget is shared with every product on the
@@ -762,7 +875,7 @@ export async function retryMengantarAccounts(o: { limit?: number; partner?: Part
       insert into store_mengantar_accounts (store_id, env, external_user_id, state, consent_source, consent_by, consented_at)
       select s.store_id, 'production', 'tokophi:store:' || s.store_id::text, 'pending', s.consent_source, s.consent_by, s.consented_at
         from store_mengantar_accounts s
-        join stores st on st.id = s.store_id and st.shipping_provider = 'mengantar'
+        join stores st on st.id = s.store_id
        where s.env = 'sandbox' and s.consented_at is not null
       on conflict do nothing`);
   }
@@ -772,11 +885,8 @@ export async function retryMengantarAccounts(o: { limit?: number; partner?: Part
     .where(
       and(
         eq(storeMengantarAccounts.env, env),
-        // ADR 0019: a queued row of a store that is NOT on Mengantar (moved back by an operator, or queued
-        // before 0117) is never picked — it would spend the shared partner budget on a refusal. In-flight
-        // `registering` / `rotating` rows are still finished whatever the store is on.
-        sql`((${storeMengantarAccounts.state} = 'pending' and (${storeMengantarAccounts.retryAfterAt} is null or ${storeMengantarAccounts.retryAfterAt} <= ${new Date(now()).toISOString()}::timestamptz)
-              and exists (select 1 from stores st where st.id = "store_mengantar_accounts"."store_id" and st.shipping_provider = 'mengantar'))
+        // SOM-7a: every store with a queued row (whose retry window passed) or stale in-flight row is retried.
+        sql`((${storeMengantarAccounts.state} = 'pending' and (${storeMengantarAccounts.retryAfterAt} is null or ${storeMengantarAccounts.retryAfterAt} <= ${new Date(now()).toISOString()}::timestamptz))
           or (${storeMengantarAccounts.state} in ('registering', 'rotating') and ${storeMengantarAccounts.updatedAt} < ${stale.toISOString()}::timestamptz))`,
       ),
     )
@@ -804,6 +914,12 @@ export async function retryMengantarAccounts(o: { limit?: number; partner?: Part
       sum.partnerRefused = res.partnerRefused;
       break;
     }
+  }
+  if (!sum.partnerRefused && rows.length < (o.limit ?? 5)) {
+    const sync = await syncMengantarSellerStates({ limit: Math.max(1, (o.limit ?? 5) - rows.length), partner: o.partner, now });
+    if (sync.deactivated) sum.deactivated = sync.deactivated;
+    if (sync.restored) sum.restored = sync.restored;
+    if (sync.partnerRefused) sum.partnerRefused = sync.partnerRefused;
   }
   return sum;
 }

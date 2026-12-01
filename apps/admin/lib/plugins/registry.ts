@@ -27,6 +27,66 @@ type Q = Pick<typeof db, "execute">;
 
 export type PluginContext = { storeId: string };
 
+/** Payment method a payment plugin may offer at checkout for an activating store (SOM-3). */
+export type PaymentMethodOffer = {
+  pluginId: string;
+  code: string;
+  label: string;
+  kind: "qris" | "va" | "ewallet" | "retail";
+  feeType?: "flat" | "pct";
+  feeValue?: number;
+  feeBase?: "payable" | "omset";
+};
+
+/** Committed order details passed into a payment plugin's `startPayment` / `retryPayment` hook. */
+export type PluginOrderPaymentInput = {
+  orderId: string;
+  orderNumber: string;
+  reffId: string;
+  amountIdr: number;
+  adminFeeIdr: number;
+  totalIdr: number;
+  customer: { name: string; phone: string; email?: string | null };
+  expiresAt?: Date | null;
+};
+
+/** Payment instruction returned by a payment plugin for storage on `payments` and display on `/checkout/sukses`. */
+export type PluginPaymentInstruction = {
+  provider: string;
+  externalId?: string | null;
+  method: "qris" | "va" | "ovo" | "gopay" | "dana";
+  channelCode: string;
+  channelLabel: string;
+  channelKind: "qris" | "va" | "ewallet" | "retail";
+  amountIdr: number;
+  adminFeeIdr: number;
+  totalIdr: number;
+  virtualAccount?: string | null;
+  qr?: string | null;
+  qrImage?: string | null;
+  paymentCode?: string | null;
+  url?: string | null;
+  expiresAt?: string | null;
+};
+
+/**
+ * Outcome returned by a payment plugin's `handleCallback` hook.
+ * ADR 0021 §2.7 stands: plugins NEVER write `orders` or call `applyOrderStatusChange` — the core
+ * callback route applies the returned outcome inside its own transaction.
+ */
+export type PluginCallbackOutcome =
+  | { kind: "ignored"; reason: string }
+  | { kind: "refused"; status: 400 | 401 | 403 | 404; error: string }
+  | {
+      kind: "settled";
+      storeId: string;
+      orderNumber: string;
+      reffId: string;
+      outcome: "paid" | "failed" | "expired";
+      externalId?: string | null;
+      amountPaidIdr?: number | null;
+    };
+
 export type Plugin = {
   id: string;
   name: string;
@@ -44,6 +104,22 @@ export type Plugin = {
   onOrderCreated?(ctx: PluginContext, orderId: string): Promise<unknown>;
   /** Inside the plugin cron. Returns a count for the cron summary. */
   onCron?(ctx: PluginContext, now: Date): Promise<number>;
+  /** SOM-3 (ADR 0021 amendment): checkout payment methods offered for this active, unbroken store. */
+  paymentMethods?(ctx: PluginContext): Promise<PaymentMethodOffer[]>;
+  /** SOM-3: start payment strictly AFTER the order transaction commits; failures fail only this method. */
+  startPayment?(
+    ctx: PluginContext,
+    order: PluginOrderPaymentInput,
+    channelCode: string,
+  ): Promise<PluginPaymentInstruction>;
+  /** SOM-3: retry an expired/failed payment for an existing order (Bayar ulang). */
+  retryPayment?(
+    ctx: PluginContext,
+    order: PluginOrderPaymentInput,
+    channelCode: string,
+  ): Promise<PluginPaymentInstruction>;
+  /** SOM-3: authenticate and parse a per-store webhook; returns outcome for core to settle. */
+  handleCallback?(req: Request, storeHandle: string): Promise<PluginCallbackOutcome>;
 };
 
 export const PLUGINS: readonly Plugin[] = [kelolaPlugin];
@@ -132,10 +208,11 @@ export async function uninstallPlugin(q: Q, storeId: string, id: string) {
   return true;
 }
 
-async function enabledFor(storeId: string) {
+async function enabledFor(storeId: string, plugins: readonly Plugin[] = PLUGINS) {
   const rows = (await db.execute(sql`
     select plugin from store_plugins where store_id = ${storeId} and enabled and broken_at is null`)) as unknown as { plugin: string }[];
-  return rows.map((r) => findPlugin(r.plugin)).filter((p): p is Plugin => Boolean(p));
+  const lookup = (id: string) => plugins.find((p) => p.id === id) ?? null;
+  return rows.map((r) => lookup(r.plugin)).filter((p): p is Plugin => Boolean(p));
 }
 
 /**
@@ -152,6 +229,178 @@ export async function runOrderCreated(storeId: string, orderId: string) {
     }
   } catch (e) {
     console.error("[plugins] order hook failed", { storeId, orderId, error: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+/**
+ * SOM-3 (ADR 0021 amendment): list checkout payment methods offered by active, unbroken plugins
+ * for `storeId`. Dormant stores (`store_plugins` absent, `enabled=false`, or `broken_at IS NOT NULL`)
+ * return `[]`. One throwing plugin is logged and isolated so other methods still appear.
+ */
+export async function listPluginPaymentMethods(
+  storeId: string,
+  opts?: { plugins?: readonly Plugin[] },
+): Promise<PaymentMethodOffer[]> {
+  try {
+    const active = await enabledFor(storeId, opts?.plugins);
+    const out: PaymentMethodOffer[] = [];
+    for (const p of active) {
+      if (!p.paymentMethods) continue;
+      try {
+        const offered = await p.paymentMethods({ storeId });
+        if (Array.isArray(offered)) {
+          for (const item of offered) out.push({ ...item, pluginId: p.id });
+        }
+      } catch (e) {
+        console.error("[plugins] paymentMethods failed", {
+          plugin: p.id,
+          storeId,
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+    return out;
+  } catch (e) {
+    console.error("[plugins] paymentMethods query failed", {
+      storeId,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return [];
+  }
+}
+
+/**
+ * Thrown by a payment plugin's `startPayment` or `retryPayment` when the payment provider
+ * explicitly refused to create a bill (so nothing remote exists and the attempt may be marked
+ * `gagal` and retried). Unexpected throws (e.g. network timeouts) have an unknown outcome.
+ */
+export class PluginPaymentRefusedError extends Error {
+  readonly sellerReason: string;
+  constructor(sellerReason: string) {
+    super(sellerReason);
+    this.name = "PluginPaymentRefusedError";
+    this.sellerReason = sellerReason;
+  }
+}
+
+export type StartPluginPaymentResult =
+  | { handled: false }
+  | { handled: true; ok: true; pluginId: string; instruction: PluginPaymentInstruction }
+  | {
+      handled: true;
+      ok: false;
+      pluginId: string;
+      outcome: "refused" | "unknown";
+      error: string;
+      sellerReason?: string;
+    };
+
+/**
+ * SOM-3: start payment through the active, unbroken plugin that owns `channelCode`.
+ * Must be called strictly AFTER `db.transaction(...)` commits (pinned by `payment-hook-position.test.ts`).
+ * Never throws: a plugin error fails only this payment method, keeping the committed order intact.
+ */
+export async function runPluginStartPayment(
+  storeId: string,
+  channelCode: string,
+  order: PluginOrderPaymentInput,
+  opts?: { plugins?: readonly Plugin[] },
+): Promise<StartPluginPaymentResult> {
+  const plugins = opts?.plugins ?? PLUGINS;
+  const offers = await listPluginPaymentMethods(storeId, { plugins });
+  const match = offers.find((o) => o.code === channelCode);
+  if (!match) return { handled: false };
+  const plugin = plugins.find((p) => p.id === match.pluginId);
+  if (!plugin?.startPayment) return { handled: false };
+  try {
+    const instruction = await plugin.startPayment({ storeId }, order, channelCode);
+    return { handled: true, ok: true, pluginId: plugin.id, instruction };
+  } catch (e) {
+    const refused = e instanceof PluginPaymentRefusedError;
+    console.error("[plugins] startPayment failed", {
+      plugin: plugin.id,
+      storeId,
+      orderNumber: order.orderNumber,
+      channelCode,
+      outcome: refused ? "refused" : "unknown",
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return {
+      handled: true,
+      ok: false,
+      pluginId: plugin.id,
+      outcome: refused ? "refused" : "unknown",
+      error: "Metode ini sedang tidak tersedia.",
+      sellerReason: refused ? e.sellerReason : undefined,
+    };
+  }
+}
+
+export type RetryPluginPaymentResult =
+  | { ok: true; instruction: PluginPaymentInstruction }
+  | { ok: false; outcome: "refused" | "unknown"; error: string; sellerReason?: string };
+
+/**
+ * SOM-3: retry an expired/failed plugin payment (Bayar ulang) for an active, unbroken store plugin.
+ * Never throws; returns a shopper-safe refusal when dormant, broken, or errored.
+ */
+export async function runPluginRetryPayment(
+  storeId: string,
+  pluginId: string,
+  channelCode: string,
+  order: PluginOrderPaymentInput,
+  opts?: { plugins?: readonly Plugin[] },
+): Promise<RetryPluginPaymentResult> {
+  const active = await enabledFor(storeId, opts?.plugins);
+  const plugin = active.find((p) => p.id === pluginId);
+  if (!plugin?.retryPayment) {
+    return { ok: false, outcome: "refused", error: "Metode ini sedang tidak tersedia." };
+  }
+  try {
+    const instruction = await plugin.retryPayment({ storeId }, order, channelCode);
+    return { ok: true, instruction };
+  } catch (e) {
+    const refused = e instanceof PluginPaymentRefusedError;
+    console.error("[plugins] retryPayment failed", {
+      plugin: plugin.id,
+      storeId,
+      orderNumber: order.orderNumber,
+      channelCode,
+      outcome: refused ? "refused" : "unknown",
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return {
+      ok: false,
+      outcome: refused ? "refused" : "unknown",
+      error: "Metode ini sedang tidak tersedia.",
+      sellerReason: refused ? e.sellerReason : undefined,
+    };
+  }
+}
+
+/**
+ * SOM-3: dispatch a per-store payment webhook to the named plugin's `handleCallback`.
+ * Returns a pure `PluginCallbackOutcome` — the core callback route performs the DB settlement.
+ */
+export async function runPluginCallback(
+  pluginId: string,
+  req: Request,
+  storeHandle: string,
+  opts?: { plugins?: readonly Plugin[] },
+): Promise<PluginCallbackOutcome> {
+  const plugins = opts?.plugins ?? PLUGINS;
+  const plugin = plugins.find((p) => p.id === pluginId);
+  if (!plugin?.handleCallback) {
+    return { kind: "refused", status: 404, error: "Plugin pembayaran tidak ditemukan." };
+  }
+  try {
+    return await plugin.handleCallback(req, storeHandle);
+  } catch (e) {
+    console.error("[plugins] handleCallback failed", {
+      plugin: plugin.id,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return { kind: "refused", status: 400, error: "Callback tidak dapat diproses." };
   }
 }
 

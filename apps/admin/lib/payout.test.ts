@@ -7,6 +7,8 @@ import { sql } from "drizzle-orm";
 import type { Tx } from "@/lib/tenant";
 import type { PayoutResult } from "./payout";
 
+// SOM-6a (ADR 0023): new seller payout requests are closed in read-only history mode.
+// Concurrent requests must all refuse cleanly without inserting `payouts` or `ledger_entries`.
 const URL = process.env.TEST_DATABASE_URL;
 const suite = URL ? describe : describe.skip;
 let client: Sql;
@@ -19,7 +21,6 @@ let requestPayoutInTenant: (
 
 beforeAll(async () => {
   if (!URL) return;
-  // Dynamic by design: a skipped DB suite must not initialize @tokophi/db without DATABASE_URL.
   process.env.DATABASE_URL ??= URL;
   ({ requestPayoutInTenant } = await import("./payout"));
   client = postgres(URL, { max: 4 });
@@ -27,14 +28,14 @@ beforeAll(async () => {
 });
 afterAll(async () => client?.end());
 
-suite("payout serialization (real Postgres)", () => {
-  it("allows only one of two withdrawals that race for the same balance", async () => {
+suite("payout requests closed in SOM-6a read-only mode (real Postgres)", () => {
+  it("refuses concurrent withdrawal attempts and leaves historic balance untouched", async () => {
     const [account] = (await db.execute(
-      sql`insert into accounts (name) values ('Payout Race') returning id`,
+      sql`insert into accounts (name) values ('Payout Readonly') returning id`,
     )) as unknown as { id: string }[];
-    const slug = `payout-race-${account.id.slice(0, 8)}`;
+    const slug = `payout-ro-${account.id.slice(0, 8)}`;
     const [store] = (await db.execute(sql`
-      insert into stores (account_id, name, slug) values (${account.id}, 'Payout Race', ${slug}) returning id
+      insert into stores (account_id, name, slug) values (${account.id}, 'Payout Readonly', ${slug}) returning id
     `)) as unknown as { id: string }[];
 
     try {
@@ -43,7 +44,7 @@ suite("payout serialization (real Postgres)", () => {
         values (${store.id}, 'Bank Test', '123456', 'Seller Test')`);
       await db.execute(sql`
         insert into ledger_entries (store_id, component, kind, status, amount_idr, available_at)
-        values (${store.id}, 'race-fixture', 'adjustment', 'available', 100000, now())`);
+        values (${store.id}, 'historic-fixture', 'adjustment', 'available', 100000, now())`);
 
       const attempt = () =>
         db.transaction(async (tx) => {
@@ -55,16 +56,19 @@ suite("payout serialization (real Postgres)", () => {
         });
       const results = await Promise.all([attempt(), attempt()]);
 
-      expect(results.filter((result) => result.ok)).toHaveLength(1);
-      expect(results.filter((result) => !result.ok)).toHaveLength(1);
+      expect(results.every((r) => !r.ok)).toBe(true);
       const [truth] = (await db.execute(sql`
         select count(*)::int as "ledgerRows",
                coalesce(sum(amount_idr), 0)::bigint as balance
           from ledger_entries
          where store_id = ${store.id}
       `)) as unknown as { ledgerRows: number; balance: string | number }[];
-      expect(Number(truth.ledgerRows)).toBe(2); // opening credit + exactly one payout debit
-      expect(Number(truth.balance)).toBe(20_000);
+      const payouts = (await db.execute(sql`
+        select id from payouts where store_id = ${store.id}
+      `)) as unknown as { id: string }[];
+      expect(Number(truth.ledgerRows)).toBe(1);
+      expect(Number(truth.balance)).toBe(100_000);
+      expect(payouts).toHaveLength(0);
     } finally {
       await db.execute(
         sql`delete from ledger_entries where store_id = ${store.id}`,

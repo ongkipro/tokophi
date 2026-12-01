@@ -11,7 +11,7 @@ import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { GoogleButton } from "./google-button";
-import { MengantarConsent, TOKOPHI_PRIVACY_URL } from "@/components/admin/mengantar-consent";
+import { MengantarConsent } from "@/components/admin/mengantar-consent";
 
 /** A code check, bound to the canonical code it answers for (a stale answer for older typing is ignored). */
 export type CodeCheck = SignupCodeCheck & { code: string };
@@ -89,7 +89,6 @@ export function DaftarForm({
   const norm = normalizeSignupCode(code);
   const current = check && norm && check.code === norm ? check : null;
   const codeBad = norm === null || current?.valid === false;
-  const consentShown = !!current?.mengantar;
   React.useEffect(() => {
     if (!norm || check?.code === norm) return;
     let live = true;
@@ -187,7 +186,7 @@ export function DaftarForm({
             mode="daftar"
             label="Daftar dengan Google"
             signupCode={norm || undefined}
-            mengantarConsent={consentShown}
+            mengantarConsent
           />
           <div className="flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
@@ -208,8 +207,8 @@ export function DaftarForm({
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-4">
-        {/* The code the Mengantar consent sentence below is showing for — empty when it is not shown. */}
-        <input type="hidden" name="mengantarConsentFor" value={consentShown && norm ? norm : ""} />
+        {/* SOM-7a: Mengantar consent sentence renders unconditionally below for every new store. */}
+        <input type="hidden" name="mengantarConsent" value="1" />
         {/* ── ① account ─────────────────────────────────────────────────────────────────────── */}
         <div ref={step === 0 ? stepRef : undefined} className={`flex flex-col gap-4 ${step === 0 ? "" : "hidden"}`}>
           <div className="flex flex-col gap-2">
@@ -244,6 +243,22 @@ export function DaftarForm({
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">Email</Label>
             <Input id="email" name="email" type="email" required placeholder="nama@toko.id" autoComplete="email" className="h-11" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="mengantarEmail">
+              Email akun Mengantar <span className="font-normal text-muted-foreground">(opsional)</span>
+            </Label>
+            <Input
+              id="mengantarEmail"
+              name="mengantarEmail"
+              type="email"
+              placeholder="Kosongkan jika sama dengan email login"
+              autoComplete="off"
+              className="h-11"
+            />
+            <p className="text-xs text-muted-foreground">
+              Isi email berbeda bila email loginmu sudah terdaftar di Mengantar.
+            </p>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">Kata sandi</Label>
@@ -410,21 +425,9 @@ export function DaftarForm({
       </form>
 
       {/* Every path that creates the store — "Daftar dengan Google" on step ①, "Lewati" mid-way, "Selesai"
-          at the end — is on this page, so the agreement is shown on every step, not only the last one.
-          ADR 0019: a Mengantar account is created ONLY for a store a Mengantar code puts on Mengantar, so
-          the Mengantar sentence appears only for such a code (and the hidden field above binds it to that
-          code). Without one, a KiriminAja store is created and no provider is named at all (ADR 0004). */}
-      {consentShown ? (
-        <MengantarConsent action="signup" />
-      ) : (
-        <p data-signup-privacy className="text-xs leading-relaxed text-muted-foreground">
-          Sebelum membuat toko, baca{" "}
-          <a href={TOKOPHI_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-2 hover:text-primary">
-            Kebijakan Privasi TokoΦ
-          </a>
-          .
-        </p>
-      )}
+          at the end — is on this page, so the Mengantar agreement renders unconditionally on every step
+          (SOM-7a / ADR 0023: every new store gets its own Partner-registered Mengantar account). */}
+      <MengantarConsent action="signup" />
     </div>
   );
 }

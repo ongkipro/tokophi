@@ -23,6 +23,7 @@ import {
   Undo2,
   AlertTriangle,
   Mail,
+  MessageCircle,
   Phone,
 } from "lucide-react";
 
@@ -45,11 +46,14 @@ import {
   formatWeight,
 } from "@/components/admin/pesanan/shipping-label";
 import { createOrderPayment } from "@/lib/actions/payments";
+import { markTransferPaid } from "@/lib/actions/transfer-payment";
 import { payMengantarShipping } from "@/lib/actions/mengantar";
 import type { OrderDetail as OrderDetailData } from "@/lib/data/order-detail";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@tokophi/ui/dialog";
@@ -57,7 +61,7 @@ import { useStoreName } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { ProductThumb } from "@/components/admin/product-thumb";
-import { IDR, timeAgo } from "@tokophi/lib/format";
+import { IDR, timeAgo, waLink } from "@tokophi/lib/format";
 import type { Order, OrderStatus } from "@/lib/types/domain";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
@@ -226,16 +230,23 @@ export function OrderDetail({
   const hasResi = !!shipment.awb;
   const totalQty = lines.reduce((a, l) => a + l.qty, 0);
   const isCod = payment?.method === "cod";
+  const isTransfer = payment?.method === "transfer";
   const canBookShipment = isCod || detail.paid || payment?.status === "berhasil";
   // A gateway bill (VA/QRIS/DANA) exists only when the payments row carries a channel code.
   const hasBill = !!payment?.channelCode;
   // PAY-RETRY: a bill still `menunggu` but past its window is dead — re-billable, same rule the server
-  // applies in `createOrderPayment` (lib/pay-retry.ts).
+  // applies in `createOrderPayment` (lib/pay-retry.ts). Manual transfers never open a gateway bill.
   const canBill =
-    !payment ||
-    payment.status === "gagal" ||
-    payment.expired ||
-    (!hasBill && payment.status !== "berhasil");
+    !isTransfer &&
+    (!payment ||
+      payment.status === "gagal" ||
+      payment.expired ||
+      (!hasBill && payment.status !== "berhasil"));
+  const canMarkTransferPaid =
+    isTransfer &&
+    payment?.status === "menunggu" &&
+    order.status !== "batal" &&
+    order.status !== "retur";
 
   const action = primaryAction(order.status, canBookShipment);
   const router = useRouter();
@@ -259,6 +270,28 @@ export function OrderDetail({
   // `selesai` is terminal and releases the money to Saldo (and books a COD order as collected).
   // It ran on one click; it now asks first, like the list's "Selesaikan".
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+
+  // SOM-1b: Seller confirms receipt of a manual bank transfer via explicit dialog.
+  const [confirmPaidOpen, setConfirmPaidOpen] = React.useState(false);
+  const [markingPaid, startMarkPaid] = useActionTransition();
+  const confirmMarkTransferPaid = () => {
+    startMarkPaid(async () => {
+      try {
+        const res = await markTransferPaid(order.id);
+        if (res.ok) {
+          toast.success("Pembayaran transfer ditandai lunas.");
+          setConfirmPaidOpen(false);
+          router.refresh();
+        } else {
+          toast.error(res.error);
+          setConfirmPaidOpen(false);
+          router.refresh();
+        }
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal menandai pembayaran lunas"));
+      }
+    });
+  };
 
   // ---- Retur (paket kembali) ----
   // Only a parcel that actually left the gudang can come back, so this is offered on `dikirim`
@@ -1316,6 +1349,22 @@ export function OrderDetail({
                   </span>
                 </div>
               )}
+              {payment?.transferDestination && (
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-muted-foreground">Rekening tujuan</span>
+                  <div className="text-right">
+                    <div className="font-medium">
+                      {payment.transferDestination.bank} ·{" "}
+                      <span className="font-mono text-xs tabular-nums">
+                        {payment.transferDestination.account}
+                      </span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      a.n. {payment.transferDestination.holder}
+                    </div>
+                  </div>
+                </div>
+              )}
               {payment && (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Status</span>
@@ -1397,6 +1446,43 @@ export function OrderDetail({
                   </span>
                 </div>
               )}
+              {canMarkTransferPaid && canWrite && (
+                <Button
+                  size="sm"
+                  className="w-full gap-1.5"
+                  disabled={markingPaid}
+                  onClick={() => setConfirmPaidOpen(true)}
+                  data-mark-transfer-paid
+                >
+                  <CheckCircle2 className="size-4" /> Tandai lunas
+                </Button>
+              )}
+              {canMarkTransferPaid && buyer?.phone && (() => {
+                const dest = payment?.transferDestination;
+                const destLine = dest
+                  ? ` ke rekening ${dest.bank} ${dest.account} a.n. ${dest.holder}`
+                  : "";
+                const msg =
+                  `Halo kak ${buyer.name}, pesanan ${order.id} di ${storeName} sebesar ${IDR(payment?.total ?? money.total)}` +
+                  ` menunggu transfer${destLine}. Setelah transfer, balas pesan ini dengan bukti transfer ya.`;
+                return (
+                  <Button
+                    nativeButton={false}
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-1.5"
+                    render={
+                      <a
+                        href={waLink(buyer.phone, msg)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                  >
+                    <MessageCircle className="size-4" /> Kirim instruksi via WhatsApp
+                  </Button>
+                );
+              })()}
               {canBill && canWrite && (
                 <Button
                   variant="outline"
@@ -1934,6 +2020,63 @@ export function OrderDetail({
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* SOM-1b: Tandai lunas (konfirmasi pembayaran transfer bank manual) */}
+      <Dialog
+        open={confirmPaidOpen}
+        onOpenChange={(open) => !markingPaid && setConfirmPaidOpen(open)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tandai pembayaran lunas — {order.id}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Nominal transfer</span>
+                <span className="font-semibold tabular-nums">
+                  {IDR(payment?.amount ?? money.total)}
+                </span>
+              </div>
+              {payment?.transferDestination && (
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-muted-foreground">Rekening tujuan</span>
+                  <div className="text-right">
+                    <div className="font-medium">
+                      {payment.transferDestination.bank} ·{" "}
+                      <span className="font-mono text-xs tabular-nums">
+                        {payment.transferDestination.account}
+                      </span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      a.n. {payment.transferDestination.holder}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Pastikan dana benar-benar sudah masuk ke mutasi rekening Anda.
+              Tindakan ini menandai pembayaran berhasil dan memindahkan pesanan
+              ke status Diproses.
+            </p>
+          </div>
+          <DialogFooter>
+            <DialogClose
+              render={<Button variant="outline" disabled={markingPaid} />}
+            >
+              Batal
+            </DialogClose>
+            <Button
+              disabled={markingPaid}
+              onClick={confirmMarkTransferPaid}
+              data-confirm-mark-transfer-paid
+            >
+              {markingPaid ? "Menyimpan…" : "Ya, tandai lunas"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

@@ -34,7 +34,7 @@ type Call = { method: string; path: string; body: unknown; key: string };
 type Handler = (c: Call) => { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }>;
 
 /** A provider stand-in: records every call, answers the read/plumbing endpoints, delegates the rest. */
-function fakeProvider(over: { createOrder?: Handler; cancel?: Handler; track?: Handler; slots?: Handler; pay?: Handler; address?: Handler } = {}) {
+function fakeProvider(over: { estimate?: Handler; createOrder?: Handler; cancel?: Handler; track?: Handler; slots?: Handler; pay?: Handler; address?: Handler } = {}) {
   const calls: Call[] = [];
   let inFlight = 0;
   let maxInFlight = 0;
@@ -48,7 +48,7 @@ function fakeProvider(over: { createOrder?: Handler; cancel?: Handler; track?: H
     calls.push(c);
     let out: { status?: number; body: unknown };
     if (method === "GET" && path.startsWith("/order/estimate")) {
-      out = { body: { success: true, data: { JNE: { price: 18000, estimatedSpecialPrice: 15000 }, JT: { price: 17000 } } } };
+      out = await (over.estimate ?? (() => ({ body: { success: true, data: { JNE: { price: 18000, estimatedSpecialPrice: 15000 }, JT: { price: 17000 } } } })))(c);
     } else if (path === "/address" && method === "POST") {
       out = await (over.address ?? (() => ({ body: { success: true, data: { _id: "addr0000000000000000000a" } } })))(c);
     } else if (path.startsWith("/time") && method === "GET") {
@@ -313,14 +313,67 @@ suite("bookMengantar — what is stored, and what is NOT", () => {
     expect((await order(o.id)).awb).toBeNull();
   });
 
-  it("refuses a COD order before ANY provider call (COD never travels Mengantar, O4/O6)", async () => {
+  it("SOM-8: books COD via Mengantar with mutually exclusive COD (not goodsValue) when enabled, refuses disabled courier / unsupported_cod, and handles Pos COD refusal cleanly", async () => {
     const store = await newStore();
-    const o = await newOrder(store, { cod: true });
-    const p = fakeProvider();
-    const r = await book(store, o.number, p.fetch);
-    expect(r.ok).toBe(false);
-    expect(r.error).toMatch(/COD/);
-    expect(p.calls).toHaveLength(0);
+    await client`update stores set shipping_provider = 'mengantar' where id = ${store}`;
+    // Ensure platform_cod is enabled during this test
+    const existingPc = await client<{ id: string; enabled: boolean }[]>`select id, enabled from platform_cod limit 1`;
+    let insertedPcId: string | null = null;
+    if (!existingPc.length) {
+      const [ins] = await client<{ id: string }[]>`insert into platform_cod (enabled, max_amount_idr, allowed_provinces) values (true, 2000000, '[]'::jsonb) returning id`;
+      insertedPcId = ins.id;
+    } else if (!existingPc[0].enabled) {
+      await client`update platform_cod set enabled = true where id = ${existingPc[0].id}`;
+    }
+    try {
+      // 1. Default cod_couriers is ['spx'], so JNE COD is refused before POST /order!
+      await client`update store_settings set cod_enabled = true where store_id = ${store}`;
+      const oBlocked = await newOrder(store, { cod: true });
+      const pBlocked = fakeProvider();
+      const rBlocked = await book(store, oBlocked.number, pBlocked.fetch);
+      expect(rBlocked.ok).toBe(false);
+      expect(rBlocked.error).toMatch(/tidak mendukung COD/i);
+      expect(pBlocked.posts()).toHaveLength(0);
+
+      // 2. Enable JNE in store_settings.cod_couriers, but route returns unsupported_cod: true → still refused!
+      await client`update store_settings set cod_couriers = array['spx', 'jne']::text[] where store_id = ${store}`;
+      const oUnsup = await newOrder(store, { cod: true });
+      const pUnsup = fakeProvider({
+        estimate: () => ({ body: { success: true, data: { JNE: { price: 18000, estimatedSpecialPrice: 15000, unsupported_cod: true } } } }),
+      });
+      const rUnsup = await book(store, oUnsup.number, pUnsup.fetch);
+      expect(rUnsup.ok).toBe(false);
+      expect(rUnsup.error).toMatch(/tidak mendukung COD/i);
+      expect(pUnsup.posts()).toHaveLength(0);
+
+      // 3. Enabled courier + supported route → POST /order sends COD = total (118000) and omits goodsValue!
+      const oOk = await newOrder(store, { cod: true });
+      const pOk = fakeProvider();
+      const rOk = await book(store, oOk.number, pOk.fetch);
+      expect(rOk.ok).toBe(true);
+      const posted = pOk.calls.find((c) => c.method === "POST" && c.path === "/order");
+      const sentLine = (posted?.body as { orders?: Record<string, unknown>[] } | undefined)?.orders?.[0];
+      expect(sentLine?.COD).toBe(118000);
+      expect(sentLine?.goodsValue).toBeUndefined();
+
+      // 4. MengantarPosCodIneligibleError surfaces clean seller-readable refusal and releases reservation
+      const oPos = await newOrder(store, { cod: true });
+      const pPos = fakeProvider({
+        createOrder: () => ({
+          status: 400,
+          body: { success: false, message: "POS_COD_INELIGIBLE", data: { status: "INSUFFICIENT_ORDERS", successRate: 0 } },
+        }),
+      });
+      const rPos = await book(store, oPos.number, pPos.fetch);
+      expect(rPos.ok).toBe(false);
+      expect(rPos.error).toMatch(/COD Pos Indonesia|Mengantar menolak/i);
+      expect((await bookings(oPos.id)).every((b) => b.status === "failed")).toBe(true);
+    } finally {
+      if (insertedPcId) await client`delete from platform_cod where id = ${insertedPcId}`;
+      else if (existingPc.length && !existingPc[0].enabled) {
+        await client`update platform_cod set enabled = false where id = ${existingPc[0].id}`;
+      }
+    }
   });
 
   it("refuses a stale price (the seller's screen showed a different cost)", async () => {
@@ -838,5 +891,61 @@ suite("Bayar ongkir — the seller pays from THEIR OWN Mengantar wallet", () => 
     expect((await order(o.id)).mg_is_paid).toBeNull();
     expect((await order(lost.id)).mg_is_paid).toBeNull();
   });
-}
-);
+});
+
+suite("SOM-7b — Mengantar partner share snapshot persisted per booking (real Postgres)", () => {
+  it("records normal, seller price, Mengantar charge, and estimated platform share on shipment_bookings, and alerts on negative share", async () => {
+    const s = await newStore();
+    await client`delete from platform_mengantar_shares where courier = 'jne'`;
+    // Positive share rule for JNE (synthetic round bps only — never real commercial terms):
+    // fakeProvider JNE estimate: price=18000, estimatedSpecialPrice=15000 (cost=15000).
+    // base=2000 bps (20%), extra=500 bps (5%), take=1000 bps (10%) → sellerBase=1000 → sellerPrice=ceil(18000*0.9*0.95)=15390 → share=390.
+    const [rulePos] = await client<{ id: string }[]>`
+      insert into platform_mengantar_shares (courier, partner_base_bps, partner_extra_bps, platform_take_bps, effective_from, source)
+      values ('jne', 2000, 500, 1000, now() - interval '1 hour', 'estimasi') returning id`;
+    try {
+      const o1 = await newOrder(s);
+      const p1 = fakeProvider();
+      const r1 = await mod.bookMengantar(s, { orderNumber: o1.number, service: "jne", serviceType: "JNE", serviceName: "JNE", cost: 18000 }, opts(p1.fetch));
+      expect(r1.ok).toBe(true);
+      const [b1] = await client<{
+        mg_normal_price_idr: string;
+        mg_seller_price_idr: string;
+        mg_charge_idr: string;
+        mg_platform_share_idr: string;
+        mg_share_estimated: boolean;
+      }[]>`
+        select mg_normal_price_idr, mg_seller_price_idr, mg_charge_idr, mg_platform_share_idr, mg_share_estimated
+          from shipment_bookings where order_id = ${o1.id}`;
+      expect(Number(b1.mg_normal_price_idr)).toBe(18000);
+      expect(Number(b1.mg_seller_price_idr)).toBe(15390);
+      expect(Number(b1.mg_charge_idr)).toBe(15000);
+      expect(Number(b1.mg_platform_share_idr)).toBe(390);
+      expect(b1.mg_share_estimated).toBe(true);
+
+      // Negative share case: rule gives seller 3000 bps (30%) base with 0 take → sellerPrice=12600 vs charge=15000 → share=-2400 (NEVER clamped) + platform_activity alert.
+      const [ruleNeg] = await client<{ id: string }[]>`
+        insert into platform_mengantar_shares (courier, partner_base_bps, partner_extra_bps, platform_take_bps, effective_from, source)
+        values ('jne', 3000, 0, 0, now() - interval '1 minute', 'estimasi') returning id`;
+      try {
+        const o2 = await newOrder(s);
+        const p2 = fakeProvider();
+        const r2 = await mod.bookMengantar(s, { orderNumber: o2.number, service: "jne", serviceType: "JNE", serviceName: "JNE", cost: 18000 }, opts(p2.fetch));
+        expect(r2.ok).toBe(true);
+        const [b2] = await client<{ mg_platform_share_idr: string; mg_seller_price_idr: string }[]>`
+          select mg_platform_share_idr, mg_seller_price_idr from shipment_bookings where order_id = ${o2.id}`;
+        expect(Number(b2.mg_seller_price_idr)).toBe(12600);
+        expect(Number(b2.mg_platform_share_idr)).toBe(-2400);
+        const alerts = await client<{ kind: string; text: string }[]>`
+          select kind, text from platform_activity where store_id = ${s} and kind = 'admin' and text like '%[mengantar-share-negative]%'`;
+        expect(alerts.length).toBeGreaterThanOrEqual(1);
+        expect(alerts[0].text).toContain(o2.number);
+      } finally {
+        await client`delete from platform_mengantar_shares where id = ${ruleNeg.id}`;
+        await client`delete from platform_activity where store_id = ${s} and kind = 'admin' and text like '%[mengantar-share-negative]%'`;
+      }
+    } finally {
+      await client`delete from platform_mengantar_shares where id = ${rulePos.id}`;
+    }
+  });
+});

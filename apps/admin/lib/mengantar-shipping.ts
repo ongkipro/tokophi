@@ -1,6 +1,7 @@
 import "server-only";
 import { db, schema } from "@tokophi/db";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { computeMengantarPartnerShare } from "@tokophi/lib/mengantar-partner-share";
 import { withTenant } from "@/lib/tenant";
 import { openFailureMessage, openStoreMengantar, storePickupAddressId, refreshStoreMengantarKey, type MgOpen } from "@tokophi/db/mengantar-account";
 import {
@@ -8,11 +9,13 @@ import {
   mgCancel,
   mgCreateOrder,
   mgEstimate,
+  mgInvoices,
   mgPayUnpaid,
   mgPickupSlot,
   mgPickupSlots,
   mgPickupModeFromEnv,
   MG_PICKUP_LEAD_MS,
+  type MgInvoice,
   type MgPickupMode,
   earliestPickupSlot,
   nextPickupStart,
@@ -28,8 +31,9 @@ import {
 import { DEFAULT_SHIPPING_PROVIDER, type MengantarConfig, type ShippingProvider } from "@tokophi/lib/provider-config";
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { isInstantCourier } from "@tokophi/lib/couriers";
+import { getCodPolicy } from "@/lib/cod";
 import { kaServiceGroups, mengantarRates, type QuotedRate } from "@/lib/shipping-quote";
-import { mengantarDestination } from "@/lib/data/areas";
+import { resolveMengantarDestinationFallback } from "@/lib/data/areas";
 import { weightForOrder } from "@/lib/shipping-weight";
 import { composePickupAddress } from "@/lib/pickup-address";
 import { applyOrderStatusChange, shipmentLocked, type OrderStatus } from "@/lib/order-status";
@@ -172,39 +176,55 @@ type PricedRate = { rate: QuotedRate; mg: MgRate };
  * (`mengantarRates`): seller origin, the kecamatan representative as the PRICE destination (what the
  * checkout quoted), and the order's own Σ-lines weight in kg. Never cached — a booking prices now.
  */
-async function orderRates(storeId: string, ctx: NonNullable<OrderCtx>, call: Call, mode: MgPickupMode): Promise<{ ok: true; rates: PricedRate[] } | { ok: false; error: string }> {
+async function orderRates(
+  storeId: string,
+  ctx: NonNullable<OrderCtx>,
+  call: Call,
+  mode: MgPickupMode,
+): Promise<{ ok: true; rates: PricedRate[]; codEnabled: boolean } | { ok: false; error: string }> {
   const { s, o, pkg } = ctx;
   if (!o || !pkg) return { ok: false, error: "Pesanan tidak ditemukan." };
   const origin = s?.senderMengantarAreaId?.trim();
   if (!origin) return { ok: false, error: "Alamat pengambilan toko belum diatur (Pengaturan → Alamat)." };
   if (!o.shipDistrictId) return { ok: false, error: "Kecamatan tujuan pesanan tidak diketahui — pesanan ini tidak bisa dihitung ongkirnya." };
-  const priceDest = await mengantarDestination(o.shipDistrictId, null);
+  const priceDest = await resolveMengantarDestinationFallback(o.shipDistrictId, null, call);
   if (!priceDest) return { ok: false, error: "Ongkir belum tersedia untuk kecamatan tujuan ini." };
 
-  const platformRows = await db.select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled, services: schema.platformCouriers.services }).from(schema.platformCouriers);
+  const [platformRows, picked, codPolicy] = await Promise.all([
+    db.select({ courier: schema.platformCouriers.courier, enabled: schema.platformCouriers.enabled, services: schema.platformCouriers.services }).from(schema.platformCouriers),
+    withTenant(storeId, (tx) =>
+      tx
+        .select({ courier: schema.storeShippingMethods.courier, service: schema.storeShippingMethods.service })
+        .from(schema.storeShippingMethods)
+        .where(eq(schema.storeShippingMethods.enabled, true)),
+    ),
+    getCodPolicy(storeId, { provider: "mengantar" }),
+  ]);
   const platformOn = platformRows.filter((p) => p.enabled && !isInstantCourier(p.courier)).map((p) => p.courier);
-  const picked = await withTenant(storeId, (tx) =>
-    tx
-      .select({ courier: schema.storeShippingMethods.courier, service: schema.storeShippingMethods.service })
-      .from(schema.storeShippingMethods)
-      .where(eq(schema.storeShippingMethods.enabled, true)),
-  );
 
+  const codAmount = o.isCod ? Math.max(1, Math.round(Number(o.total || 0))) : undefined;
   let r: MgResult<MgRate[]>;
   try {
-    r = await mgEstimate({ originId: origin, destinationId: priceDest.areaId, kg: pkg.billableGrams / 1000 }, call);
+    r = await mgEstimate({ originId: origin, destinationId: priceDest.areaId, kg: pkg.billableGrams / 1000, ...(codAmount ? { codAmount } : {}) }, call);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : `Gagal mengambil tarif dari Mengantar.` };
   }
   if (!r.ok) return { ok: false, error: r.error || `Gagal mengambil tarif dari Mengantar.` };
   const all = r.data;
-  const quoted = mengantarRates(all, { platformOn, merchant: s?.couriers ?? null, picked, kaGroups: kaServiceGroups(platformRows), pickupMode: mode });
+  const quoted = mengantarRates(all, {
+    platformOn,
+    merchant: s?.couriers ?? null,
+    picked,
+    kaGroups: kaServiceGroups(platformRows),
+    pickupMode: mode,
+    codPolicy,
+  });
   const rates: PricedRate[] = [];
   for (const q of quoted) {
     const mg = all.find((m) => m.key === q.type);
     if (mg) rates.push({ rate: q, mg });
   }
-  return { ok: true, rates };
+  return { ok: true, rates, codEnabled: codPolicy.enabled };
 }
 
 /** `getShippingRates` for a Mengantar order — the seller's "Cek Ongkir" list and the bulk loop's re-quote. */
@@ -222,17 +242,16 @@ export async function mengantarOrderRates(
     ok: true,
     origin: ctx.s?.senderKecamatanName ?? "",
     destination: ctx.o?.city ?? "",
-    // COD never travels this provider (owner O4/O6).
-    codEnabled: false,
-    rates: q.rates.map(({ rate }) => ({
+    codEnabled: q.codEnabled,
+    rates: q.rates.map(({ rate, mg }) => ({
       service: rate.name,
       code: rate.code,
       type: rate.type,
       cost: rate.cost,
       etd: rate.etd,
-      cod: false,
+      cod: rate.cod,
       group: rate.group,
-      codFee: { amount: null, pct: null, minimum: null },
+      codFee: { amount: mg.codFee ?? null, pct: null, minimum: null },
       insurance: 0,
       forceInsurance: false,
     })),
@@ -407,8 +426,7 @@ export async function bookMengantar(
   if (input.cod !== undefined && !!input.cod !== !!o.isCod) {
     return { ok: false, error: o.isCod ? `Pesanan ${o.number} dibayar COD — resi harus dibuat dengan penagihan COD.` : `Pesanan ${o.number} sudah dibayar di muka — resi tidak boleh menagih COD lagi.` };
   }
-  if (o.isCod) return { ok: false, error: `Pesanan COD ${o.number} tidak bisa dikirim lewat Mengantar — COD selalu lewat pengiriman standar TokoΦ.` };
-  if (!o.hasSuccessfulPayment) {
+  if (!o.isCod && !o.hasSuccessfulPayment) {
     return { ok: false, error: `Pesanan ${o.number} belum dibayar. Pengiriman prepaid hanya dapat dibuat setelah pembayaran berhasil.` };
   }
   if (shipmentLocked(o.status)) return { ok: false, error: `Pesanan sudah ${o.status} — tidak bisa dibuatkan pengiriman.` };
@@ -430,7 +448,7 @@ export async function bookMengantar(
   // kecamatan's REPRESENTATIVE kelurahan — same kecamatan, while the street, kelurahan name and kodepos
   // the courier reads travel in the address text. Upgrade path if a misroute is ever reported: stamp
   // `from` at checkout and surface it like `destinationGuessed`.
-  const destAreaId = o.shipAreaId?.trim() || (o.shipDistrictId ? (await mengantarDestination(o.shipDistrictId, o.shipKelurahanName))?.areaId : null);
+  const destAreaId = o.shipAreaId?.trim() || (o.shipDistrictId ? (await resolveMengantarDestinationFallback(o.shipDistrictId, o.shipKelurahanName, call))?.areaId : null);
   if (!destAreaId) return { ok: false, error: `Area tujuan pesanan ${o.number} tidak ditemukan di Mengantar.` };
 
   // Re-price on the server immediately before booking; `input.cost` is display state.
@@ -438,6 +456,9 @@ export async function bookMengantar(
   if (!q.ok) return { ok: false, error: q.error };
   const picked = q.rates.find((r) => r.rate.code === input.service && r.rate.type === input.serviceType);
   if (!picked) return { ok: false, error: "Layanan ini tidak tersedia pada tarif terbaru. Pilih layanan lain." };
+  if (o.isCod && !picked.rate.cod) {
+    return { ok: false, error: "Kurir ini tidak mendukung COD untuk alamat tujuan pesanan ini." };
+  }
   const serverCost = Math.max(0, Math.round(picked.rate.cost));
   if (input.cost !== undefined && serverCost !== Math.max(0, Math.round(input.cost))) {
     return { ok: false, error: `Tarif berubah menjadi Rp${serverCost.toLocaleString("id-ID")}. Periksa dan konfirmasi ulang sebelum booking.` };
@@ -493,6 +514,36 @@ export async function bookMengantar(
       .where(eq(schema.orderFinancials.orderId, locked.id))
       .limit(1);
     const shippingCharged = Number(money?.shippingCharged ?? o.shipping ?? 0);
+    // SOM-7b (ADR 0023 §3): resolve active Super Admin partner-share basis-point rule (owner pool,
+    // `platform_mengantar_shares` has RLS with no tenant policy) and persist the breakdown snapshot.
+    const nowAt = new Date(opts.now ?? Date.now());
+    const [shareRule] = await db
+      .select({
+        partnerBaseBps: schema.platformMengantarShares.partnerBaseBps,
+        partnerExtraBps: schema.platformMengantarShares.partnerExtraBps,
+        platformTakeBps: schema.platformMengantarShares.platformTakeBps,
+        source: schema.platformMengantarShares.source,
+      })
+      .from(schema.platformMengantarShares)
+      .where(
+        and(
+          eq(schema.platformMengantarShares.courier, picked.rate.code),
+          lte(schema.platformMengantarShares.effectiveFrom, nowAt),
+        ),
+      )
+      .orderBy(desc(schema.platformMengantarShares.effectiveFrom), desc(schema.platformMengantarShares.createdAt))
+      .limit(1);
+    const normalPriceIdr = Math.max(0, Math.round(picked.mg.price));
+    const mengantarChargeIdr = picked.mg.cost === null ? null : Math.max(0, Math.round(picked.mg.cost));
+    const share = computeMengantarPartnerShare({
+      normalPriceIdr,
+      mengantarChargeIdr,
+      partnerBaseBps: shareRule?.partnerBaseBps ?? 0,
+      partnerExtraBps: shareRule?.partnerExtraBps ?? 0,
+      platformTakeBps: shareRule?.platformTakeBps ?? 0,
+    });
+    const shareEstimated = (shareRule?.source ?? "estimasi") === "estimasi";
+
     await tx.insert(schema.shipmentBookings).values({
       id: bookingId,
       storeId,
@@ -508,7 +559,19 @@ export async function bookMengantar(
       shippingDeltaIdr: serverCost - shippingCharged,
       sellerDebitIdr: 0,
       platformMarginIdr: 0,
+      mgNormalPriceIdr: share.normalPriceIdr,
+      mgSellerPriceIdr: share.sellerPriceIdr,
+      mgChargeIdr: share.mengantarChargeIdr,
+      mgPlatformShareIdr: share.platformShareIdr,
+      mgShareEstimated: shareEstimated,
     });
+    if (share.negativeShare) {
+      await db.insert(schema.platformActivity).values({
+        kind: "admin",
+        storeId,
+        text: `[mengantar-share-negative] Peringatan bagi hasil Mengantar negatif pada pesanan ${input.orderNumber} (${picked.rate.code}): estimasi share Rp${share.platformShareIdr} (harga seller Rp${share.sellerPriceIdr}, tagihan Mengantar Rp${share.mengantarChargeIdr}).`,
+      });
+    }
     return { ok: true as const, orderId: locked.id };
   });
   if (!reservation.ok) return reservation;
@@ -528,7 +591,10 @@ export async function bookMengantar(
         // The SAME kg the quote priced: Σ every line, 1 kg floor (adsbookcms A1 not inherited).
         weight: (ctx.pkg?.billableGrams ?? 1000) / 1000,
         quantity: totalQty,
-        goodsValue: Number(o.subtotal || o.total || 0),
+        // SOM-8: `COD` and `goodsValue` are mutually exclusive in Mengantar `POST /order`.
+        ...(o.isCod
+          ? { COD: Math.max(1, Math.round(Number(o.total || 0))) }
+          : { goodsValue: Number(o.subtotal || o.total || 0) }),
         destinationMark: o.number,
         ...(picked.mg.shipment.cargo ? { cargo: true } : {}),
       },
@@ -547,9 +613,13 @@ export async function bookMengantar(
     }
     created = leased.value;
   } catch (error) {
-    if (error instanceof MengantarPosCodIneligibleError || error instanceof MengantarNotWhitelistedError) {
-      // Definitive refusals from the provider: nothing was created.
-      if (error instanceof MengantarNotWhitelistedError) await refreshStoreMengantarKey(storeId);
+    if (error instanceof MengantarPosCodIneligibleError) {
+      const msg = "COD Pos Indonesia belum tersedia untuk akun Mengantar baru. Pilih kurir COD lain atau hubungi dukungan.";
+      await releaseReservation(storeId, bookingId, msg);
+      return { ok: false, error: msg };
+    }
+    if (error instanceof MengantarNotWhitelistedError) {
+      await refreshStoreMengantarKey(storeId);
       await releaseReservation(storeId, bookingId, error.message);
       return { ok: false, error: error.message };
     }
@@ -801,6 +871,41 @@ export async function payMengantarUnpaid(storeId: string, orderNumber: string, o
   }
   const paid = await settle(true);
   return { ok: true, message: `Ongkir dibayar dari saldo Mengantar toko (${paid.length} pesanan). Resi terbit lewat pelacakan.` };
+}
+
+export type MengantarWalletSummary = {
+  balance: number | null;
+  invoices: MgInvoice[] | null;
+};
+
+const WALLET_CACHE_MS = 60_000;
+
+/**
+ * SOM-7c: read-only wallet balance + recent shipping/COD settlement invoices from Mengantar
+ * (`GET /invoices?page=1&size=5`), cached 60 s per store when using default transport.
+ * Refuses suspended stores via `openStoreMengantar` with zero outbound calls.
+ */
+export async function mengantarStoreWalletSummary(
+  storeId: string,
+  opts: MgShippingOptions = {},
+): Promise<MengantarWalletSummary> {
+  const cacheKey = `mg:wallet:${storeId}`;
+  if (!opts.fetch) {
+    const cached = cacheGet<MengantarWalletSummary>(cacheKey);
+    if (cached) return cached;
+  }
+  const acc = await openStoreMengantar(storeId);
+  if (!acc.ok) return { balance: null, invoices: null };
+  try {
+    const r = await mgInvoices({ ...callFor(acc.cfg, opts), page: 1, size: 5 });
+    const out: MengantarWalletSummary = r.ok
+      ? { balance: r.data.balance, invoices: r.data.invoices }
+      : { balance: null, invoices: null };
+    if (!opts.fetch && r.ok) cacheSet(cacheKey, out, WALLET_CACHE_MS);
+    return out;
+  } catch {
+    return { balance: null, invoices: null };
+  }
 }
 
 /** The store's Mengantar wallet balance for Pengaturan (a read with the store's own key). `null` = unreadable. */

@@ -23,11 +23,12 @@ Satu paket bernama **TokoΦ** dengan semua fitur terbuka. Tidak ada batas jumlah
 
 ## Biaya yang dibayar pembeli
 
-Biaya transaksi ditambahkan ke total belanja pembeli. Anda tidak menanggungnya.
+Pembeli transfer langsung ke rekening Anda tanpa biaya admin. QRIS & Virtual Account tersedia lewat plugin AutoLaris (akun Anda sendiri) atau kanal gateway yang aktif. Biaya transaksi non-transfer ditambahkan ke total belanja pembeli — Anda tidak menanggungnya.
 
 | Metode | Biaya |
 |---|---|
-| QRIS | 0,7% dari harga barang |
+| Transfer Bank (rekening toko) | Rp0 (tanpa biaya admin; pembeli transfer langsung ke rekening Anda) |
+| QRIS (plugin AutoLaris / gateway) | 0,7% dari harga barang |
 | Virtual Account BNI, BRI, Mandiri, Permata | Rp3.000 per transaksi |
 | Virtual Account BCA | Rp6.500 per transaksi |
 | COD (bayar di tempat) | 3% dari harga barang + ongkir, minimal Rp2.500, ditambah PPN 11% atas biaya itu |
@@ -40,9 +41,11 @@ Kalau Anda memesan layanan yang **lebih mahal** dari yang dibayar pembeli (lewat
 
 ## Yang masuk ke saldo Anda
 
-Harga barang (termasuk PPN barang bila Anda mengaktifkannya). Ongkir dan biaya transaksi tidak masuk ke saldo.
+Untuk pesanan **Transfer Bank**, uang masuk langsung ke rekening bank toko Anda dan **tidak** masuk ke Saldo TokoΦ. Untuk pesanan yang melalui riwayat saldo platform, yang masuk ke saldo adalah harga barang (termasuk PPN barang bila Anda mengaktifkannya); ongkir dan biaya transaksi tidak masuk ke saldo.
 
 ## Penarikan saldo
+
+Berlaku untuk saldo yang masih tercatat di halaman **Saldo** (bukan pesanan Transfer Bank langsung ke rekening Anda).
 
 | | |
 |---|---|

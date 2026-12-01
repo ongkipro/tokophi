@@ -89,8 +89,8 @@ describe("POST /api/public/ongkir — provider switch (SHIP-MENGANTAR)", () => {
     );
     expect(JSON.stringify(body)).not.toContain("cccccccccccccccccccccccc");
     expect(JSON.stringify(body)).not.toMatch(/mengantar/i);
-    // D12: a quote that cannot carry COD tells the checkout to re-quote when the shopper picks COD.
-    expect(body.codRequote).toBe(true);
+    // SOM-8: Mengantar quotes already carry effective per-rate COD flags, so codRequote stays false.
+    expect(body.codRequote).toBe(false);
   });
 
   it("D12: `cod: true` is forwarded, and a quote from the default route never asks for a re-quote", async () => {

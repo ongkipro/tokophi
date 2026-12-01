@@ -8,15 +8,13 @@ import {
   Clock,
   CircleCheck,
   Send,
-  TriangleAlert,
   Landmark,
-  Save,
   Wallet,
   Ban,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
+import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
@@ -28,7 +26,7 @@ import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, dateShort, num, timeAgo } from "@tokophi/lib/format";
 
 import type { PayoutRow, PayoutStatus, PayoutSummary, PayoutPolicy } from "@/lib/data";
-import { processPayout, markPayoutPaid, rejectPayout, savePayoutPolicy } from "@/lib/actions";
+import { processPayout, markPayoutPaid, rejectPayout } from "@/lib/actions";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -69,10 +67,6 @@ export function PencairanClient({
   // mark-paid dialog — collects the (optional) bank-transfer reference before confirming
   const [paying, setPaying] = useState<PayoutRow | null>(null);
   const [payRef, setPayRef] = useState("");
-
-  // policy form
-  const [releaseOn, setReleaseOn] = useState<PayoutPolicy["releaseOn"]>(policy.releaseOn);
-  const [minPayout, setMinPayout] = useState(String(policy.minPayoutIdr));
 
   const open = (p: PayoutRow) => p.status === "menunggu" || p.status === "diproses";
   const rows = useMemo(() => {
@@ -123,18 +117,6 @@ export function PencairanClient({
         router.refresh();
       } else {
         toast.error(r.error ?? "Gagal menolak pencairan.");
-      }
-    });
-  }
-
-  function submitPolicy() {
-    startTransition(async () => {
-      const r = await savePayoutPolicy({ releaseOn, minPayoutIdr: Number(minPayout) });
-      if (r.ok) {
-        toast.success("Kebijakan pencairan disimpan.");
-        router.refresh();
-      } else {
-        toast.error(r.error ?? "Gagal menyimpan kebijakan.");
       }
     });
   }
@@ -315,79 +297,6 @@ export function PencairanClient({
         )}
       </Card>
 
-      {/* POLICY */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Wallet className="size-4 text-muted-foreground" /> Kebijakan pencairan
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Label>Dana dilepas saat pesanan…</Label>
-            <div className="flex flex-wrap gap-2">
-              <PolicyChoice
-                active={releaseOn === "selesai"}
-                onClick={() => setReleaseOn("selesai")}
-                title="Selesai"
-                desc="Pesanan tuntas — aman (disarankan)"
-                tone="safe"
-              />
-              <PolicyChoice
-                active={releaseOn === "dikirim"}
-                onClick={() => setReleaseOn("dikirim")}
-                title="Dikirim"
-                desc="Begitu paket berangkat — berisiko"
-                tone="danger"
-              />
-            </div>
-
-            {/* The warning stands next to the choice, not buried in a doc nobody opens. */}
-            <div
-              className={cn(
-                "flex items-start gap-2 rounded-lg border p-3 text-xs",
-                releaseOn === "dikirim"
-                  ? "border-destructive/40 bg-destructive/5 text-foreground"
-                  : "border-amber-500/30 bg-amber-500/5 text-muted-foreground",
-              )}
-            >
-              <TriangleAlert
-                className={cn(
-                  "mt-0.5 size-4 shrink-0",
-                  releaseOn === "dikirim" ? "text-destructive" : "text-amber-600 dark:text-amber-400",
-                )}
-              />
-              <span>
-                <b>&quot;Dikirim&quot; itu berbahaya.</b> Paket baru bisa <b>diretur setelah dikirim</b> — melepas dana saat
-                paket berangkat berarti merchant bisa menarik uang atas barang yang ternyata kembali. Untuk <b>COD</b> lebih
-                parah: saat paket berangkat <b>uangnya belum ada</b> — kurir menagih di depan pintu dan menyetorkannya
-                beberapa hari kemudian. Yang menomboki selisihnya adalah platform.
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="min-payout">Minimum penarikan (Rp)</Label>
-            <Input
-              id="min-payout"
-              inputMode="numeric"
-              className="max-w-[240px] tabular-nums"
-              value={minPayout}
-              onChange={(e) => setMinPayout(e.target.value.replace(/[^\d]/g, ""))}
-            />
-            <p className="text-xs text-muted-foreground">
-              Merchant tidak bisa menarik di bawah angka ini. Sekarang: <b>{IDR(policy.minPayoutIdr)}</b>.
-            </p>
-          </div>
-
-          <div className="flex justify-end">
-            <Button className="gap-1.5" disabled={pending} onClick={submitPolicy}>
-              <Save className="size-4" /> Simpan kebijakan
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* MARK-PAID DIALOG — the reference is optional so a rushed operator is never blocked, but
           asking at the moment of confirmation is the only time the number is at hand (it comes off
           the banking screen they just left). It lands in payouts.note and shows on the merchant's
@@ -472,51 +381,5 @@ export function PencairanClient({
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function PolicyChoice({
-  active,
-  onClick,
-  title,
-  desc,
-  tone,
-}: {
-  active: boolean;
-  onClick: () => void;
-  title: string;
-  desc: string;
-  tone: "safe" | "danger";
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "flex min-w-[220px] flex-1 items-start gap-3 rounded-xl border p-3 text-left transition-colors",
-        active
-          ? tone === "safe"
-            ? "border-primary bg-primary/5"
-            : "border-destructive bg-destructive/5"
-          : "hover:bg-muted/50",
-      )}
-    >
-      <span
-        className={cn(
-          "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
-          active ? (tone === "safe" ? "border-primary" : "border-destructive") : "border-muted-foreground/40",
-        )}
-      >
-        {active && <span className={cn("size-2 rounded-full", tone === "safe" ? "bg-primary" : "bg-destructive")} />}
-      </span>
-      <span className="min-w-0">
-        <span className="flex items-center gap-1.5 text-sm font-medium">
-          {title}
-          {tone === "danger" && <TriangleAlert className="size-3.5 text-destructive" />}
-        </span>
-        <span className="block text-xs text-muted-foreground">{desc}</span>
-      </span>
-    </button>
   );
 }

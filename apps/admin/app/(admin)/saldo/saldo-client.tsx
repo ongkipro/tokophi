@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowDownToLine, CalendarDays, ChevronDown, Clock, Info, Landmark, Loader2, Undo2, Wallet } from "lucide-react";
+import { ArrowDownToLine, CalendarDays, ChevronDown, Clock, Info, Loader2, Undo2, Wallet } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
@@ -16,15 +16,6 @@ import { Label } from "@tokophi/ui/label";
 import { Badge } from "@tokophi/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@tokophi/ui/dialog";
 import { IDR } from "@tokophi/lib/format";
 import { DateTimeCell } from "@/components/admin/date-time-cell";
 import { OrderStatusBadge } from "@/components/admin/order-status";
@@ -33,7 +24,7 @@ import { InvoiceDialog } from "@/components/admin/saldo/invoice-dialog";
 import { SaldoFilters } from "@/components/admin/saldo/saldo-filters";
 import { SaldoPager } from "@/components/admin/saldo/saldo-pager";
 import { useSaldoUrl } from "@/components/admin/saldo/use-saldo-url";
-import { fetchInvoiceDetail, requestPayout, saveBankAccount } from "@/lib/actions/ledger";
+import { fetchInvoiceDetail, saveBankAccount } from "@/lib/actions/ledger";
 import type {
   Balance,
   InvoiceDetail,
@@ -208,11 +199,9 @@ export function SaldoClient({
    */
   const clearFilters = () => filter({ dari: undefined, sampai: undefined, status: undefined });
 
-  const [amount, setAmount] = React.useState("");
   const [bankName, setBankName] = React.useState(ctx.bankName ?? "");
   const [bankAccount, setBankAccount] = React.useState(ctx.bankAccount ?? "");
   const [bankHolder, setBankHolder] = React.useState(ctx.bankHolder ?? "");
-  const hasBank = !!(ctx.bankName && ctx.bankAccount);
 
   // Which held invoice the merchant opened. The dialog opens immediately (spinner) and the row's
   // detail is fetched in the same click — an effect would just re-render the tree to say "now go".
@@ -261,20 +250,6 @@ export function SaldoClient({
     }
   };
 
-  // Controlled: after a successful request the dialog stayed open over "Rp 0 akan dikirim …" with
-  // "Ya, tarik" live again (a second press was refused, but the money screen ended confused).
-  const [withdrawOpen, setWithdrawOpen] = React.useState(false);
-  const withdraw = () =>
-    start(async () => {
-      const r = await requestPayout(Number(amount.replace(/\D/g, "")));
-      if (r.ok) {
-        toast.success("Penarikan diajukan. Dana diproses dalam 1–2 hari kerja.");
-        setAmount("");
-        setWithdrawOpen(false);
-        router.refresh();
-      } else toast.error(r.error ?? "Gagal mengajukan penarikan.");
-    });
-
   const saveBank = () =>
     start(async () => {
       const r = await saveBankAccount({ bankName, bankAccount, bankHolder });
@@ -286,17 +261,36 @@ export function SaldoClient({
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      <PageHeader title="Saldo" desc="Uang hasil penjualan Anda — yang sudah bisa ditarik, dan yang masih tertahan." />
+      <PageHeader
+        title="Saldo (Riwayat)"
+        desc="Riwayat saldo dan pencairan terdahulu. Pembayaran pesanan baru langsung masuk ke rekening atau akun penjual."
+      />
 
-      {/* ── Dua angka yang WAJIB dibedakan ────────────────────────────────── */}
+      {/* SOM-6a (ADR 0023): platform ledger is read-only history; no new withdrawals are created. */}
+      <div
+        data-saldo-readonly=""
+        className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex items-start gap-2.5 text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <p>
+            <span className="font-medium text-foreground">Mode riwayat:</span> TokoΦ tidak lagi menahan dana hasil penjualan atau membuka penarikan saldo baru. Pembeli mentransfer langsung ke rekening bank Anda atau lewat akun pembayaran Anda sendiri.
+          </p>
+        </div>
+        <Button size="sm" variant="outline" className="shrink-0" nativeButton={false} render={<Link href="/pengaturan?section=rekening" />}>
+          Atur rekening penerima transfer
+        </Button>
+      </div>
+
+      {/* ── Ringkasan riwayat ─────────────────────────────────────────────── */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="border-primary/30">
           <CardContent className="space-y-1 pt-5">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Wallet className="size-4 text-primary" /> Saldo tersedia
+              <Wallet className="size-4 text-primary" /> Saldo tersedia (riwayat)
             </div>
             <div className="text-2xl font-semibold tabular-nums">{IDR(balance.available)}</div>
-            <p className="text-xs text-muted-foreground">Sudah bisa ditarik ke rekening.</p>
+            <p className="text-xs text-muted-foreground">Catatan saldo platform terdahulu.</p>
           </CardContent>
         </Card>
 
@@ -325,7 +319,7 @@ export function SaldoClient({
               <ArrowDownToLine className="size-4" /> Sudah ditarik
             </div>
             <div className="text-2xl font-semibold tabular-nums">{IDR(balance.withdrawn)}</div>
-            <p className="text-xs text-muted-foreground">Total pencairan.</p>
+            <p className="text-xs text-muted-foreground">Total pencairan historis.</p>
           </CardContent>
         </Card>
 
@@ -335,95 +329,10 @@ export function SaldoClient({
               <Undo2 className="size-4" /> Ditarik kembali (retur)
             </div>
             <div className="text-2xl font-semibold tabular-nums">{IDR(balance.returned)}</div>
-            <p className="text-xs text-muted-foreground">Paket yang kembali.</p>
+            <p className="text-xs text-muted-foreground">Paket yang kembali (historis).</p>
           </CardContent>
         </Card>
       </div>
-
-      {/* ── Tarik saldo ───────────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Landmark className="size-4 text-muted-foreground" /> Tarik saldo
-          </CardTitle>
-          <CardDescription className="tabular-nums">Minimum {IDR(ctx.minPayout)}. Dana dikirim ke rekening yang terdaftar.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!hasBank ? (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                Lengkapi rekening bank di tab{" "}
-                <button type="button" className="font-medium text-primary hover:underline" onClick={() => filter({ tab: "rekening" })}>
-                  Rekening
-                </button>{" "}
-                sebelum menarik saldo.
-              </span>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Rekening:{" "}
-              <span className="font-medium text-foreground">
-                {ctx.bankName} · {ctx.bankAccount}
-              </span>{" "}
-              a.n. {ctx.bankHolder}
-            </p>
-          )}
-
-          {/* Was a 3-column grid with the input at col-span-2: on this full-width card that gave a
-              rupiah field ~1000px of runway, and the button — aligned `items-end` against a cell that
-              also held the "Tersedia" helper — sat BELOW the input instead of beside it. A money input
-              does not get wider because the page is; it gets as wide as the biggest number it takes.
-              Label on top, input+button on one line (input capped), helper under BOTH — so nothing
-              needs an alignment hack to line up. */}
-          <div>
-            <Label htmlFor="jumlah">Jumlah penarikan</Label>
-            <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input
-                id="jumlah"
-                inputMode="numeric"
-                placeholder="0"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-                className="tabular-nums sm:max-w-[15rem]"
-                disabled={!canWrite || !hasBank}
-              />
-            <div className="shrink-0">
-              <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
-                <DialogTrigger
-                  render={
-                    <Button
-                      className="w-full gap-1.5 sm:w-auto"
-                      disabled={!canWrite || !hasBank || busy || !amount || Number(amount) <= 0}
-                    >
-                      <ArrowDownToLine className="size-4" /> Tarik
-                    </Button>
-                  }
-                />
-                <DialogContent className="sm:max-w-md">
-                  <DialogHeader>
-                    <DialogTitle>Tarik saldo?</DialogTitle>
-                  </DialogHeader>
-                  <p className="text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">{IDR(Number(amount || 0))}</span> akan dikirim ke{" "}
-                    {ctx.bankName} · {ctx.bankAccount} a.n. {ctx.bankHolder}. Penarikan tidak bisa dibatalkan.
-                  </p>
-                  <DialogFooter>
-                    <DialogClose render={<Button variant="outline">Batal</Button>} />
-                    <Button onClick={withdraw} disabled={busy}>
-                      {busy && <Loader2 className="size-4 animate-spin" />} Ya, tarik
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </div>
-            {/* Under BOTH controls now, not inside the input's old grid cell — that placement is what
-                dragged the button's `items-end` baseline down past the input. */}
-            <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">Tersedia {IDR(balance.available)}.</p>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* ── Rincian ───────────────────────────────────────────────────────────
           Tab / periode / status / halaman all live in the URL, so every list below is paged and
@@ -658,13 +567,8 @@ export function SaldoClient({
                   counts.payouts === 0 ? (
                     <EmptyState
                       icon={ArrowDownToLine}
-                      title="Belum ada penarikan"
-                      desc={
-                        hasBank
-                          ? "Riwayat pencairan saldo ke rekening Anda muncul di sini. Cairkan lewat kartu “Tarik saldo” di atas."
-                          : "Riwayat pencairan saldo muncul di sini. Rekening tujuan belum diisi, jadi saldo belum bisa dicairkan."
-                      }
-                      action={hasBank ? undefined : { label: "Atur rekening", onClick: () => filter({ tab: "rekening" }) }}
+                      title="Belum ada riwayat penarikan"
+                      desc="Riwayat pencairan saldo lama muncul di sini. Penarikan baru sudah ditutup karena pembayaran pembeli kini masuk langsung ke rekening atau akun penjual."
                     />
                   ) : (
                     <FilteredEmpty what="penarikan" onClear={clearFilters} />
@@ -755,8 +659,8 @@ export function SaldoClient({
         <TabsContent value="rekening">
           <Card>
             <CardHeader>
-              <CardTitle>Rekening pencairan</CardTitle>
-              <CardDescription>Saldo hanya bisa ditarik ke rekening atas nama pemilik toko.</CardDescription>
+              <CardTitle>Rekening untuk menerima transfer pembeli</CardTitle>
+              <CardDescription>Rekening ini ditampilkan ke pembeli saat memilih metode Transfer Bank di checkout.</CardDescription>
             </CardHeader>
             <CardContent className="grid max-w-xl gap-4">
               <div className="space-y-1.5">

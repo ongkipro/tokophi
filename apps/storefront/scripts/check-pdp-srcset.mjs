@@ -138,7 +138,12 @@ const imgs = await page.evaluate(
     // what covers it, which is exactly why that claim is structural. (Before N22 these had no srcset
     // at all and fell out through the `!m.cands.length` arm; giving them one is what surfaced this.)
     const resolved = (m) => !m.cands.length || m.box === 0 || (els[m.i].currentSrc.includes(PROBE) && els[m.i].complete);
-    for (let t = 0; t < 100 && !meta.every(resolved); t++) await new Promise((r) => setTimeout(r, 100));
+    // Bring unsettled lazy gallery slides (horizontally off-screen) into view so Chrome re-selects
+    // their probe candidate; `box` was measured above, so scrolling changes nothing asserted.
+    for (let t = 0; t < 100 && !meta.every(resolved); t++) {
+      meta.filter((m) => !resolved(m)).forEach((m) => els[m.i].scrollIntoView({ block: "center", inline: "center" }));
+      await new Promise((r) => setTimeout(r, 100));
+    }
 
     return meta.map((m) => {
       const el = els[m.i];

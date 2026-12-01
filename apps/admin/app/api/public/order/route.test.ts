@@ -18,6 +18,7 @@ const h = vi.hoisted(() => {
     beforeQuote: null as null | ((storeId: string) => Promise<void>),
     // SHIP-MENGANTAR: a per-store quote override, so a fixture can be priced "by Mengantar".
     quotes: new Map<string, unknown>(),
+    codPolicies: new Map<string, { reason: (req: { courier?: string | null; providerRateCod?: boolean }) => string | null }>(),
   };
   const quoteShipping = vi.fn(async (input: { storeId: string }) => {
     await state.beforeQuote?.(input.storeId);
@@ -63,23 +64,48 @@ vi.mock("@/lib/data/areas", () => ({
   resolveDestinationKelurahan: vi.fn(async () => null),
 }));
 vi.mock("@/lib/cod", () => ({
-  getCodPolicy: vi.fn(async () => ({ reason: () => null })),
+  getCodPolicy: vi.fn(async (storeId: string) => h.state.codPolicies.get(storeId) ?? { reason: () => null }),
 }));
-// The prepaid path ends at the payment gateway. These suites never reach it: "not configured" makes
-// the route answer 503 `orderCreated` AFTER the order row is written, which is exactly the row the
-// Mengantar stamp test reads. No network, no AutoLaris key.
-// PAY-RETRY adds two cases that DO reach a (stubbed) gateway — `gateway.mode` switches it per test and
-// is reset to "off" after each, so every other case keeps the never-called contract above.
-const gateway = vi.hoisted(() => ({ mode: "off" as "off" | "refuse" | "throw" }));
-vi.mock("@tokophi/lib/autolaris", async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
+// SOM-5: Buyer order paths never import or call platform AutoLaris. Prepaid non-transfer channels
+// arrive through active per-store payment plugins (`@/lib/plugins/registry`). `gateway.mode` toggles
+// the test plugin's response per test:
+//   · "off"    → plugin offers `mgChannel` at preflight, returns `{ handled: false }` (503 after commit)
+//   · "refuse" → explicit provider refusal (`outcome: "refused"`, marks shell `gagal`, 502)
+//   · "throw"  → unknown transport error (`outcome: "unknown"`, leaves shell `menunggu`, 502)
+const gateway = vi.hoisted(() => ({
+  mode: "off" as "off" | "refuse" | "throw",
+  pluginStores: new Set<string>(),
+}));
+vi.mock("@/lib/plugins/registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/plugins/registry")>();
   return {
     ...actual,
-    autolarisConfigured: () => gateway.mode !== "off",
-    alCreateOrder: vi.fn(async () => {
-      if (gateway.mode === "refuse") return { ok: false, error: "rc=07 kata-kata vendor" };
-      if (gateway.mode === "throw") throw new TypeError("fetch failed");
-      throw new Error("AutoLaris must not be called from this suite");
+    listPluginPaymentMethods: vi.fn(async (storeId: string) =>
+      gateway.pluginStores.has(storeId)
+        ? [{ pluginId: "test-pay", code: mgChannel, label: "QRIS (test)", kind: "qris" as const }]
+        : [],
+    ),
+    runPluginStartPayment: vi.fn(async () => {
+      if (gateway.mode === "refuse") {
+        return {
+          handled: true as const,
+          ok: false as const,
+          pluginId: "test-pay",
+          outcome: "refused" as const,
+          error: "Metode ini sedang tidak tersedia.",
+          sellerReason: "rc=07 kata-kata vendor",
+        };
+      }
+      if (gateway.mode === "throw") {
+        return {
+          handled: true as const,
+          ok: false as const,
+          pluginId: "test-pay",
+          outcome: "unknown" as const,
+          error: "Metode ini sedang tidak tersedia.",
+        };
+      }
+      return { handled: false as const };
     }),
   };
 });
@@ -359,7 +385,11 @@ beforeAll(async () => {
   for (const key of ["mgPrepaid", "mgCod", "mgGone", "mgRefused", "kaStamp", "alRefused", "alThrew"]) {
     await addStore(key, { status: "active", approvedAt, suspendedAt: null });
   }
-  // A platform channel only THIS run can name, removed in afterAll — the table is platform-wide.
+  for (const key of ["mgPrepaid", "mgGone", "mgRefused", "alRefused", "alThrew"]) {
+    gateway.pluginStores.add(fixtures[key]!.id);
+  }
+  // SOM-5 proof: even with a live row in `platform_payment_channels`, a store with no active
+  // payment plugin MUST be refused (400) before any order is written.
   await client`
     insert into platform_payment_channels (channel, label, kind, enabled, active)
     values (${mgChannel}, 'QRIS (test)', 'qris', true, true)
@@ -378,6 +408,36 @@ beforeAll(async () => {
         (${storeId}, ${SELF_CODE}, 'Pembeli Sendiri', ${BUYER_PHONE}, 'aktif')
     `;
   }
+  // SOM-1a (0128): manual bank transfer fixtures — complete+enabled, method disabled, incomplete bank.
+  await addStore("transferOk", { status: "active", approvedAt, suspendedAt: null });
+  await client`
+    insert into store_settings (store_id, bank_name, bank_account, bank_holder)
+    values (${fixtures.transferOk!.id}, 'BCA', '1234567890', 'PT Toko Nusantara')
+  `;
+  await client`
+    insert into store_payment_methods (store_id, method, enabled)
+    values (${fixtures.transferOk!.id}, 'transfer', true)
+  `;
+
+  await addStore("transferOff", { status: "active", approvedAt, suspendedAt: null });
+  await client`
+    insert into store_settings (store_id, bank_name, bank_account, bank_holder)
+    values (${fixtures.transferOff!.id}, 'BRI', '999888777', 'Toko Off')
+  `;
+  await client`
+    insert into store_payment_methods (store_id, method, enabled)
+    values (${fixtures.transferOff!.id}, 'transfer', false)
+  `;
+
+  await addStore("transferNoBank", { status: "active", approvedAt, suspendedAt: null });
+  await client`
+    insert into store_settings (store_id, bank_name, bank_account, bank_holder)
+    values (${fixtures.transferNoBank!.id}, 'Mandiri', '', 'Tanpa Rekening')
+  `;
+  await client`
+    insert into store_payment_methods (store_id, method, enabled)
+    values (${fixtures.transferNoBank!.id}, 'transfer', true)
+  `;
 });
 
 beforeEach(() => {
@@ -470,6 +530,14 @@ afterAll(async () => {
     `;
     await sql`
       delete from discounts
+       where store_id in (select id from stores where account_id = ${accountId})
+    `;
+    await sql`
+      delete from store_payment_methods
+       where store_id in (select id from stores where account_id = ${accountId})
+    `;
+    await sql`
+      delete from store_settings
        where store_id in (select id from stores where account_id = ${accountId})
     `;
     await sql`delete from stores where account_id = ${accountId}`;
@@ -734,15 +802,41 @@ suite("POST /api/public/order — Mengantar quote (SHIP-MENGANTAR phase 1)", () 
     expect(o.pay_token_hash).not.toContain(body.payToken);
   });
 
-  it("refuses a COD request on a Mengantar quote with 403 and writes nothing", async () => {
+  it("SOM-8: accepts COD on a Mengantar quote when rate.cod is true and courier is enabled, and refuses when courier is disabled or rate.cod is false", async () => {
     const f = fixtures.mgCod!;
-    // Even a quote that (wrongly) claims COD for the rate must not open COD under Mengantar.
+    await client`update stores set shipping_provider = 'mengantar' where id = ${f.id}`;
+    await client`update store_settings set cod_enabled = true, cod_couriers = array['spx']::text[] where store_id = ${f.id}`;
+    h.state.codPolicies.set(f.id, {
+      reason: ({ courier, providerRateCod }) =>
+        providerRateCod === false
+          ? "Layanan pengiriman yang dipilih tidak mendukung COD untuk rute ini."
+          : courier !== "spx"
+            ? "Kurir yang dipilih belum diaktifkan untuk COD oleh toko ini."
+            : null,
+    });
+
+    // 1. Disabled courier (`jne` not in store_settings.cod_couriers) → 403 cod_not_allowed, zero writes
     h.state.quotes.set(f.id, { ...mgQuote, codEnabled: true, rates: mgQuote.rates.map((r) => ({ ...r, cod: true })) });
     const before = await mutationState(f.id);
-    const res = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "spx", serviceType: "spx" } }));
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ ok: false, code: "cod_not_allowed" });
+    const rOff = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "jne", serviceType: "JNE" } }));
+    expect(rOff.status).toBe(403);
+    expect(await rOff.json()).toMatchObject({ ok: false, code: "cod_not_allowed" });
     expect(await mutationState(f.id)).toEqual(before);
+
+    // 2. Live route refusal (`rate.cod === false`) on enabled courier `spx` → 403 cod_not_allowed, zero writes
+    h.state.quotes.set(f.id, { ...mgQuote, codEnabled: true, rates: mgQuote.rates.map((r) => ({ ...r, cod: false })) });
+    const rRoute = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "spx", serviceType: "spx" } }));
+    expect(rRoute.status).toBe(403);
+    expect(await rRoute.json()).toMatchObject({ ok: false, code: "cod_not_allowed" });
+    expect(await mutationState(f.id)).toEqual(before);
+
+    // 3. Enabled courier `spx` with `rate.cod === true` → 200 and order stamped shipping_provider='mengantar'
+    h.state.quotes.set(f.id, { ...mgQuote, codEnabled: true, rates: mgQuote.rates.map((r) => ({ ...r, cod: r.code === "spx" })) });
+    const rOk = await POST(orderRequest("mgCod", { ip: "203.0.113.72", channelCode: "cod", shipping: { service: "spx", serviceType: "spx" } }));
+    expect(rOk.status).toBe(200);
+    const saved = await client<{ shipping_provider: string | null; courier: string | null }[]>`
+      select shipping_provider, courier from orders where store_id = ${f.id}`;
+    expect(saved).toEqual([{ shipping_provider: "mengantar", courier: "spx" }]);
   });
 
   it("rejects a service missing from the fresh Mengantar quote (no silent re-pick)", async () => {
@@ -907,5 +1001,131 @@ suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)"
     `;
     // No voucher on this path, so the base is the full goods value: 10% of Rp100.000.
     expect([...rows]).toEqual([{ code: AFF_CODE, source: "link", base_idr: "100000", commission_idr: "10000" }]);
+  });
+});
+
+suite("POST /api/public/order — manual bank transfer (SOM-1a, 0128)", () => {
+  it("accepts transfer when enabled + bank account complete: fee 0, snapshot written, no payToken, no AutoLaris call", async () => {
+    const fixture = fixtures.transferOk!;
+    // Even if AutoLaris were configured, manual transfer must never call it.
+    gateway.mode = "refuse";
+    try {
+      const res = await POST(
+        orderRequest("transferOk", {
+          channelCode: "transfer",
+          sessionId: "",
+          ip: "198.51.100.241",
+        }),
+      );
+      const body = (await res.json()) as {
+        ok?: boolean;
+        transfer?: boolean;
+        orderNumber?: string;
+        total?: number;
+        buyerPayable?: number;
+        payToken?: string;
+        tracking?: { browserPurchase?: boolean } | null;
+        payment?: {
+          channel?: { code: string; label: string; kind: string };
+          transferDestination?: { bank: string; account: string; holder: string };
+          amount?: number;
+          admin?: number;
+          total?: number;
+          expiresAt?: string;
+        };
+      };
+      expect(res.status).toBe(200);
+      expect(body.ok).toBe(true);
+      expect(body.transfer).toBe(true);
+      expect(body.payToken).toBeUndefined();
+      // 100.000 goods - 1.000 voucher + 15.000 shipping = 114.000; 0 gateway fee
+      expect(body.total).toBe(114_000);
+      expect(body.buyerPayable).toBe(114_000);
+      expect(body.payment).toMatchObject({
+        channel: { code: "transfer", label: "Transfer Bank", kind: "transfer" },
+        transferDestination: { bank: "BCA", account: "1234567890", holder: "PT Toko Nusantara" },
+        amount: 114_000,
+        admin: 0,
+        total: 114_000,
+      });
+      expect(body.payment?.expiresAt).toBeTruthy();
+
+      const [ord] = await client<{ id: string; pay_token_hash: string | null }[]>`
+        select id, pay_token_hash from orders where store_id = ${fixture.id} and number = ${body.orderNumber ?? ""}
+      `;
+      expect(ord).toBeDefined();
+      expect(ord!.pay_token_hash).toBeNull();
+
+      const [pay] = await client<{
+        method: string;
+        provider: string | null;
+        status: string;
+        amount_idr: string;
+        admin_fee: string;
+        total: string;
+        channel_code: string | null;
+        transfer_destination: { bank: string; account: string; holder: string } | null;
+        expires_at: Date | null;
+      }[]>`
+        select method::text, provider, status::text, amount_idr::text, admin_fee::text, total::text,
+               channel_code, transfer_destination, expires_at
+          from payments where order_id = ${ord!.id}
+      `;
+      expect(pay).toMatchObject({
+        method: "transfer",
+        provider: "manual",
+        status: "menunggu",
+        amount_idr: "114000",
+        admin_fee: "0",
+        total: "114000",
+        channel_code: "transfer",
+        transfer_destination: { bank: "BCA", account: "1234567890", holder: "PT Toko Nusantara" },
+      });
+      expect(pay?.expires_at).toBeInstanceOf(Date);
+
+      // Editing the store's bank account later must not mutate the historic payment's snapshot.
+      await client`
+        update store_settings set bank_account = '0000000000', bank_holder = 'Berubah'
+         where store_id = ${fixture.id}
+      `;
+      const [afterEdit] = await client<{ transfer_destination: { bank: string; account: string; holder: string } | null }[]>`
+        select transfer_destination from payments where order_id = ${ord!.id}
+      `;
+      expect(afterEdit?.transfer_destination).toEqual({
+        bank: "BCA",
+        account: "1234567890",
+        holder: "PT Toko Nusantara",
+      });
+    } finally {
+      gateway.mode = "off";
+    }
+  });
+
+  it("refuses transfer (400) with zero mutations when store_payment_methods(transfer) is disabled or bank account is incomplete", async () => {
+    for (const [key, ip] of [["transferOff", "198.51.100.242"], ["transferNoBank", "198.51.100.243"]] as const) {
+      const fixture = fixtures[key]!;
+      const before = await mutationState(fixture.id);
+      const res = await POST(
+        orderRequest(key, { channelCode: "transfer", sessionId: "", ip }),
+      );
+      const body = (await res.json()) as { ok?: boolean; field?: string };
+      expect(res.status, key).toBe(400);
+      expect(body.ok).toBe(false);
+      expect(body.field).toBe("payment");
+      expect(await mutationState(fixture.id)).toEqual(before);
+    }
+  });
+
+  it("SOM-5: refuses a platform_payment_channels code (400) when the store has no active payment plugin", async () => {
+    const fixture = fixtures.transferOff!;
+    const before = await mutationState(fixture.id);
+    const res = await POST(
+      orderRequest("transferOff", { channelCode: mgChannel, sessionId: "", ip: "198.51.100.244" }),
+    );
+    const body = (await res.json()) as { ok?: boolean; field?: string };
+    expect(res.status).toBe(400);
+    expect(body.ok).toBe(false);
+    expect(body.field).toBe("payment");
+    expect(await mutationState(fixture.id)).toEqual(before);
   });
 });

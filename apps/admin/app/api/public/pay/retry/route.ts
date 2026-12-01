@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { db, schema } from "@tokophi/db";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { alCreateOrder, autolarisConfigured } from "@tokophi/lib/autolaris";
-import { payCallbackUrl } from "@tokophi/lib/pay-callback";
+import {
+  listPluginPaymentMethods,
+  runPluginRetryPayment,
+} from "@/lib/plugins/registry";
 import { rateLimited, readPublicBody } from "@/lib/public-guard";
 import { qrImageDataUrl } from "@/lib/pay-instruction";
 import {
@@ -159,6 +161,7 @@ async function handle(req: Request) {
         id: schema.payments.id,
         status: schema.payments.status,
         method: schema.payments.method,
+        provider: schema.payments.provider,
         channelCode: schema.payments.channelCode,
         amountIdr: schema.payments.amountIdr,
         adminFee: schema.payments.adminFee,
@@ -176,29 +179,25 @@ async function handle(req: Request) {
       .orderBy(asc(schema.payments.createdAt), asc(schema.payments.id))
       .for("update");
 
+    // SOM-1a: manual bank transfers have no gateway instruction to renew. Orders created via
+    // `/api/public/order` already carry `pay_token_hash = NULL` (refused above with 404); checking
+    // the payment rows here guarantees the same 404 even if a row ever held a token hash.
+    if (payments.some((p) => p.method === "transfer" || p.provider === "manual")) {
+      return { kind: "not_found" as const };
+    }
+
     const decision = retryDecision(order, payments, now);
     if (!decision.ok) return { kind: "refused" as const, code: decision.code, live: decision.live ?? null, order };
 
     const from = decision.from;
-    // The channel must still be one the PLATFORM has on — the same gate the order API applies (ADR 0004).
-    const [channel] = from.channelCode
-      ? await tx
-          .select({
-            code: schema.platformPaymentChannels.channel,
-            label: schema.platformPaymentChannels.label,
-            kind: schema.platformPaymentChannels.kind,
-          })
-          .from(schema.platformPaymentChannels)
-          .where(
-            and(
-              eq(schema.platformPaymentChannels.channel, from.channelCode),
-              eq(schema.platformPaymentChannels.enabled, true),
-              eq(schema.platformPaymentChannels.active, true),
-            ),
-          )
-          .limit(1)
-      : [];
-    if (!channel) return { kind: "refused" as const, code: "channel_off" as const, live: null, order };
+    // SOM-5 (ADR 0023): only channels offered by an active, unbroken payment plugin for THIS store
+    // may be retried. Platform payment channels are subscription-only and never re-billed for orders.
+    const pluginOffers = await listPluginPaymentMethods(store.id);
+    const offer = from.channelCode
+      ? (pluginOffers.find((o) => o.code === from.channelCode) ?? null)
+      : null;
+    if (!offer) return { kind: "refused" as const, code: "channel_off" as const, live: null, order };
+    const channel = { code: offer.code, label: offer.label, kind: offer.kind };
 
     // Every row still `menunggu` here is DEAD by the decision above (expired, or unknown past its
     // bound). Say so in the row: a Seller screen reading "Menunggu" over a dead QR is a lie. The
@@ -221,7 +220,7 @@ async function handle(req: Request) {
         adminFee: from.adminFee,
         total: from.total,
         status: "menunggu",
-        provider: "autolaris",
+        provider: offer.pluginId,
         reffId,
         // `payments_store_request_key_unique` makes a duplicate attempt number a DB impossibility,
         // not merely something the row lock happens to prevent.
@@ -242,6 +241,7 @@ async function handle(req: Request) {
     return {
       kind: "owner" as const,
       paymentId: inserted.id,
+      pluginId: offer.pluginId,
       reffId,
       order,
       from,
@@ -256,82 +256,78 @@ async function handle(req: Request) {
     // A double tap, or a shopper coming back while the bill is still open: hand back THAT bill.
     if (claim.code === "still_live" && claim.live) {
       const live = claim.live;
-      const [ch] = live.channelCode
-        ? await db
-            .select({
-              code: schema.platformPaymentChannels.channel,
-              label: schema.platformPaymentChannels.label,
-              kind: schema.platformPaymentChannels.kind,
-            })
-            .from(schema.platformPaymentChannels)
-            .where(eq(schema.platformPaymentChannels.channel, live.channelCode))
-            .limit(1)
-        : [];
+      const pluginOffers = await listPluginPaymentMethods(store.id);
+      const ch = live.channelCode
+        ? pluginOffers.find((o) => o.code === live.channelCode)
+        : undefined;
       return json({
         ok: true,
         reused: true,
         orderNumber: claim.order.number,
         payment: await paymentView(
           { ...live, orderNumber: claim.order.number },
-          ch ?? { code: live.channelCode ?? "", label: live.channelCode ?? "", kind: live.method === "qris" ? "qris" : "va" },
+          ch
+            ? { code: ch.code, label: ch.label, kind: ch.kind }
+            : { code: live.channelCode ?? "", label: live.channelCode ?? "", kind: live.method === "qris" ? "qris" : "va" },
         ),
       });
     }
     return json({ ok: false, code: claim.code, error: REFUSAL_COPY[claim.code] }, 409);
   }
 
-  // ── THE PROVIDER CALL — outside any transaction ──────────────────────────────────────────────────
+  // ── THE PLUGIN CALL — outside any transaction ────────────────────────────────────────────────────
   const finish = async (set: Partial<typeof schema.payments.$inferInsert>) => {
     await db
       .update(schema.payments)
       .set({ ...set, requestUpdatedAt: new Date() })
       .where(and(eq(schema.payments.id, claim.paymentId), eq(schema.payments.requestState, "in_progress")));
   };
-  if (!autolarisConfigured()) {
-    await finish({ status: "gagal", requestState: "failed", requestError: "Payment gateway belum dikonfigurasi oleh platform." });
-    return json({ ok: false, code: "payment_start_failed", error: PAY_START_FAILED }, 503);
-  }
   const amount = claim.from.total && claim.from.total > 0 ? claim.from.total : claim.from.amountIdr;
-  let pay: Awaited<ReturnType<typeof alCreateOrder>>;
-  try {
-    pay = await alCreateOrder({
-      reffId: claim.reffId,
-      channelCode: claim.channel.code,
-      amount,
-      customerName: claim.customer?.name ?? "Pelanggan",
-      customerPhone: claim.customer?.phone ?? "081200000000",
-      customerEmail: claim.customer?.email || "order@tokophi.id",
-      // Signed for THIS attempt's reference — the callback binds the signature to `payments.reff_id`.
-      callbackUrl: payCallbackUrl(claim.reffId),
-      items: [{ name: `Pesanan ${claim.order.number}`, qty: 1, unitPrice: amount }],
-    });
-  } catch (err) {
-    // UNKNOWN outcome: the vendor may hold a live bill under this reference. The row stays `menunggu`
-    // with no expiry, which `instructionState` reads as "unknown" — no further bill until it is bounded.
-    console.error("[pay/retry] alCreateOrder threw for", claim.reffId, err);
-    await finish({ requestState: "failed", requestError: "provider call threw — outcome unknown" });
-    return json({ ok: false, code: "payment_start_failed", error: PAY_START_FAILED }, 502);
-  }
-  if (!pay.ok) {
+  const retryRes = await runPluginRetryPayment(store.id, claim.pluginId, claim.channel.code, {
+    orderId: claim.order.id,
+    orderNumber: claim.order.number,
+    reffId: claim.reffId,
+    amountIdr: claim.from.amountIdr,
+    adminFeeIdr: claim.from.adminFee ?? 0,
+    totalIdr: amount,
+    customer: {
+      name: claim.customer?.name ?? "Pelanggan",
+      phone: claim.customer?.phone ?? "081200000000",
+      email: claim.customer?.email || "order@tokophi.id",
+    },
+  });
+  if (!retryRes.ok) {
+    if (retryRes.outcome === "unknown") {
+      // UNKNOWN outcome: the provider may hold a live bill under this reference. The row stays
+      // `menunggu` with no expiry, which `instructionState` reads as "unknown" — no further bill.
+      await finish({ requestState: "failed", requestError: "provider call threw — outcome unknown" });
+      return json({ ok: false, code: "payment_start_failed", error: PAY_START_FAILED }, 502);
+    }
     // A REFUSAL: nothing was created, so the attempt is simply failed (and another may follow, up to
     // MAX_PAY_ATTEMPTS). The provider's words are kept for the Seller, never shown to the shopper.
-    console.error("[pay/retry] gateway refused", claim.reffId, "—", pay.error);
-    await finish({ status: "gagal", requestState: "failed", requestError: (pay.error ?? "").slice(0, 500) || null });
+    await finish({
+      status: "gagal",
+      requestState: "failed",
+      requestError: (retryRes.sellerReason ?? retryRes.error ?? "").slice(0, 500) || null,
+    });
     return json({ ok: false, code: "payment_start_failed", error: PAY_START_FAILED }, 502);
   }
-  const expiresAt = pay.expiresAt ? new Date(pay.expiresAt) : null;
-  if (!expiresAt) console.warn("[pay/retry] provider returned no parseable expiry for", claim.reffId);
-  if (pay.total != null && Math.round(pay.total) !== amount) {
-    console.warn("[pay/retry] provider grand_total differs from ours", claim.reffId, "ours", amount, "theirs", pay.total);
+  const inst = retryRes.instruction;
+  const parsedExpiresAt = inst.expiresAt ? new Date(inst.expiresAt) : null;
+  const expiresAt = parsedExpiresAt && !Number.isNaN(parsedExpiresAt.getTime()) ? parsedExpiresAt : null;
+  if (!expiresAt) console.warn("[pay/retry] plugin returned no parseable expiry for", claim.reffId);
+  if (inst.totalIdr != null && Math.round(inst.totalIdr) !== amount) {
+    console.warn("[pay/retry] plugin grand_total differs from ours", claim.reffId, "ours", amount, "theirs", inst.totalIdr);
   }
   await finish({
     requestState: "accepted",
     requestError: null,
-    trxId: pay.trxId,
-    virtualAccount: pay.virtualAccount,
-    qr: pay.qr,
-    url: pay.url,
-    paymentCode: pay.paymentCode,
+    provider: inst.provider,
+    trxId: inst.externalId ?? null,
+    virtualAccount: inst.virtualAccount ?? null,
+    qr: inst.qr ?? null,
+    url: inst.url ?? null,
+    paymentCode: inst.paymentCode ?? null,
     expiresAt,
   });
   return json({
@@ -341,10 +337,10 @@ async function handle(req: Request) {
       {
         orderNumber: claim.order.number,
         channelCode: claim.channel.code,
-        virtualAccount: pay.virtualAccount ?? null,
-        qr: pay.qr ?? null,
-        paymentCode: pay.paymentCode ?? null,
-        url: pay.url ?? null,
+        virtualAccount: inst.virtualAccount ?? null,
+        qr: inst.qr ?? null,
+        paymentCode: inst.paymentCode ?? null,
+        url: inst.url ?? null,
         amountIdr: claim.from.amountIdr,
         adminFee: claim.from.adminFee,
         total: claim.from.total,

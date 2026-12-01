@@ -31,7 +31,7 @@ import {
 } from "@tokophi/db/provider-config";
 import { partnerListSellers } from "@tokophi/lib/mengantar-partner";
 import { isUuid } from "@tokophi/lib/uuid";
-import { enqueueMengantarConnect, kickMengantarConnect, mengantarAccountStatus, NOT_ON_MENGANTAR_MSG, rotateStoreMengantarKey, storeShippingProvider } from "@tokophi/db/mengantar-account";
+import { enqueueMengantarConnect, kickMengantarConnect, mengantarAccountStatus, rotateStoreMengantarKey } from "@tokophi/db/mengantar-account";
 import {
   createSignupCodeWith,
   setSignupCodeActiveWith,
@@ -42,7 +42,7 @@ import {
 } from "./store-shipping-provider";
 import { saveMengantarPartnerWith, saveMengantarProductionOriginWith, switchShippingProviderWith, type MengantarDeps } from "./mengantar-credentials";
 import { planChannelSync } from "./payment-channel-sync";
-import { reconcileUnknownBookingWith, type ReconcileInput } from "./mengantar-ops";
+import { reconcileUnknownBookingWith, saveMengantarShareRuleInDb, type ReconcileInput, type SaveShareRuleInput } from "./mengantar-ops";
 import { saveCredentials, saveOrderPrefix, switchKiriminajaEnv, testStoredKey, type CredentialDeps, type ProviderId } from "./provider-credentials";
 // Audit helpers — every operator line NAMES the operator (UI-REVIEW-1116 O-02). `who` is REQUIRED, so
 // a new call site that forgets it is a type error, not an anonymous line: 25 of 34 writes used to say
@@ -423,6 +423,10 @@ export async function createStore(input: NewStoreInput): Promise<{ ok: boolean; 
       await tx.insert(schema.storeUsers).values({ storeId: st.id, userId: u.id, role: "owner", acceptedAt: new Date() });
       await tx.insert(schema.locations).values({ storeId: st.id, name: "Gudang Utama", isDefault: true });
       await tx.insert(schema.storeSettings).values({ storeId: st.id });
+      await tx
+        .insert(schema.storePaymentMethods)
+        .values({ storeId: st.id, method: "transfer", enabled: false })
+        .onConflictDoNothing();
       await tx.insert(schema.storeStats).values({ storeId: st.id, gmvIdr: 0, ordersCount: 0, productsCount: 0 });
       return st.id;
     });
@@ -867,8 +871,7 @@ export async function retryStoreMengantar(storeId: string): Promise<{ ok: boolea
   const gate = await platformGate();
   if (!gate.ok) return { ok: false, message: gate.error };
   if (!isUuid(storeId)) return { ok: false, message: "Toko tidak dikenal." };
-  // ADR 0019: only a store set to Mengantar gets an account — move it on its page first.
-  if ((await storeShippingProvider(storeId)) !== "mengantar") return { ok: false, message: `${NOT_ON_MENGANTAR_MSG} Ubah penyedia pengiriman toko di halaman tokonya dulu.` };
+  // SOM-7a: every store can register its own Mengantar account (no per-store shipping_provider gate on registration).
   const before = await mengantarAccountStatus(storeId);
   if (before.state === "connected") return { ok: false, message: "Akun Mengantar toko ini sudah terhubung." };
   if (before.state === "none") await enqueueMengantarConnect(storeId, { source: "operator" });
@@ -887,6 +890,20 @@ export async function rotateStoreMengantar(storeId: string): Promise<{ ok: boole
   await logStore(gate.admin, storeId, `Kunci akun Mengantar toko diperbarui oleh ${gate.admin.email}: ${r.state} — ${r.message}`);
   revalidatePath("/pengiriman");
   return { ok: r.state === "connected", message: r.message };
+}
+
+/** OWNER: add/update a per-courier Mengantar partner share rule (basis points + effective date). Audited. */
+export async function saveMengantarShareRule(input: SaveShareRuleInput): Promise<{ ok: boolean; message: string }> {
+  const gate = await platformGate("owner");
+  if (!gate.ok) return { ok: false, message: gate.error };
+  const r = await saveMengantarShareRuleInDb(isUuid(gate.admin.adminId) ? gate.admin.adminId : null, input);
+  if (!r.ok) return r;
+  await logPlatform(
+    gate.admin,
+    `Aturan bagi hasil Mengantar (${r.courier}) disimpan oleh ${gate.admin.email}: base ${r.partnerBaseBps} bps, extra ${r.partnerExtraBps} bps, platform ${r.platformTakeBps} bps (${r.source}, berlaku ${r.effectiveFrom.toISOString()}).`,
+  );
+  revalidatePath("/pengiriman");
+  return { ok: true, message: `Aturan bagi hasil ${r.courier.toUpperCase()} tersimpan (${r.source}).` };
 }
 
 // ---- ADR 0019: per-store shipping provider + signup codes ----
@@ -1604,21 +1621,7 @@ export async function setSubscriptionPpn(enabled: boolean): Promise<{ ok: boolea
 export async function savePayoutPolicy(input: { releaseOn: "selesai" | "dikirim"; minPayoutIdr: number }): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate();
   if (!gate.ok) return gate;
-  if (input.releaseOn !== "selesai" && input.releaseOn !== "dikirim") return { ok: false, error: "Pilihan pelepasan dana tidak valid." };
-  const min = Math.floor(Number(input.minPayoutIdr));
-  if (!Number.isFinite(min) || min < 0) return { ok: false, error: "Minimum penarikan tidak valid." };
-
-  // Single-row table — and it may never have been seeded, so upsert rather than assume.
-  const [existing] = await db.select({ id: schema.platformPayout.id }).from(schema.platformPayout).limit(1);
-  if (existing) {
-    await db.update(schema.platformPayout).set({ releaseOn: input.releaseOn, minPayoutIdr: min }).where(eq(schema.platformPayout.id, existing.id));
-  } else {
-    await db.insert(schema.platformPayout).values({ releaseOn: input.releaseOn, minPayoutIdr: min });
-  }
-  await logPlatform(gate.admin, 
-    `Kebijakan pencairan diubah — dana dilepas saat pesanan "${input.releaseOn}", minimum penarikan ${rupiah(min)}` +
-      (input.releaseOn === "dikirim" ? " ⚠️ (berisiko: retur & COD belum tentu tertagih)" : ""),
-  );
-  revalidatePath("/pencairan");
-  return { ok: true };
+  void input;
+  // SOM-6a (ADR 0023): payout policy edits are closed in read-only history mode.
+  return { ok: false, error: "Kebijakan pencairan sudah ditutup (mode riwayat)." };
 }

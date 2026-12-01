@@ -795,15 +795,12 @@ export const randomProducts = (list: Product[]) => {
 // Note the asymmetry this fixes: the merchant's own SUBSCRIPTION payment (admin
 // `lib/actions/payment-settings.ts`) already filtered on `enabled && active` — so we were protecting
 // our own invoice while exposing the shopper's checkout. Backwards.
+// SOM-5 (ADR 0023): TokoΦ's platform AutoLaris key is strictly for merchant subscription invoices
+// and is no longer offered on shopper checkouts. Shoppers pay by direct bank transfer to the
+// seller's bank account (or COD where allowed); optional QRIS/VA channels will arrive per-store
+// via the AutoLaris payment plugin (SOM-4).
 export async function enabledPaymentChannels(): Promise<{ code: string; label: string; kind: string }[]> {
-  return cached("platform:payment-channels", async () => {
-    const rows = await db
-      .select()
-      .from(schema.platformPaymentChannels)
-      .where(and(eq(schema.platformPaymentChannels.enabled, true), eq(schema.platformPaymentChannels.active, true)))
-      .orderBy(asc(schema.platformPaymentChannels.id));
-    return rows.map((r) => ({ code: r.channel, label: r.label, kind: r.kind }));
-  });
+  return [];
 }
 
 /**
@@ -971,4 +968,44 @@ export async function storeCodPolicy(storeId: string): Promise<StoreCodPolicy> {
 /** Just the on/off bit (homepage values band — no order in scope there). */
 export async function storeCodEnabled(storeId: string): Promise<boolean> {
   return (await storeCodPolicy(storeId)).enabled;
+}
+
+export type StoreManualTransferOffer = { enabled: boolean; bankName: string | null };
+
+/**
+ * SOM-1c (ADR 0023): manual bank transfer is offered at checkout ONLY when this store enabled
+ * `store_payment_methods(method='transfer')` AND holds a complete bank account in `store_settings`.
+ * Never exposes `bankAccount` or `bankHolder` before an order is placed.
+ */
+export async function storeManualTransferOffer(storeId: string): Promise<StoreManualTransferOffer> {
+  return cached(`store:transfer:${storeId}`, async () => {
+    const [[pm], [ss]] = await Promise.all([
+      db
+        .select({ enabled: schema.storePaymentMethods.enabled })
+        .from(schema.storePaymentMethods)
+        .where(
+          and(
+            eq(schema.storePaymentMethods.storeId, storeId),
+            eq(schema.storePaymentMethods.method, "transfer"),
+          ),
+        )
+        .limit(1),
+      db
+        .select({
+          bankName: schema.storeSettings.bankName,
+          bankAccount: schema.storeSettings.bankAccount,
+          bankHolder: schema.storeSettings.bankHolder,
+        })
+        .from(schema.storeSettings)
+        .where(eq(schema.storeSettings.storeId, storeId))
+        .limit(1),
+    ]);
+    const bankName = ss?.bankName?.trim() ?? "";
+    const bankAccount = ss?.bankAccount?.trim() ?? "";
+    const bankHolder = ss?.bankHolder?.trim() ?? "";
+    if (!pm?.enabled || !bankName || !bankAccount || !bankHolder) {
+      return { enabled: false, bankName: null };
+    }
+    return { enabled: true, bankName };
+  });
 }

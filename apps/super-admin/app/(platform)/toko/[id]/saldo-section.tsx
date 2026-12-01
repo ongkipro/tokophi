@@ -167,14 +167,20 @@ export function SaldoSection({
     <div id="transaksi" className="space-y-5 scroll-mt-20">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Saldo &amp; transaksi</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Saldo &amp; transaksi (Riwayat)</h2>
           <p className="text-sm text-muted-foreground">
-            Angka yang sama persis dengan yang dilihat merchant di halaman Saldo — diturunkan dari buku besar, bukan disimpan.
+            Catatan historis buku besar platform (read-only sejak SOM-6a) — pembayaran pesanan baru langsung masuk ke rekening atau akun penjual.
           </p>
         </div>
         <Button variant="outline" size="sm" className="gap-1.5" nativeButton={false} render={<Link href="/pencairan" />}>
-          Antrian pencairan <ArrowRight className="size-4" />
+          Riwayat pencairan <ArrowRight className="size-4" />
         </Button>
+      </div>
+      <div
+        data-pencairan-readonly=""
+        className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3.5 py-2.5 text-xs text-muted-foreground"
+      >
+        <span className="font-medium text-foreground">Mode riwayat:</span> tidak ada mutasi saldo atau penarikan baru yang dicatat oleh platform.
       </div>
 
       {/* BALANCE */}

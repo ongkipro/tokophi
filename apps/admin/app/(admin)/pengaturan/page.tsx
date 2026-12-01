@@ -71,7 +71,7 @@ const SECTIONS: {
   { id: "pembeli", label: "Layanan Pembeli", desc: "Retur & komplain", icon: <ShieldCheck /> },
   { id: "alamat", label: "Alamat", desc: "Alamat pengambilan", icon: <MapPin /> },
   { id: "domain", label: "Domain", desc: "Domain kustom storefront", icon: <Globe /> },
-  { id: "rekening", label: "Rekening", desc: "Tujuan penarikan saldo", icon: <Landmark /> },
+  { id: "rekening", label: "Rekening", desc: "Rekening tujuan transfer pembeli", icon: <Landmark /> },
   { id: "pajak", label: "Pajak", desc: "PPN & NPWP", icon: <Receipt /> },
   { id: "pengguna", label: "Pengguna", desc: "Anggota & peran", icon: <Users /> },
   // ADR 0022: the store affiliate programme switch, deep link `/pengaturan?section=affiliate`.

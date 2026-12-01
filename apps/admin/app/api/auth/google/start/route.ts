@@ -27,14 +27,16 @@ export async function GET(req: NextRequest) {
     maxAge: 600, // 10 min
     secure: process.env.NODE_ENV === "production",
   });
-  // Always written on a signup start (empty = no code), so a code from an abandoned earlier attempt in this
-  // browser can never ride along into a later signup that did not enter one.
+  // Always written on a signup start (SOM-7a: carries consent even when no signup code was typed),
+  // so a code from an abandoned earlier attempt in this browser can never ride along into a later signup.
   if (mode === "daftar") {
-    res.cookies.set(OAUTH_SIGNUP_CODE_COOKIE, code ? `${code}.${req.nextUrl.searchParams.get("setuju") === "1" ? 1 : 0}` : "", {
+    const setuju = req.nextUrl.searchParams.get("setuju") === "1" ? "1" : "0";
+    const val = code || setuju === "1" ? `${code}.${setuju}` : "";
+    res.cookies.set(OAUTH_SIGNUP_CODE_COOKIE, val, {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: code ? 600 : 0,
+      maxAge: val ? 600 : 0,
       secure: process.env.NODE_ENV === "production",
     });
   }

@@ -116,7 +116,7 @@ const accountClaim = accountClaimUrl();
 </CheckoutLayout>
 
 {/* The line thumbnail is `h-16 w-14` in a `shrink-0` cell: 56 px at every viewport (Task 6.12). */}
-<script is:inline define:vars={{ UPLOAD_WIDTHS, THUMB_SIZES: "56px", STORE_NAME: store.name, STORE_SLUG: store.slug, PAY_RETRY_API }}>
+<script is:inline define:vars={{ UPLOAD_WIDTHS, THUMB_SIZES: "56px", STORE_NAME: store.name, STORE_SLUG: store.slug, STORE_WA: storeWa, PAY_RETRY_API }}>
   (function () {
     var idr = new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -207,7 +207,9 @@ const accountClaim = accountClaimUrl();
         if (sub) {
           sub.textContent = self
             ? "Tagihan pesanan ini sudah kedaluwarsa. Buat tagihan baru di bawah — pesanan dan jumlahnya tetap sama."
-            : "Tagihan pesanan ini sudah kedaluwarsa. Hubungi " + STORE_NAME + " dan sebutkan nomor pesanan untuk dibuatkan tagihan baru.";
+            : isTransfer
+              ? "Batas waktu pembayaran pesanan ini sudah habis. Hubungi " + STORE_NAME + " dan sebutkan nomor pesanan jika masih ingin melanjutkan pesanan."
+              : "Tagihan pesanan ini sudah kedaluwarsa. Hubungi " + STORE_NAME + " dan sebutkan nomor pesanan untuk dibuatkan tagihan baru.";
         }
         show("icon-clock", false);
         show("icon-info", true);
@@ -216,7 +218,11 @@ const accountClaim = accountClaimUrl();
       if (first) {
         var ps = first.querySelectorAll("p");
         if (ps[0]) ps[0].textContent = self ? "Buat tagihan baru" : "Hubungi " + STORE_NAME;
-        if (ps[1]) ps[1].textContent = self ? "Tekan Buat tagihan baru, lalu bayar sebelum batas waktunya." : "Minta tagihan baru dengan menyebutkan nomor pesanan.";
+        if (ps[1]) ps[1].textContent = self
+          ? "Tekan Buat tagihan baru, lalu bayar sebelum batas waktunya."
+          : isTransfer
+            ? "Sebutkan nomor pesanan jika masih ingin melanjutkan pesanan."
+            : "Minta tagihan baru dengan menyebutkan nomor pesanan.";
       }
     }
 
@@ -414,6 +420,7 @@ const accountClaim = accountClaimUrl();
     // order nothing about what to hand the courier.
     var isCod = !!(order.payment && order.payment.id === "cod");
     var pay = order.payment && order.payment.instruction ? order.payment.instruction : null;
+    var isTransfer = !!(pay && pay.transferDestination) || !!(order.payment && order.payment.id === "transfer");
     var payBox = document.getElementById("pay-instruction");
 
     function panel(title, sub, body, tone) {
@@ -459,16 +466,46 @@ const accountClaim = accountClaimUrl();
       // the saved image into the payment app; scanning your own screen is impossible.
       var lines = "";
       /** A big copyable value: label, mono box, and a Salin button wired below by [data-copy]. */
-      function copyRow(label, value, copyKey) {
+      function copyRow(label, displayValue, copyKey, rawValue) {
+        var copyVal = rawValue != null ? rawValue : displayValue;
         return (
           '<div class="py-2"><p class="text-sm text-[var(--co-muted)]">' + label + "</p>" +
           '<div class="mt-1.5 flex items-stretch gap-2">' +
           '<span class="min-w-0 flex-1 select-all break-all rounded-lg border border-[var(--co-line)] bg-[var(--co-panel)] px-3 py-2.5 font-mono text-lg font-bold tracking-wider text-ink tabular-nums">' +
-          esc(value) + "</span>" +
-          '<button type="button" data-copy="' + copyKey + '" data-copy-value="' + esc(value) +
+          esc(displayValue) + "</span>" +
+          '<button type="button" data-copy="' + copyKey + '" data-copy-value="' + esc(copyVal) +
           '" class="shrink-0 rounded-lg bg-[var(--co-accent)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--co-accent-hover)]">Salin</button>' +
           "</div></div>"
         );
+      }
+      var payTotal = pay.total || buyerPayable;
+      var td = pay.transferDestination && typeof pay.transferDestination === "object" ? pay.transferDestination : null;
+      if (td) {
+        lines += copyRow("Nomor Rekening " + esc(td.bank || "Bank"), td.account || "", "rekening", td.account || "");
+        lines += '<div class="border-b border-[var(--co-line)] pb-2">' + kv("Bank tujuan", esc(td.bank || "—")) + kv("Atas nama", esc(td.holder || "—")) + "</div>";
+        lines += copyRow("Nominal Transfer", idr.format(payTotal), "nominal", String(payTotal));
+        var proofMsg =
+          "Halo " +
+          STORE_NAME +
+          ", saya mengirim bukti transfer pesanan" +
+          (order.number ? " " + order.number : "") +
+          " sebesar " +
+          idr.format(payTotal) +
+          ".";
+        lines +=
+          '<div class="mt-3 rounded-lg border border-[var(--co-line)] bg-[var(--co-panel)] p-3.5 text-sm text-ink">' +
+          '<p class="font-medium">Kirim bukti ke penjual lewat WhatsApp</p>' +
+          '<p class="mt-1 text-xs text-[var(--co-muted)]">Setelah transfer, kirim bukti pembayaran dan sebutkan nomor pesanan agar ' +
+          esc(STORE_NAME) +
+          " segera mengonfirmasi pesananmu.</p>" +
+          (STORE_WA
+            ? '<a data-send-proof-wa href="https://wa.me/' +
+              esc(STORE_WA) +
+              "?text=" +
+              encodeURIComponent(proofMsg) +
+              '" target="_blank" rel="noopener" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--co-accent)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--co-accent-hover)]">Kirim bukti lewat WhatsApp</a>'
+            : "") +
+          "</div>";
       }
       if (pay.virtualAccount) lines += copyRow("Nomor Virtual Account" + (pay.channel && pay.channel.kind === "va" ? " " + esc(pay.channel.label).replace("Virtual Account ", "") : ""), pay.virtualAccount, "va");
       if (pay.paymentCode) lines += copyRow("Kode Pembayaran", pay.paymentCode, "code");
@@ -495,15 +532,6 @@ const accountClaim = accountClaimUrl();
             : "") +
           "</div>";
       }
-      // Task 8.25 (a): the fee the shopper agreed to at checkout IS the fee on the bill. The order API
-      // submits `buyerPayable` (order + our admin fee) as the PSP's grand total, so `pay.total` and the
-      // summary's "Total dibayar" are the same number and the provider adds nothing on top. `pay.total`
-      // is still preferred over our figure: if the provider ever echoed a different grand total
-      // (`feeMismatch`, logged server-side) the VA holds THEIR number, and that is the one an
-      // exact-amount transfer must hit. The breakdown sits under the controls; the amount and the
-      // deadline sit ABOVE them — on a phone the QR is ~320 px tall, and a shopper should not have to
-      // scroll past it to learn how much and until when.
-      var payTotal = pay.total || buyerPayable;
       var adminFee = Math.max(0, Number(pay.admin ?? gatewayFee));
       var expiry = pay.expiresAt ? new Date(pay.expiresAt) : null;
       if (expiry && Number.isNaN(expiry.getTime())) expiry = null;
@@ -525,14 +553,20 @@ const accountClaim = accountClaimUrl();
             kv("Biaya admin", '<span class="tabular-nums">' + idr.format(adminFee) + "</span>")
           : "") +
         kv("Total bayar", '<span class="text-base font-bold">' + idr.format(payTotal) + "</span>") +
-        '<p class="mt-2 text-xs text-[var(--co-muted)]">Bayar <span class="font-medium text-ink">persis</span> sejumlah Total bayar — kurang atau lebih membuat pembayaran tidak terdeteksi otomatis.</p>' +
+        (isTransfer
+          ? '<p class="mt-2 text-xs text-[var(--co-muted)]">Transfer <span class="font-medium text-ink">persis</span> sejumlah Total bayar ke rekening penjual di atas, lalu kirim bukti ke penjual lewat WhatsApp.</p>'
+          : '<p class="mt-2 text-xs text-[var(--co-muted)]">Bayar <span class="font-medium text-ink">persis</span> sejumlah Total bayar — kurang atau lebih membuat pembayaran tidak terdeteksi otomatis.</p>') +
         "</div>";
       var expiredNote =
         '<p id="pay-expired-note" class="mt-3 hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">' +
         (canRetry()
           ? "Tagihan ini sudah kedaluwarsa dan tidak bisa dibayar lagi. Buat tagihan baru untuk pesanan yang sama — jumlahnya tidak berubah."
-          : "Tagihan ini sudah kedaluwarsa dan tidak bisa dibayar lagi. Hubungi " + esc(STORE_NAME) +
-            " dan sebutkan nomor pesanan untuk dibuatkan tagihan baru.") + "</p>";
+          : isTransfer
+            ? "Batas waktu pembayaran pesanan ini sudah habis. Hubungi " +
+              esc(STORE_NAME) +
+              " dan sebutkan nomor pesanan jika masih ingin melanjutkan pesanan."
+            : "Tagihan ini sudah kedaluwarsa dan tidak bisa dibayar lagi. Hubungi " + esc(STORE_NAME) +
+              " dan sebutkan nomor pesanan untuk dibuatkan tagihan baru.") + "</p>";
       lines = head + expiredNote + '<div id="pay-controls" class="mt-2">' + lines + "</div>" + breakdown;
       if (pay.url) {
         lines +=
@@ -557,10 +591,20 @@ const accountClaim = accountClaimUrl();
           "</ol></details>"
         );
       }
-      var kind = pay.channel ? pay.channel.kind : pay.virtualAccount ? "va" : pay.qr ? "qris" : pay.url ? "ewallet" : "";
+      var kind = isTransfer ? "transfer" : pay.channel ? pay.channel.kind : pay.virtualAccount ? "va" : pay.qr ? "qris" : pay.url ? "ewallet" : "";
       var exact = '<span class="font-medium text-ink">persis sejumlah Total bayar</span>';
       var tut = "";
-      if (kind === "va") {
+      if (kind === "transfer") {
+        var trBank = td && td.bank ? esc(td.bank) : "penjual";
+        var trHolder = td && td.holder ? esc(td.holder) : esc(STORE_NAME);
+        tut =
+          tutorial("Cara bayar lewat transfer bank", [
+            "Buka m-banking, internet banking, atau ATM bank mana pun, lalu pilih menu <span class=\"font-medium text-ink\">Transfer</span> ke bank " + trBank + ".",
+            "Salin nomor rekening di atas dan pastikan nama penerima sesuai (<span class=\"font-medium text-ink\">" + trHolder + "</span>).",
+            "Masukkan nominal " + exact + ", lalu selesaikan transfer.",
+            "Simpan bukti transfer, lalu <span class=\"font-medium text-ink\">kirim bukti ke penjual lewat WhatsApp</span> dengan menyebutkan nomor pesanan.",
+          ]);
+      } else if (kind === "va") {
         var bank = pay.channel ? esc(pay.channel.label).replace("Virtual Account ", "") : "bank";
         tut =
           tutorial("Cara bayar lewat m-banking " + bank, [
@@ -694,6 +738,12 @@ const accountClaim = accountClaimUrl();
               ["Paket dikirim", "Kurir mengantar ke " + ((order.shippingAddress && order.shippingAddress.kota) || "alamatmu") + ".", false],
               ["Bayar saat paket tiba", "Serahkan " + idr.format(order.total || 0) + " tunai ke kurir.", false],
             ]
+          : state === "pending" && isTransfer
+            ? [
+                ["Transfer sebelum batas waktu", "Gunakan nomor rekening dan nominal di atas.", true, "pay"],
+                ["Kirim bukti ke penjual lewat WhatsApp", "Sertakan nomor pesanan agar penjual mengonfirmasi pembayaranmu.", false],
+                [STORE_NAME + " memproses dan mengirim", "Pesanan dikemas lalu diserahkan ke kurir setelah pembayaran dikonfirmasi.", false],
+              ]
           : state === "pending"
             ? [
                 ["Bayar sebelum batas waktu", "Gunakan instruksi pembayaran di atas.", true, "pay"],

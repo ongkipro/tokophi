@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Download, Truck, ArrowRight } from "lucide-react";
+import { Download, Truck, Landmark, ArrowRight } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { DateRangeSwitcher } from "@/components/admin/date-range-switcher";
@@ -23,6 +23,7 @@ import {
 import type { ChannelDay, HourPoint, ProductSaleDay } from "@/lib/data/analytics";
 import type { FunnelDay } from "@/lib/data/funnel";
 import type { MengantarNotice } from "@/lib/mengantar-readiness";
+import type { BankTransferNotice } from "@/lib/bank-readiness";
 import type { ReturnsByCourier } from "@/lib/data/returns";
 import type { TicketRow } from "@/lib/data/support";
 import type { DashboardOrderCounts } from "@/lib/data/orders";
@@ -47,6 +48,7 @@ export function DashboardClient({
   storeName,
   ownerName,
   mengantarNotice,
+  bankTransferNotice,
 }: {
   days: DayPoint[];
   hours: HourPoint[];
@@ -65,6 +67,8 @@ export function DashboardClient({
   ownerName?: string;
   /** Pengiriman lewat Mengantar belum aktif untuk toko ini — `getMengantarDashboardNotice()`. */
   mengantarNotice?: MengantarNotice | null;
+  /** Rekening bank belum diisi untuk menerima Transfer Bank — `getBankTransferDashboardNotice()`. */
+  bankTransferNotice?: BankTransferNotice | null;
 }) {
   const [range, setRange] = useState<RangeKey>("30d");
   const s = getSummary(days, range);
@@ -122,6 +126,25 @@ export function DashboardClient({
           </div>
           <Button nativeButton={false} variant="outline" className="shrink-0 gap-1.5" render={<Link href={mengantarNotice.href} />}>
             {mengantarNotice.cta} <ArrowRight className="size-4" aria-hidden />
+          </Button>
+        </div>
+      )}
+
+      {bankTransferNotice && (
+        <div
+          role="status"
+          data-bank-transfer-notice
+          className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <Landmark className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{bankTransferNotice.title}</p>
+              <p className="text-sm text-muted-foreground">{bankTransferNotice.body}</p>
+            </div>
+          </div>
+          <Button nativeButton={false} variant="outline" className="shrink-0 gap-1.5" render={<Link href={bankTransferNotice.href} />}>
+            {bankTransferNotice.cta} <ArrowRight className="size-4" aria-hidden />
           </Button>
         </div>
       )}

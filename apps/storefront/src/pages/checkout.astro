@@ -3,11 +3,11 @@ import { ShoppingCart, Banknote, MapPin, Truck, ChevronDown, Info } from "@lucid
 import PayIcon from "../components/PayIcon.astro";
 import CheckoutCodes from "../components/CheckoutCodes.astro";
 import CheckoutLayout from "../layouts/CheckoutLayout.astro";
-import { enabledPaymentChannels, storeCodPolicy, storeTaxSettings, storeFreeShip, storeAffiliateEnabled, UPLOAD_WIDTHS } from "../data/catalog";
+import { enabledPaymentChannels, storeCodPolicy, storeTaxSettings, storeFreeShip, storeAffiliateEnabled, storeManualTransferOffer, UPLOAD_WIDTHS } from "../data/catalog";
 import { noVariantChoice } from "../lib/cart-variant";
+import { buildCheckoutPayGroups } from "../lib/checkout-payments";
 import { ONGKIR_API, ORDER_API, PROMO_API } from "../lib/public-api";
 import { getRecoveredCheckout } from "../data/checkout";
-import { PAYMENT_FEES, channelFeeValue, type FeeKind } from "@tokophi/lib/payment-fees";
 import { COD_FEE_MIN_IDR, COD_FEE_RATE } from "@tokophi/lib/order-finance";
 
 // ADR 0009 §4 — checkout is LOCKED (not part of the Store Builder); its only per-store variance is
@@ -22,53 +22,12 @@ const catalog = Astro.locals.catalog;
 // the "why not import.meta.env" story lives there. Handed to the client via define:vars below.
 const STORE_SLUG = store.slug;
 
-// Payment channels = whatever the platform (super-admin) enabled (platform_payment_channels),
-// read per request. Brand hidden — generic method labels only.
-const payDesc = (kind: string, label: string) =>
-  kind === "qris" ? "Scan dari semua e-wallet & m-banking"
-  : kind === "va" ? "Bayar via ATM / m-banking"
-  : kind === "ewallet" ? `Bayar pakai saldo ${label}`
-  : kind === "retail" ? `Bayar tunai di gerai ${label}`
-  : "Bayar online";
-const PAYMENTS = (await enabledPaymentChannels()).map((c) => {
-  const fee = PAYMENT_FEES[c.kind as FeeKind];
-  return {
-    id: c.code,
-    label: c.label,
-    kind: c.kind,
-    desc: payDesc(c.kind, c.label),
-    feeType: fee?.type ?? "flat",
-    // Per-CHANNEL value (owner rulings 2026-08-24 / 2026-09-10): VABCA Rp6.500, other VAs Rp3.000 — the override
-    // table in payment-fees.ts, so the radio each bank renders carries ITS OWN price.
-    feeValue: fee ? channelFeeValue(fee.kind, c.code) : 0,
-    // Which number a pct fee multiplies. QRIS = "omset" (goods after discount), not the payable —
-    // the client mirror reads this attribute instead of assuming a base.
-    feeBase: fee?.base ?? "payable",
-  };
-});
-
-// Group by kind. A flat list of 6 radios made the five Virtual Accounts look like five unrelated
-// choices, so the shopper had to read every row to find their bank. Grouping is the whole job of this
-// screen: pick a FAMILY first (I'll scan a QR / I'll transfer / I'll pay at a minimart), then a bank.
-// Order is by how Indonesians actually pay, not alphabetically.
-const KIND_ORDER = ["qris", "va", "ewallet", "retail"] as const;
-const KIND_META: Record<string, { title: string; hint: string }> = {
-  qris: { title: "QRIS", hint: "Scan dari e-wallet atau m-banking mana pun" },
-  va: { title: "Transfer Bank (Virtual Account)", hint: "Bayar lewat ATM, m-banking, atau internet banking" },
-  ewallet: { title: "E-Wallet", hint: "Bayar pakai saldo dompet digital" },
-  retail: { title: "Gerai Retail", hint: "Bayar tunai di minimarket" },
-};
-// Inside a group, a channel is shown by what DISTINGUISHES it. The five VA labels all read "Virtual
-// Account <Bank>" under a heading that already says Virtual Account — so the shopper reads the same
-// two words five times to find one that differs. Strip the prefix and only the bank remains.
-const shortLabel = (label: string, kind: string) =>
-  kind === "va" ? label.replace(/^Virtual Account\s+/i, "") : label;
-
-const PAY_GROUPS = KIND_ORDER.map((kind) => ({
-  kind,
-  ...KIND_META[kind],
-  items: PAYMENTS.filter((p) => p.kind === kind).map((p) => ({ ...p, short: shortLabel(p.label, p.kind) })),
-})).filter((g) => g.items.length > 0);
+// Payment choices: store manual bank transfer (SOM-1c, Rp0 fee, first when enabled & complete)
+// followed by enabled gateway channels, grouped by family (`src/lib/checkout-payments.ts`).
+const PAY_GROUPS = buildCheckoutPayGroups(
+  await enabledPaymentChannels(),
+  await storeManualTransferOffer(store.id),
+);
 
 // COD is NOT a payment channel like the others — it is a merchant switch (store_settings.cod_enabled,
 // migration 0038, default OFF) narrowed further by the PLATFORM's risk limits (platform_cod: a max
@@ -593,7 +552,7 @@ const RECOVER = recovered && {
           <legend class="text-base font-semibold text-ink">Pembayaran</legend>
           {/* Under the heading, not under the list — the reference's placement, and the better one:
               it reassures BEFORE the shopper picks a method, not after they already have. */}
-          <p class="mb-4 mt-1 text-sm text-[var(--co-muted)]">Pembayaran diproses aman — disediakan TokoΦ.</p>
+          <p class="mb-4 mt-1 text-sm text-[var(--co-muted)]">Pilih metode pembayaran untuk menyelesaikan pesanan ini.</p>
 
           {/* ONE BOX, hairline-divided rows — the same shape as Pengiriman above and as the reference.
               This was a stack of floating cards with an inconsistent hierarchy: QRIS was a selectable
@@ -606,6 +565,9 @@ const RECOVER = recovered && {
               selected" when one row was. The active frame belongs on the active choice; see the group
               wrapper below. */}
           <div class="divide-y divide-[var(--co-line)] overflow-hidden rounded-lg border border-[var(--co-line)]">
+            {PAY_GROUPS.length === 0 && !COD_ENABLED && (
+              <p class="px-4 py-3.5 text-sm text-[var(--co-muted)]">Toko ini belum mengaktifkan metode pembayaran online.</p>
+            )}
             {PAY_GROUPS.map((group) => (
               /* THE FRAME LIVES HERE — on the group that is actually chosen, sized to it exactly.
                  `outline`, not `ring`: an inset ring is painted UNDER this element's own `divide-y`

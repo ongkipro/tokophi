@@ -1,48 +1,75 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PaymentMethodOffer, PluginOrderPaymentInput, RetryPluginPaymentResult } from "@/lib/plugins/registry";
 
-// PAY-RETRY — "Bayar ulang" against REAL PostgreSQL, through the real route and the real AutoLaris
-// client (`alCreateOrder` → `parseAlExpiry`), with `fetch` stubbed. The claims are about a row lock,
-// a WHERE clause and what lands in `payments`: a mocked database could only agree with itself.
-//
-// 🔴 NO VENDOR IS EVER CALLED. `AUTOLARIS_BASE` is an `.invalid` host (RFC 2606) and the stub
-// refuses every URL that does not start with it, so a mis-wired base fails the test instead of
-// reaching AutoLaris.
+// PAY-RETRY + SOM-5 — "Bayar ulang" against REAL PostgreSQL, through the real route and the payment
+// plugin seam (`@/lib/plugins/registry`). Platform AutoLaris keys are never used on order paths.
+// The claims are about the row lock, advisory lock, WHERE clause, refusal vs unknown-outcome
+// distinction, `channel_off` when a store's plugin disables the channel, and `transfer` 404.
 
 const URL = process.env.TEST_DATABASE_URL;
 const suite = URL ? describe : describe.skip;
 const runId = randomUUID().slice(0, 8);
-const FAKE_BASE = "https://autolaris.invalid";
 const CHANNEL = `QRT${runId}`.toUpperCase();
 
 type VendorAnswer = { kind: "ok"; expired: string } | { kind: "refuse" } | { kind: "throw" };
-const vendor = {
+const vendor = vi.hoisted(() => ({
+  enabled: true,
   next: [] as VendorAnswer[],
-  calls: [] as { url: string; body: Record<string, unknown> }[],
+  calls: [] as { storeId: string; pluginId: string; channelCode: string; order: PluginOrderPaymentInput }[],
   gate: null as null | Promise<void>,
-};
-const fakeFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-  const url = String(input);
-  if (!url.startsWith(FAKE_BASE)) throw new Error(`test fetch refused a non-stub URL: ${url}`);
-  const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
-  vendor.calls.push({ url, body });
-  if (vendor.gate) await vendor.gate;
-  const a = vendor.next.shift() ?? { kind: "ok", expired: "2099-01-01 00:00:00" };
-  if (a.kind === "throw") throw new TypeError("fetch failed");
-  if (a.kind === "refuse") return new Response(JSON.stringify({ rc: "07", ket: "Saldo merchant tidak cukup (vendor words)" }));
-  return new Response(
-    JSON.stringify({
-      rc: "00",
-      ket: "SUCCESS",
-      data: {
-        transaction_id: `TRX-${randomUUID().slice(0, 8)}`,
-        total: Number(body.grand_total),
-        biaya_admin: 700,
-        payment_info: { expired: a.expired, va: "", qr: "00020101021226NEWQR6304ABCD", url: "" },
+}));
+
+vi.mock("@/lib/plugins/registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/plugins/registry")>();
+  return {
+    ...actual,
+    listPluginPaymentMethods: vi.fn(async (): Promise<PaymentMethodOffer[]> =>
+      vendor.enabled
+        ? [{ pluginId: "test-pay", code: CHANNEL, label: "QRIS Uji", kind: "qris" }]
+        : [],
+    ),
+    runPluginRetryPayment: vi.fn(
+      async (
+        storeId: string,
+        pluginId: string,
+        channelCode: string,
+        order: PluginOrderPaymentInput,
+      ): Promise<RetryPluginPaymentResult> => {
+        vendor.calls.push({ storeId, pluginId, channelCode, order });
+        if (vendor.gate) await vendor.gate;
+        const a = vendor.next.shift() ?? { kind: "ok", expired: "2099-01-01T00:00:00.000Z" };
+        if (a.kind === "throw") {
+          return { ok: false, outcome: "unknown", error: "Metode ini sedang tidak tersedia." };
+        }
+        if (a.kind === "refuse") {
+          return {
+            ok: false,
+            outcome: "refused",
+            error: "Metode ini sedang tidak tersedia.",
+            sellerReason: "Saldo merchant tidak cukup (vendor words)",
+          };
+        }
+        return {
+          ok: true,
+          instruction: {
+            provider: "test-pay",
+            externalId: `TRX-${randomUUID().slice(0, 8)}`,
+            method: "qris",
+            channelCode,
+            channelLabel: "QRIS Uji",
+            channelKind: "qris",
+            amountIdr: order.amountIdr,
+            adminFeeIdr: order.adminFeeIdr,
+            totalIdr: order.totalIdr,
+            qr: "00020101021226NEWQR6304ABCD",
+            expiresAt: a.expired,
+          },
+        };
       },
-    }),
-  );
+    ),
+  };
 });
 
 let client: Sql;
@@ -82,7 +109,7 @@ async function makeOrder(opts: {
     const f = opts.first ?? {};
     await client`
       insert into payments (order_id, store_id, method, amount_idr, admin_fee, total, status, provider, reff_id, channel_code, qr, expires_at)
-      values (${o.id}, ${storeId}, ${f.method ?? "qris"}, 100000, 700, 100700, ${f.status ?? "menunggu"}, 'autolaris', ${number},
+      values (${o.id}, ${storeId}, ${f.method ?? "qris"}, 100000, 0, 100000, ${f.status ?? "menunggu"}, 'test-pay', ${number},
               ${CHANNEL}, '00020101021226OLDQR6304ABCD',
               ${f.expiresAt === undefined ? new Date(Date.now() - 3600_000) : f.expiresAt})`;
   }
@@ -93,17 +120,14 @@ const rowsOf = (orderId: string) =>
   client<{
     reff_id: string; status: string; request_state: string | null; request_error: string | null;
     amount_idr: string; admin_fee: string; total: string; channel_code: string; qr: string | null;
-    expires_at: Date | null; trx_id: string | null;
+    expires_at: Date | null; trx_id: string | null; provider: string | null;
   }[]>`
-    select reff_id, status, request_state, request_error, amount_idr, admin_fee, total, channel_code, qr, expires_at, trx_id
+    select reff_id, status, request_state, request_error, amount_idr, admin_fee, total, channel_code, qr, expires_at, trx_id, provider
       from payments where order_id = ${orderId} order by created_at, id`;
 
 beforeAll(async () => {
   if (!URL) return;
   process.env.DATABASE_URL = URL;
-  process.env.AUTOLARIS_BASE = FAKE_BASE;
-  process.env.AUTOLARIS_API_KEY = "test-key-not-real";
-  vi.stubGlobal("fetch", fakeFetch);
   client = postgres(URL, { max: 6 });
   ({ POST } = await import("./route"));
   const [acc] = await client<{ id: string }[]>`insert into accounts (name) values (${`Retry ${runId}`}) returning id`;
@@ -115,47 +139,43 @@ beforeAll(async () => {
   const [c] = await client<{ id: string }[]>`
     insert into customers (store_id, name, email, phone) values (${storeId}, 'Siti Pembeli', 'siti@example.test', '6281234567890') returning id`;
   customerId = c.id;
-  await client`insert into platform_payment_channels (channel, label, kind, enabled, active) values (${CHANNEL}, 'QRIS Uji', 'qris', true, true)`;
 });
 
 afterAll(async () => {
   if (!client) return;
-  vi.unstubAllGlobals();
   await client`delete from payments where store_id = ${storeId}`;
   await client`delete from orders where store_id = ${storeId}`;
   await client`delete from customers where store_id = ${storeId}`;
   await client`delete from stores where id = ${storeId}`;
   await client`delete from accounts where id = ${accountId}`;
-  await client`delete from platform_payment_channels where channel = ${CHANNEL}`;
   await client.end();
 });
 
 beforeEach(() => {
+  vendor.enabled = true;
   vendor.next = [];
   vendor.calls = [];
   vendor.gate = null;
 });
 
-suite("POST /api/public/pay/retry (real PostgreSQL, stubbed vendor)", () => {
+suite("POST /api/public/pay/retry (real PostgreSQL, payment plugin seam)", () => {
   it("expired QRIS → ONE new instruction for the same order, same money, fresh reference; the old row is closed", async () => {
     const o = await makeOrder();
-    vendor.next.push({ kind: "ok", expired: "2099-11-13 16:45:00" });
+    vendor.next.push({ kind: "ok", expired: "2099-11-13T09:45:00.000Z" });
     const res = await retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.10");
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     const json = await res.json();
     expect(json.ok).toBe(true);
     expect(json.payment.qr).toBe("00020101021226NEWQR6304ABCD");
-    expect(json.payment.total).toBe(100700);
-    // The vendor's zoneless WIB wall clock, handed on as an instant.
+    expect(json.payment.total).toBe(100000);
     expect(json.payment.expiresAt).toBe("2099-11-13T09:45:00.000Z");
 
     expect(vendor.calls).toHaveLength(1);
-    expect(vendor.calls[0].url).toBe(`${FAKE_BASE}/api/h2h/submit`);
-    expect(vendor.calls[0].body.reff_id).toBe(`${o.number}-2`);
-    expect(vendor.calls[0].body.grand_total).toBe("100700");
-    expect(vendor.calls[0].body.channel_code).toBe(CHANNEL);
-    expect(String(vendor.calls[0].body.callback_url)).toContain("/api/public/pay/callback");
+    expect(vendor.calls[0].pluginId).toBe("test-pay");
+    expect(vendor.calls[0].channelCode).toBe(CHANNEL);
+    expect(vendor.calls[0].order.reffId).toBe(`${o.number}-2`);
+    expect(vendor.calls[0].order.totalIdr).toBe(100000);
 
     const rows = await rowsOf(o.id);
     expect(rows.map((r) => [r.reff_id, r.status])).toEqual([
@@ -163,13 +183,14 @@ suite("POST /api/public/pay/retry (real PostgreSQL, stubbed vendor)", () => {
       [`${o.number}-2`, "menunggu"],
     ]);
     const n = rows[1];
+    expect(n.provider).toBe("test-pay");
     expect(n.request_state).toBe("accepted");
-    expect([Number(n.amount_idr), Number(n.admin_fee), Number(n.total)]).toEqual([100000, 700, 100700]);
+    expect([Number(n.amount_idr), Number(n.admin_fee), Number(n.total)]).toEqual([100000, 0, 100000]);
     expect(n.expires_at?.toISOString()).toBe("2099-11-13T09:45:00.000Z");
     expect(n.trx_id).toMatch(/^TRX-/);
   });
 
-  it("a second press while the new bill is live re-shows THAT bill — no second vendor call, no second row", async () => {
+  it("a second press while the new bill is live re-shows THAT bill — no second plugin call, no second row", async () => {
     const o = await makeOrder();
     await retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.11");
     const again = await (await retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.11")).json();
@@ -185,7 +206,6 @@ suite("POST /api/public/pay/retry (real PostgreSQL, stubbed vendor)", () => {
     vendor.gate = new Promise<void>((r) => (open = r));
     const a = retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.12");
     const b = retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.13");
-    // Let the loser reach its decision while the winner's vendor call is still in flight.
     await new Promise((r) => setTimeout(r, 300));
     open();
     const answers = await Promise.all([a, b].map(async (p) => (await p).json()));
@@ -237,7 +257,7 @@ suite("POST /api/public/pay/retry (real PostgreSQL, stubbed vendor)", () => {
     expect(vendor.calls).toHaveLength(0);
   });
 
-  it("a vendor REFUSAL fails the attempt (retryable) and never shows the vendor's words", async () => {
+  it("a plugin REFUSAL fails the attempt (retryable) and never shows the vendor's words", async () => {
     const o = await makeOrder();
     vendor.next.push({ kind: "refuse" });
     const res = await retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.17");
@@ -248,10 +268,9 @@ suite("POST /api/public/pay/retry (real PostgreSQL, stubbed vendor)", () => {
     const rows = await rowsOf(o.id);
     expect(rows[1]).toMatchObject({ status: "gagal", request_state: "failed" });
     expect(rows[1].request_error).toContain("vendor words"); // kept for the Seller
-    // …and the shopper may try again: attempt 3.
     const ok = await (await retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.17")).json();
     expect(ok.ok).toBe(true);
-    expect(vendor.calls.at(-1)?.body.reff_id).toBe(`${o.number}-3`);
+    expect(vendor.calls.at(-1)?.order.reffId).toBe(`${o.number}-3`);
   });
 
   it("a THROWN call is an unknown outcome: no further bill until it is bounded", async () => {
@@ -278,15 +297,33 @@ suite("POST /api/public/pay/retry (real PostgreSQL, stubbed vendor)", () => {
     expect(await rowsOf(o.id)).toHaveLength(5);
   });
 
-  it("a channel the platform switched off since checkout is not re-billed", async () => {
+  it("a channel with no active payment plugin is refused with channel_off (never falls back to platform AutoLaris)", async () => {
     const o = await makeOrder();
-    await client`update platform_payment_channels set enabled = false where channel = ${CHANNEL}`;
-    try {
-      const res = await retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.19");
-      expect((await res.json()).code).toBe("channel_off");
-      expect(await rowsOf(o.id)).toHaveLength(1);
-    } finally {
-      await client`update platform_payment_channels set enabled = true where channel = ${CHANNEL}`;
-    }
+    vendor.enabled = false;
+    const res = await retry({ storeSlug: slug, orderNumber: o.number, token: o.token }, "203.0.113.19");
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe("channel_off");
+    expect(await rowsOf(o.id)).toHaveLength(1);
+  });
+
+  it("refuses manual bank transfer orders with 404 (both with NULL token hash and even if a hash were stored)", async () => {
+    const numNull = `PHI-${randomUUID().slice(0, 12).toUpperCase()}`;
+    const [oNull] = await client<{ id: string }[]>`
+      insert into orders (store_id, customer_id, number, status, financial_status, total_idr, placed_at, pay_token_hash)
+      values (${storeId}, ${customerId}, ${numNull}, 'baru', 'pending', 100000, ${new Date(Date.now() - 3 * 3600_000)}, null)
+      returning id`;
+    await client`
+      insert into payments (order_id, store_id, method, amount_idr, admin_fee, total, status, provider, reff_id, channel_code)
+      values (${oNull.id}, ${storeId}, 'transfer', 100000, 0, 100000, 'menunggu', 'manual', ${numNull}, 'transfer')`;
+    const r1 = await retry({ storeSlug: slug, orderNumber: numNull, token: token() }, "203.0.113.20");
+    expect(r1.status).toBe(404);
+    expect((await r1.json()).code).toBe("not_found");
+
+    const oHashed = await makeOrder({ first: { method: "transfer", status: "menunggu", expiresAt: new Date(Date.now() - 3600_000) } });
+    const r2 = await retry({ storeSlug: slug, orderNumber: oHashed.number, token: oHashed.token }, "203.0.113.21");
+    expect(r2.status).toBe(404);
+    expect((await r2.json()).code).toBe("not_found");
+    expect(await rowsOf(oHashed.id)).toHaveLength(1);
+    expect(vendor.calls).toHaveLength(0);
   });
 });

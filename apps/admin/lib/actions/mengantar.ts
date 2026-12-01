@@ -4,7 +4,6 @@ import { requireCapability } from "@/lib/rbac";
 import { getSession } from "@/lib/auth";
 import {
   connectStoreMengantar,
-  NOT_ON_MENGANTAR_MSG,
   storeShippingProvider,
   mengantarAccountStatus,
   requeueMengantar,
@@ -12,7 +11,9 @@ import {
   rotateStoreMengantarKey,
   type MgAccountStatus,
 } from "@tokophi/db/mengantar-account";
-import { mengantarStoreBalance, payMengantarUnpaid } from "@/lib/mengantar-shipping";
+import { eq } from "drizzle-orm";
+import { mengantarStoreWalletSummary, payMengantarUnpaid } from "@/lib/mengantar-shipping";
+import type { MgInvoice } from "@tokophi/lib/mengantar";
 import { getProviderConfig } from "@tokophi/lib/provider-config";
 import { schema } from "@tokophi/db";
 import { withTenant } from "@/lib/tenant";
@@ -27,6 +28,10 @@ import { can } from "@/lib/rbac-policy";
 
 export type MengantarCardState = Omit<MgAccountStatus, "retryAfterAt" | "connectedAt" | "updatedAt"> & {
   balance: number | null;
+  /** SOM-7c: read-only recent shipping & COD settlement invoices from Mengantar (never a withdraw action). */
+  invoices: MgInvoice[] | null;
+  /** SOM-7c: store is suspended/closed on TokoΦ → new Mengantar calls paused. */
+  suspended: boolean;
   connectedAt: string | null;
   /** Whether THIS store's checkout quotes through Mengantar now, and the first reason it does not. */
   checkout: MengantarReadiness;
@@ -38,8 +43,8 @@ export type MengantarCardState = Omit<MgAccountStatus, "retryAfterAt" | "connect
 const canRegister = (m: { partnerBase: string | null; partnerId: string | null; partnerSecret: string | null }) => !!(m.partnerBase && m.partnerId && m.partnerSecret);
 
 /** One computation for every screen that says whether checkout uses Mengantar (card + Jasa Kirim). */
-async function readinessFor(storeId: string, state: string, lastErrorCode: string | null, storeOnMengantar: boolean): Promise<MengantarReadiness> {
-  const [cfg, [pickup]] = await Promise.all([
+async function readinessFor(storeId: string, state: string, lastErrorCode: string | null, storeOnMengantar: boolean): Promise<{ readiness: MengantarReadiness; suspended: boolean }> {
+  const [cfg, [pickup], [st]] = await Promise.all([
     getProviderConfig(),
     withTenant(storeId, (db) =>
       db
@@ -47,17 +52,29 @@ async function readinessFor(storeId: string, state: string, lastErrorCode: strin
         .from(schema.storeSettings)
         .limit(1),
     ),
+    withTenant(storeId, (db) =>
+      db
+        .select({ status: schema.stores.status, suspendedAt: schema.stores.suspendedAt })
+        .from(schema.stores)
+        .where(eq(schema.stores.id, storeId))
+        .limit(1),
+    ),
   ]);
-  return mengantarReadiness({
-    storeOnMengantar,
-    switchOn: cfg.shipping === "mengantar",
-    envNamed: cfg.mengantar.envSource === "env",
-    canRegister: canRegister(cfg.mengantar),
-    state,
-    lastErrorCode,
-    hasPickupAddress: pickup?.kecamatan != null,
-    hasPickupArea: !!pickup?.area?.trim(),
-  });
+  const suspended = !st || st.suspendedAt !== null || st.status === "suspended";
+  return {
+    suspended,
+    readiness: mengantarReadiness({
+      storeOnMengantar,
+      switchOn: cfg.shipping === "mengantar",
+      envNamed: cfg.mengantar.envSource === "env",
+      canRegister: canRegister(cfg.mengantar),
+      state,
+      lastErrorCode,
+      hasPickupAddress: pickup?.kecamatan != null,
+      hasPickupArea: !!pickup?.area?.trim(),
+      suspended,
+    }),
+  };
 }
 
 /**
@@ -69,7 +86,7 @@ export async function getShippingViaMengantar(): Promise<boolean> {
   if (!session) return false;
   if ((await storeShippingProvider(session.storeId)) !== "mengantar") return false; // ADR 0019
   const s = await mengantarAccountStatus(session.storeId);
-  return (await readinessFor(session.storeId, s.state, s.lastErrorCode, true)).active;
+  return (await readinessFor(session.storeId, s.state, s.lastErrorCode, true)).readiness.active;
 }
 
 /**
@@ -84,21 +101,21 @@ export async function getMengantarDashboardNotice(): Promise<MengantarNotice | n
   // ADR 0019 / ADR 0004: a store on the default provider sees no Mengantar banner — it has nothing to connect.
   if ((await storeShippingProvider(session.storeId)) !== "mengantar") return null;
   const s = await mengantarAccountStatus(session.storeId);
-  return mengantarNotice(await readinessFor(session.storeId, s.state, s.lastErrorCode, true), canFix);
+  return mengantarNotice((await readinessFor(session.storeId, s.state, s.lastErrorCode, true)).readiness, canFix);
 }
 
 /**
  * Read for the Pengaturan card (owner-only screen section; the read itself names no secret).
- * `null` = this store is NOT on Mengantar (ADR 0019) → the card renders nothing: a KiriminAja seller is
- * never shown a provider brand or a button for an account TokoΦ will not create (ADR 0004).
+ * SOM-7a: every store can register & manage its own Mengantar account (readiness still reports whether
+ * checkout currently quotes through Mengantar).
  */
 export async function getMengantarCard(): Promise<MengantarCardState | null> {
   const { storeId } = await requireCapability("settings:write");
-  if ((await storeShippingProvider(storeId)) !== "mengantar") return null;
+  const onMg = (await storeShippingProvider(storeId)) === "mengantar";
   const s = await mengantarAccountStatus(storeId);
-  const [balance, checkout, cfg] = await Promise.all([
-    s.state === "connected" ? mengantarStoreBalance(storeId) : Promise.resolve(null),
-    readinessFor(storeId, s.state, s.lastErrorCode, true),
+  const [wallet, r, cfg] = await Promise.all([
+    s.state === "connected" ? mengantarStoreWalletSummary(storeId) : Promise.resolve({ balance: null, invoices: null }),
+    readinessFor(storeId, s.state, s.lastErrorCode, onMg),
     getProviderConfig(),
   ]);
   return {
@@ -108,11 +125,14 @@ export async function getMengantarCard(): Promise<MengantarCardState | null> {
     partnerId: s.partnerId,
     keyHint: s.keyHint,
     ownerEmail: s.ownerEmail,
+    requestedEmail: s.requestedEmail,
     lastErrorCode: s.lastErrorCode,
     lastError: s.lastError,
     connectedAt: s.connectedAt ? s.connectedAt.toISOString() : null,
-    balance,
-    checkout,
+    balance: wallet.balance,
+    invoices: wallet.invoices,
+    suspended: r.suspended,
+    checkout: r.readiness,
     canRegister: canRegister(cfg.mengantar),
   };
 }
@@ -125,13 +145,40 @@ export async function connectMengantar(): Promise<{ ok: boolean; message: string
   // Super Admin could consent for the owner — the exact thing the operator path (`source: "operator"`) is
   // not allowed to do.
   if (session.imp) return { ok: false, message: "Persetujuan Mengantar hanya bisa diberikan pemilik toko sendiri, bukan dari Super Admin." };
-  // ADR 0019: the seller never chooses the provider — a store TokoΦ has not put on Mengantar gets no account
-  // (`connectStoreMengantar` refuses too; this answers before any consent is written in the owner's name).
-  if ((await storeShippingProvider(session.storeId)) !== "mengantar") return { ok: false, message: NOT_ON_MENGANTAR_MSG };
   const before = await mengantarAccountStatus(session.storeId);
   if (before.state === "connected") return { ok: true, message: "Akun Mengantar toko sudah terhubung." };
   const refusal = sellerConnectRefusal(before, Date.now());
   if (refusal) return { ok: false, message: refusal };
+  const o = { source: "pengaturan" as const, actorUserId: session.userId };
+  if (before.state !== "none") await requeueMengantar(session.storeId, o);
+  const r = await connectStoreMengantar(session.storeId, o);
+  revalidatePath("/pengaturan");
+  return { ok: r.state === "connected", message: r.message };
+}
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/**
+ * SOM-7a (readiness §9.1): save a dedicated email for the store's NEW Mengantar account (e.g. after
+ * `email_taken` when the owner's login email is already registered on Mengantar) and retry registration.
+ */
+export async function saveMengantarEmailAndConnect(rawEmail: string): Promise<{ ok: boolean; message: string }> {
+  const session = await requireCapability("settings:write");
+  if (session.imp) return { ok: false, message: "Persetujuan Mengantar hanya bisa diberikan pemilik toko sendiri, bukan dari Super Admin." };
+  const email = String(rawEmail ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return { ok: false, message: "Format email akun Mengantar tidak valid." };
+  const before = await mengantarAccountStatus(session.storeId);
+  if (before.state === "connected") return { ok: true, message: "Akun Mengantar toko sudah terhubung." };
+  if (before.state !== "email_taken") {
+    const refusal = sellerConnectRefusal(before, Date.now());
+    if (refusal) return { ok: false, message: refusal };
+  }
+  await withTenant(session.storeId, async (tx) => {
+    await tx
+      .update(schema.storeSettings)
+      .set({ mengantarEmail: email })
+      .where(eq(schema.storeSettings.storeId, session.storeId));
+  });
   const o = { source: "pengaturan" as const, actorUserId: session.userId };
   if (before.state !== "none") await requeueMengantar(session.storeId, o);
   const r = await connectStoreMengantar(session.storeId, o);

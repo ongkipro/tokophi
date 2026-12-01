@@ -16,7 +16,7 @@ const description = "Alur membuka toko di TokoΦ: daftar tanpa kartu kredit, dit
 const start = [
   { title: "Daftar", body: "Isi nama toko, email, dan kata sandi. Profil pemilik dan alamat penjemputan paket bisa diisi sekarang atau nanti. Tanpa kartu kredit." },
   { title: "Ditinjau tim TokoΦ", body: "Setiap toko baru diperiksa lebih dulu. Selama menunggu, Dashboard Seller sudah bisa dibuka, tetapi belum bisa diubah." },
-  { title: "Siapkan toko", body: "Setelah disetujui, tambahkan produk, susun tampilan toko, pilih kurir, dan daftarkan rekening untuk penarikan saldo." },
+  { title: "Siapkan toko", body: "Setelah disetujui, tambahkan produk, susun tampilan toko, pilih kurir, dan isi rekening bank untuk menerima transfer pembeli." },
   { title: "Bagikan dan terima pesanan", body: "Bagikan alamat toko di bio, chat, atau iklan. Pesanan, pembayaran, dan pengiriman tercatat di Dashboard Seller." },
 ] as const;
 
@@ -31,7 +31,7 @@ const billing = [
 <MarketingLayout {title} {description} path="/cara-kerja/">
   <PageIntro
     title="Dari daftar sampai pesanan pertama."
-    lede="Membuka toko di TokoΦ tidak butuh akun payment gateway, akun kurir, atau jasa pembuat website. Ini urutannya, dan kapan Anda mulai membayar."
+    lede="Membuka toko di TokoΦ tidak butuh jasa pembuat website. Isi rekening bank untuk menerima transfer langsung, lalu sambungkan pengiriman dari satu Dashboard Seller."
     primary={{ href: signupUrl, label: `Coba gratis ${PRICE.trialDays} hari` }}
     secondary={{ href: "/harga/", label: "Lihat harga" }}
   />

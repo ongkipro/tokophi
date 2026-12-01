@@ -80,3 +80,8 @@ workspace receiving identical data from both products.
   **Tema** (`/plugin`), and an enabled plugin contributes its own menu rows as children of that row. Everything
   else in §2 stands. Design and tasks: `specs/docs/tasks/2026-11-15-plugin-menu-and-crm-followup.md` (PLUG-NAV).
 - **2026-11-16 — shipped (PLUG-NAV):** `/plugin` under Tema; `/pengaturan?section=plugin` redirects there. Plugin-contributed child rows are PLUG-NAV-2, deferred until a plugin has a page of its own.
+- **2026-12-01 — payment-plugin hook amendment (SOM-3, ADR 0023, `PAYMENT_PLUGIN_SPEC.md` §4):**
+  Extends §2.3 with one narrow, opt-in payment-plugin contract in `apps/admin/lib/plugins/registry.ts`: `paymentMethods(ctx)`, `startPayment(ctx, order, channelCode)`, `retryPayment(ctx, order, channelCode)`, and `handleCallback(req, storeHandle)`. Every core invariant in §2 still stands:
+  - **Dormant = zero effect:** if a store has no `store_plugins` row, `enabled = false`, or `broken_at IS NOT NULL`, the core never calls any payment hook for that store.
+  - **Failure isolation:** `startPayment` runs strictly **after** `db.transaction(…)` commits (pinned by `payment-hook-position.test.ts`). A failure fails only that payment method (`503` with `orderCreated: true`, copy *"Metode ini sedang tidak tersedia."*), never rolling back the order.
+  - **No order writes in plugins (§2.7 stands):** `lib/plugins/**` still never writes `orders` or calls `applyOrderStatusChange` (`no-order-writes.test.ts`). `handleCallback` returns a `PluginCallbackOutcome` value and the core callback route performs the `payments` CAS, `applyOrderStatusChange`, and `releasePurchase`.

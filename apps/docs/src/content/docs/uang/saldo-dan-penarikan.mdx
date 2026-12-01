@@ -10,7 +10,11 @@ import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 import saldo from "../../../assets/screens/seller-saldo-1600.webp";
 
-Setelah membaca ini Anda tahu arti setiap angka di halaman **Saldo**, kapan uang dari sebuah pesanan bisa ditarik, dan cara mencairkannya ke rekening bank Anda.
+Setelah membaca ini Anda tahu arti setiap angka di halaman **Saldo**, cara mengisi rekening untuk menerima transfer langsung dari pembeli, dan cara mencairkan saldo yang masih tercatat ke rekening bank Anda.
+
+:::note[Transfer Bank langsung ke rekening Anda]
+Pembeli yang memilih **Transfer Bank** di checkout mentransfer langsung ke rekening yang Anda isi di **Pengaturan → Rekening** — dananya tidak masuk ke Saldo TokoΦ dan tidak perlu ditarik. Setelah menerima bukti transfer dari pembeli lewat WhatsApp, buka detail pesanan lalu klik **Tandai lunas**.
+:::
 
 ## Yang Anda perlukan
 
@@ -32,8 +36,9 @@ Buka **Keuangan → Saldo Saya**, atau klik ikon dompet dan angka saldo di bilah
 
 | Jenis pesanan | Masuk **Dana dalam proses** | Pindah ke **Saldo tersedia** |
 |---|---|---|
-| QRIS atau Virtual Account | Begitu pembayaran berhasil | Saat pesanan berstatus **Selesai** |
-| COD | Tidak lewat tahap ini | Langsung saat pesanan berstatus **Selesai** |
+| Transfer Bank (rekening toko) | Tidak lewat Saldo | Langsung masuk ke rekening bank Anda (konfirmasi lewat **Tandai lunas**) |
+| QRIS atau Virtual Account (gateway platform) | Begitu pembayaran berhasil | Saat pesanan berstatus **Selesai** |
+| COD (riwayat platform) | Tidak lewat tahap ini | Langsung saat pesanan berstatus **Selesai** |
 
 Untuk COD, pembeli baru membayar ke kurir saat paket tiba, jadi uangnya baru dicatat setelah pesanan selesai. Yang dicatat adalah harga barang setelah diskon, ditambah PPN barang kalau Anda mengaktifkannya. Ongkir dan biaya transaksi tidak masuk ke saldo. Rinciannya ada di [Biaya dan harga](/referensi/biaya/#yang-masuk-ke-saldo-anda).
 
