@@ -1,5 +1,6 @@
 import {
   maskKey,
+  normaliseMengantarOrigin,
   resolveMengantar,
   resolveShippingProvider,
   SHIPPING_PROVIDERS,
@@ -20,8 +21,8 @@ import { keyError, type CredentialResult } from "./provider-credentials";
 // (partner id + partner secret, per environment) that registers one seller account PER STORE; each
 // store's own key ships its parcels. So:
 //   1. A partner credential is STORED ONLY AFTER A READ-ONLY PROBE PASSED (the seller list, page size 1)
-//      — when the env has a known Partner origin. Production has none yet: the credential is stored and
-//      the reply says it is untested (it cannot be tested until Mengantar names the origin).
+//      — when the env has a known Partner origin. Production's origin is entered by the owner (0127); until
+//      then the credential is stored and the reply says it is untested.
 //   2. The switch goes TO Mengantar only when the active env has a partner credential AND a Partner
 //      origin. Stores that are not connected keep quoting the default provider (owner O6), so the switch
 //      can never take checkout down. Switching BACK is never blocked.
@@ -38,6 +39,8 @@ export type MengantarDeps = {
   /** Read-only partner probe with THIS config (seller list, size 1). */
   testPartner: (cfg: MengantarPartnerConfig) => Promise<Probe>;
   writePartner: (env: ProviderEnv, partnerId: string, secret: string) => Promise<void>;
+  /** 0127: store (or clear with null) the production Partner origin; returns what the row holds AFTER. */
+  writeProductionOrigin: (origin: string | null) => Promise<string | null>;
   /** Returns the value the row holds AFTER the write. */
   writeActiveProvider: (p: ShippingProvider) => Promise<string>;
   log: (text: string) => Promise<void>;
@@ -49,9 +52,11 @@ const PARTNER_ID_RE = /^[A-Za-z0-9_.-]{2,64}$/;
 
 export const isShippingProvider = (v: unknown): v is ShippingProvider => (SHIPPING_PROVIDERS as readonly unknown[]).includes(v);
 
-/** The partner config a probe with THESE values would use (origin from the env table, nothing from the row). */
-function configFor(deps: MengantarDeps, env: ProviderEnv, partnerId: string, secret: string): MengantarPartnerConfig {
-  return { ...resolveMengantar({ row: null, env: { ...deps.env(), MENGANTAR_ENV: env } }), partnerId, partnerSecret: secret, source: "db" };
+/** The partner config a probe with THESE values would use (origin from the fixed table, else the stored 0127 origin). */
+function configFor(deps: MengantarDeps, rows: ProviderRows, env: ProviderEnv, partnerId: string, secret: string): MengantarPartnerConfig {
+  // Only the stored ORIGIN is taken from the row (0127) — never its credential.
+  const row = { productionPartnerOrigin: rows.mengantar?.productionPartnerOrigin ?? null };
+  return { ...resolveMengantar({ row, env: { ...deps.env(), MENGANTAR_ENV: env } }), partnerId, partnerSecret: secret, source: "db" };
 }
 
 /** Store the partner credential for one env (validate → probe when possible → encrypt + write → audit). A failed probe stores NOTHING. */
@@ -63,7 +68,7 @@ export async function saveMengantarPartnerWith(deps: MengantarDeps, operatorEmai
   if (err) return { ok: false, message: err.replace("Kunci API", "Partner secret") };
   const s = secret.trim();
   const tail = maskKey(s);
-  const cfg = configFor(deps, env, id, s);
+  const cfg = configFor(deps, await deps.rows(), env, id, s);
   let tested = false;
   if (cfg.partnerBase) {
     const t = await deps.testPartner(cfg);
@@ -80,6 +85,43 @@ export async function saveMengantarPartnerWith(deps: MengantarDeps, operatorEmai
     message: tested
       ? `Kredensial Partner Mengantar ${env} (${id}) tersimpan dan teruji.`
       : `Kredensial Partner Mengantar ${env} (${id}) tersimpan, tapi belum bisa diuji: origin Partner API ${env} belum diketahui.`,
+  };
+}
+
+/**
+ * 0127 — the production Partner API origin, entered by the owner. Only `https://<host>.mengantar.com`
+ * (normalised); an empty value clears it. When a production credential is already stored, the new origin
+ * is probed with it FIRST (read-only seller list) and a failed probe stores NOTHING. The audit line reports
+ * what the row holds after the write.
+ */
+export async function saveMengantarProductionOriginWith(deps: MengantarDeps, operatorEmail: string, raw: string): Promise<CredentialResult> {
+  const input = String(raw ?? "").trim();
+  if (!input) {
+    const after = await deps.writeProductionOrigin(null);
+    await deps.log(`Origin Partner API Mengantar production DIKOSONGKAN oleh ${operatorEmail}. Tersimpan: ${after ?? "kosong"}.`);
+    return after === null ? { ok: true, message: "Origin production dikosongkan — pendaftaran akun toko di production berhenti." } : { ok: false, message: "Penulisan tidak berlaku." };
+  }
+  const origin = normaliseMengantarOrigin(input);
+  if (!origin) return { ok: false, message: "Origin tidak valid — isi persis seperti dari Mengantar: https://<nama>.mengantar.com (tanpa path, port, atau query)." };
+  const rows = await deps.rows();
+  const current = resolveMengantar({ row: rows.mengantar, env: { ...deps.env(), MENGANTAR_ENV: "production" } });
+  let tested = false;
+  if (current.partnerId && current.partnerSecret) {
+    const t = await deps.testPartner({ ...current, partnerBase: origin });
+    if (!t.ok) {
+      await deps.log(`Origin Partner API Mengantar production ${origin} DITOLAK saat uji oleh ${operatorEmail} (partner ${current.partnerId}) — tidak disimpan: ${t.error}`);
+      return { ok: false, message: `Origin tidak disimpan — uji Partner API gagal: ${t.error}` };
+    }
+    tested = true;
+  }
+  const after = await deps.writeProductionOrigin(origin);
+  await deps.log(`Origin Partner API Mengantar production diisi oleh ${operatorEmail}: ${after ?? "kosong"}${tested ? ` — uji OK (partner ${current.partnerId})` : " — BELUM diuji (kredensial Partner production belum disimpan)"}.`);
+  if (after !== origin) return { ok: false, message: "Penulisan tidak berlaku — origin tersimpan berbeda." };
+  return {
+    ok: true,
+    message: tested
+      ? `Origin production tersimpan dan teruji dengan partner ${current.partnerId}.`
+      : "Origin production tersimpan. Simpan kredensial Partner production — keduanya diuji bersama saat itu.",
   };
 }
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { codeOnly, textWithoutComments } from "../../../test/source-code";
-import { mengantarReadiness, saveMengantarPartnerWith, switchShippingProviderWith, type MengantarDeps } from "./mengantar-credentials";
+import { mengantarReadiness, saveMengantarPartnerWith, saveMengantarProductionOriginWith, switchShippingProviderWith, type MengantarDeps } from "./mengantar-credentials";
 
 // Mengantar Partner Business API (0116) — the PARTNER credential + the platform shipping switch.
 //
@@ -22,6 +22,7 @@ function deps(overrides: Partial<MengantarDeps> = {}) {
     env: () => ({ MENGANTAR_ENV: "sandbox" }),
     testPartner: vi.fn(async () => ({ ok: true as const })),
     writePartner: vi.fn(async () => {}),
+    writeProductionOrigin: vi.fn(async (o: string | null) => o),
     writeActiveProvider: vi.fn(async (p: string) => p),
     log: vi.fn(async () => {}),
     ...overrides,
@@ -59,6 +60,13 @@ describe("saveMengantarPartnerWith — stored only after a passed read-only prob
     expect(r.message).toMatch(/belum bisa diuji/);
     expect(d.testPartner).not.toHaveBeenCalled();
     expect(d.writePartner).toHaveBeenCalledWith("production", "partner-test-id", SECRET);
+  });
+
+  it("production WITH an owner-entered origin (0127): the new credential is probed against that origin first", async () => {
+    const d = deps({ rows: async () => ({ kiriminaja: null, autolaris: null, mengantar: { productionPartnerOrigin: "https://partner.mengantar.com" }, shipping: null }) });
+    const r = await saveMengantarPartnerWith(d, OWNER, "production", "partner-test-id", SECRET);
+    expect(r.ok).toBe(true);
+    expect(d.testPartner).toHaveBeenCalledWith(expect.objectContaining({ env: "production", partnerBase: "https://partner.mengantar.com", partnerId: "partner-test-id" }));
   });
 
   it.each([
@@ -155,7 +163,7 @@ function gatesFirst(body: string, rank: "owner" | null): boolean {
 }
 
 describe("actions.ts — Mengantar actions gate first and route through the tested module", () => {
-  it.each(["saveMengantarPartner", "setShippingProvider", "rotateStoreMengantar", "reconcileMengantarBooking"])("%s gates on platformGate(\"owner\") before anything else is awaited", (name) => {
+  it.each(["saveMengantarPartner", "saveMengantarProductionOrigin", "setShippingProvider", "rotateStoreMengantar", "reconcileMengantarBooking"])("%s gates on platformGate(\"owner\") before anything else is awaited", (name) => {
     expect(gatesFirst(actionSource(ACTIONS_TEXT, name), "owner")).toBe(true);
   });
 
@@ -184,5 +192,55 @@ describe("actions.ts — Mengantar actions gate first and route through the test
     for (const name of ["saveMengantarPartner", "setShippingProvider", "retryStoreMengantar", "rotateStoreMengantar"]) {
       expect(actionSource(ACTIONS, name)).not.toMatch(/console\s*\.\s*(log|info|warn|error)/);
     }
+  });
+});
+
+describe("saveMengantarProductionOriginWith — owner-entered production Partner origin (0127)", () => {
+  const PRD_ROW = { productionPartnerId: "partner-prd", productionPartnerSecret: SECRET };
+  const prdDeps = (o: Partial<MengantarDeps> = {}) => deps({ rows: async () => ({ kiriminaja: null, autolaris: null, mengantar: PRD_ROW, shipping: null }), ...o });
+
+  it("refuses anything but https://<host>.mengantar.com — nothing written", async () => {
+    const d = prdDeps();
+    for (const bad of ["http://p.mengantar.com", "https://p.mengantar.com/x", "https://evil.example"]) {
+      expect((await saveMengantarProductionOriginWith(d, OWNER, bad)).ok).toBe(false);
+    }
+    expect(d.writeProductionOrigin).not.toHaveBeenCalled();
+  });
+
+  it("with a stored production credential: probes the NEW origin first, then writes the normalised value and audits", async () => {
+    const d = prdDeps();
+    const r = await saveMengantarProductionOriginWith(d, OWNER, " https://Partner.mengantar.com/ ");
+    expect(r.ok).toBe(true);
+    expect(d.testPartner).toHaveBeenCalledWith(expect.objectContaining({ env: "production", partnerBase: "https://partner.mengantar.com", partnerId: "partner-prd" }));
+    expect(d.writeProductionOrigin).toHaveBeenCalledWith("https://partner.mengantar.com");
+    const line = logged(d).join("\n");
+    expect(line).toContain(OWNER);
+    expect(line).toContain("uji OK");
+    expect(line).not.toContain(SECRET);
+  });
+
+  it("a failed probe stores NOTHING and the refusal is audited", async () => {
+    const d = prdDeps({ testPartner: refused() });
+    const r = await saveMengantarProductionOriginWith(d, OWNER, "https://partner.mengantar.com");
+    expect(r.ok).toBe(false);
+    expect(d.writeProductionOrigin).not.toHaveBeenCalled();
+    expect(logged(d).join("\n")).toContain("DITOLAK");
+  });
+
+  it("without a production credential: stored untested, and the reply says so", async () => {
+    const d = deps();
+    const r = await saveMengantarProductionOriginWith(d, OWNER, "https://partner.mengantar.com");
+    expect(r.ok).toBe(true);
+    expect(d.testPartner).not.toHaveBeenCalled();
+    expect(logged(d).join("\n")).toContain("BELUM diuji");
+  });
+
+  it("an empty value clears it; the outcome reported is the re-read value", async () => {
+    const d = deps();
+    const r = await saveMengantarProductionOriginWith(d, OWNER, "   ");
+    expect(r.ok).toBe(true);
+    expect(d.writeProductionOrigin).toHaveBeenCalledWith(null);
+    const stuck = deps({ writeProductionOrigin: vi.fn(async () => "https://old.mengantar.com") });
+    expect((await saveMengantarProductionOriginWith(stuck, OWNER, "https://new.mengantar.com")).ok).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { cached } from "@tokophi/lib/cache";
 import { classifyKaProbe, type KaProbe } from "./ka-probe";
 import { isShippingProvider, mengantarReadiness } from "./mengantar-credentials";
 import { autolarisConfigured } from "@tokophi/lib/autolaris";
-import { getProviderConfig, maskKey, resolveAutolaris, resolveKiriminaja, resolveMengantar, resolveShippingProvider, type ProviderEnv, type ShippingProvider } from "@tokophi/lib/provider-config";
+import { getProviderConfig, maskKey, MENGANTAR_ORIGINS, resolveAutolaris, resolveKiriminaja, resolveMengantar, resolveShippingProvider, type ProviderEnv, type ShippingProvider } from "@tokophi/lib/provider-config";
 import { encryptionAvailable } from "@tokophi/lib/crypto";
 import { autolarisRow, kiriminajaRow, loadProviderRows } from "@tokophi/db/provider-config";
 import { and, asc, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
@@ -495,6 +495,8 @@ export type ProviderStatus = {
   mengantar: {
     env: ProviderEnv;
     slots: Record<ProviderEnv, { partnerId: string | null; secretMasked: string; source: "db" | "env" | "none"; originKnown: boolean }>;
+    /** 0127: the production Partner origin as stored (owner-entered), and whether the fixed table already has one. */
+    productionOrigin: { stored: string | null; fixed: boolean };
     ready: boolean;
     why: string | null;
     /** `MENGANTAR_ENV` is set explicitly on the server (unset reads as sandbox and blocks the switch). */
@@ -539,6 +541,7 @@ export async function getProviderStatus(): Promise<ProviderStatus> {
     return { partnerId: c.partnerId, secretMasked: maskKey(c.partnerSecret), source: c.source, originKnown: !!c.partnerBase };
   };
   const mgReady = mengantarReadiness(rows, env);
+  const productionOrigin = { stored: rows.mengantar?.productionPartnerOrigin ?? null, fixed: MENGANTAR_ORIGINS.production.partner !== null };
   const shippingActive = resolveShippingProvider({ row: rows.shipping, env });
   // Same order and same normalisation as `resolveShippingProvider` (an unrecognised value is skipped).
   const valid = (v: string | null | undefined) => isShippingProvider((v ?? "").trim().toLowerCase());
@@ -547,7 +550,7 @@ export async function getProviderStatus(): Promise<ProviderStatus> {
     encryptionAvailable: encryptionAvailable(),
     kiriminaja: { activeEnv: active.env, envSource: active.envSource, sandbox: slot("sandbox"), production: slot("production") },
     autolaris: { present: !!alCfg.key, source: alCfg.keySource, masked: maskKey(alCfg.key), testedAt: alCfg.keySource === "db" ? (al?.testedAt?.toISOString() ?? null) : null },
-    mengantar: { env: mgReady.cfg.env, slots: { sandbox: mgSlot("sandbox"), production: mgSlot("production") }, ready: mgReady.ready, why: mgReady.why, envNamed: mgReady.cfg.envSource === "env" },
+    mengantar: { env: mgReady.cfg.env, slots: { sandbox: mgSlot("sandbox"), production: mgSlot("production") }, ready: mgReady.ready, why: mgReady.why, envNamed: mgReady.cfg.envSource === "env", productionOrigin },
     shipping: { active: shippingActive, source: shippingSource },
   };
 }

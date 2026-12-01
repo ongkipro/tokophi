@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   KA_BASE,
   MENGANTAR_ORIGINS,
+  normaliseMengantarOrigin,
   PROVIDER_CONFIG_TTL_MS,
   _providerConfigCacheForTests,
   getProviderConfig,
@@ -239,5 +240,46 @@ describe("resolveProviderConfig — Mengantar is additive", () => {
     expect(c.mengantar).toMatchObject({ partnerId: "p", source: "db" });
     expect(c.shipping).toBe("mengantar");
     expect(maskKey(c.mengantar.partnerSecret)).toBe("…1234");
+  });
+});
+
+// 0127 — the production Partner origin entered in Super Admin. It decides where every store's seller key
+// is sent, so the accepted shape is as narrow as Mengantar's own hosts.
+describe("normaliseMengantarOrigin — only https://<host>.mengantar.com", () => {
+  it.each([
+    ["https://partner.mengantar.com", "https://partner.mengantar.com"],
+    ["  HTTPS://Partner.Mengantar.com/  ", "https://partner.mengantar.com"],
+    ["https://a-b.c.mengantar.com", "https://a-b.c.mengantar.com"],
+  ])("accepts %s", (raw, want) => expect(normaliseMengantarOrigin(raw)).toBe(want));
+
+  it.each([
+    "", "   ", null, undefined,
+    "http://partner.mengantar.com",          // not TLS
+    "https://partner.mengantar.com/api",     // a path
+    "https://partner.mengantar.com:8443",    // a port
+    "https://partner.mengantar.com?x=1",     // a query
+    "https://partner.mengantar.com#x",       // a fragment
+    "https://user:pw@partner.mengantar.com", // credentials
+    "https://mengantar.com.evil.example",    // suffix trick
+    "https://evilmengantar.com",             // not a subdomain
+    "https://mengantar.com",                 // bare apex is not a Partner host
+    "partner.mengantar.com",                 // no scheme
+    "javascript:alert(1)",
+  ])("refuses %s", (raw) => expect(normaliseMengantarOrigin(raw as string)).toBeNull());
+});
+
+describe("resolveMengantar — production Partner origin from the row (0127)", () => {
+  const creds = { productionPartnerId: "row-prd", productionPartnerSecret: "row-prd-secret" };
+  it("fills production's null origin from the row, normalised", () => {
+    const c = resolveMengantar({ row: { ...creds, productionPartnerOrigin: " https://Partner.mengantar.com/ " }, env: { MENGANTAR_ENV: "production" } });
+    expect(c.partnerBase).toBe(MENGANTAR_ORIGINS.production.partner ?? "https://partner.mengantar.com");
+  });
+  it("a row value that fails validation is ignored (never a guessed host)", () => {
+    const c = resolveMengantar({ row: { ...creds, productionPartnerOrigin: "https://mengantar.com.evil.example" }, env: { MENGANTAR_ENV: "production" } });
+    expect(c.partnerBase).toBe(MENGANTAR_ORIGINS.production.partner);
+  });
+  it("sandbox never reads the production origin column", () => {
+    const c = resolveMengantar({ row: { productionPartnerOrigin: "https://other.mengantar.com" }, env: { MENGANTAR_ENV: "sandbox" } });
+    expect(c.partnerBase).toBe(MENGANTAR_ORIGINS.sandbox.partner);
   });
 });

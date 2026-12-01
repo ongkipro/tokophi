@@ -102,7 +102,7 @@ export function readinessSteps(p: Pick<ProviderStatus, "mengantar" | "shipping" 
       key: "origin",
       label: `Origin Partner API ${env} dari Mengantar`,
       ok: slot.originKnown,
-      detail: slot.originKnown ? "Diketahui." : `Menunggu Mengantar: origin Partner API ${env} + allow-list IP server (O2).`,
+      detail: slot.originKnown ? "Diketahui." : `Origin Partner API ${env} belum diisi (Super Admin → Pengaturan → Mengantar) + allow-list IP server di Mengantar (O2).`,
     },
     {
       key: "partner",

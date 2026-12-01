@@ -13,7 +13,7 @@ import { Textarea } from "@tokophi/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@tokophi/ui/dialog";
 import type { ProviderStatus } from "@/lib/data";
-import { saveMengantarPartner, setShippingProvider } from "@/lib/actions";
+import { saveMengantarPartner, saveMengantarProductionOrigin, setShippingProvider } from "@/lib/actions";
 
 // Mengantar Partner Business API (0116) — the PARTNER credential card and the platform switch.
 //
@@ -63,13 +63,13 @@ function PartnerForm({ env, encryptionAvailable }: { env: Env; encryptionAvailab
         <Input id={`mg-partner-id-${env}`} autoComplete="off" spellCheck={false} placeholder="Partner ID" value={partnerId} onChange={(e) => setPartnerId(e.target.value)} disabled={disabled} />
       </div>
       <div className="min-w-0 flex-1 basis-56">
-        <Label htmlFor={`mg-partner-secret-${env}`} className="sr-only">Partner secret {env}</Label>
+        <Label htmlFor={`mg-partner-secret-${env}`} className="sr-only">Partner secret (partner key) {env}</Label>
         <Input
           id={`mg-partner-secret-${env}`}
           type="password"
           autoComplete="off"
           spellCheck={false}
-          placeholder={encryptionAvailable ? "Partner secret" : "INTEGRATION_TOKEN_KEY belum diset — tidak bisa disimpan"}
+          placeholder={encryptionAvailable ? "Partner secret / partner key" : "INTEGRATION_TOKEN_KEY belum diset — tidak bisa disimpan"}
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           disabled={disabled}
@@ -77,6 +77,54 @@ function PartnerForm({ env, encryptionAvailable }: { env: Env; encryptionAvailab
       </div>
       <Button type="submit" size="sm" disabled={disabled || !partnerId.trim() || !secret.trim()}>
         {saving ? "Menguji & menyimpan…" : "Uji & simpan"}
+      </Button>
+      {result && !result.ok && <p className="basis-full text-xs text-red-600 dark:text-red-400">✕ {result.message}</p>}
+    </form>
+  );
+}
+
+// 0127: the production Partner API origin, typed in by the owner once Mengantar issues it. Not a secret, so
+// the stored value is shown back in full; the server accepts only https://<host>.mengantar.com.
+function ProductionOriginForm({ stored }: { stored: string | null }) {
+  const router = useRouter();
+  const [origin, setOrigin] = useState(stored ?? "");
+  const [saving, startSave] = useTransition();
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const save = () =>
+    startSave(async () => {
+      const r = await saveMengantarProductionOrigin(origin);
+      setResult(r);
+      if (r.ok) {
+        toast.success(r.message);
+        router.refresh();
+      } else toast.error(r.message);
+    });
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <div className="min-w-0 flex-1 basis-64">
+        <Label htmlFor="mg-partner-origin-production" className="text-xs text-muted-foreground">
+          Origin Partner API production (dari Mengantar)
+        </Label>
+        <Input
+          id="mg-partner-origin-production"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="https://….mengantar.com"
+          value={origin}
+          onChange={(e) => setOrigin(e.target.value)}
+          disabled={saving}
+        />
+      </div>
+      <Button type="submit" size="sm" variant="outline" disabled={saving || origin.trim() === (stored ?? "")}>
+        {saving ? "Menyimpan…" : !origin.trim() && stored ? "Kosongkan" : "Simpan origin"}
       </Button>
       {result && !result.ok && <p className="basis-full text-xs text-red-600 dark:text-red-400">✕ {result.message}</p>}
     </form>
@@ -111,7 +159,19 @@ export function MengantarKeys({ status, canEdit, encryptionAvailable }: { status
               </div>
             </div>
             {!slot.originKnown && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Origin Partner API {env} belum diketahui dari Mengantar — pendaftaran akun toko di {env} belum bisa jalan.</p>
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                Origin Partner API {env} belum diisi — pendaftaran akun toko di {env} belum bisa jalan.
+              </p>
+            )}
+            {env === "production" && !status.productionOrigin.fixed && (
+              <>
+                {status.productionOrigin.stored && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Origin tersimpan: <code className="rounded bg-muted px-1 font-mono">{status.productionOrigin.stored}</code>
+                  </p>
+                )}
+                {canEdit && <ProductionOriginForm stored={status.productionOrigin.stored} />}
+              </>
             )}
             {canEdit && <PartnerForm env={env} encryptionAvailable={encryptionAvailable} />}
           </div>

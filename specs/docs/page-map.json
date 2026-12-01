@@ -2104,6 +2104,7 @@
             "apps/super-admin/lib/aggregator-enabled-is-not-a-gate.test.ts",
             "apps/super-admin/lib/audit-writes.test.ts",
             "apps/super-admin/lib/gateway-enabled-is-not-a-gate.test.ts",
+            "apps/super-admin/lib/kurir-panel-layout.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "'Pengaturan' — payment channels/gateway, couriers + COD policy (SPX only), KiriminAja test/sync + env badge, finance (PPN toggle), operators."
@@ -4587,6 +4588,7 @@
           "saveCouriers",
           "saveGateways",
           "saveMengantarPartner",
+          "saveMengantarProductionOrigin",
           "savePaymentChannels",
           "savePayoutPolicy",
           "saveProviderCredentials",
@@ -4739,6 +4741,7 @@
           "isShippingProvider",
           "mengantarReadiness",
           "saveMengantarPartnerWith",
+          "saveMengantarProductionOriginWith",
           "switchShippingProviderWith"
         ]
       },

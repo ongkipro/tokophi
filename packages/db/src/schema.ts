@@ -2229,6 +2229,8 @@ export const shippingProviderConfig = pgTable("shipping_provider_config", {
   mengantarSandboxPartnerSecretEnc: text(),
   mengantarProductionPartnerId: text(),
   mengantarProductionPartnerSecretEnc: text(),
+  // 0127: production Partner origin entered by an owner in Super Admin (not secret; validated on write AND read).
+  mengantarProductionPartnerOrigin: text(),
   updatedAt: ts().notNull().defaultNow(),
 });
 
