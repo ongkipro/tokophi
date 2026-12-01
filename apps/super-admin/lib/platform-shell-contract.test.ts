@@ -44,7 +44,7 @@ describe("platform shell", () => {
   });
 
   it("renders a theme toggle and shows the operator's rank, not a decorative badge", () => {
-    expect(SHELL).toMatch(/function\s+ThemeToggle/);
+    expect(SHELL_TEXT).toMatch(/@tokophi\/ui\/admin\/theme-toggle/);
     expect(SHELL).toMatch(/<\s*ThemeToggle\s*\/\s*>/);
     expect(SHELL).toMatch(/RANK_LABEL\s*\[\s*admin\s*\.\s*role\s*\]/);
     // the ornament that was removed: a gradient card that said "Platform" under the nav

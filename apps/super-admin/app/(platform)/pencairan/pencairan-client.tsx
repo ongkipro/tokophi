@@ -25,7 +25,7 @@ import { Textarea } from "@tokophi/ui/textarea";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@tokophi/ui/dialog";
 import { cn } from "@tokophi/ui/lib/utils";
-import { IDR, num } from "@tokophi/lib/format";
+import { IDR, dateShort, num, timeAgo } from "@tokophi/lib/format";
 
 import type { PayoutRow, PayoutStatus, PayoutSummary, PayoutPolicy } from "@/lib/data";
 import { processPayout, markPayoutPaid, rejectPayout, savePayoutPolicy } from "@/lib/actions";
@@ -48,9 +48,6 @@ const TABS: { key: "antrian" | PayoutStatus | "semua"; label: string }[] = [
   { key: "gagal", label: "Ditolak" },
   { key: "semua", label: "Semua" },
 ];
-
-const ago = (m: number) =>
-  m < 1 ? "baru saja" : m < 60 ? `${m} mnt lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`;
 
 export function PencairanClient({
   payouts,
@@ -254,10 +251,10 @@ export function PencairanClient({
                       </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {ago(p.minutesAgo)}
+                      {timeAgo(p.minutesAgo)}
                       {p.paidAt && (
                         <div className="text-xs text-emerald-600 dark:text-emerald-400">
-                          Lunas {p.paidAt.toLocaleDateString("id-ID")}
+                          Lunas {dateShort(new Date(p.paidAt).getTime())}
                         </div>
                       )}
                     </TableCell>

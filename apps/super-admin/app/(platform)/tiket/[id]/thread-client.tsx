@@ -9,12 +9,13 @@ import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Textarea } from "@tokophi/ui/textarea";
 import { cn } from "@tokophi/ui/lib/utils";
+import { dateTimeShort } from "@tokophi/lib/format";
 import { replyTicketAdmin, setTicketStatus } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import type { PTicketDetail } from "@/lib/data";
 import { TICKET_UI } from "../tiket-client";
 
-const time = (d: Date) => new Date(d).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const time = (d: Date) => dateTimeShort(new Date(d).getTime());
 
 export function ThreadClient({ ticket }: { ticket: PTicketDetail }) {
   const router = useRouter();

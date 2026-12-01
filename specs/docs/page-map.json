@@ -4849,13 +4849,6 @@
         ]
       },
       {
-        "module": "session.ts",
-        "exports": [
-          "SESSION_COOKIE",
-          "signSession"
-        ]
-      },
-      {
         "module": "shipping-data.ts",
         "exports": [
           "getStoreShipping",

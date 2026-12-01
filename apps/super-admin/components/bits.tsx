@@ -2,22 +2,13 @@
 import { UserPlus, ArrowUpRight, CreditCard, TrendingDown, LifeBuoy, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Badge } from "@tokophi/ui/badge";
 import { cn } from "@tokophi/ui/lib/utils";
-import { IDR } from "@tokophi/lib/format";
+import { IDR, initials } from "@tokophi/lib/format";
 import type { StoreStatus, PActivity, InvoiceStatus } from "@/lib/types";
 import type { RiskReason } from "@/lib/data";
 import { type HealthVerdict, verdictMeta } from "@/lib/health-types";
 import { SEGMENT_META, type StoreSegment } from "@tokophi/lib/billing";
 
-// Initials from a person or store name, e.g. "Batik Nusantara" -> "BN".
-export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-}
+export { initials };
 
 const STATUS_STYLES: Record<StoreStatus, string> = {
   aktif: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",

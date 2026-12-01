@@ -13,7 +13,7 @@ import { Check, Copy, Download, MessageCircle, Pencil, Plus, Settings, UserPlus,
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import { useCan } from "@/components/admin/permissions";
-import { IDR, num, waLink } from "@tokophi/lib/format";
+import { IDR, dateShort, num, waLink } from "@tokophi/lib/format";
 import { formatRateBps } from "@tokophi/lib/affiliate";
 import type { AffiliateProgram, AffiliateRow } from "@/lib/data/affiliates";
 import { COMMISSION_STATE as STATE } from "@/lib/commission-state";
@@ -56,8 +56,7 @@ const AFF_STATUS: Record<AffiliateRow["status"], { label: string; className: str
 };
 // Applicants first (they need a decision), then the ones earning, then the closed ones.
 const STATUS_ORDER: Record<AffiliateRow["status"], number> = { menunggu: 0, aktif: 1, nonaktif: 2, ditolak: 3 };
-const date = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const date = (iso: string | null) => (iso ? dateShort(new Date(iso).getTime()) : "—");
 
 export function AffiliateClient({ program }: { program: AffiliateProgram }) {
   const { settings, affiliates, commissions } = program;

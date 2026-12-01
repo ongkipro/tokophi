@@ -1,14 +1,15 @@
 "use client";
 import { useActionTransition } from "@/components/admin/use-action-transition";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Menu, Bell, Sun, Moon, ChevronDown, Check, ExternalLink, LogOut, User, CreditCard, ShieldCheck, Wallet, Store } from "lucide-react";
 import type { SearchItem } from "@/lib/data/search";
 import type { TopbarData } from "@/lib/data/topbar";
-import { IDR } from "@tokophi/lib/format";
+import { IDR, initials } from "@tokophi/lib/format";
 import { Button } from "@tokophi/ui/button";
+import { ThemeToggle, useThemeToggle } from "@tokophi/ui/admin/theme-toggle";
 import { CommandPalette } from "./command-palette";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
 import { Badge } from "@tokophi/ui/badge";
@@ -20,17 +21,10 @@ import {
 import { NavLinks, type NavCounts } from "./nav-links";
 import { PanduanCard } from "./panduan-card";
 import { Brand } from "./brand";
-import { initials } from "./initials";
 import { signOut } from "@/lib/actions/auth";
 import { switchStore } from "@/lib/actions/store";
 import { ROLE_LABEL, type Role } from "@/lib/rbac-policy";
 
-/**
- * The <html class="dark"> flag IS the state — the inline script in the root layout sets it before
- * paint. Mirroring it into React state via useEffect (what this used to do) meant a setState on
- * every mount, which the react-hooks lint rightly flags as a cascading render. Subscribe to the DOM
- * instead: no duplicate source of truth, and the SSR snapshot is `false` so hydration stays quiet.
- */
 /**
  * 40px touch target on a 32px control: extend the HIT AREA, not the box (F-F11 / NF-7).
  * Width is the scarce resource this bar fights for — at 320px every visible pixel counts, so the
@@ -38,39 +32,6 @@ import { ROLE_LABEL, type Role } from "@/lib/rbac-policy";
  * BOX here is the 320px overflow coming straight back.
  */
 const HIT = "relative after:absolute after:-inset-1";
-
-function useIsDark() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const mo = new MutationObserver(onChange);
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-      return () => mo.disconnect();
-    },
-    () => document.documentElement.classList.contains("dark"),
-    () => false,
-  );
-}
-
-function useThemeToggle() {
-  const dark = useIsDark();
-  const toggle = () => {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    try { localStorage.setItem("theme", next ? "dark" : "light"); } catch {}
-  };
-  return { dark, toggle };
-}
-
-// sm+ only. On a phone the bar carries Menu · store · search · Saldo · bell · avatar, and a theme
-// switch is the one control nobody needs twice a day — it moves into the avatar menu below `sm`.
-function ThemeToggle() {
-  const { dark, toggle } = useThemeToggle();
-  return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label="Ganti tema" className={`${HIT} hidden sm:inline-flex`}>
-      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-    </Button>
-  );
-}
 
 /**
  * Saldo — the merchant's money, read from the ledger (migration 0040).
@@ -278,7 +239,7 @@ export function Topbar({
       <div className="ml-auto flex items-center gap-1">
         {balance && <SaldoChip balance={balance} />}
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
-        <ThemeToggle />
+        <ThemeToggle className="hidden sm:inline-flex" />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -347,7 +308,7 @@ export function Topbar({
               {theme.dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {theme.dark ? "Tema terang" : "Tema gelap"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => signOut()}><LogOut className="size-4" /> Keluar</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" className="gap-2" onClick={() => signOut()}><LogOut className="size-4" /> Keluar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
