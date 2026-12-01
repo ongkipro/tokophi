@@ -49,7 +49,7 @@ Periksa berat dan ukuran paket di editor produk. Berat yang kosong dihitung 500 
 
 ### Kenapa COD tidak muncul di checkout?
 
-COD hanya muncul bila Anda sudah mengaktifkannya, pembeli memilih layanan SPX, tujuannya di salah satu dari enam provinsi yang didukung, dan totalnya tidak lebih dari Rp2.000.000. Checkout menjelaskan kepada pembeli syarat mana yang belum terpenuhi.
+COD hanya muncul bila Anda sudah mengaktifkannya, kurir COD yang dipilih aktif di toko Anda (**SPX** aktif bawaan, kurir lain bisa dinyalakan di **Pengaturan → Pengiriman**), tujuannya di salah satu dari enam provinsi yang didukung serta dijangkau COD kurir tersebut, dan totalnya tidak lebih dari Rp2.000.000. Checkout menjelaskan kepada pembeli syarat mana yang belum terpenuhi.
 
 ### Saya sudah klik Generate resi, tapi resinya belum ada.
 
@@ -65,10 +65,10 @@ Kurir dijadwalkan menjemput **besok pukul 10.00 WIB** di alamat jemput Anda.
 
 Isi nama bank, nomor rekening, dan nama pemilik di **Pengaturan → Rekening**, lalu pastikan tombol **Terima Transfer Bank di checkout** aktif. Setelah pembeli mentransfer dan mengirim bukti lewat WhatsApp, cocokkan mutasi rekening Anda lalu klik **Tandai lunas** di detail pesanan. Dana tidak masuk ke Saldo TokoΦ karena langsung masuk ke rekening bank Anda.
 
-### Kenapa saldo saya belum bisa ditarik?
+### Kenapa halaman Saldo sekarang hanya baca-saja (Riwayat)?
 
-Halaman **Saldo** mencatat dana dari riwayat transaksi gateway/COD platform (bukan Transfer Bank langsung ke rekening Anda). Dana di sana baru bisa ditarik setelah pesanan berstatus **Selesai** dan minimal Rp200.000.
+TokoΦ tidak lagi menampung uang penjualan toko. Pembayaran Transfer Bank masuk langsung ke rekening bank Anda, QRIS/VA lewat plugin masuk ke akun gateway Anda sendiri, dan dana COD cair langsung ke saldo akun Mengantar toko Anda. Menu **Riwayat → Saldo** dipertahankan secara baca-saja hanya untuk melihat catatan transaksi lama.
 
-### Berapa lama penarikan sampai ke rekening?
+### Di mana saya menarik dana COD?
 
-1–2 hari kerja. Setiap penarikan diperiksa tim TokoΦ.
+Dana COD masuk langsung ke saldo akun Mengantar milik toko Anda. Dashboard Seller menampilkan ringkasan tagihan & pencairan COD secara baca-saja di **Pengaturan → Pengiriman**; penarikan dilakukan langsung dari aplikasi atau dashboard Mengantar Anda.

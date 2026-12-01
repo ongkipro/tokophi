@@ -28,7 +28,7 @@ import {
   type MgRate,
   type MgResult,
 } from "@tokophi/lib/mengantar";
-import { DEFAULT_SHIPPING_PROVIDER, type MengantarConfig, type ShippingProvider } from "@tokophi/lib/provider-config";
+import type { MengantarConfig } from "@tokophi/lib/provider-config";
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { isInstantCourier } from "@tokophi/lib/couriers";
 import { getCodPolicy } from "@/lib/cod";
@@ -37,7 +37,7 @@ import { resolveMengantarDestinationFallback } from "@/lib/data/areas";
 import { weightForOrder } from "@/lib/shipping-weight";
 import { composePickupAddress } from "@/lib/pickup-address";
 import { applyOrderStatusChange, shipmentLocked, type OrderStatus } from "@/lib/order-status";
-import { syncOrderFromKa } from "@/lib/ka-tracking";
+import { syncOrderFromTracking } from "@/lib/shipment-tracking-sync";
 import { MG_VANISH_MIN_AGE_MS, pullMengantar } from "@/lib/mengantar-tracking";
 import type { CreateShipmentResult, Rate } from "@/lib/actions/shipping";
 
@@ -112,13 +112,13 @@ const pickupModeOf = (opts: MgShippingOptions): MgPickupMode => opts.pickupMode 
 const callFor = (cfg: MengantarConfig, opts: MgShippingOptions) => ({ cfg, fetch: opts.fetch, timeoutMs: opts.timeoutMs });
 type Call = ReturnType<typeof callFor>;
 
-/** The order's provider stamp, read through RLS. `null` = no such order in this store. */
-export async function orderShippingProvider(storeId: string, orderNumber: string): Promise<ShippingProvider | null> {
+/** The order's provider stamp, read through RLS. `null` = no such order in this store; `"legacy"` = historic pre-cutover order. */
+export async function orderShippingProvider(storeId: string, orderNumber: string): Promise<"mengantar" | "legacy" | null> {
   const [o] = await withTenant(storeId, (tx) =>
     tx.select({ p: schema.orders.shippingProvider }).from(schema.orders).where(eq(schema.orders.number, orderNumber)).limit(1),
   );
   if (!o) return null;
-  return o.p === "mengantar" ? "mengantar" : DEFAULT_SHIPPING_PROVIDER;
+  return o.p === "mengantar" ? "mengantar" : "legacy";
 }
 
 type OrderCtx = Awaited<ReturnType<typeof loadOrder>>;
@@ -786,7 +786,7 @@ export async function cancelMengantar(storeId: string, orderNumber: string, opts
       // Only for a booking old enough to be indexed: a fresh one that "is not there yet" is not gone.
       const age = intent.acceptedAt ? Date.now() - new Date(intent.acceptedAt).getTime() : Infinity;
       if (back?.ok && back.data === null && age >= MG_VANISH_MIN_AGE_MS) {
-        const s = await syncOrderFromKa(orderNumber, null, null, null, { kind: "tracked", outcome: "canceled" }, null, { mgOrderId: o.mgOrderId });
+        const s = await syncOrderFromTracking(orderNumber, null, null, null, { kind: "tracked", outcome: "canceled" }, null, { mgOrderId: o.mgOrderId });
         if (s.changed.includes("cancel:voided")) return { ok: true };
       }
     } catch (error) {
@@ -797,7 +797,7 @@ export async function cancelMengantar(storeId: string, orderNumber: string, opts
   }
   await recordMgCancelAnswer(storeId, intent.bookingId, { status: "cancellation_requested", failureNote: "Pembatalan diterima kurir; menunggu konfirmasi lewat pelacakan." });
   try {
-    const s = await syncOrderFromKa(orderNumber, null, null, null, { kind: "tracked", outcome: "canceled" }, null, { mgOrderId: o.mgOrderId });
+    const s = await syncOrderFromTracking(orderNumber, null, null, null, { kind: "tracked", outcome: "canceled" }, null, { mgOrderId: o.mgOrderId });
     if (s.changed.includes("cancel:voided")) return { ok: true };
   } catch (error) {
     // The DELETE landed; tracking still closes it (as `attention` at worst). Never report a failure here.

@@ -5,30 +5,14 @@ import postgres, { type Sql } from "postgres";
 // 🔴 TWO UNALIASED `exists (…)` EXPRESSIONS IN ONE SELECT ARE ONE COLUMN.
 //
 // Postgres names an unaliased `exists (…)` **`exists`**, so a target list holding two of them comes
-// back with a single `exists` column and the second value is gone. `createShipment` had exactly that
-// shape, twice: `isCod` (first — read correctly) and `hasSuccessfulPayment` (second — lost). Two
-// guards key off the lost one, so a genuinely PAID prepaid order was refused a waybill with
-// "Pembayaran belum berhasil. Pengiriman tidak jadi direservasi." Found 2026-08-20 while building
-// the N40 v6.2 verification booking, which could not get past it.
-//
-// ⚠️ WHY THIS IS A SOURCE GUARD AND NOT AN END-TO-END TEST — and the first attempt at one was GREEN
-// FOR THE WRONG REASON, which is the whole reason this note exists. The refusing guard sits AFTER a
-// live KiriminAja rate call and an exact re-price, so reaching it needs a seller pickup address, a
-// destination district, line items with weight, and a rate that still matches to the rupiah. A
-// fixture short of that is rejected earlier, the error text never matches, and the assertion passes
-// while proving nothing: with both aliases deleted, that first draft stayed green. The runtime
-// reproduction WAS done, by hand, once, and is recorded in BUILD-LOG — the durable claim is this
-// one, and it is proved red below.
+// back with a single `exists` column and the second value is gone. Pinned on `mengantar-shipping.ts`
+// (the sole shipment booking module since SOM-9).
 //
 // Read as TEXT, not code (`test/source-code.ts` rule): the evidence lives INSIDE a SQL template
 // literal, and `codeOnly` inerts string contents — it would erase the very thing being checked.
 
-const SRC = readFileSync(new URL("./shipping.ts", import.meta.url), "utf8");
+const SRC = readFileSync(new URL("../mengantar-shipping.ts", import.meta.url), "utf8");
 
-/**
- * Every `sql<…>` template whose body is an `exists (…)`, paired with what follows its closing
- * backtick. These templates contain no nested backticks, so the next one always closes it.
- */
 function existsFields(src: string): { after: string }[] {
   const out: { after: string }[] = [];
   const opener = /sql<[^>]*>`\s*exists\s*\(/g;
@@ -42,9 +26,8 @@ function existsFields(src: string): { after: string }[] {
 
 describe("no two SQL expressions in one select can share a column name", () => {
   it("Postgres really does collapse two unaliased exists() into one column", async () => {
-    // The premise, measured rather than asserted from memory. Needs no fixture and no app code.
     const URL_ = process.env.TEST_DATABASE_URL;
-    if (!URL_) return; // no database on this machine — the source claim below still runs
+    if (!URL_) return;
     let client: Sql | undefined;
     try {
       client = postgres(URL_, { max: 1 });
@@ -57,9 +40,9 @@ describe("no two SQL expressions in one select can share a column name", () => {
     }
   });
 
-  it("every exists() field in shipping.ts is aliased", () => {
+  it("every exists() field in mengantar-shipping.ts is aliased", () => {
     const fields = existsFields(SRC);
-    expect(fields.length, "the guarded expressions have moved or been renamed").toBeGreaterThanOrEqual(4);
+    expect(fields.length, "the guarded expressions have moved or been renamed").toBeGreaterThanOrEqual(2);
     const unaliased = fields.filter((f) => !f.after.trimStart().startsWith(".as("));
     expect(unaliased, `${unaliased.length} exists() field(s) without .as()`).toEqual([]);
   });

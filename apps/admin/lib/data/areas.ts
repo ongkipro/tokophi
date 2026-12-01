@@ -3,7 +3,6 @@ import { pickKelurahan, pickMengantarKelurahan } from "@/lib/kelurahan-pick";
 import { db, schema } from "@tokophi/db";
 import { areaNameCandidates, mgNorm } from "@tokophi/db/mengantar-bridges";
 import { or, ilike, eq, asc, sql } from "drizzle-orm";
-import { kaAddressByName } from "@tokophi/lib/kiriminaja";
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { likeEscape } from "@tokophi/lib/like";
 import { mgSearchArea, type MgArea, type MgCallOptions } from "@tokophi/lib/mengantar";
@@ -78,24 +77,10 @@ export async function searchAreaLocal(q: string, limit = 8): Promise<Area[]> {
   }));
 }
 
-/**
- * Best-effort split of the LIVE API's display string, which has no structured fields — it returns
- * only `{ id, text }`, formatted the same way `fmt()` builds ours ("Kecamatan, Kota X, Provinsi").
- * Anything that doesn't parse cleanly is left undefined, and the checkout simply doesn't auto-fill
- * for it: a half-parsed address silently written into the form is worse than one the shopper types.
- */
-function splitAreaText(a: Area): Area {
-  const parts = a.text.split(",").map((s) => s.trim());
-  if (parts.length < 3) return a;
-  return { ...a, district: parts[0], city: parts[1], province: parts.slice(2).join(", ") };
-}
-
-// Resolve an area by name — local table first (instant, no rate limit), live API as fallback.
+// Resolve an area by name from the local reference table (instant, no external rate limit).
 export async function resolveArea(q: string, limit = 8): Promise<Area[]> {
   if (!q.trim()) return [];
-  const local = await searchAreaLocal(q, limit);
-  if (local.length) return local;
-  return (await kaAddressByName(q)).map((a) => splitAreaText(a));
+  return searchAreaLocal(q, limit);
 }
 
 /**

@@ -1,16 +1,16 @@
 ---
 title: "Lengkapi profil toko, alamat jemput, dan rekening"
 seoTitle: "Atur Profil Toko, Alamat Jemput Kurir, dan Rekening"
-description: "Isi profil yang tampil di toko, alamat jemput yang jadi titik hitung ongkir, dan rekening bank tujuan penarikan saldo di menu Pengaturan."
+description: "Isi profil yang tampil di toko, alamat jemput yang jadi titik hitung ongkir, dan rekening bank untuk menerima transfer pembeli di menu Pengaturan."
 routes: ["/pengaturan"]
-verified: 2026-10-12
+verified: 2026-12-01
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 
 
-Tiga hal di **Pengaturan** ini menentukan apa yang dilihat pembeli, dari mana ongkir dihitung, dan ke mana uang hasil penjualan dikirim. Kalau alamat jemput kosong, kurir tidak bisa dipesan. Kalau rekening kosong, saldo tidak bisa ditarik.
+Tiga hal di **Pengaturan** ini menentukan apa yang dilihat pembeli, dari mana ongkir dihitung, dan ke mana pembeli mentransfer pembayaran pesanan. Kalau alamat jemput kosong, kurir tidak bisa dipesan. Kalau rekening kosong, pilihan Transfer Bank belum tampil di checkout.
 
 ## Yang Anda perlukan
 
@@ -50,17 +50,17 @@ Kosongkan **No. WhatsApp** kalau Anda tidak ingin tombol WhatsApp muncul di toko
 Tanpa alamat jemput, ongkir di checkout hanya ditaksir dari kota toko, dan pesanan tidak bisa dikirim. Sistem menolak dengan pesan *"Alamat pengirim belum lengkap … Lengkapi di Pengaturan → Alamat sebelum membuat pengiriman."* Teks bantuan di kartu Profil Toko masih menyebut "Pengaturan → Pengiriman". Tempat yang benar adalah tab **Alamat**.
 :::
 
-### Rekening penarikan
+### Rekening untuk menerima transfer pembeli
 
 <Steps>
 
 1. Buka **Pengaturan → Rekening**.
 2. Isi **Nama bank**, **Nomor rekening**, dan **Nama pemilik rekening**.
-3. Klik **Simpan rekening**.
+3. Pastikan tombol **Terima Transfer Bank di checkout** menyala, lalu klik **Simpan rekening**.
 
 </Steps>
 
-Sampai rekening diisi, halaman ini menampilkan *"Saldo belum bisa ditarik sampai rekening ini dilengkapi."*
+Sampai rekening diisi, Dashboard Seller menampilkan pengingat agar Anda melengkapi rekening untuk menerima pembayaran transfer langsung dari pembeli.
 
 ## Kalau ada masalah
 

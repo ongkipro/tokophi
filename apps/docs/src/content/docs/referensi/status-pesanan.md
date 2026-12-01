@@ -1,28 +1,28 @@
 ---
 title: Status pesanan
 seoTitle: "Arti Status Pesanan: Baru, Diproses, Dikirim, Selesai"
-description: Arti setiap status pesanan di Dashboard Seller, tab yang menampilkannya, perpindahan yang diperbolehkan, serta dampaknya pada stok dan saldo.
+description: Arti setiap status pesanan di Dashboard Seller, tab yang menampilkannya, perpindahan yang diperbolehkan, serta dampaknya pada stok.
 routes: ["/pesanan"]
-verified: 2026-10-12
+verified: 2026-12-01
 ---
 
 ## Arti setiap status
 
 | Status | Artinya | Yang terjadi |
 |---|---|---|
-| **Baru** | Pesanan baru masuk. | Untuk pesanan QRIS atau VA, tunggu sampai dibayar. Kalau tidak dibayar dalam 24 jam, pesanan otomatis **Batal**. |
+| **Baru** | Pesanan baru masuk. | Untuk pesanan Transfer Bank / QRIS / VA, tunggu sampai pembayaran dikonfirmasi. Kalau tidak dibayar dalam 24 jam, pesanan otomatis **Batal**. |
 | **Diproses** | Anda sedang menyiapkan paket, atau kurir sudah dipesan. | Memesan kurir otomatis memindahkan pesanan Baru ke Diproses. |
 | **Dikirim** | Paket sudah di tangan kurir. | Diperbarui otomatis dari data kurir, atau lewat tombol **Tandai dikirim**. |
-| **Selesai** | Paket diterima pembeli. | Dana pindah ke **Saldo tersedia**. Diperbarui otomatis saat kurir melaporkan paket terkirim, atau lewat **Tandai selesai**. |
+| **Selesai** | Paket diterima pembeli. | Pesanan selesai (untuk COD, dana cair di akun Mengantar toko). Diperbarui otomatis saat kurir melaporkan paket terkirim, atau lewat **Tandai selesai**. |
 | **Batal** | Pesanan dibatalkan. | Stok kembali. Status akhir, tidak bisa diubah lagi. |
-| **Retur** | Paket kembali ke Anda. | Stok kembali dan hasil penjualan ditarik dari saldo. Status akhir. |
+| **Retur** | Paket kembali ke Anda. | Stok kembali ke inventori. Status akhir. |
 
 ## Tab di halaman Pesanan
 
 | Tab | Isinya |
 |---|---|
 | Semua | Semua pesanan. |
-| Belum Bayar | Pesanan QRIS atau VA yang belum dibayar. Jangan dikirim dulu. |
+| Belum Bayar | Pesanan Transfer Bank, QRIS, atau VA yang belum dibayar/dikonfirmasi. Jangan dikirim dulu. |
 | Perlu Dikirim | Pesanan yang sudah dibayar, atau pesanan COD. Ini yang Anda kirim. |
 | Dikirim | Paket dalam perjalanan. |
 | Selesai | Paket sudah diterima. |

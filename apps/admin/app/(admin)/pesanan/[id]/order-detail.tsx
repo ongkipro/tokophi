@@ -36,7 +36,6 @@ import {
   createShipment,
   trackShipment,
   cancelShipment,
-  fillDemoResi,
   type Rate,
   type TrackResult,
 } from "@/lib/actions/shipping";
@@ -199,12 +198,10 @@ export function OrderDetail({
   order,
   detail,
   orderReturn,
-  demoAllowed = false,
 }: {
   order: Order;
   detail: OrderDetailData;
   orderReturn: OrderReturn | null;
-  demoAllowed?: boolean;
 }) {
   // Everything below is REAL: `detail` comes from order_line_items / orders / customers /
   // customer_addresses / payments.
@@ -483,7 +480,6 @@ export function OrderDetail({
 
   // DEMO/SANDBOX ONLY — "Cetak resi" itself stamps a placeholder AWB then prints when there is no real
   // resi yet (see printLabel). The action refuses in production; the button path only runs when allowed.
-  const [demoPending, startDemo] = useActionTransition();
 
   // Create a real payment bill (VA/QRIS/DANA) for this order via the platform PSP.
   const PAY_CHANNELS = [
@@ -645,30 +641,6 @@ export function OrderDetail({
       writeLabel(shipment.awb, shipment.courier, null);
       return;
     }
-    // Sandbox demo → open the window NOW inside the click gesture (so it isn't popup-blocked after the
-    // await), stamp a placeholder resi, then fill that same window with the label.
-    if (demoAllowed) {
-      const w = window.open("", "_blank", "width=460,height=700");
-      if (!w) {
-        toast.error("Popup diblokir — izinkan popup untuk mencetak resi.");
-        return;
-      }
-      w.document.write(
-        "<p style='font-family:system-ui,sans-serif;padding:24px;color:#555'>Menyiapkan label…</p>",
-      );
-      startDemo(async () => {
-        const r = await fillDemoResi(order.id.replace("#", ""));
-        if (r.ok && r.awb) {
-          writeLabel(r.awb, shipment.courier ?? "spx", w);
-          router.refresh();
-        } else {
-          w.close();
-          toast.error(r.error ?? "Gagal menyiapkan resi contoh.");
-        }
-      });
-      return;
-    }
-    // No resi and not sandbox → explain.
     toast.error("Belum ada nomor resi — label tidak bisa dicetak.", {
       description: booked
         ? "Pengiriman sudah dibooking, tapi kurir belum menerbitkan resi. Resi muncul sendiri begitu kurir menerima pesanan — “Lacak” hanya mempercepat."
@@ -742,18 +714,16 @@ export function OrderDetail({
           <Button
             variant="ghost"
             onClick={printLabel}
-            disabled={demoPending || (!hasResi && !demoAllowed)}
+            disabled={!hasResi}
             title={
               hasResi
                 ? `Cetak label resi ${shipment.awb}`
-                : demoAllowed
-                  ? "Cetak label dengan resi contoh (mode demo/sandbox)"
-                  : booked
-                    ? "Pengiriman sudah dibooking, tapi kurir belum menerbitkan nomor resi — klik Lacak"
-                    : "Belum ada resi — buat pengiriman dulu"
+                : booked
+                  ? "Pengiriman sudah dibooking, tapi kurir belum menerbitkan nomor resi — klik Lacak"
+                  : "Belum ada resi — buat pengiriman dulu"
             }
           >
-            <Printer /> {demoPending ? "Menyiapkan…" : "Cetak resi"}
+            <Printer /> Cetak resi
           </Button>
           {canReturn && canWrite && (
             <Button
@@ -1266,13 +1236,6 @@ export function OrderDetail({
                       <span className="font-medium text-foreground">Lacak</span>{" "}
                       untuk mengambilnya — label baru bisa dicetak setelah resi
                       terbit.
-                    </p>
-                  )}
-                  {!hasResi && demoAllowed && (
-                    <p className="text-[11px] leading-snug text-emerald-700 dark:text-emerald-400">
-                      Mode demo: klik{" "}
-                      <span className="font-medium">Cetak resi</span> untuk
-                      mengisi resi contoh &amp; melihat labelnya.
                     </p>
                   )}
                 </div>

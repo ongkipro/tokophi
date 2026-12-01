@@ -1552,13 +1552,11 @@
           ],
           "clientGates": [],
           "dynamic": true,
-          "ownerDb": true,
+          "ownerDb": false,
           "tests": [
-            "apps/admin/lib/cancel-reconcile.test.ts",
-            "apps/admin/lib/cron-auth.test.ts",
-            "apps/admin/lib/ka-sorting-code.test.ts"
+            "apps/admin/lib/cron-auth.test.ts"
           ],
-          "whatItIs": "Every 15 min pulls KiriminAja tracking for booked orders (`parseKaTracking`: `details` + package `status_code`): fills a REAL `orders.awb` (never `MOCK-<ref>`), the sorting code, and advances status forward-only."
+          "whatItIs": "Every 15 min pulls Mengantar tracking for booked orders and retries queued Mengantar seller account registrations: fills real `orders.awb`, advances status forward-only, and reconciles cancellations."
         },
         {
           "url": "/api/csp-report",
@@ -1600,28 +1598,6 @@
           "whatItIs": "Reports which integrations are configured (header-gated), used by the deploy probe."
         },
         {
-          "url": "/api/public/kiriminaja/webhook",
-          "kind": "api",
-          "methods": [
-            "POST"
-          ],
-          "file": "apps/admin/app/api/public/kiriminaja/webhook/route.ts",
-          "clients": [],
-          "data": [],
-          "actions": [],
-          "gate": [
-            "public-body"
-          ],
-          "clientGates": [],
-          "dynamic": true,
-          "ownerDb": false,
-          "tests": [
-            "apps/admin/lib/ka-sorting-code.test.ts",
-            "apps/admin/lib/ka-webhook.test.ts"
-          ],
-          "whatItIs": "Courier webhook receiver — hint only; fails closed on the Bearer; the tracking pull is the truth. A `processed_packages` row's sorting code is kept only when its awb equals the verified waybill."
-        },
-        {
           "url": "/api/public/ongkir",
           "kind": "api",
           "methods": [
@@ -1643,10 +1619,9 @@
           "ownerDb": true,
           "tests": [
             "apps/admin/app/api/public/ongkir/route.test.ts",
-            "apps/admin/lib/destination-kelurahan.test.ts",
-            "apps/admin/lib/shipping-quote-mengantar.test.ts"
+            "apps/admin/lib/destination-kelurahan.test.ts"
           ],
-          "whatItIs": "Storefront quote: area search + live rates from the seller's pickup district over the seller's catalogue weight/box; effective COD flag per rate."
+          "whatItIs": "Storefront quote: area search + live Mengantar rates from the seller's pickup area over the seller's catalogue weight; effective COD flag per rate."
         },
         {
           "url": "/api/public/order",
@@ -1676,7 +1651,6 @@
             "apps/admin/lib/plugins/order-hook-position.test.ts",
             "apps/admin/lib/plugins/payment-hook-position.test.ts",
             "apps/admin/lib/public-guard.test.ts",
-            "apps/admin/lib/shipping-quote-mengantar.test.ts",
             "apps/storefront/src/lib/order-forms-affiliate-ref.test.ts",
             "packages/lib/src/provider-label.test.ts"
           ],
@@ -2202,7 +2176,6 @@
           "file": "apps/super-admin/app/(platform)/toko/[id]/page.tsx",
           "clients": [
             "saldo-section.tsx",
-            "shipping-provider-card.tsx",
             "store-detail.tsx"
           ],
           "data": [
@@ -4483,7 +4456,6 @@
         "exports": [
           "cancelShipment",
           "createShipment",
-          "fillDemoResi",
           "getCodEnabled",
           "getFreeShip",
           "getPlatformServices",
@@ -4620,22 +4592,16 @@
           "savePaymentChannels",
           "savePayoutPolicy",
           "saveProviderCredentials",
-          "saveProviderOrderPrefix",
           "sendPaymentReminder",
           "setInvoiceStatus",
-          "setProviderEnv",
-          "setShippingProvider",
           "setSignupCodeActive",
           "setStoreComped",
-          "setStoreShippingProvider",
           "setStoreUserRole",
           "setSubscriptionPpn",
           "setTicketStatus",
           "suspendStore",
-          "syncCouriersFromKiriminaja",
           "syncPaymentChannels",
           "testAutolarisConnection",
-          "testKiriminajaConnection",
           "testProviderKey"
         ]
       },
@@ -4685,7 +4651,6 @@
           "PAYOUT_POLICY_DEFAULT",
           "getActivity",
           "getActivityLog",
-          "getAggregator",
           "getAllTickets",
           "getConversion",
           "getCourierCostAbsorbed",
@@ -4693,8 +4658,6 @@
           "getFinanceStats",
           "getGmvByCity",
           "getInvoices",
-          "getKiriminajaBalance",
-          "getKiriminajaProbe",
           "getOpenTicketCount",
           "getPaymentChannels",
           "getPaymentGateways",
@@ -4728,8 +4691,7 @@
           "getStores",
           "getSubscriptionStats",
           "getSystemStatus",
-          "getTicketAdmin",
-          "kaEnvName"
+          "getTicketAdmin"
         ]
       },
       {
@@ -4749,12 +4711,6 @@
         ]
       },
       {
-        "module": "ka-probe.ts",
-        "exports": [
-          "classifyKaProbe"
-        ]
-      },
-      {
         "module": "list-page.ts",
         "exports": [
           "UPDATE_LOG_PAGE_SIZE",
@@ -4765,12 +4721,10 @@
       {
         "module": "mengantar-credentials.ts",
         "exports": [
-          "SWITCH_REASON_MIN",
           "isShippingProvider",
           "mengantarReadiness",
           "saveMengantarPartnerWith",
-          "saveMengantarProductionOriginWith",
-          "switchShippingProviderWith"
+          "saveMengantarProductionOriginWith"
         ]
       },
       {
@@ -4846,10 +4800,7 @@
         "module": "provider-credentials.ts",
         "exports": [
           "keyError",
-          "kiriminajaConfigFor",
           "saveCredentials",
-          "saveOrderPrefix",
-          "switchKiriminajaEnv",
           "testStoredKey"
         ]
       },
@@ -4881,7 +4832,6 @@
       {
         "module": "shipping-data.ts",
         "exports": [
-          "getStoreShipping",
           "listSignupCodes"
         ]
       },
@@ -4892,12 +4842,10 @@
           "SHIPPING_PROVIDER_MIN_RANK",
           "SIGNUP_CODE_DISCOUNT_MAX_IDR",
           "SIGNUP_CODE_NOTE_MAX",
-          "STORE_PROVIDER_REASON_MIN",
           "createSignupCodeWith",
           "isShippingProvider",
           "parseSignupCodeDiscount",
-          "setSignupCodeActiveWith",
-          "setStoreShippingProviderWith"
+          "setSignupCodeActiveWith"
         ]
       },
       {

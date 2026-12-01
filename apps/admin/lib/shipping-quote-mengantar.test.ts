@@ -3,33 +3,24 @@ import * as schema from "@tokophi/db/schema";
 import { setProviderConfigLoader, type ProviderRows } from "@tokophi/lib/provider-config";
 import type { MgRate } from "@tokophi/lib/mengantar";
 
-// 🔴 Mengantar Partner Business API — THE ONE PRICE PRODUCER FOLLOWS THE SWITCH *AND* THE STORE.
-//
-// Switch = Mengantar quotes with THE STORE'S OWN seller key only when the STORE is set to Mengantar
-// (ADR 0019, `stores.shipping_provider`), the store has a connected account and the order is not COD;
-// otherwise KiriminAja (owner O6). The switch stays the platform-wide kill-switch above the store.
-//
-// `quoteShipping` is what `/api/public/ongkir` shows the shopper and what `/api/public/order`
-// RE-QUOTES and stores. These tests drive the real function with the platform switch flipped both
-// ways: the database is a table-keyed fake (each `from(table)` answers that table's fixture rows),
-// the provider config comes through the real loader seam, the Mengantar client is REAL and only
-// `fetch` is stubbed — so the URL it would call is what is asserted, and no request leaves the box.
-// KiriminAja's client is mocked: its own behaviour is pinned elsewhere; here only "the switch picks
-// it, unchanged" is the claim.
+// SOM-9 (ADR 0023) — Mengantar-only `quoteShipping` tests.
+// Every checkout quote and order re-quote goes through the store's own Mengantar account.
+// No fallback shipping provider exists; misconfiguration, unconnected accounts, unbridged areas,
+// or provider refusals return `{ ok: false }` cleanly.
 
 const h = vi.hoisted(() => ({
   tables: new Map<unknown, unknown[]>(),
-  kaShippingPrice: vi.fn(),
   weightForCart: vi.fn(),
   open: vi.fn(),
-  storeProvider: vi.fn(),
 }));
-vi.mock("@tokophi/db/mengantar-account", () => ({ openStoreMengantar: h.open, storeShippingProvider: h.storeProvider }));
+vi.mock("@tokophi/db/mengantar-account", () => ({
+  openStoreMengantar: h.open,
+  openFailureMessage: (r: string) => `Mengantar gagal (${r})`,
+  refreshStoreMengantarKey: vi.fn(async () => {}),
+}));
 
 vi.mock("@tokophi/db", async () => {
   const schemaMod = await import("@tokophi/db/schema");
-  // A query builder that ignores its predicates: each test seeds exactly the rows the WHERE would
-  // have returned for its one store / district.
   const chain = (rows: unknown[]): unknown => {
     const p = Promise.resolve(rows);
     return {
@@ -41,11 +32,6 @@ vi.mock("@tokophi/db", async () => {
   };
   return { schema: schemaMod, db: { select: () => ({ from: (t: unknown) => chain(h.tables.get(t) ?? []) }) } };
 });
-vi.mock("@tokophi/lib/kiriminaja", () => ({
-  kiriminajaConfigured: () => true,
-  kaShippingPrice: h.kaShippingPrice,
-  kaAddressByName: vi.fn(async () => []),
-}));
 vi.mock("@/lib/shipping-weight", () => ({ weightForCart: h.weightForCart }));
 vi.mock("@/lib/cod", () => ({
   getCodPolicy: vi.fn(async () => ({
@@ -56,17 +42,15 @@ vi.mock("@/lib/cod", () => ({
   })),
 }));
 
-const { quoteShipping, mengantarRates, kaServiceGroups, mgEstimateCacheKey, findRate } = await import("./shipping-quote");
+const { quoteShipping, shippingConfigured, mengantarRates, kaServiceGroups, mgEstimateCacheKey, findRate } = await import("./shipping-quote");
 const { pickMengantarLiveArea } = await import("@/lib/data/areas");
 
 const STORE = "00000000-0000-4000-8000-000000000001";
 const ORIGIN = "aaaaaaaaaaaaaaaaaaaaaaaa";
-const DISTRICT_REP = "bbbbbbbbbbbbbbbbbbbbbbbb"; // used only in the pure cache-key assertions
+const DISTRICT_REP = "bbbbbbbbbbbbbbbbbbbbbbbb";
 const KEL_AREA = "cccccccccccccccccccccccc";
 const FAKE_KEY = "test-mg-key-not-a-secret-0001";
 
-// Per-variant fixture weights; the stub sums EVERY line like the real weightForCart does, so a quote
-// that weighed only the first line would send a different kg.
 const WEIGHTS: Record<string, number> = { a: 700, b: 400, c: 250 };
 function weigh(_db: unknown, _store: string, cart: { variantId?: string; qty?: number }[]) {
   const grams = cart.reduce((s, l) => s + (WEIGHTS[l.variantId ?? ""] ?? 0) * (l.qty ?? 0), 0);
@@ -78,25 +62,16 @@ const CART = [
   { variantId: "c", qty: 2 },
 ]; // 700 + 800 + 500 = 2000 g → 2 kg
 
-/**
- * The platform switch, whether THIS store has a connected Mengantar account (its own key), and which
- * provider Super Admin set the STORE to (ADR 0019). The default `store = "mengantar"` keeps the older
- * cases below about the Mengantar branch itself; the truth table at the end covers the store column.
- */
-function config(shipping: "kiriminaja" | "mengantar", connected = true, store: "kiriminaja" | "mengantar" = "mengantar") {
-  const rows: ProviderRows = { kiriminaja: null, autolaris: null, mengantar: null, shipping: { activeProvider: shipping } };
+function config(connected = true) {
+  const rows: ProviderRows = { autolaris: null, mengantar: null };
   setProviderConfigLoader(async () => rows);
-  h.storeProvider.mockReset().mockResolvedValue(store);
   h.open.mockReset().mockResolvedValue(
     connected
       ? { ok: true, cfg: { env: "sandbox", base: "https://sandbox.mengantar.com", key: FAKE_KEY }, sellerId: "s1", env: "sandbox", pickupAddressId: null }
       : { ok: false, reason: "not_connected" },
   );
 }
-const KA_SPX = { ok: true, results: [{ service: "spx", service_name: "SPX Standard", service_type: "1", cost: "13700", etd: "2-3", cod: true, group: "regular" }] };
 
-// The estimate cache is process-wide and keyed on the AREA ids, so every seed() gets a fresh
-// representative area: no test is ever answered from another test's cached estimate.
 const current = { rep: "" as string | null };
 function seed(over: { platform?: string[]; merchant?: string[] | null; picked?: { courier: string; service: string }[]; origin?: string | null; rep?: string | null; kel?: { name: string; mengantarAreaId: string | null }[] } = {}) {
   h.tables.clear();
@@ -115,7 +90,6 @@ function uniq(): string {
   return (++n).toString(16).padStart(24, "d");
 }
 
-// One Mengantar `/order/estimate?courier=all` answer, shaped like the live map (keys verbatim).
 const ESTIMATE = {
   JNE: { price: 18000, estimatedSpecialPrice: 15300, unsupported_cod: false, estimate_delivery: "2-3 hari" },
   JT: { price: 17000, estimatedSpecialPrice: 14000, unsupported_cod: false },
@@ -131,12 +105,11 @@ function answer(body: unknown, status = 200) {
 }
 
 beforeEach(() => {
-  process.env.MENGANTAR_ENV = "sandbox"; // the switch is honoured only where the env is NAMED
+  process.env.MENGANTAR_ENV = "sandbox";
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   answer({ success: true, data: ESTIMATE });
   h.weightForCart.mockReset().mockImplementation(weigh);
-  h.kaShippingPrice.mockReset();
   seed();
 });
 afterEach(() => {
@@ -145,47 +118,33 @@ afterEach(() => {
   setProviderConfigLoader(null);
 });
 
-
-describe("quoteShipping — switch = kiriminaja (unchanged)", () => {
-  it("asks KiriminAja, never the Mengantar API, and stamps the provider", async () => {
-    config("kiriminaja");
-    h.kaShippingPrice.mockResolvedValue({
-      ok: true,
-      results: [{ service: "spx", service_name: "SPX Standard", service_type: "1", cost: "13700", etd: "2-3", cod: true, group: "regular" }],
-    });
-    const q = await quoteShipping({ storeId: STORE, destinationId: 321, items: CART });
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(h.kaShippingPrice).toHaveBeenCalledTimes(1);
-    expect(h.kaShippingPrice.mock.calls[0][0]).toMatchObject({ origin: 101, destination: 321, weight: 2000 });
-    expect(q).toMatchObject({ ok: true, provider: "kiriminaja", destinationAreaId: null, codEnabled: true });
-    if (q.ok) expect(q.rates).toEqual([{ name: "SPX Standard", code: "spx", type: "1", cost: 13700, etd: "2-3", cod: true, group: "regular" }]);
+describe("quoteShipping — Mengantar-only (SOM-9)", () => {
+  it("shippingConfigured checks whether MENGANTAR_ENV is explicitly set", async () => {
+    config(true);
+    expect(await shippingConfigured()).toBe(true);
+    delete process.env.MENGANTAR_ENV;
+    expect(await shippingConfigured()).toBe(false);
   });
-});
 
-describe("quoteShipping — switch = mengantar", () => {
   it("prices from the SELLER's area to the district representative, by the summed weight in KG", async () => {
-    config("mengantar");
+    config(true);
     const q = await quoteShipping({ storeId: STORE, destinationId: 321, items: CART });
-    expect(h.kaShippingPrice).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const url = new URL(String(fetchMock.mock.calls[0][0]));
     expect(url.pathname).toMatch(/\/order\/estimate$/);
     expect(url.searchParams.get("origin_id")).toBe(ORIGIN);
     expect(url.searchParams.get("destination_id")).toBe(current.rep);
     expect(url.searchParams.get("courier")).toBe("all");
-    // Σ every line: 700 + 2×400 + 2×250 = 2000 g → "2" kg (the first line alone would be the 1 kg floor).
     expect(url.searchParams.get("weight")).toBe("2");
     expect(url.searchParams.has("COD_AMOUNT")).toBe(false);
     expect(h.weightForCart.mock.calls[0][2]).toHaveLength(3);
-    expect(q).toMatchObject({ ok: true, provider: "mengantar", codEnabled: true, billableGrams: 2000 });
-    expect(q).toMatchObject({ destinationAreaId: current.rep });
-    // With THIS store's own key, opened for THIS store.
+    expect(q).toMatchObject({ ok: true, provider: "mengantar", codEnabled: true, billableGrams: 2000, destinationAreaId: current.rep });
     expect(url.pathname.startsWith(`/api/public/${FAKE_KEY}/`)).toBe(true);
     expect(h.open).toHaveBeenCalledWith(STORE);
   });
 
   it("sends a fractional kg as-is and keeps the 1 kg floor", async () => {
-    config("mengantar");
+    config(true);
     await quoteShipping({ storeId: STORE, destinationId: 322, items: [{ variantId: "a", qty: 1 }, { variantId: "b", qty: 2 }] });
     expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("weight")).toBe("1.5");
     fetchMock.mockClear();
@@ -193,8 +152,8 @@ describe("quoteShipping — switch = mengantar", () => {
     expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("weight")).toBe("1");
   });
 
-  it("maps MgRate → QuotedRate: normalised courier, estimate key as type, PRICE (never the special price), and effective COD flag from policy × route", async () => {
-    config("mengantar");
+  it("maps MgRate → QuotedRate: normalised courier, estimate key as type, PRICE (never special price), effective COD flag", async () => {
+    config(true);
     const q = await quoteShipping({ storeId: STORE, destinationId: 324, items: CART });
     if (!q.ok) throw new Error(q.error);
     expect(q.rates).toEqual([
@@ -202,96 +161,76 @@ describe("quoteShipping — switch = mengantar", () => {
       { name: "J&T Express", code: "jnt", type: "JT", cost: 17000, etd: "", cod: false, group: "regular" },
       { name: "Shopee Express (SPX)", code: "spx", type: "spx", cost: 12000, etd: "", cod: true, group: "regular" },
     ]);
-    // Cargo and `unsupported` keys never surface; the order API can find what the checkout showed.
     expect(findRate(q.rates, "jnt", "JT")?.cost).toBe(17000);
     expect(findRate(q.rates, "sicepat", "SiCepat")).toBeNull();
   });
 
   it("PRICES to the district representative always; BOOKS to the picked kelurahan when it has one", async () => {
-    config("mengantar");
+    config(true);
     seed({ kel: [{ name: "Dago", mengantarAreaId: KEL_AREA }, { name: "Lebakgede", mengantarAreaId: null }] });
     const a = await quoteShipping({ storeId: STORE, destinationId: 325, kelurahan: "  dago ", items: CART });
-    // The estimate goes to the REPRESENTATIVE, so the storefront's kelurahan-less rate request and the
-    // order's kelurahan-carrying re-quote price the same parcel identically ("shown" == "charged").
     expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("destination_id")).toBe(current.rep);
-    // …while the booking address stamped on the order is the kelurahan.
     expect(a).toMatchObject({ ok: true, destinationAreaId: KEL_AREA });
     fetchMock.mockClear();
-    // A kelurahan we never bridged falls back to the representative — never a neighbour village.
     const b = await quoteShipping({ storeId: STORE, destinationId: 326, kelurahan: "Lebakgede", items: CART });
     expect(b).toMatchObject({ ok: true, destinationAreaId: current.rep });
   });
 
-  // A connected store whose Mengantar quote cannot sell anything FALLS BACK to the default provider
-  // (owner O6, extended): the shopper gets shipping, the order gets a provider stamp that says which.
-  // Each case still proves WHY Mengantar declined (the warn line) and that no Mengantar price leaked.
-  async function fellBack(destinationId: number, reason: RegExp, extra: Record<string, unknown> = {}) {
-    h.kaShippingPrice.mockResolvedValue(KA_SPX);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const q = await quoteShipping({ storeId: STORE, destinationId, items: CART, ...extra });
-    const said = warn.mock.calls.flat().join(" ");
-    warn.mockRestore();
-    expect(said).toMatch(reason);
-    expect(h.kaShippingPrice).toHaveBeenCalledTimes(1);
-    expect(q).toMatchObject({ ok: true, provider: "kiriminaja", destinationAreaId: null });
-    return q;
-  }
-
-  it("district with no Mengantar area → OUR refusal (no provider call) → falls back to the default provider", async () => {
-    config("mengantar");
+  it("district with no Mengantar area → clean refusal, no network call", async () => {
+    config(true);
     seed({ rep: null });
-    await fellBack(327, /Ongkir belum tersedia untuk kecamatan ini/);
+    const q = await quoteShipping({ storeId: STORE, destinationId: 327, items: CART });
+    expect(q).toEqual({ ok: false, error: "Ongkir belum tersedia untuk kecamatan ini." });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("no seller Mengantar origin → never a store-city guess → falls back to the default provider", async () => {
-    config("mengantar");
+  it("no seller Mengantar origin → clean refusal, never a store-city guess", async () => {
+    config(true);
     seed({ origin: null });
-    await fellBack(328, /Alamat pengambilan toko belum diatur/, { storeCity: "Yogyakarta" });
+    const q = await quoteShipping({ storeId: STORE, destinationId: 328, items: CART, storeCity: "Yogyakarta" });
+    expect(q).toEqual({ ok: false, error: "Alamat pengambilan toko belum diatur." });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("an EMPTY platform courier list prices NOTHING on Mengantar (never 'all allowed') → falls back", async () => {
-    config("mengantar");
+  it("an EMPTY platform courier list prices NOTHING on Mengantar", async () => {
+    config(true);
     seed({ platform: [] });
-    await fellBack(329, /no rates/);
+    const q = await quoteShipping({ storeId: STORE, destinationId: 329, items: CART });
+    expect(q).toMatchObject({ ok: true, provider: "mengantar", rates: [] });
   });
 
-  it("a provider refusal or outage falls back too — and the provider's words only reach the log", async () => {
-    config("mengantar");
+  it("a provider refusal or outage flags fromProvider so public routes substitute generic copy", async () => {
+    config(true);
     answer({ success: false, message: "Origin tidak valid untuk akun ini" }, 400);
-    const q = await fellBack(330, /Origin tidak valid/);
-    expect(JSON.stringify(q)).not.toContain("Origin tidak valid");
-    seed(); // fresh area: an error is never cached, but be explicit
-    h.kaShippingPrice.mockClear();
+    const q = await quoteShipping({ storeId: STORE, destinationId: 330, items: CART });
+    expect(q).toEqual({ ok: false, error: "Origin tidak valid untuk akun ini", fromProvider: true });
+    seed();
     fetchMock.mockImplementation(async () => new Response("<html>502</html>", { status: 502 }));
-    await fellBack(331, /.+/);
+    const q2 = await quoteShipping({ storeId: STORE, destinationId: 331, items: CART });
+    expect(q2).toMatchObject({ ok: false, fromProvider: true });
   });
 
-  it("O6: a store with NO connected Mengantar account falls back to KiriminAja — and the stamp says so", async () => {
-    config("mengantar", false);
-    h.kaShippingPrice.mockResolvedValue(KA_SPX);
+  it("an unconnected Mengantar store returns clean refusal without calling Mengantar", async () => {
+    config(false);
     const q = await quoteShipping({ storeId: STORE, destinationId: 332, items: CART });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(h.kaShippingPrice).toHaveBeenCalledTimes(1);
-    expect(q).toMatchObject({ ok: true, provider: "kiriminaja", destinationAreaId: null, codEnabled: true });
+    expect(q).toMatchObject({ ok: false, error: expect.stringContaining("not_connected") });
   });
 
-  it("an UNSET MENGANTAR_ENV in the pricing process never quotes Mengantar (it would read as sandbox) — default provider, account not even opened", async () => {
-    config("mengantar", true);
+  it("an UNSET MENGANTAR_ENV refuses without opening the store account", async () => {
+    config(true);
     delete process.env.MENGANTAR_ENV;
-    h.kaShippingPrice.mockResolvedValue(KA_SPX);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const q = await quoteShipping({ storeId: STORE, destinationId: 337, items: CART });
     expect(warn.mock.calls.flat().join(" ")).toMatch(/MENGANTAR_ENV is not set/);
     warn.mockRestore();
     expect(h.open).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(q).toMatchObject({ ok: true, provider: "kiriminaja" });
+    expect(q).toEqual({ ok: false, error: "Shipping belum dikonfigurasi." });
   });
 
-  it("SOM-8: a COD quote on a connected Mengantar store routes through Mengantar with COD_AMOUNT and honors policy × unsupported_cod", async () => {
-    config("mengantar", true);
+  it("SOM-8: a COD quote forwards COD_AMOUNT and honors policy × unsupported_cod", async () => {
+    config(true);
     answer({
       success: true,
       data: {
@@ -312,13 +251,13 @@ describe("quoteShipping — switch = mengantar", () => {
     }
   });
 
-  it("caches per (provider, account, origin, destination, kg) — and never caches an empty answer", async () => {
-    config("mengantar");
+  it("caches per (account, origin, destination, kg) — and never caches an empty answer", async () => {
+    config(true);
     const dest = 333;
     await quoteShipping({ storeId: STORE, destinationId: dest, items: CART });
     await quoteShipping({ storeId: STORE, destinationId: dest, items: CART });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await quoteShipping({ storeId: STORE, destinationId: dest, items: [{ variantId: "a", qty: 3 }] }); // 2.1 kg
+    await quoteShipping({ storeId: STORE, destinationId: dest, items: [{ variantId: "a", qty: 3 }] });
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     const key = mgEstimateCacheKey({ base: "https://x", key: FAKE_KEY }, ORIGIN, DISTRICT_REP, 2);
@@ -329,73 +268,36 @@ describe("quoteShipping — switch = mengantar", () => {
 
     seed();
     answer({ success: true, data: {} });
-    h.kaShippingPrice.mockResolvedValue(KA_SPX); // an empty Mengantar answer falls back (and is not cached)
-    vi.spyOn(console, "warn").mockImplementationOnce(() => {}).mockImplementationOnce(() => {});
     await quoteShipping({ storeId: STORE, destinationId: 334, items: CART });
     await quoteShipping({ storeId: STORE, destinationId: 334, items: CART });
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("`couriers` narrows the answer (fast pair) but can never widen past policy", async () => {
-    config("mengantar");
+    config(true);
     seed({ platform: ["jne"] });
     const q = await quoteShipping({ storeId: STORE, destinationId: 335, items: CART, couriers: ["spx", "jne", "jnt"] });
     if (!q.ok) throw new Error(q.error);
     expect(q.rates.map((r) => r.code)).toEqual(["jne"]);
   });
 
-  it("an EMPTY fast scope stays on Mengantar while the full list has rates — never one provider beside the other", async () => {
-    config("mengantar");
-    seed({ platform: ["jnt"] }); // the fast pair (spx, jne) prices nothing; J&T does
-    h.kaShippingPrice.mockResolvedValue(KA_SPX);
+  it("an EMPTY fast scope stays ok with empty rates while full scope returns remaining couriers", async () => {
+    config(true);
+    seed({ platform: ["jnt"] });
     const fast = await quoteShipping({ storeId: STORE, destinationId: 338, items: CART, couriers: ["spx", "jne"] });
     expect(fast).toMatchObject({ ok: true, provider: "mengantar", rates: [] });
-    expect(h.kaShippingPrice).not.toHaveBeenCalled();
     const all = await quoteShipping({ storeId: STORE, destinationId: 338, items: CART });
     expect(all).toMatchObject({ ok: true, provider: "mengantar" });
     if (all.ok) expect(all.rates.map((r) => r.code)).toEqual(["jnt"]);
-    expect(fetchMock).toHaveBeenCalledTimes(1); // one estimate per route, cached
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
-});
-
-// ADR 0019 — THE DISPATCH TRUTH TABLE. Every row drives the real `quoteShipping`; "provider" is what the
-// order would be stamped with. `opened` = whether the store's sealed Mengantar key was even read.
-describe("quoteShipping — ADR 0019 dispatch truth table (switch × store × COD × account)", () => {
-  type Row = { sw: "kiriminaja" | "mengantar"; store: "kiriminaja" | "mengantar"; cod: boolean; connected: boolean; want: "kiriminaja" | "mengantar"; opened: boolean };
-  const table: Row[] = [
-    // Platform kill-switch OFF: nobody quotes Mengantar, whatever the store says or holds.
-    { sw: "kiriminaja", store: "mengantar", cod: false, connected: true, want: "kiriminaja", opened: false },
-    { sw: "kiriminaja", store: "kiriminaja", cod: false, connected: true, want: "kiriminaja", opened: false },
-    // Switch ON, store on KiriminAja: KiriminAja — EVEN WITH a connected account (moved back by an operator).
-    { sw: "mengantar", store: "kiriminaja", cod: false, connected: true, want: "kiriminaja", opened: false },
-    { sw: "mengantar", store: "kiriminaja", cod: false, connected: false, want: "kiriminaja", opened: false },
-    // Switch ON, store on Mengantar: Mengantar for both prepaid AND COD when connected (SOM-8).
-    { sw: "mengantar", store: "mengantar", cod: false, connected: true, want: "mengantar", opened: true },
-    { sw: "mengantar", store: "mengantar", cod: false, connected: false, want: "kiriminaja", opened: true },
-    { sw: "mengantar", store: "mengantar", cod: true, connected: true, want: "mengantar", opened: true },
-  ];
-  let dest = 400;
-  for (const r of table) {
-    it(`switch=${r.sw} · store=${r.store} · ${r.cod ? "COD" : "prepaid"} · ${r.connected ? "connected" : "no account"} → ${r.want}`, async () => {
-      config(r.sw, r.connected, r.store);
-      h.kaShippingPrice.mockResolvedValue(KA_SPX);
-      const q = await quoteShipping({ storeId: STORE, destinationId: ++dest, items: CART, cod: r.cod });
-      expect(q).toMatchObject({ ok: true, provider: r.want });
-      expect(h.open.mock.calls.length > 0).toBe(r.opened);
-      expect(fetchMock.mock.calls.length > 0).toBe(r.want === "mengantar");
-      expect(h.kaShippingPrice.mock.calls.length > 0).toBe(r.want === "kiriminaja");
-      // The store's provider is consulted whenever the platform switch is Mengantar (prepaid & COD).
-      expect(h.storeProvider.mock.calls.length > 0).toBe(r.sw === "mengantar");
-      if (h.storeProvider.mock.calls.length) expect(h.storeProvider).toHaveBeenCalledWith(STORE);
-    });
-  }
 });
 
 describe("mengantarRates — the courier rule (pure)", () => {
   const rate = (key: string, price = 10000): MgRate => ({
     key, shipment: { courier: key, cargo: false }, group: "regular", price, cost: price - 1000, cod: true, codFee: null, etd: "",
   });
-  const all = [rate("JNE"), rate("JT"), rate("spx"), rate("SAP"), rate("SAPLite")]; // SAPLite: no TokoΦ courier (M8) → never quoted
+  const all = [rate("JNE"), rate("JT"), rate("spx"), rate("SAP"), rate("SAPLite")];
   const codes = (rs: { code: string; type: string }[]) => rs.map((r) => `${r.code}:${r.type}`);
 
   it("platform ∩ merchant column when the store selected nothing per service", () => {
@@ -404,7 +306,7 @@ describe("mengantarRates — the courier rule (pure)", () => {
     ]);
   });
 
-  it("a store with only KiriminAja service rows keeps ITS couriers, at every Mengantar service for them", () => {
+  it("a store with legacy service rows keeps ITS couriers, at every Mengantar service for them", () => {
     const picked = [{ courier: "jne", service: "REG" }, { courier: "spx", service: "1" }];
     expect(codes(mengantarRates(all, { pickupMode: "dropOff", platformOn: ["jne", "spx", "jnt"], merchant: null, picked }))).toEqual(["jne:JNE", "spx:spx"]);
   });
@@ -419,27 +321,24 @@ describe("mengantarRates — the courier rule (pure)", () => {
     expect(mengantarRates(all, { pickupMode: "dropOff", platformOn: [], merchant: ["jne"], picked: [{ courier: "jne", service: "JNE" }] })).toEqual([]);
   });
 
-  it("every rate is non-COD and priced at `price`", () => {
+  it("without codPolicy every rate is non-COD and priced at `price`", () => {
     const out = mengantarRates([rate("JNE", 18000)], { pickupMode: "dropOff", platformOn: ["jne"], merchant: null, picked: [] });
     expect(out).toEqual([{ name: "JNE", code: "jne", type: "JNE", cost: 18000, etd: "", cod: false, group: "regular" }]);
   });
 
-  it("a KiriminAja row counts only for a class Mengantar sells — JNE YES alone does not open JNE Reguler", () => {
+  it("a legacy service row counts only for a class Mengantar sells — JNE YES alone does not open JNE Reguler", () => {
     const kaGroups = kaServiceGroups([
       { courier: "jne", services: [{ type: "REG23", group: "regular" }, { type: "YES23", group: "next_day" }] },
       { courier: "spx", services: [{ type: "1", group: "regular" }] },
       { courier: "jnt", services: [{ type: "EZ", group: "regular" }, { type: "JTCARGO", group: "cargo" }, "LEGACY"] },
     ]);
-    // JNE: only YES (next_day) enabled → not offered; SPX regular → offered; J&T only cargo → not offered.
     const picked = [{ courier: "jne", service: "YES23" }, { courier: "spx", service: "1" }, { courier: "jnt", service: "JTCARGO" }];
     expect(codes(mengantarRates(all, { pickupMode: "dropOff", platformOn: ["jne", "spx", "jnt"], merchant: null, picked, kaGroups }))).toEqual(["spx:spx"]);
-    // Every row a non-sellable class → nothing (the quote then falls back), never "no narrowing".
     expect(mengantarRates(all, { pickupMode: "dropOff", platformOn: ["jne", "spx", "jnt"], merchant: null, picked: [{ courier: "jne", service: "YES23" }], kaGroups })).toEqual([]);
-    // A row whose class is unknown (service gone from the platform list) still counts, as before.
     expect(codes(mengantarRates(all, { pickupMode: "dropOff", platformOn: ["jne"], merchant: null, picked: [{ courier: "jne", service: "OLD" }], kaGroups }))).toEqual(["jne:JNE"]);
   });
 
-  it("never quotes a courier the booking mode cannot book — POS needs a pinpoint for a pickup, AnterAja refuses drop-off", () => {
+  it("never quotes a courier the booking mode cannot book", () => {
     const keys = [rate("JNE"), rate("pos"), rate("anteraja"), rate("spx")];
     const scope = { platformOn: ["jne", "pos", "anteraja", "spx"], merchant: null, picked: [] };
     expect(codes(mengantarRates(keys, { ...scope, pickupMode: "scheduledPickup" }))).toEqual(["jne:JNE", "anteraja:anteraja", "spx:spx"]);
@@ -460,7 +359,6 @@ describe("SOM Step C2 — deterministic live Mengantar destination fallback", ()
     expect(pickMengantarLiveArea({ district: "Sei/Sungai Kunyit", city: "Kabupaten Pontianak (Mempawah)", province: "Kalimantan Barat" }, hits, null)).toBe("a2");
     expect(pickMengantarLiveArea({ district: "Sei/Sungai Kunyit", city: "Kabupaten Pontianak (Mempawah)", province: "Kalimantan Barat" }, hits, "Desa B")).toBe("a1");
 
-    // Ambiguous: same district name in two different cities of the same province when city does not match → null
     const ambig = [
       { id: "b1", province: "JAWA TENGAH", city: "KOTA SATU", district: "KEMBAR", subdistrict: "X", postalCode: "50001", originCode: null, destinationCode: null },
       { id: "b2", province: "JAWA TENGAH", city: "KOTA DUA", district: "KEMBAR", subdistrict: "Y", postalCode: "50002", originCode: null, destinationCode: null },
@@ -469,10 +367,9 @@ describe("SOM Step C2 — deterministic live Mengantar destination fallback", ()
   });
 
   it("quoteShipping resolves an unbridged district via mgSearchArea once and caches it deterministically", async () => {
-    config("mengantar");
+    config(true);
     seed({ rep: null });
     const liveAreaId = uniq();
-    // Put full area metadata on the unbridged row so areaById returns district + province
     h.tables.set(schema.kiriminajaAreas, [
       { id: 9001, areaId: null, districtName: "Sei/Sungai Kunyit", cityType: "Kabupaten", cityName: "Pontianak (Mempawah)", provinceName: "Kalimantan Barat" },
     ]);
@@ -496,7 +393,6 @@ describe("SOM Step C2 — deterministic live Mengantar destination fallback", ()
     const searchCalls1 = fetchMock.mock.calls.filter(([u]) => String(u).includes("/address/search"));
     expect(searchCalls1).toHaveLength(1);
 
-    // Second quote (e.g. /api/public/order re-quote) hits cache — zero extra /address/search calls
     const q2 = await quoteShipping({ storeId: STORE, destinationId: 9001, items: CART });
     expect(q2).toMatchObject({ ok: true, provider: "mengantar", destinationAreaId: liveAreaId });
     const searchCalls2 = fetchMock.mock.calls.filter(([u]) => String(u).includes("/address/search"));

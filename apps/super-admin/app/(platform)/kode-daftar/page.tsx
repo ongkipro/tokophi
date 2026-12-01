@@ -6,9 +6,6 @@ import { PageHeader } from "@tokophi/ui/admin/page-header";
 
 export const dynamic = "force-dynamic";
 
-// ADR 0019 — signup codes. Each code decides which shipping provider a self-serve store is created on
-// (`/daftar?kode=…`); no code = KiriminAja. Owner, 2026-11-13: "bentuk kode daftar dari super admin aja".
-// Floor = SHIPPING_PROVIDER_MIN_RANK (route-roles.ts); the three actions gate on the same constant.
 export default async function KodeDaftarPage() {
   const gate = await platformRouteGate("/kode-daftar");
   if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
@@ -17,9 +14,8 @@ export default async function KodeDaftarPage() {
     <div className="mx-auto max-w-[1100px] space-y-5">
       <PageHeader
         title="Kode Daftar"
-        desc="Kode yang dimasukkan calon seller di halaman daftar menentukan penyedia pengiriman tokonya dan, bila diisi, potongan sekali untuk tagihan langganan pertamanya. Tanpa kode, toko baru memakai KiriminAja dan membayar harga normal. Kode tidak pernah dihapus — nonaktifkan bila tidak dipakai lagi; pendaftaran dengan kode nonaktif ditolak, tetapi toko yang sudah mendaftar dengannya tetap mendapat potongannya."
+        desc="Kode yang dimasukkan calon seller di halaman daftar memberi potongan sekali untuk tagihan langganan pertamanya (bila diisi) dan mencatat asal mitra/kampanye. Semua toko baru menggunakan pengiriman Mengantar. Kode tidak pernah dihapus — nonaktifkan bila tidak dipakai lagi."
       />
-      {/* The Seller app's origin, for the shareable `/daftar?kode=` link (same source as impersonation's). */}
       <KodeDaftarClient codes={codes} signupBase={`${(process.env.ADMIN_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/daftar`} />
     </div>
   );

@@ -31,12 +31,12 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 ## C
 
 <h3 id="cod" class="tp-term">COD (Bayar di Tempat)</h3>
-<p>Pembeli membayar tunai kepada kurir saat paket tiba. Saat ini tersedia lewat Shopee Express (SPX), ke enam provinsi di Jawa, untuk pesanan sampai Rp2.000.000, dan hanya bila Anda mengaktifkannya. Lihat <a href="/mulai/pengiriman-dan-cod/">Jasa kirim dan COD</a>.</p>
+<p>Pembeli membayar tunai kepada kurir saat paket tiba. Tersedia untuk semua kurir COD di Mengantar (SPX aktif bawaan, kurir lain bisa dinyalakan sendiri), ke enam provinsi di Jawa, untuk pesanan sampai Rp2.000.000. Dana COD cair langsung ke saldo akun Mengantar toko Anda. Lihat <a href="/mulai/pengiriman-dan-cod/">Jasa kirim dan COD</a>.</p>
 
 ## D
 
-<h3 id="dana-dalam-proses" class="tp-term">Dana dalam proses</h3>
-<p>Hasil penjualan yang sudah tercatat tetapi belum bisa ditarik, karena pesanannya belum berstatus <a href="#selesai">Selesai</a>.</p>
+<h3 id="dana-dalam-proses" class="tp-term">Dana dalam proses (Riwayat)</h3>
+<p>Catatan historis dari transaksi lama sebelum peralihan ke pembayaran langsung ke rekening/akun toko. Untuk pesanan baru, uang masuk langsung ke rekening bank Anda (Transfer Bank) atau akun Mengantar toko Anda (COD).</p>
 <h3 id="dashboard-seller" class="tp-term">Dashboard Seller</h3>
 <p>Panel tempat Anda mengelola toko, di <code>app.tokophi.com</code>.</p>
 <h3 id="domain-sendiri" class="tp-term">Domain sendiri</h3>
@@ -87,28 +87,28 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 <h3 id="ppn" class="tp-term">PPN</h3>
 <p>Pajak Pertambahan Nilai. Anda bisa memilih untuk menambahkan PPN ke harga jual di <strong>Pengaturan → Pajak</strong>. Bawaannya tidak aktif.</p>
 <h3 id="prepaid" class="tp-term">Prepaid</h3>
-<p>Pesanan yang dibayar di muka lewat QRIS atau Virtual Account, kebalikan dari COD. Pesanan prepaid baru bisa dikirim setelah pembayarannya berhasil.</p>
+<p>Pesanan yang dibayar di muka lewat Transfer Bank ke rekening Anda (atau QRIS/Virtual Account lewat plugin payment gateway milik Anda sendiri), kebalikan dari COD. Pesanan prepaid baru bisa dikirim setelah pembayarannya berhasil atau Anda tandai lunas.</p>
 
 ## Q
 
 <h3 id="qris" class="tp-term">QRIS</h3>
-<p>Kode QR pembayaran standar Indonesia yang bisa dibayar dari aplikasi bank atau dompet digital mana pun.</p>
+<p>Kode QR pembayaran standar Indonesia yang bisa dibayar dari aplikasi bank atau dompet digital mana pun (tersedia lewat plugin payment gateway akun Anda sendiri).</p>
 
 ## R
 
-<h3 id="rekening" class="tp-term">Rekening penarikan</h3>
-<p>Rekening bank tujuan penarikan saldo. Diisi di <strong>Pengaturan → Rekening</strong>.</p>
+<h3 id="rekening" class="tp-term">Rekening toko</h3>
+<p>Rekening bank tujuan transfer pembeli saat checkout. Diisi di <strong>Pengaturan → Rekening</strong>.</p>
 <h3 id="resi" class="tp-term">Resi</h3>
 <p>Nomor pelacakan paket dari kurir. Resi terbit setelah kurir menerima pesanan jemput, biasanya beberapa menit setelah dipesan, bukan saat tombol ditekan.</p>
 <h3 id="retur" class="tp-term">Retur</h3>
-<p>Paket yang kembali ke Anda, misalnya karena ditolak pembeli. Stok dikembalikan dan hasil penjualannya ditarik dari saldo.</p>
+<p>Paket yang kembali ke Anda, misalnya karena ditolak pembeli. Stok dikembalikan otomatis ke inventori toko.</p>
 
 ## S
 
-<h3 id="saldo-tersedia" class="tp-term">Saldo tersedia</h3>
-<p>Hasil penjualan yang sudah bisa ditarik ke rekening.</p>
+<h3 id="saldo-tersedia" class="tp-term">Saldo (Riwayat)</h3>
+<p>Catatan baca-saja dari riwayat transaksi platform lama. Pesanan baru tidak melewati saldo TokoΦ karena pembeli membayar langsung ke rekening bank atau akun gateway Anda sendiri, dan COD cair di akun Mengantar toko Anda.</p>
 <h3 id="selesai" class="tp-term">Selesai</h3>
-<p>Status pesanan setelah paket diterima pembeli. Pada saat inilah dana pesanan pindah ke Saldo tersedia.</p>
+<p>Status pesanan setelah paket diterima pembeli. Diperbarui otomatis dari kurir atau lewat tombol <strong>Tandai selesai</strong>.</p>
 <h3 id="sku" class="tp-term">SKU</h3>
 <p>Kode unik buatan Anda untuk setiap produk atau varian, untuk memudahkan pencatatan stok.</p>
 <h3 id="store-builder" class="tp-term">Store Builder</h3>
@@ -122,8 +122,8 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 <p>Susunan tampilan untuk satu jenis halaman: Beranda, Kategori, atau Produk. Template berlabel <strong>Default</strong> yang tampil di toko.</p>
 <h3 id="tiket" class="tp-term">Tiket bantuan</h3>
 <p>Percakapan dengan tim TokoΦ yang dibuat dari menu <strong>Bantuan</strong> di Dashboard Seller.</p>
-<h3 id="tokophi-bayar" class="tp-term">TokoΦ Bayar</h3>
-<p>Layanan pembayaran non-tunai (QRIS dan Virtual Account) yang dikelola TokoΦ. Anda tidak perlu mendaftar ke penyedia pembayaran sendiri.</p>
+<h3 id="tokophi-bayar" class="tp-term">Pembayaran pesanan</h3>
+<p>Bawaan toko memakai Transfer Bank langsung ke rekening Anda (Rp0 biaya admin). Untuk QRIS dan Virtual Account, Anda dapat mengaktifkan plugin payment gateway memakai akun milik Anda sendiri.</p>
 <h3 id="tokophi-kirim" class="tp-term">TokoΦ Kirim</h3>
 <p>Layanan pengiriman TokoΦ yang menghubungkan toko Anda dengan sepuluh kurir. Tarif dan resi diurus otomatis.</p>
 

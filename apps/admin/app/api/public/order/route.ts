@@ -101,8 +101,7 @@ const storeUnavailable = () =>
  * The throw path below already used this sentence. Both now do, so there is one string and no way
  * for the rc-path to drift back to the provider's.
  */
-const PAY_START_FAILED =
-  "Pembayaran tidak dapat dimulai. Hubungi penjual dengan nomor pesanan ini.";
+const PAY_START_FAILED = "Metode ini sedang tidak tersedia.";
 
 // ── THE ONE `inventory_levels` ROW A SALE TOUCHES ────────────────────────────────────────────────
 //
@@ -1496,6 +1495,9 @@ async function handle(req: Request) {
         console.error("[order] failed to mark plugin payment gagal for", order.number, err);
       }
     }
+    const transferFallback = !isUnknown
+      ? await readTransferDestination(db, store.id).catch(() => null)
+      : null;
     return NextResponse.json(
       {
         ok: false,
@@ -1505,6 +1507,9 @@ async function handle(req: Request) {
           "Pesanan sudah tercatat, tetapi pembayaran belum dapat dibuat. Jangan kirim ulang pesanan ini.",
         code: "payment_start_failed",
         payError: PAY_START_FAILED,
+        ...(transferFallback
+          ? { transferFallback: { ...transferFallback, amount: total } }
+          : {}),
         payToken,
         subtotal,
         lines,

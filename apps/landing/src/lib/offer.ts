@@ -36,7 +36,8 @@ export const FEES = {
 // ("Minimum Rp 200.000", captured 2026-10-11). Not a code constant: the code default is Rp50.000.
 export const MIN_PAYOUT = IDR(200_000);
 
-// COD gates (apps/admin/lib/cod.ts + platform_cod row): SPX only, six provinces, order cap.
+// COD gates (apps/admin/lib/cod.ts + platform_cod row): all COD-capable couriers (SPX on by default),
+// six provinces, order cap.
 export const COD = {
   courier: "SPX",
   provinces: ["DKI Jakarta", "Jawa Barat", "Banten", "Jawa Tengah", "DI Yogyakarta", "Jawa Timur"],

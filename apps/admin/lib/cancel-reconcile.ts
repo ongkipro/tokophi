@@ -1,5 +1,5 @@
 // Type-only: esbuild elides it, so this module never touches `@tokophi/db` at import time.
-import type { KaOutcome } from "./ka-tracking";
+import type { ShipmentOutcome } from "./shipment-tracking-sync";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shipment-cancellation RECONCILIATION — the decision, and only the decision (Task 5.1 / F-S12).
@@ -32,8 +32,8 @@ export type CancelVendorReply =
   | { kind: "down" }
   /** The vendor says it does not know the package (404, or "Paket tidak ditemukan"-shaped text). */
   | { kind: "not_found" }
-  /** A tracking payload we could read; `outcome` is `outcomeFromTrackingCode(data.status)`. */
-  | { kind: "tracked"; outcome: KaOutcome | null };
+  /** A tracking payload we could read; `outcome` is the mapped shipment outcome. */
+  | { kind: "tracked"; outcome: ShipmentOutcome | null };
 
 export type CancelReconcileDecision =
   /** Write nothing; poll again next tick. */
@@ -45,7 +45,7 @@ export type CancelReconcileDecision =
   /** We cannot tell what happened: booking stays pending, the merchant gets the order's problem flag. */
   | { action: "attention"; note: string };
 
-const REVERT_NOTE: Record<Exclude<KaOutcome, "canceled" | "booked">, string> = {
+const REVERT_NOTE: Record<Exclude<ShipmentOutcome, "canceled" | "booked">, string> = {
   shipped: "Pembatalan tidak terlaksana: kurir sudah menjemput paket. Booking dianggap tetap aktif.",
   delivered: "Pembatalan tidak terlaksana: paket sudah terkirim. Booking dianggap tetap aktif.",
   returned: "Pembatalan tidak terlaksana: paket dikembalikan oleh kurir. Booking dianggap tetap aktif.",

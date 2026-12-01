@@ -27,8 +27,6 @@ import { SegmentBadge, StatusBadge, HealthBadge, InvoiceBadge, ActivityIcon, ini
 import type { StoreInvoiceRow, StoreUserRow, StoreBalance, StoreMovement, StorePayout, StoreMoneySignals } from "@/lib/data";
 import type { PActivity } from "@/lib/types";
 import { SaldoSection } from "./saldo-section";
-import { ShippingProviderCard } from "./shipping-provider-card";
-import type { StoreShipping } from "@/lib/shipping-data";
 import {
   impersonateStore, suspendStore, liftSuspension, compStore, extendTrial, setStoreComped,
   resetOwnerPassword, resetStoreUserPassword, setStoreUserRole, removeStoreUser, addStoreUser,
@@ -49,7 +47,7 @@ function CheckIcon({ status }: { status: CheckStatus }) {
   return <Icon className={cn("size-4 shrink-0", checkToneClass[status])} />;
 }
 
-export function StoreDetail({ store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, shipping, billingIfUncomped }: {
+export function StoreDetail({ store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, billingIfUncomped }: {
   store: Store; health: StoreHealth | null; billing: BillingState | null;
   invoices: StoreInvoiceRow[]; users: StoreUserRow[]; activity: PActivity[];
   comp: { comped: boolean; reason: string | null };
@@ -57,8 +55,6 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   movements: { rows: StoreMovement[]; total: number; page: number; pages: number };
   payouts: StorePayout[];
   signals: StoreMoneySignals;
-  /** ADR 0019 — the store's shipping provider (null only if the store vanished mid-request). */
-  shipping: StoreShipping | null;
   /** What billing reads if VIP is revoked now (null when the store is not VIP) — for the confirm copy. */
   billingIfUncomped?: BillingState | null;
 }) {
@@ -471,7 +467,6 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
             </CardContent>
           </Card>
 
-          {shipping && <ShippingProviderCard storeId={store.id} storeName={store.name} shipping={shipping} />}
 
           {/* full control */}
           <Card>

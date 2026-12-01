@@ -925,6 +925,13 @@
       "when": 1787600010000,
       "tag": "0131_store_cod_couriers",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1787600011000,
+      "tag": "0132_default_shipping_mengantar",
+      "breakpoints": true
     }
   ]
 }

@@ -158,7 +158,7 @@ paths:
         - $ref: '#/components/parameters/CronInterval'
       responses:
         '200':
-          description: "Tracking sweep result. A missing KiriminAja configuration is reported as HTTP 200 with `ok: false`."
+          description: "Mengantar tracking sweep and account retry result (`ok: true` with per-sweep metrics)."
           content:
             application/json:
               schema:

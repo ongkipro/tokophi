@@ -38,7 +38,7 @@ for (const app of apps) {
 
 describe("production compose forwards every provider var a surface reads", () => {
   it("derives a non-empty var list and both consumers (a scan that matches nothing is green forever)", () => {
-    expect(PROVIDER_VARS).toEqual(expect.arrayContaining(["KIRIMINAJA_API_KEY", "MENGANTAR_ENV", "SHIPPING_PROVIDER"]));
+    expect(PROVIDER_VARS).toEqual(expect.arrayContaining(["MENGANTAR_ENV", "AUTOLARIS_API_KEY"]));
     expect([...needs.keys()]).toEqual(expect.arrayContaining(["admin", "super-admin"]));
   });
 

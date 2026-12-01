@@ -4,7 +4,7 @@ import PageIntro from "../components/PageIntro.astro";
 import DetailSection from "../components/DetailSection.astro";
 import FeeTable from "../components/FeeTable.astro";
 import Closing from "../components/home/Closing.astro";
-import { COD, COURIER_COUNT, COURIER_NAMES, FEES, MIN_PAYOUT, PRICE, VA_BANKS } from "../lib/offer";
+import { COD, COURIER_COUNT, COURIER_NAMES, FEES, PRICE, VA_BANKS } from "../lib/offer";
 
 // The money and parcel path end to end, every figure imported from the module that charges it
 // (lib/offer.ts). Fees were withheld from this page until the policy shipped; they are published
@@ -21,10 +21,10 @@ const payment = [
 ] as const;
 
 const cod = [
-  { title: `Lewat ${COD.courier}`, body: `COD saat ini tersedia lewat ${COD.courier}.` },
+  { title: `Semua kurir COD (${COD.courier} bawaan)`, body: `${COD.courier} menyala sebagai bawaan; Anda dapat menyalakan atau mematikan kurir COD lain sendiri di Pengaturan → Pengiriman.` },
   { title: `${COD.provinces.length} provinsi`, body: `${COD.provinces.join(", ")}.` },
   { title: `Maksimal ${COD.cap}`, body: "Dihitung dari nilai barang ditambah ongkir. Di atas batas ini, pilihan COD tidak muncul di checkout." },
-  { title: "Biaya COD", body: `${FEES.cod}, dibayar pembeli.` },
+  { title: "Biaya & pencairan COD", body: "Biaya COD mengikuti tarif layanan kurir yang dipilih. Dana COD dari kurir cair langsung ke saldo akun pengiriman toko Anda." },
   { title: "Bisa dimatikan", body: "COD adalah pilihan toko. Aktifkan bila Anda siap menerima pesanan bayar di tempat." },
 ] as const;
 
@@ -37,9 +37,9 @@ const shipping = [
 ] as const;
 
 const payout = [
-  { title: "Transfer langsung ke rekening Anda", body: "Uang dari pembayaran Transfer Bank langsung diterima di rekening bank toko Anda, tanpa menunggu pencairan platform." },
-  { title: "Riwayat saldo tetap bisa ditarik", body: `Bila toko Anda masih memiliki saldo dari transaksi lama, penarikan ke rekening tetap tersedia mulai ${MIN_PAYOUT} tanpa biaya.` },
-  { title: "Catatan pesanan rapi", body: "Setiap pesanan menyimpan salinan rekening tujuan dan status pembayaran agar pencocokan mutasi bank tetap jelas." },
+  { title: "Transfer langsung ke rekening Anda", body: "Uang dari pembayaran Transfer Bank langsung diterima di rekening bank toko Anda, tanpa mampir atau menunggu pencairan platform." },
+  { title: "Dana COD cair di akun pengiriman toko", body: "Hasil penagihan COD dari kurir langsung masuk ke saldo akun pengiriman milik toko Anda; Dashboard Seller menampilkan ringkasannya secara baca-saja." },
+  { title: "Catatan pesanan & riwayat lama rapi", body: "Setiap pesanan menyimpan salinan rekening tujuan dan status pembayaran, sementara riwayat saldo transaksi lama tetap dapat dilihat secara baca-saja." },
 ] as const;
 ---
 

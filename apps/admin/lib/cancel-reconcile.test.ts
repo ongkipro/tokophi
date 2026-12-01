@@ -5,28 +5,28 @@ import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { codeOnly, textWithoutComments } from "../../../test/source-code";
 import { decideCancelReconcile, isNotFoundReply, NOT_FOUND_NOTE, type CancelVendorReply } from "./cancel-reconcile";
-import type { KaOutcome } from "./ka-tracking";
+import type { ShipmentOutcome } from "./shipment-tracking-sync";
 
 // Task 5.1 / F-S12 — the cancellation reconciler.
 //
 // Three layers, because each catches a different class of regression:
 //   ① the DECISION TABLE (pure, no DB) — every branch of `decideCancelReconcile`;
 //   ② SOURCE claims (`codeOnly`) that the decision is actually consulted where it must be — inside
-//      `syncOrderFromKa`, ABOVE the ordinary forward mapping, and that the poller feeds the one branch
+//      `syncOrderFromTracking`, ABOVE the ordinary forward mapping, and that the poller feeds the one branch
 //      a healthy pull can never produce (`not_found`);
 //   ③ the real Postgres shape: seed a pending cancellation, feed the sync the vendor's answer, read
-//      back what was written. This is the half that would have caught "300 → batal on a merchant's
+//      back what was written. This is the half that would have caught "canceled → batal on a merchant's
 //      own void", which no type-checker has an opinion on.
 
 // ── ① The decision table ─────────────────────────────────────────────────────────────────────────
-const tracked = (outcome: KaOutcome | null): CancelVendorReply => ({ kind: "tracked", outcome });
+const tracked = (outcome: ShipmentOutcome | null): CancelVendorReply => ({ kind: "tracked", outcome });
 
 const TABLE: [label: string, reply: CancelVendorReply, action: string][] = [
   ["vendor down", { kind: "down" }, "wait"],
   ["vendor says not found", { kind: "not_found" }, "attention"],
-  ["unmapped / 350 requested-not-granted", tracked(null), "wait"],
+  ["unmapped / requested-not-granted", tracked(null), "wait"],
   ["still at origin (booked)", tracked("booked"), "wait"],
-  ["courier confirms the void (300/302)", tracked("canceled"), "void"],
+  ["courier confirms the void (canceled)", tracked("canceled"), "void"],
   ["picked up anyway (shipped)", tracked("shipped"), "revert"],
   ["delivered anyway", tracked("delivered"), "revert"],
   ["returned", tracked("returned"), "revert"],
@@ -38,8 +38,8 @@ describe("decideCancelReconcile — every vendor reply has exactly one answer", 
     expect(decideCancelReconcile(reply).action).toBe(action);
   });
 
-  it("every KaOutcome is covered by the table (a new outcome must be classified, not defaulted)", () => {
-    const outcomes: KaOutcome[] = ["booked", "shipped", "delivered", "returned", "canceled", "problem"];
+  it("every ShipmentOutcome is covered by the table (a new outcome must be classified, not defaulted)", () => {
+    const outcomes: ShipmentOutcome[] = ["booked", "shipped", "delivered", "returned", "canceled", "problem"];
     const covered = new Set(TABLE.map(([, r]) => (r.kind === "tracked" ? r.outcome : null)));
     for (const o of outcomes) expect(covered.has(o), `outcome ${o} missing from TABLE`).toBe(true);
   });
@@ -67,10 +67,10 @@ describe("decideCancelReconcile — every vendor reply has exactly one answer", 
 const read = (rel: string) => codeOnly(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 
 describe("the reconciler is wired, not decorative", () => {
-  const sync = read("./ka-tracking.ts");
-  const route = read("../app/api/cron/tracking/route.ts");
+  const sync = read("./shipment-tracking-sync.ts");
+  const poller = read("./mengantar-tracking.ts");
 
-  it("syncOrderFromKa consults decideCancelReconcile BEFORE the forward status mapping", () => {
+  it("syncOrderFromTracking consults decideCancelReconcile BEFORE the forward status mapping", () => {
     const decide = sync.search(/decideCancelReconcile\s*\(/);
     const forward = sync.search(/RANK\s*\[\s*target\s*\]\s*>\s*RANK\s*\[\s*cur\s*\]/);
     expect(decide).toBeGreaterThan(-1);
@@ -88,32 +88,32 @@ describe("the reconciler is wired, not decorative", () => {
     expect(block).toMatch(/awb\s*:\s*null\s*,\s*kaOrderId\s*:\s*null/);
     expect(block).toMatch(/status\s*:\s*"diproses"/);
     expect(block).not.toMatch(/"batal"/);
-    // and it stops there: the forward mapping (300 → batal) must not run after a void.
+    // and it stops there: the forward mapping (canceled → batal) must not run after a void.
     expect(block).toMatch(/return\s*;/);
   });
 
   it("the poller feeds `not_found` to the reconciler on a failed pull — the one branch a healthy pull cannot produce", () => {
-    expect(route).toMatch(/pendingCancel\s*&&\s*isNotFoundReply\s*\(/);
-    expect(route).toMatch(/syncOrderFromKa\s*\(\s*o\s*\.\s*number\s*,\s*null\s*,\s*null\s*,\s*null\s*,\s*\{\s*kind\s*:\s*"not_found"\s*\}\s*\)/);
+    expect(poller).toMatch(/pendingCancel\s*&&\s*r\s*\.\s*httpStatus\s*===\s*404/);
+    expect(poller).toMatch(/syncOrderFromTracking\s*\(\s*o\s*\.\s*number\s*,\s*null\s*,\s*null\s*,\s*null\s*,\s*\{\s*kind\s*:\s*"not_found"\s*\}/);
     // The flag comes from the booking row. This is a claim about RAW SQL inside a `sql` template —
     // Postgres executes it — so it is read with `textWithoutComments`, not `codeOnly` (which inerts
     // every literal; the repo rule, `inventory-location.test.ts`).
-    const sqlText = textWithoutComments(readFileSync(fileURLToPath(new URL("../app/api/cron/tracking/route.ts", import.meta.url)), "utf8"));
+    const sqlText = textWithoutComments(readFileSync(fileURLToPath(new URL("./mengantar-tracking.ts", import.meta.url)), "utf8"));
     expect(sqlText).toMatch(/b\.status\s*=\s*'cancellation_requested'/);
   });
 });
 
 // ── ③ Real Postgres ──────────────────────────────────────────────────────────────────────────────
-// `ka-tracking.ts` opens the root pool at import, so it is imported dynamically after DATABASE_URL is
-// pointed at the `*_test` database (the ledger-credit / commerce-lifecycle pattern). Rows are
-// COMMITTED by the function under test (it owns its own transaction), so the suite seeds under a
-// run id and deletes everything it made in `afterAll`.
+// `shipment-tracking-sync.ts` opens the root pool at import, so it is imported dynamically after
+// DATABASE_URL is pointed at the `*_test` database (the ledger-credit / commerce-lifecycle pattern).
+// Rows are COMMITTED by the function under test (it owns its own transaction), so the suite seeds
+// under a run id and deletes everything it made in `afterAll`.
 const URL_ = process.env.TEST_DATABASE_URL;
 const suite = URL_ ? describe : describe.skip;
 const runId = randomUUID().slice(0, 8);
 
 let client: Sql;
-let syncOrderFromKa: typeof import("./ka-tracking").syncOrderFromKa;
+let syncOrderFromTracking: typeof import("./shipment-tracking-sync").syncOrderFromTracking;
 let accountId = "";
 let storeId = "";
 let seq = 0;
@@ -141,7 +141,7 @@ beforeAll(async () => {
   if (!URL_) return;
   process.env.DATABASE_URL = URL_;
   client = postgres(URL_, { max: 2 });
-  ({ syncOrderFromKa } = await import("./ka-tracking"));
+  ({ syncOrderFromTracking } = await import("./shipment-tracking-sync"));
   const [acc] = await client<{ id: string }[]>`insert into accounts (name) values (${`CR ${runId}`}) returning id`;
   accountId = acc.id;
   const [st] = await client<{ id: string }[]>`
@@ -163,10 +163,10 @@ afterAll(async () => {
   }
 });
 
-suite("syncOrderFromKa — a pending cancellation is reconciled from the courier's answer", () => {
-  it("void: 300/302 on a `dikirim` order → booking voided, provider ids cleared, order back to `diproses` (NOT batal)", async () => {
+suite("syncOrderFromTracking — a pending cancellation is reconciled from the courier's answer", () => {
+  it("void: canceled on a `dikirim` order → booking voided, provider ids cleared, order back to `diproses` (NOT batal)", async () => {
     const s = await seedPending("dikirim");
-    const r = await syncOrderFromKa(s.number, "canceled", null);
+    const r = await syncOrderFromTracking(s.number, "canceled", null);
     expect(r.ok).toBe(true);
     expect(r.changed).toContain("cancel:voided");
     expect(r.changed).toContain("status:dikirim→diproses");
@@ -180,7 +180,7 @@ suite("syncOrderFromKa — a pending cancellation is reconciled from the courier
 
   it("void on a `diproses` order: booking voided, status unchanged, and nothing else moved", async () => {
     const s = await seedPending("diproses");
-    const r = await syncOrderFromKa(s.number, "canceled", null);
+    const r = await syncOrderFromTracking(s.number, "canceled", null);
     expect(r.changed).toEqual(["cancel:voided"]);
     const { order, booking } = await readBack(s);
     expect(booking.status).toBe("voided");
@@ -193,7 +193,7 @@ suite("syncOrderFromKa — a pending cancellation is reconciled from the courier
 
   it("revert: the parcel was picked up anyway → booking back to `accepted`, and the ordinary mapping still advances the order", async () => {
     const s = await seedPending("diproses");
-    const r = await syncOrderFromKa(s.number, "shipped", `AWB-real-${s.number}`);
+    const r = await syncOrderFromTracking(s.number, "shipped", `AWB-real-${s.number}`);
     expect(r.changed).toContain("cancel:reverted");
     expect(r.changed).toContain("status:diproses→dikirim");
     const { order, booking } = await readBack(s);
@@ -205,7 +205,7 @@ suite("syncOrderFromKa — a pending cancellation is reconciled from the courier
 
   it("attention: vendor says not found → booking stays pending, the order carries the problem flag", async () => {
     const s = await seedPending("diproses");
-    const r = await syncOrderFromKa(s.number, null, null, null, { kind: "not_found" });
+    const r = await syncOrderFromTracking(s.number, null, null, null, { kind: "not_found" });
     expect(r.changed).toEqual(["cancel:attention"]);
     const { order, booking } = await readBack(s);
     expect(booking.status).toBe("cancellation_requested");
@@ -213,22 +213,22 @@ suite("syncOrderFromKa — a pending cancellation is reconciled from the courier
     expect(order.problem_note).toBe(NOT_FOUND_NOTE);
     // Idempotent: a second tick refreshes the note but does not re-age the flag.
     const firstAt = order.problem_at;
-    await syncOrderFromKa(s.number, null, null, null, { kind: "not_found" });
+    await syncOrderFromTracking(s.number, null, null, null, { kind: "not_found" });
     expect((await readBack(s)).order.problem_at?.getTime()).toBe(firstAt?.getTime());
   });
 
   it("wait: still at origin (booked) → nothing written", async () => {
     const s = await seedPending("diproses");
-    const r = await syncOrderFromKa(s.number, "booked", null);
+    const r = await syncOrderFromTracking(s.number, "booked", null);
     expect(r.changed).toEqual([]);
     const { order, booking } = await readBack(s);
     expect(booking.status).toBe("cancellation_requested");
     expect(order.status).toBe("diproses");
   });
 
-  it("no pending cancellation: 300 still means `batal` — the courier-side cancel nobody asked for is unchanged", async () => {
+  it("no pending cancellation: canceled still means `batal` — the courier-side cancel nobody asked for is unchanged", async () => {
     const s = await seedPending("dikirim", "accepted");
-    const r = await syncOrderFromKa(s.number, "canceled", null);
+    const r = await syncOrderFromTracking(s.number, "canceled", null);
     expect(r.changed).toContain("status:dikirim→batal");
     const { order, booking } = await readBack(s);
     expect(order.status).toBe("batal");

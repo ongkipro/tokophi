@@ -1,11 +1,13 @@
 # TokoΦ — SYSTEM MAP
 
-> **Provenance.** Refreshed **2026-11-30** against `origin/main` `bdb80839`, **source tree only**: every
-> file path, export, table, route, port and constant below was checked with `ls`/`rg`/reading the file.
-> **No database was queried for this refresh.** Numbers that can only come from a database are marked
-> *as of <date>, not re-measured* and name where they came from. Counts derived from code:
-> **99 tables** (`pgTable(` in `packages/db/src/schema.ts`), **127 migrations** (`0000`–`0126`; 127 SQL files =
-> 127 entries in `drizzle/meta/_journal.json`).
+> **Provenance (2026-12-01 SOM-9 / ADR 0023 update):** Current counts: **100 tables**, **133 migrations**
+> (`0000`–`0132`). KiriminAja runtime modules (`@tokophi/lib/kiriminaja*`), `/api/public/kiriminaja/webhook`,
+> and KiriminAja credentials/switch were removed in SOM-9 (`no-kiriminaja-runtime.test.ts`); Mengantar Partner
+> Business API is the sole shipping provider (prepaid + COD), platform AutoLaris serves TokoΦ subscription
+> invoices only (`SOM-5`), and the platform ledger/payouts/refunds are read-only history (`SOM-6a`).
+> Earlier refresh **2026-11-30** against `origin/main` `bdb80839` (**source tree only**): counts at that
+> snapshot were **99 tables** / **127 migrations** (`0000`–`0126`). Numbers that can only come from a database
+> are marked *as of <date>, not re-measured* and name where they came from.
 > The first version (2026-07-13) was checked against the live dev DB; its correction table is in git history
 > (`git show 2647f559:specs/docs/SYSTEM_MAP.md`), and what this refresh corrected is listed in [§13](#13-corrections-made-in-the-2026-11-30-refresh).
 >

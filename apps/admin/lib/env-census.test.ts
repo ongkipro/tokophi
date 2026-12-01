@@ -78,7 +78,7 @@ describe("every env var the admin reads is classified", () => {
     // …and the ones whose EMPTY state is a deliberate product decision must NOT be required, or the
     // check screams every day about a closed signup and a hidden Google button — and, since 8.33,
     // about provider keys that live in the database instead of the container.
-    for (const n of ["SIGNUP_ENABLED", "GOOGLE_CLIENT_ID", "KIRIMINAJA_API_KEY", "KIRIMINAJA_ENV", "AUTOLARIS_API_KEY"]) {
+    for (const n of ["SIGNUP_ENABLED", "GOOGLE_CLIENT_ID", "MENGANTAR_ENV", "MENGANTAR_PARTNER_ID", "AUTOLARIS_API_KEY"]) {
       expect(ENV_CHECKS[n]?.required, `${n} must stay optional`).toBe(false);
     }
   });

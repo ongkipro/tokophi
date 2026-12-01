@@ -11,10 +11,10 @@
 
 ## 0. The money map — one line per flow (updated after SOM-5 / SOM-6a, 2026-12-01)
 
-> **Seller-Owned Money (ADR 0023 · SOM-1–SOM-6a):** Buyer order money no longer flows through a
+> **Seller-Owned Money & Mengantar-Only (ADR 0023 · SOM-1–SOM-10):** Buyer order money no longer flows through a
 > TokoΦ platform account. Orders settle directly to the seller via direct bank transfer (`transfer`,
-> Rp0 platform fee), COD, or a per-store payment plugin. Platform AutoLaris is **TokoΦ subscription
-> invoices only** (`SOM-5`). `ledger_entries`, `payouts`, and `refunds` are **frozen read-only** for
+> Rp0 platform fee), COD (settled directly through the store's own Mengantar account, `SOM-8`), or a per-store payment plugin. Platform AutoLaris is **TokoΦ subscription
+> invoices only** (`SOM-5`). Shipping runs exclusively on each store's own Mengantar account (`SOM-9`; zero TokoΦ shipping ledger debits, KiriminAja runtime removed). `ledger_entries`, `payouts`, and `refunds` are **frozen read-only** for
 > new orders (`SOM-6a`): historic rows remain readable and Super Admin can finish existing open rows,
 > while no new sale credit, claw-back, shipping debit, payout request, or refund obligation is written.
 

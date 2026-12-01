@@ -93,9 +93,9 @@ describe("POST /api/public/ongkir — provider switch (SHIP-MENGANTAR)", () => {
     expect(body.codRequote).toBe(false);
   });
 
-  it("D12: `cod: true` is forwarded, and a quote from the default route never asks for a re-quote", async () => {
+  it("D12: `cod: true` is forwarded, and codRequote stays false on Mengantar", async () => {
     const ok = { ok: true, rates: [], grams: 700, billableGrams: 1000, weightFallback: [], codEnabled: true, origin: 101, originFrom: "pickup", originName: "Gudang" };
-    h.quoteShipping.mockResolvedValue({ ...ok, provider: "kiriminaja" });
+    h.quoteShipping.mockResolvedValue({ ...ok, provider: "mengantar" });
     expect((await (await rates({ cod: true })).json()).codRequote).toBe(false);
     expect(h.quoteShipping.mock.calls[0][0]).toMatchObject({ cod: true });
     expect((await (await rates({})).json()).codRequote).toBe(false);

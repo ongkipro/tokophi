@@ -76,12 +76,12 @@ async function accountRow(storeId: string) {
     select state, consented_at, consent_source, last_error_code from store_mengantar_accounts where store_id = ${storeId}`)[0] ?? null;
 }
 
-suite("provisionStore — signup code & SOM-7a Mengantar queueing", () => {
-  it("no code + consent → KiriminAja checkout default, no signup code, AND Mengantar account queued with consent + optional mengantar_email", async () => {
+suite("provisionStore — signup code & SOM-7a/SOM-9 Mengantar queueing", () => {
+  it("no code + consent → Mengantar default, no signup code, AND Mengantar account queued with consent + optional mengantar_email", async () => {
     const dedicated = `mg-ded-${runId.toLowerCase()}@example.test`;
     const { r, st } = await signup(undefined, true, ` ${dedicated.toUpperCase()} `);
-    expect(r.shippingProvider).toBe("kiriminaja");
-    expect(st).toEqual({ shipping_provider: "kiriminaja", signup_code: null });
+    expect(r.shippingProvider).toBe("mengantar");
+    expect(st).toEqual({ shipping_provider: "mengantar", signup_code: null });
     const row = await accountRow(r.storeId);
     expect(row).toMatchObject({ state: "pending", consent_source: "signup" });
     expect(row!.consented_at).not.toBeNull();
@@ -107,9 +107,9 @@ suite("provisionStore — signup code & SOM-7a Mengantar queueing", () => {
     expect(row!.consented_at).toBeNull();
   });
 
-  it("an active KiriminAja code + consent → KiriminAja checkout, code recorded, Mengantar account still queued (SOM-7a)", async () => {
+  it("a historic legacy-provider code + consent → still resolves to Mengantar after SOM-9, code recorded, account queued", async () => {
     const { r, st } = await signup(KA, true);
-    expect(st).toEqual({ shipping_provider: "kiriminaja", signup_code: KA });
+    expect(st).toEqual({ shipping_provider: "mengantar", signup_code: KA });
     const row = await accountRow(r.storeId);
     expect(row).toMatchObject({ state: "pending", consent_source: "signup" });
     expect(row!.consented_at).not.toBeNull();

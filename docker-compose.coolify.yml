@@ -139,19 +139,14 @@ services:
       DATABASE_RUNTIME_ROLE: app
       APP_DATABASE_URL: ${APP_DATABASE_URL:?APP_DATABASE_URL must be set to the RESTRICTED role (tokophi_app) — app-role mode no longer falls back to the owner connection}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set}
-      KIRIMINAJA_ENV: ${KIRIMINAJA_ENV:-sandbox}
-      KIRIMINAJA_API_KEY: ${KIRIMINAJA_API_KEY:-}
-      KIRIMINAJA_ORDER_PREFIX: ${KIRIMINAJA_ORDER_PREFIX:-}
       AUTOLARIS_BASE: ${AUTOLARIS_BASE:-https://api-h2h.autolaris.com}
       AUTOLARIS_API_KEY: ${AUTOLARIS_API_KEY:-}
       AUTOLARIS_CALLBACK_SECRET: ${AUTOLARIS_CALLBACK_SECRET:-}
-      # SHIP-MENGANTAR — the provider switch + Mengantar Partner env. Empty = today's behaviour (the quote
-      # reads an unset MENGANTAR_ENV as sandbox and keeps the default provider). A var set in Coolify
+      # Mengantar Partner Business API (SOM-9: sole shipping provider). A var set in Coolify
       # reaches this container ONLY through this block — test/compose-provider-env.test.ts.
       MENGANTAR_ENV: ${MENGANTAR_ENV:-}
       MENGANTAR_PARTNER_ID: ${MENGANTAR_PARTNER_ID:-}
       MENGANTAR_PARTNER_SECRET: ${MENGANTAR_PARTNER_SECRET:-}
-      SHIPPING_PROVIDER: ${SHIPPING_PROVIDER:-}
       # scheduledPickup (default, empty) | dropOff — read by the Mengantar booking only.
       MENGANTAR_PICKUP_MODE: ${MENGANTAR_PICKUP_MODE:-}
       CRON_SECRET: ${CRON_SECRET:-}
@@ -261,18 +256,13 @@ services:
       DATABASE_RUNTIME_ROLE: owner
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set}
       ADMIN_URL: ${ADMIN_URL:-}
-      KIRIMINAJA_ENV: ${KIRIMINAJA_ENV:-sandbox}
-      KIRIMINAJA_API_KEY: ${KIRIMINAJA_API_KEY:-}
-      KIRIMINAJA_ORDER_PREFIX: ${KIRIMINAJA_ORDER_PREFIX:-}
       AUTOLARIS_BASE: ${AUTOLARIS_BASE:-https://api-h2h.autolaris.com}
       AUTOLARIS_API_KEY: ${AUTOLARIS_API_KEY:-}
-      # SHIP-MENGANTAR — the provider switch + Mengantar Partner env. Empty = today's behaviour (the Kurir
-      # switch reads an unset MENGANTAR_ENV as sandbox and keeps the default provider). A var set in Coolify
+      # Mengantar Partner Business API (SOM-9: sole shipping provider). A var set in Coolify
       # reaches this container ONLY through this block — test/compose-provider-env.test.ts.
       MENGANTAR_ENV: ${MENGANTAR_ENV:-}
       MENGANTAR_PARTNER_ID: ${MENGANTAR_PARTNER_ID:-}
       MENGANTAR_PARTNER_SECRET: ${MENGANTAR_PARTNER_SECRET:-}
-      SHIPPING_PROVIDER: ${SHIPPING_PROVIDER:-}
     expose:
       - "3001"
     healthcheck:
@@ -590,7 +580,7 @@ services:
       timeout: 5s
       retries: 3
 
-  # tracking poller — pulls KiriminAja, fills orders.awb, advances status to match the courier.
+  # tracking poller — pulls Mengantar, fills orders.awb, advances status to match the courier.
   #
   # Its OWN sidecar, not another line inside `cron` above: that loop sleeps 86400s, and an AWB the
   # shopper is waiting on cannot be a day late. The endpoint shipped complete (db10557) with nothing
@@ -598,8 +588,8 @@ services:
   # queues behind it (Pengiriman Massal has nothing to print until an AWB exists).
   #
   # 15 minutes: a waybill appears when the courier accepts the pickup — minutes to hours, not days.
-  # Faster only spends KiriminAja rate limit on orders that have not moved. The sweep is capped at
-  # 100 and syncOrderFromKa moves an order FORWARD only, so a missed tick costs a delay, never a
+  # Faster only spends courier rate limit on orders that have not moved. The sweep is capped at
+  # 100 and syncOrderFromTracking moves an order FORWARD only, so a missed tick costs a delay, never a
   # wrong state.
   cron-tracking:
     image: alpine:3.20

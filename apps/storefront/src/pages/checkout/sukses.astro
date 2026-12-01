@@ -445,6 +445,20 @@ const accountClaim = accountClaimUrl();
       );
     }
 
+    /** A big copyable value: label, mono box, and a Salin button wired below by [data-copy]. */
+    function copyRow(label, displayValue, copyKey, rawValue) {
+      var copyVal = rawValue != null ? rawValue : displayValue;
+      return (
+        '<div class="py-2"><p class="text-sm text-[var(--co-muted)]">' + label + "</p>" +
+        '<div class="mt-1.5 flex items-stretch gap-2">' +
+        '<span class="min-w-0 flex-1 select-all break-all rounded-lg border border-[var(--co-line)] bg-[var(--co-panel)] px-3 py-2.5 font-mono text-lg font-bold tracking-wider text-ink tabular-nums">' +
+        esc(displayValue) + "</span>" +
+        '<button type="button" data-copy="' + copyKey + '" data-copy-value="' + esc(copyVal) +
+        '" class="shrink-0 rounded-lg bg-[var(--co-accent)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--co-accent-hover)]">Salin</button>' +
+        "</div></div>"
+      );
+    }
+
     if (payBox && isCod) {
       // COD — an invoice, not a payment task. The one thing a COD buyer needs is the exact amount to
       // have in hand when the rider knocks, so that is the biggest thing in the box.
@@ -465,19 +479,6 @@ const accountClaim = accountClaimUrl();
       // because paying a QRIS from the SAME phone that shows it means screenshotting or uploading
       // the saved image into the payment app; scanning your own screen is impossible.
       var lines = "";
-      /** A big copyable value: label, mono box, and a Salin button wired below by [data-copy]. */
-      function copyRow(label, displayValue, copyKey, rawValue) {
-        var copyVal = rawValue != null ? rawValue : displayValue;
-        return (
-          '<div class="py-2"><p class="text-sm text-[var(--co-muted)]">' + label + "</p>" +
-          '<div class="mt-1.5 flex items-stretch gap-2">' +
-          '<span class="min-w-0 flex-1 select-all break-all rounded-lg border border-[var(--co-line)] bg-[var(--co-panel)] px-3 py-2.5 font-mono text-lg font-bold tracking-wider text-ink tabular-nums">' +
-          esc(displayValue) + "</span>" +
-          '<button type="button" data-copy="' + copyKey + '" data-copy-value="' + esc(copyVal) +
-          '" class="shrink-0 rounded-lg bg-[var(--co-accent)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--co-accent-hover)]">Salin</button>' +
-          "</div></div>"
-        );
-      }
       var payTotal = pay.total || buyerPayable;
       var td = pay.transferDestination && typeof pay.transferDestination === "object" ? pay.transferDestination : null;
       if (td) {
@@ -717,16 +718,38 @@ const accountClaim = accountClaimUrl();
           : "Tagihan pembayaran belum berhasil dibuat. Hubungi " + STORE_NAME + " dan sebutkan nomor pesanan di bawah.";
       }
     }
-    // PAY-RETRY: a prepaid order whose first bill did not start can ask for one from here.
-    if (state === "no-bill" && canRetry() && payBox) {
+    // PAY-RETRY + PAYMENT_PLUGIN_SPEC §4: when a payment plugin fails after order commit, never lose
+    // the order — surface "Metode ini sedang tidak tersedia" and offer manual Transfer Bank right away
+    // when the store has a configured bank account, alongside retry if available.
+    var tf = order.transferFallback && typeof order.transferFallback === "object" ? order.transferFallback : null;
+    if (state === "no-bill" && payBox && (tf || canRetry())) {
       payBox.classList.remove("hidden");
-      payBox.innerHTML = panel(
-        "Tagihan belum terbuat",
-        "",
-        '<p id="pay-nobill-note" class="text-sm text-[var(--co-muted)]">Pembayaran belum dapat dimulai tadi. Pesananmu sudah tercatat — buat tagihannya sekarang, jumlahnya sama dengan ringkasan pesanan.</p>',
-        "accent",
-      );
-      mountRetry("pay-nobill-note");
+      if (tf) {
+        var tfAmount = Number(tf.amount || order.total || 0);
+        var tfProofMsg =
+          "Halo " + STORE_NAME + ", saya mengirim bukti transfer pesanan" +
+          (order.number ? " " + order.number : "") + " sebesar " + idr.format(tfAmount) + ".";
+        var tfHtml =
+          '<p id="pay-nobill-note" class="text-sm text-[var(--co-muted)]">Metode pembayaran yang kamu pilih sedang tidak tersedia. Pesananmu sudah tercatat — silakan bayar lewat Transfer Bank ke rekening toko di bawah ini lalu kirim bukti ke penjual lewat WhatsApp.</p>' +
+          copyRow("Nomor Rekening " + esc(tf.bank || "Bank"), tf.account || "", "rekening", tf.account || "") +
+          '<div class="border-b border-[var(--co-line)] pb-2">' + kv("Bank tujuan", esc(tf.bank || "—")) + kv("Atas nama", esc(tf.holder || "—")) + "</div>" +
+          copyRow("Nominal Transfer", idr.format(tfAmount), "nominal", String(tfAmount)) +
+          (STORE_WA
+            ? '<a data-send-proof-wa href="https://wa.me/' + esc(STORE_WA) + "?text=" + encodeURIComponent(tfProofMsg) +
+              '" target="_blank" rel="noopener" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--co-accent)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--co-accent-hover)]">Kirim bukti lewat WhatsApp</a>'
+            : "");
+        payBox.innerHTML = panel("Metode ini sedang tidak tersedia", "Alternatif Transfer Bank", tfHtml, "accent");
+        wireCopy(payBox);
+        if (canRetry()) mountRetry("pay-nobill-note");
+      } else {
+        payBox.innerHTML = panel(
+          "Tagihan belum terbuat",
+          "",
+          '<p id="pay-nobill-note" class="text-sm text-[var(--co-muted)]">Pembayaran belum dapat dimulai tadi. Pesananmu sudah tercatat — buat tagihannya sekarang, jumlahnya sama dengan ringkasan pesanan.</p>',
+          "accent",
+        );
+        mountRetry("pay-nobill-note");
+      }
     }
 
     var steps = document.getElementById("next-steps");

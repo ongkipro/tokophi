@@ -4,7 +4,7 @@ import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import { buildLabelHtml, composeSenderLine, formatWeight } from "@/components/admin/pesanan/shipping-label";
 import { DEFAULT_WEIGHT_GRAMS, MIN_BILLABLE_GRAMS } from "@/lib/shipping-weight";
 import { latestPaymentFirst } from "@/lib/data/order-payment";
-import { courierNeedsSortingCode } from "@tokophi/lib/kiriminaja-tracking";
+import { courierNeedsSortingCode } from "@tokophi/lib/couriers";
 
 // Many thermal labels, one printable document.
 //
