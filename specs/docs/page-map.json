@@ -975,6 +975,7 @@
           "file": "apps/admin/app/(admin)/produk/[id]/page.tsx",
           "clients": [
             "archive-product.tsx",
+            "product-editor-dialogs.tsx",
             "product-editor.tsx",
             "taxonomy-field.tsx"
           ],

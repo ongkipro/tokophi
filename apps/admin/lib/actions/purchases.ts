@@ -144,31 +144,8 @@ export async function createPurchaseOrder(input: {
   let result: CreatePurchaseOrderResult;
   try {
     result = await withTenant(storeId, async (db) => {
-      const suppliers = await db
-        .select({ id: schema.suppliers.id })
-        .from(schema.suppliers)
-        .where(
-          and(
-            eq(schema.suppliers.storeId, storeId),
-            sql`lower(${schema.suppliers.name}) = ${supplierName.toLowerCase()}`,
-          ),
-        )
-        .limit(2);
-      if (suppliers.length === 0) {
-        return {
-          ok: false,
-          code: "supplier_not_found",
-          error: "Pemasok tidak ditemukan. Pilih pemasok yang sudah tersimpan.",
-        } satisfies CreatePurchaseOrderResult;
-      }
-      if (suppliers.length > 1) {
-        return {
-          ok: false,
-          code: "supplier_ambiguous",
-          error: "Nama pemasok tidak unik. Rapikan data pemasok sebelum membuat PO.",
-        } satisfies CreatePurchaseOrderResult;
-      }
-
+      // Check variant ownership BEFORE creating a new supplier so a rejected foreign/missing
+      // variant never leaves an orphan supplier row behind.
       const ownedVariants = await db
         .select({ id: schema.productVariants.id })
         .from(schema.productVariants)
@@ -186,11 +163,45 @@ export async function createPurchaseOrder(input: {
         } satisfies CreatePurchaseOrderResult;
       }
 
+      // O-07: real stores start with 0 `suppliers` rows (only the seed populates them), so create a
+      // supplier on first use inside the same tenant transaction. Serialize concurrent first-use
+      // inserts for the same store + normalized name so retries reuse the one row.
+      const supplierKey = `supplier:${storeId}:${supplierName.toLowerCase()}`;
+      await db.execute(sql`select pg_advisory_xact_lock(hashtext(${supplierKey}))`);
+      const suppliers = await db
+        .select({ id: schema.suppliers.id })
+        .from(schema.suppliers)
+        .where(
+          and(
+            eq(schema.suppliers.storeId, storeId),
+            sql`lower(${schema.suppliers.name}) = ${supplierName.toLowerCase()}`,
+          ),
+        )
+        .limit(2);
+      if (suppliers.length > 1) {
+        return {
+          ok: false,
+          code: "supplier_ambiguous",
+          error: "Nama pemasok tidak unik. Rapikan data pemasok sebelum membuat PO.",
+        } satisfies CreatePurchaseOrderResult;
+      }
+
+      let supplierId: string;
+      if (suppliers.length === 0) {
+        const [created] = await db
+          .insert(schema.suppliers)
+          .values({ storeId, name: supplierName })
+          .returning({ id: schema.suppliers.id });
+        supplierId = created.id;
+      } else {
+        supplierId = suppliers[0].id;
+      }
+
       const [inserted] = await db
         .insert(schema.purchaseOrders)
         .values({
           storeId,
-          supplierId: suppliers[0].id,
+          supplierId,
           code,
           status: "dipesan",
           totalIdr: total,
@@ -247,7 +258,7 @@ export async function createPurchaseOrder(input: {
             );
           });
         if (
-          existing.supplierId !== suppliers[0].id ||
+          existing.supplierId !== supplierId ||
           Number(existing.totalIdr) !== total ||
           existing.etaDate !== etaDate ||
           existing.note !== note ||

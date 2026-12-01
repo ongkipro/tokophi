@@ -112,7 +112,7 @@ async function cleanupFixture(fixture: Fixture) {
   await db.execute(
     sql`delete from purchase_orders where store_id = ${fixture.storeId}`,
   );
-  await db.execute(sql`delete from suppliers where id = ${fixture.supplierId}`);
+  await db.execute(sql`delete from suppliers where store_id = ${fixture.storeId}`);
   await db.execute(
     sql`delete from product_variants where id = ${fixture.variantId}`,
   );
@@ -236,13 +236,18 @@ suite("createPurchaseOrder (real PostgreSQL)", () => {
           lines: [{ variantId: foreign.variantId, qty: 1, cost: 1 }],
         }),
       ).resolves.toMatchObject({ ok: false, code: "variant_not_found" });
+      // Rejecting an unowned variant must NOT create an orphan supplier row even for a brand-new name.
       await expect(
         createPurchaseOrder({
           requestKey: randomUUID(),
-          supplier: "Missing supplier",
-          lines: [{ variantId: fixture.variantId, qty: 1, cost: 1 }],
+          supplier: "Never Created Supplier",
+          lines: [{ variantId: foreign.variantId, qty: 1, cost: 1 }],
         }),
-      ).resolves.toMatchObject({ ok: false, code: "supplier_not_found" });
+      ).resolves.toMatchObject({ ok: false, code: "variant_not_found" });
+      const orphan = (await db.execute(sql`
+        select id from suppliers where store_id = ${fixture.storeId} and lower(name) = 'never created supplier'
+      `)) as unknown as { id: string }[];
+      expect(orphan).toEqual([]);
 
       await client.unsafe(`
         create function "${functionName}"() returns trigger language plpgsql as $$
@@ -281,6 +286,44 @@ suite("createPurchaseOrder (real PostgreSQL)", () => {
       await client.unsafe(`drop function if exists "${functionName}"()`);
       await cleanupFixture(fixture);
       await cleanupFixture(foreign);
+    }
+  });
+
+  // O-07: newly provisioned stores have 0 seeded suppliers; creating a PO must create the supplier
+  // on first use inside the same tenant transaction and reuse it case-insensitively afterwards.
+  it("O-07: creates a supplier on first use for a store with 0 suppliers and reuses it on subsequent POs", async () => {
+    const fixture = await makeFixture("first-use-supplier");
+    await db.execute(sql`delete from suppliers where store_id = ${fixture.storeId}`);
+    h.storeId = fixture.storeId;
+
+    try {
+      const first = await createPurchaseOrder({
+        requestKey: randomUUID(),
+        supplier: "CV Sumber Rejeki Baru",
+        lines: [{ variantId: fixture.variantId, qty: 5, cost: 30_000 }],
+      });
+      expect(first.ok).toBe(true);
+
+      const second = await createPurchaseOrder({
+        requestKey: randomUUID(),
+        supplier: "cv sumber rejeki baru",
+        lines: [{ variantId: fixture.variantId, qty: 3, cost: 30_000 }],
+      });
+      expect(second.ok).toBe(true);
+
+      const suppliers = (await db.execute(sql`
+        select id, name from suppliers where store_id = ${fixture.storeId}
+      `)) as unknown as { id: string; name: string }[];
+      expect(suppliers).toHaveLength(1);
+      expect(suppliers[0].name).toBe("CV Sumber Rejeki Baru");
+
+      const pos = (await db.execute(sql`
+        select supplier_id from purchase_orders where store_id = ${fixture.storeId}
+      `)) as unknown as { supplier_id: string }[];
+      expect(pos).toHaveLength(2);
+      expect(pos.every((r) => r.supplier_id === suppliers[0].id)).toBe(true);
+    } finally {
+      await cleanupFixture(fixture);
     }
   });
 });
