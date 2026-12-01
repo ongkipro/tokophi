@@ -122,29 +122,13 @@ The defects sit one layer down, in what a button **does** and what a number **co
   - Readers use the dates (`nonaktif` = off), and `starts_at` is never written on update.
   - A new "Terjadwal" voucher starts at a hard-coded now + 2 days.
   - → owner decision D1.
-- [ ] **O-06 ✔ Pemasaran shows no channel cards on real stores.** The cards come from `ad_channels` rows, and only the
-  seed writes them. Every provisioned store sees no channel cards and no "Atur pelacakan", and "Ekspor laporan"
-  returns silently.
-  - **Fix:** a constant channel list, left-joined to attributed order counts.
-- [ ] **O-07 ✔ Purchase orders are impossible on real stores.** A PO requires an existing `suppliers` row, and only the
-  seed writes `suppliers`. Every attempt answers "Pemasok tidak ditemukan".
-  - **Fix:** create the supplier on first use inside the same `withTenant` txn, or disable the button with the reason
-    until supplier CRUD exists.
-- [ ] **O-08 Files "Hapus" deletes the file from disk on one click, with no in-use check** *(agent)*. Product, category
-  and theme images that use it 404. The overlay is hover-only, so it is invisible on touch.
-- [~] **O-09 One-click irreversible actions still open** — **Super Admin half + shipment void DONE 2026-11-30 (UI-UNIFY 4b):** store member removal, the three password resets, Cabut VIP, void resi. Seller editors (discount/halaman/blog/koleksi/PO/domain) still open. *(agent)*. Each needs `ConfirmDelete` and an entry in
-  `no-silent-delete.test.ts`:
-  - **Seller:** discount editor "Hapus diskon" (also wipes usages), Halaman "Hapus halaman", Blog "Hapus artikel",
-    kategori editor "Hapus koleksi", PO "Batalkan" (hard delete), domain delete / "Jadikan utama".
-  - **Super Admin:** "Cabut VIP" (can drop a never-paid store straight into read-only while the toast says "kembali
-    berbayar"), and every password reset (store owner, store user, operator).
-- [ ] **O-10 "Proses" is offered on unpaid prepaid orders** *(agent)*. After `baru → diproses`, the buyer's "Bayar
-  ulang" is refused and the expiry cron (which sweeps `baru`) never cancels the order, so stock is held indefinitely.
-  - **Fix:** hide and refuse for the `belum_bayar` predicate.
+- [x] **O-06 ✔ Pemasaran shows no channel cards on real stores** — **DONE 2026-12-01 (`fix/rev-1130-o06-o07-o08-o12`):** `getAdChannels()` in `apps/admin/lib/data/marketing.ts` now always returns all 3 canonical channels (`meta`, `google`, `tiktok`) merged with optional `ad_channels` labels + real non-`batal` attributed `orders` (`marketing.test.ts`, real Postgres); `pemasaran-client.tsx` exports CSV with a confirmation toast.
+- [x] **O-07 ✔ Purchase orders are impossible on real stores** — **DONE 2026-12-01 (`fix/rev-1130-o06-o07-o08-o12`):** `createPurchaseOrder` (`apps/admin/lib/actions/purchases.ts`) verifies variant ownership first, serializes first-use supplier creation via `pg_advisory_xact_lock`, creates the supplier inside the same `withTenant` transaction when missing, and reuses it case-insensitively (`purchases.test.ts`, 5/5 real Postgres).
+- [x] **O-08 Files "Hapus" deletes the file from disk on one click, with no in-use check** — **DONE 2026-12-01 (`fix/rev-1130-o06-o07-o08-o12`):** `deleteMedia` (`apps/admin/lib/actions/media.ts`) now runs inside `withTenant`, checks references in `product_media`, `collections`, `articles`, `stores` (`logoUrl`/`faviconUrl`), and `page_templates.sections`, and refuses in-use deletions naming where the file is used without touching DB or disk (`media-in-use.test.ts`, real Postgres); `files-client.tsx` already gates delete behind `ConfirmDelete` and touch-visible actions.
+- [x] **O-09 One-click irreversible actions** — **DONE 2026-12-01 (`fix/rev-1130-o09-o10`):** Super Admin half + shipment void done 2026-11-30 (UI-UNIFY 4b); Seller half completed — `ConfirmDelete` wired and pinned in `apps/admin/lib/no-silent-delete.test.ts` (42/42 pass incl. mutation proofs) for `discount-editor.tsx` (`deleteDiscount`), `page-editor.tsx` (`deletePage`), `article-editor.tsx` (`deleteArticle`), `collection-editor.tsx` (`deleteCollection`), `pembelian-client.tsx` (`cancelPurchaseOrder`), and `domain-card.tsx` (`removeDomain`, `setPrimaryDomain`).
+- [x] **O-10 "Proses" is offered on unpaid prepaid orders** — **DONE 2026-12-01 (`fix/rev-1130-o09-o10`):** `setOrderStatus` now refuses `baru → diproses|dikirim` with `reason: "unpaid-order"` (`order-status-refusal.ts`) for unpaid non-COD orders while leaving COD, paid orders, cancellations, and background `applyOrderStatusChange` callers untouched (`unpaid-advance.test.ts`, real Postgres); `pesanan-client.tsx` and `order-detail.tsx` hide `"Proses"` / `"Proses pesanan"` on unpaid non-COD orders.
 - [ ] **O-11 ✔ Halaman "Judul SEO" / "Deskripsi meta" are discarded.** `pages` has no SEO columns. → owner decision D2.
-- [ ] **O-12 Product editor variants** *(agent)*:
-  - "Harga" stays editable on a variant product, but the value is discarded.
-  - "Perbarui stok" only changes local state; for variant products nothing persists even after Simpan.
+- [x] **O-12 Product editor variants** — **DONE 2026-12-01 (`fix/rev-1130-o06-o07-o08-o12`):** top-level `#p-harga` is now read-only/disabled displaying the computed variant price range + `"Diatur per varian"` when `useVariantRows` is true; `"Perbarui stok"` now selects the target variant combo (`stockComboKey`) and writes into `variantMap` so pressing `Simpan` persists through `updateProduct` with `loadedStock` CAS intact (`variant-stock.test.ts`, `product-editor-controls.test.ts` 38/38). Dialogs extracted to `product-editor-dialogs.tsx` (`product-editor.tsx` `1,414/1,562` lines).
 
 ### P2
 

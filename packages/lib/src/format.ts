@@ -120,3 +120,15 @@ export function waLink(phone: string, message = ""): string {
 export function fillTemplate(body: string, vars: Record<string, string>): string {
   return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => vars[k] ?? `{{${k}}}`);
 }
+
+// Initials from a person or store name: "Batik Nusantara" → "BN", "Ongki" → "O", "" → "".
+// Shared by Seller and Super Admin shells so AvatarFallback derives from the real name everywhere.
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+}

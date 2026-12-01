@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { createCollection, updateCollection, deleteCollection, type CollectionInput } from "@/lib/actions/collections";
 import { uploadMedia, getMedia } from "@/lib/actions/media";
 import { useCan } from "@/components/admin/permissions";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import {
   ChevronLeft,
   ChevronDown,
@@ -219,15 +220,18 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
       }
     });
   };
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
   const handleDelete = () => {
     if (!collection) return;
     startTransition(async () => {
       try {
         await deleteCollection(collection.id);
+        setConfirmOpen(false);
         toast.success("Koleksi dihapus");
         router.push("/produk/kategori");
         router.refresh();
       } catch (error) {
+        setConfirmOpen(false);
         toast.error(refusalOr(error, "Gagal menghapus koleksi"));
       }
     });
@@ -286,15 +290,25 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
             </Badge>
           )}
           {isEdit && canWrite && (
-            <Button
-              variant="ghost"
-              className="text-destructive hover:bg-destructive/10"
-              onClick={handleDelete}
-              disabled={pending}
-            >
-              <Trash2 />
-              Hapus koleksi
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                className="text-destructive hover:bg-destructive/10"
+                onClick={() => setConfirmOpen(true)}
+                disabled={pending}
+              >
+                <Trash2 />
+                Hapus koleksi
+              </Button>
+              <ConfirmDelete
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title={`Hapus koleksi "${collection?.name ?? ""}"?`}
+                description="Koleksi ini dihapus permanen beserta daftar anggotanya. Produk di dalamnya tetap tersimpan."
+                onConfirm={handleDelete}
+                pending={pending}
+              />
+            </>
           )}
           <Button
             variant="ghost"

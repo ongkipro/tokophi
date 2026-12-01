@@ -5,6 +5,7 @@ import { LifeBuoy, ChevronRight } from "lucide-react";
 import { Card } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { cn } from "@tokophi/ui/lib/utils";
+import { timeAgo } from "@tokophi/lib/format";
 import type { PTicket } from "@/lib/data";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
@@ -16,7 +17,6 @@ export const TICKET_UI: Record<string, { label: string; cls: string }> = {
   answered: { label: "Dibalas", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
   closed: { label: "Selesai", cls: "bg-muted text-muted-foreground" },
 };
-const ago = (m: number) => (m < 60 ? `${m} mnt lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`);
 
 const TABS: { key: "semua" | "open" | "answered" | "closed"; label: string }[] = [
   { key: "semua", label: "Semua" },
@@ -51,7 +51,7 @@ export function TiketClient({ tickets }: { tickets: PTicket[] }) {
           <Link key={t.id} href={`/tiket/${t.id}`} className={cn("flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40", i > 0 && "border-t")}>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{t.subject}</div>
-              <div className="text-xs text-muted-foreground">{t.storeName} · {ago(t.minutesAgo)}</div>
+              <div className="text-xs text-muted-foreground">{t.storeName} · {timeAgo(t.minutesAgo)}</div>
             </div>
             <Badge variant="secondary" className={cn("border-transparent", TICKET_UI[t.status]?.cls)}>{TICKET_UI[t.status]?.label ?? t.status}</Badge>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

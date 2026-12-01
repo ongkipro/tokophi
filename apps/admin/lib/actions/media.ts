@@ -1,6 +1,6 @@
 "use server";
 import { db, schema } from "@tokophi/db";
-import { and, count, desc, eq, ilike, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { likeContains } from "@tokophi/lib/like";
 import { revalidatePath } from "next/cache";
 import { requireCapability } from "@/lib/rbac";
@@ -123,12 +123,80 @@ export async function uploadMedia(formData: FormData): Promise<{ ok: boolean; ur
 // second tab, or a file another session already deleted produced "File dihapus." over a delete that
 // matched nothing. It carries an `error` string now, because a `false` with nothing to say forces
 // the caller to invent the sentence.
+//
+// O-08: before removing the media row or deleting from disk, check whether this store still
+// references the URL in any product, collection, blog article, store logo/favicon, or Store Builder
+// page template. Deleting an in-use file used to silently 404 live storefront images.
 export async function deleteMedia(id: string): Promise<{ ok: boolean; error?: string }> {
   const { storeId: sid } = await requireCapability("media:write");
-  const [row] = await db.select({ url: schema.media.url }).from(schema.media).where(and(eq(schema.media.id, id), eq(schema.media.storeId, sid))).limit(1);
-  if (!row) return { ok: false, error: "File tidak ditemukan — mungkin sudah dihapus." };
-  await db.delete(schema.media).where(and(eq(schema.media.id, id), eq(schema.media.storeId, sid)));
-  await deleteImageFile(row.url);
+  const outcome = await withTenant(sid, async (tx): Promise<{ ok: true; url: string } | { ok: false; error: string }> => {
+    const [row] = await tx
+      .select({ url: schema.media.url })
+      .from(schema.media)
+      .where(and(eq(schema.media.id, id), eq(schema.media.storeId, sid)))
+      .limit(1);
+    if (!row) return { ok: false, error: "File tidak ditemukan — mungkin sudah dihapus." };
+
+    const places: string[] = [];
+    const [inProduct] = await tx
+      .select({ id: schema.productMedia.id })
+      .from(schema.productMedia)
+      .innerJoin(schema.products, eq(schema.products.id, schema.productMedia.productId))
+      .where(and(eq(schema.products.storeId, sid), eq(schema.productMedia.url, row.url)))
+      .limit(1);
+    if (inProduct) places.push("produk");
+
+    const [inCollection] = await tx
+      .select({ id: schema.collections.id })
+      .from(schema.collections)
+      .where(and(eq(schema.collections.storeId, sid), eq(schema.collections.imageUrl, row.url)))
+      .limit(1);
+    if (inCollection) places.push("koleksi");
+
+    const [inArticle] = await tx
+      .select({ id: schema.articles.id })
+      .from(schema.articles)
+      .where(and(eq(schema.articles.storeId, sid), eq(schema.articles.imageUrl, row.url)))
+      .limit(1);
+    if (inArticle) places.push("artikel blog");
+
+    const [inStore] = await tx
+      .select({ id: schema.stores.id })
+      .from(schema.stores)
+      .where(
+        and(
+          eq(schema.stores.id, sid),
+          or(eq(schema.stores.logoUrl, row.url), eq(schema.stores.faviconUrl, row.url)),
+        ),
+      )
+      .limit(1);
+    if (inStore) places.push("logo/ikon toko");
+
+    const [inTemplate] = await tx
+      .select({ id: schema.pageTemplates.id })
+      .from(schema.pageTemplates)
+      .where(
+        and(
+          eq(schema.pageTemplates.storeId, sid),
+          ilike(sql`${schema.pageTemplates.sections}::text`, likeContains(row.url)),
+        ),
+      )
+      .limit(1);
+    if (inTemplate) places.push("tema toko");
+
+    if (places.length > 0) {
+      return {
+        ok: false,
+        error: `File masih dipakai di ${places.join(", ")} — lepaskan dulu sebelum menghapus.`,
+      };
+    }
+
+    await tx.delete(schema.media).where(and(eq(schema.media.id, id), eq(schema.media.storeId, sid)));
+    return { ok: true, url: row.url };
+  });
+
+  if (!outcome.ok) return outcome;
+  await deleteImageFile(outcome.url);
   revalidatePath("/files");
   return { ok: true };
 }

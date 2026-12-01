@@ -40,7 +40,15 @@ export type AdChannelStatus = {
   revenue: number;
 };
 
-const ORDER: Record<string, number> = { meta: 0, google: 1, tiktok: 2 };
+const CANONICAL_KEYS: readonly AdChannelKey[] = ["meta", "google", "tiktok"];
+
+// Canonical channel definitions so newly provisioned stores with 0 `ad_channels` rows still render
+// all three ad channels (O-06) instead of an empty tab; `ad_channels` rows override labels if present.
+const CANONICAL_CHANNELS: Record<AdChannelKey, { name: string; brand: string; pixelLabel: string }> = {
+  meta: { name: "Meta Ads", brand: "#1877F2", pixelLabel: "Meta Pixel & CAPI" },
+  google: { name: "Google Ads", brand: "#4285F4", pixelLabel: "Google Tag (gtag)" },
+  tiktok: { name: "TikTok Ads", brand: "#010101", pixelLabel: "TikTok Pixel & Events API" },
+};
 
 // `orders.channel` value that corresponds to each ad channel key.
 const ORDER_CHANNEL: Record<AdChannelKey, string> = {
@@ -59,9 +67,9 @@ const ORDER_CHANNEL: Record<AdChannelKey, string> = {
 
 const isAdChannelKey = (k: string): k is AdChannelKey => k in ORDER_CHANNEL;
 
-// Channel list = labels/branding from `ad_channels` + attributed sales counted from `orders.channel`.
-// The seeded spend/impressions/clicks/conversions/revenue/pixel columns on `ad_channels` are
-// intentionally NOT read.
+// Channel list = canonical 3 channels + optional labels/branding from `ad_channels` + attributed
+// sales counted from `orders.channel`. The seeded spend/impressions/clicks/conversions/revenue/pixel
+// columns on `ad_channels` are intentionally NOT read.
 //
 // ⚠️ WHAT `orders.channel` ACTUALLY IS. Until 2026-07-30 this comment said "REAL", and it was not: the
 // column's only writer hard-coded `"organic"`, so on a real store every figure here was 0 forever — and
@@ -85,21 +93,24 @@ export async function getAdChannels(): Promise<AdChannelStatus[]> {
     `)) as unknown as { channel: string; orders: number; revenue: string | number }[];
 
     const byChannel = new Map(attributed.map((r) => [r.channel, r]));
+    const byKey = new Map(
+      rows
+        .filter((r) => isAdChannelKey(r.key))
+        .map((r) => [r.key as AdChannelKey, r]),
+    );
 
-    return rows
-      .filter((r) => isAdChannelKey(r.key))
-      .map((r) => {
-        const key = r.key as AdChannelKey;
-        const hit = byChannel.get(ORDER_CHANNEL[key]);
-        return {
-          key,
-          name: r.name ?? "",
-          brand: r.brand ?? "#666",
-          pixelLabel: r.pixelLabel ?? "",
-          orders: hit?.orders ?? 0,
-          revenue: Number(hit?.revenue ?? 0),
-        };
-      })
-      .sort((a, b) => (ORDER[a.key] ?? 9) - (ORDER[b.key] ?? 9));
+    return CANONICAL_KEYS.map((key) => {
+      const row = byKey.get(key);
+      const def = CANONICAL_CHANNELS[key];
+      const hit = byChannel.get(ORDER_CHANNEL[key]);
+      return {
+        key,
+        name: row?.name || def.name,
+        brand: row?.brand || def.brand,
+        pixelLabel: row?.pixelLabel || def.pixelLabel,
+        orders: hit?.orders ?? 0,
+        revenue: Number(hit?.revenue ?? 0),
+      };
+    });
   });
 }
