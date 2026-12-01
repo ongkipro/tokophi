@@ -676,7 +676,7 @@ export function PemasaranClient({ channels, feed, status, tracking, health, mayR
       >
         <Button
           variant="outline"
-          onClick={() =>
+          onClick={() => {
             exportCsv(
               "pemasaran",
               channels.map((c) => ({
@@ -690,8 +690,9 @@ export function PemasaranClient({ channels, feed, status, tracking, health, mayR
                 Belanja: "",
                 ROAS: "",
               })),
-            )
-          }
+            );
+            toast.success("Laporan pemasaran diekspor.");
+          }}
         >
           <Download /> Ekspor laporan
         </Button>

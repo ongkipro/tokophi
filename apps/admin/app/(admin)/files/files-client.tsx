@@ -72,7 +72,7 @@ export function FilesClient({ media, total, page, pageSize }: { media: MediaItem
         open={toDelete !== null}
         onOpenChange={(o) => { if (!o && !pending) setToDelete(null); }}
         title="Hapus file ini?"
-        description={`${toDelete?.filename ?? "File"} dihapus permanen. Produk, halaman, atau banner yang masih memakai gambar ini akan kehilangan gambarnya.`}
+        description={`${toDelete?.filename ?? "File"} dihapus permanen jika tidak sedang dipakai di produk, koleksi, blog, logo, atau tema toko.`}
         onConfirm={() => toDelete && del(toDelete)}
         pending={pending}
       />

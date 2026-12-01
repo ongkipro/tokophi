@@ -94,7 +94,8 @@ const FORM_STATE: Record<string, Fate> = {
   bulkPrice: { local: "'Terapkan ke semua' writes it across `variantMap`, which is the payload" },
   bulkStock: { local: "same — it lands in `variantMap`" },
   stockMode: { local: "Perbarui stok dialog: tetapkan/tambah/kurangi, arithmetic only" },
-  stockAmount: { local: "Perbarui stok dialog: the delta; the RESULT is written into `qty`" },
+  stockAmount: { local: "Perbarui stok dialog: the delta; the RESULT is written into `qty` (or `variantMap` when useVariantRows is true)" },
+  stockComboKey: { local: "Perbarui stok dialog: which variant combo receives the adjusted stock when useVariantRows is true" },
   handleEdited: { local: "whether the merchant took the handle over, i.e. whether the title still re-slugs it" },
   prevName: { local: "render-time latch for that auto-slug; never submitted" },
 
