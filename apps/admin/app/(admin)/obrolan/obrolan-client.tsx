@@ -6,6 +6,7 @@ import { Card, CardContent } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { MessageSquare, Package, ShoppingBag, User } from "lucide-react";
 import { cn } from "@tokophi/ui/lib/utils";
+import { timeAgo } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
 import { Composer, Thread } from "@/components/admin/obrolan/thread";
 import { markThreadRead, pollChat } from "@/lib/actions/chat";
@@ -16,8 +17,6 @@ import { sendReply } from "@/lib/actions/chat";
 // re-render the whole RSC tree every 5 seconds (spec §5b).
 const FOCUSED_MS = 5_000;
 const BLURRED_MS = 30_000;
-
-const ago = (m: number) => (m < 1 ? "baru saja" : m < 60 ? `${m} mnt` : m < 1440 ? `${Math.floor(m / 60)} jam` : `${Math.floor(m / 1440)} hr`);
 
 const STATUS_LABEL: Record<string, string> = { open: "Terbuka", snoozed: "Ditunda", closed: "Selesai" };
 const SENDER_LABEL = { merchant: "Anda", customer: "Pembeli", system: "Sistem" };
@@ -159,7 +158,7 @@ export function ObrolanClient({ threads: initialThreads, thread: initialThread }
                       <span className="flex items-center gap-1.5">
                         <span className="truncate text-sm font-medium">{t.visitorName ?? "Tamu"}</span>
                         {t.isCustomer && <User className="size-3 shrink-0 text-muted-foreground" />}
-                        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground tabular-nums">{ago(t.minutesAgo)}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground tabular-nums">{timeAgo(t.minutesAgo)}</span>
                       </span>
                       <span className="mt-0.5 flex items-center gap-1.5">
                         <span className="truncate text-xs text-muted-foreground">{t.preview ?? "—"}</span>

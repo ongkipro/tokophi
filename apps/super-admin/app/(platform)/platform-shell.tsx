@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck, LogOut, KeyRound, Menu, Sun, Moon, Search } from "lucide-react";
+import { ShieldCheck, LogOut, KeyRound, Menu, Search } from "lucide-react";
 import { BrandWordmark } from "@tokophi/ui/brand-wordmark";
+import { ThemeToggle } from "@tokophi/ui/admin/theme-toggle";
+import { initials } from "@tokophi/lib/format";
 import { toast } from "sonner";
 import { cn } from "@tokophi/ui/lib/utils";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
@@ -24,6 +26,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@tokophi/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@tokophi/ui/sheet";
@@ -37,37 +40,6 @@ const RANK_LABEL: Record<string, string> = { support: "Support", admin: "Admin",
 
 /** 40px touch target on a 32px control: extend the HIT AREA, not the box (same rule as the Seller topbar). */
 const HIT = "relative after:absolute after:-inset-1";
-
-/**
- * `<html class="dark">` IS the state — the inline script in the root layout sets it before paint.
- * Subscribe to the DOM rather than mirror it into React state (a setState on mount is a cascading
- * render the hooks lint flags); the SSR snapshot is `false` so hydration stays quiet.
- */
-function useIsDark() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const mo = new MutationObserver(onChange);
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-      return () => mo.disconnect();
-    },
-    () => document.documentElement.classList.contains("dark"),
-    () => false,
-  );
-}
-
-function ThemeToggle() {
-  const dark = useIsDark();
-  const toggle = () => {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    try { localStorage.setItem("theme", next ? "dark" : "light"); } catch {}
-  };
-  return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label="Ganti tema" className={HIT}>
-      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-    </Button>
-  );
-}
 
 /**
  * ONE nav list, rendered twice: in the sidebar (≥ md) and inside the mobile drawer. Grouped by the
@@ -95,9 +67,9 @@ function NavLinks({ items, isActive, openTickets, onNavigate }: { items: NavItem
         <Icon className="size-4 shrink-0" />
         <span className="flex-1">{item.label}</span>
         {badge > 0 && (
-          <span className="flex min-w-5 items-center justify-center rounded-full bg-amber-500/15 px-1.5 text-[11px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+          <Badge variant="secondary" className="min-w-5 justify-center border-transparent bg-amber-500/15 px-1.5 text-[11px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
             {badge}
-          </span>
+          </Badge>
         )}
       </Link>
     );
@@ -111,8 +83,7 @@ function NavLinks({ items, isActive, openTickets, onNavigate }: { items: NavItem
         if (!rows.length) return null;
         return (
           <div key={g} className="space-y-1">
-            {/* A group label in the eyebrow voice the front door uses — hierarchy by type, not by a card. */}
-            <p className="px-3 pb-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground/70">{g}</p>
+            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">{g}</p>
             {rows.map(link)}
           </div>
         );
@@ -136,7 +107,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
 
   const current = NAV.find((n) => isActive(n.href));
   const title = current?.label ?? "Platform";
-  const inits = (admin.name || admin.email).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "SA";
+  const inits = initials(admin.name || admin.email) || "SA";
 
   // "Ubah kata sandi" — the operator's own credential, so it sits in the account menu next to
   // "Keluar" rather than in Pengaturan → Tim Platform (which is the roster of OTHER operators).
@@ -262,21 +233,12 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
                   <div className="truncate text-xs text-muted-foreground">{admin.email}</div>
                 </div>
                 <DropdownMenuSeparator />
-                <button
-                  type="button"
-                  onClick={() => setPwOpen(true)}
-                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-muted"
-                >
+                <DropdownMenuItem className="gap-2" onClick={() => setPwOpen(true)}>
                   <KeyRound className="size-4" /> Ubah kata sandi
-                </button>
-                <form action={signOut}>
-                  <button
-                    type="submit"
-                    className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
-                  >
-                    <LogOut className="size-4" /> Keluar
-                  </button>
-                </form>
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" className="gap-2" onClick={() => signOut()}>
+                  <LogOut className="size-4" /> Keluar
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 

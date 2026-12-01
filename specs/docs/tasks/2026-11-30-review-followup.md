@@ -89,8 +89,8 @@ O-01…O-25 from the 2026-11-16 report §B, grouped so each PR stays reviewable.
 
 **Open work (priority order):**
 - UI-UNIFY phase 5 (status colours onto the tone tokens + fix the stock `destructive` badge at 3.97:1) — **blocked on owner
-  decision D1** (order-status tones). D2–D4 for phases 6–8.
-- UI-REVIEW-1116 O-05…O-25 (report §B); O-09 Seller editors half (discount/halaman/blog/koleksi/PO/domain confirms).
-- Dead code: `apps/super-admin/lib/session.ts` (no importers).
+  decision D1** (order-status tones). D2–D4 remain owner-gated (`UI-UNIFY` Phases 6 & 7 unblocked items + `select.tsx` cleanup completed 2026-12-01 on `feat/ui-unify-6-7-cleanup`).
+- UI-REVIEW-1116 remaining open (report §B): ~~O-09 Seller half + O-10~~ (`fix/rev-1130-o09-o10`, PR #523), ~~O-06, O-07, O-08, O-12~~ (`fix/rev-1130-o06-o07-o08-o12`, PR #524); still open: O-05 (D1), O-11 (D2), P2 O-13…O-25.
+- ~~Dead code: `apps/super-admin/lib/session.ts` (no importers)~~ — deleted 2026-12-01 (`feat/ui-unify-6-7-cleanup`).
 - `customers.orders_count/total_spent_idr/segment` are seed-only and unread since O-03 — drop in a later migration.
 - UPTIME-CADENCE (owner pick), BACKUP-OWNER step 3.

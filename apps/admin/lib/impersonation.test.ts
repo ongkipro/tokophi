@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
@@ -321,9 +321,8 @@ describe("the URL carries an opaque handle and nothing else", () => {
 
   it("the super-admin mints a handle, and no signer that a URL could carry survives", () => {
     expect(codeOnly(src(ACTIONS))).toMatch(/mintGrantToken\s*\(/);
-    // `signImpersonation` was the JWT mint. Its NAME may appear in the note that records why it is
-    // gone (comments are stripped); a live export or call is what must not.
-    expect(codeOnly(src(SESSION))).not.toMatch(/signImpersonation/);
+    // `apps/super-admin/lib/session.ts` (the dead legacy JWT signer file) has been deleted.
+    expect(existsSync(join(process.cwd(), SESSION))).toBe(false);
     expect(codeOnly(src(ACTIONS))).not.toMatch(/signImpersonation/);
   });
 
@@ -336,7 +335,7 @@ describe("the URL carries an opaque handle and nothing else", () => {
     expect(revertedRoute).toMatch(/jwtVerify/);
     expect(revertedRoute).not.toMatch(/consumeImpersonationGrant\s*\(/);
 
-    const revertedSession = codeOnly(`${src(SESSION)}\nexport async function signImpersonation() { return ""; }`);
-    expect(revertedSession).toMatch(/signImpersonation/);
+    const revertedActions = codeOnly(`${src(ACTIONS)}\nexport async function signImpersonation() { return ""; }`);
+    expect(revertedActions).toMatch(/signImpersonation/);
   });
 });

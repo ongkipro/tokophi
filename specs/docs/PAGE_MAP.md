@@ -443,7 +443,6 @@
 | `refund-transition.ts` | `markRefundPaidInTxn` `processRefundInTxn` `rejectRefundInTxn` |
 | `refused.ts` | `refused` |
 | `route-roles.ts` | `AFFILIATE_ACCOUNT_MIN_RANK` `ROUTE_RULES` `canOpenPath` `landingForRole` `minRoleForPath` `reasonForPath` |
-| `session.ts` | `SESSION_COOKIE` `signSession` |
 | `shipping-data.ts` | `getStoreShipping` `listSignupCodes` |
 | `store-shipping-provider.ts` | `PROVIDER_LABEL` `SHIPPING_PROVIDER_MIN_RANK` `SIGNUP_CODE_DISCOUNT_MAX_IDR` `SIGNUP_CODE_NOTE_MAX` `STORE_PROVIDER_REASON_MIN` `createSignupCodeWith` `isShippingProvider` `parseSignupCodeDiscount` `setSignupCodeActiveWith` `setStoreShippingProviderWith` |
 | `subscription-kpi.ts` | `periodBackedBy` `subscriptionKpiBucket` |

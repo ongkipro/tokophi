@@ -182,6 +182,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
   starting 5b.
 
 ### Phase 6 — Shell alignment without merging shells (S)
+- **DONE (unblocked scope) 2026-12-01 (branch `feat/ui-unify-6-7-cleanup`):** shared `ThemeToggle` / `useIsDark` / `useThemeToggle` in `@tokophi/ui/admin/theme-toggle` adopted by both Seller `topbar.tsx` and Super Admin `platform-shell.tsx`; shared `initials()` moved to `@tokophi/lib/format` (re-exported in Seller & Super Admin); Super Admin account menu converted to accessible `DropdownMenuItem` (`variant="destructive"` on `"Keluar"` in both shells); Super Admin nav count pill converted to `<Badge variant="secondary">` and sidebar group-label typography aligned; `platform-shell-contract.test.ts` updated. Header height / sidebar width remain gated on **D2**; `PanduanCard` remains gated on **D3**.
 - **Scope:** `ThemeToggle`/`useIsDark` → `@tokophi/ui/admin/theme-toggle`, used by both shells. Super Admin
   account menu → `DropdownMenuItem` with `variant="destructive"` for Keluar (UX-11). Nav count → `Badge`. One
   group-label recipe; header height and sidebar width per D2. `initials` → `@tokophi/lib`.
@@ -193,6 +194,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 - **Risk:** low–medium, because two shell contract tests are touched.
 
 ### Phase 7 — Formatting and small duplicates (S)
+- **DONE (formatters, `timeAgo`, `RevenueChart`) 2026-12-01 (branch `feat/ui-unify-6-7-cleanup`):** all 7 unpinned `"use client"` Date `toLocale*` sites replaced with WIB-pinned `dateShort`/`dateTimeShort` from `@tokophi/lib/format` and guarded permanently by `test/client-date-timezone.test.ts`; 5 duplicate UI `ago()` helpers replaced with `timeAgo`; `apps/super-admin/app/(platform)/revenue-chart.tsx` converted to `@tokophi/ui/chart` `ChartContainer` + `ChartTooltipContent`. Verified in UTC Chrome with 0 hydration warnings.
 - **Scope:** dates → `dateShort`/`dateTimeShort` (UX-12); `ago` → `timeAgo` (UX-17); a shared `ListPagination`
   with `pageSize` + `hrefFor` (UX-18), replacing `saldo-section.tsx` `PageButton` and `saldo-pager.tsx`;
   `RevenueChart` → `ChartContainer` (UX-19).
@@ -202,6 +204,7 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 - **Risk:** low.
 
 ### Phase 8 — Optional, owner-sized: phone tables, loading, cleanup (M)
+- **SAFE CLEANUP DONE 2026-12-01 (branch `feat/ui-unify-6-7-cleanup`):** deleted unused `packages/ui/src/components/ui/select.tsx` (0 importers) and dead `apps/super-admin/lib/session.ts` (`impersonation.test.ts` updated to assert absence). Super Admin mobile table conversion remains gated on **D4**.
 - **Scope:** `ResponsiveTable` for the Super Admin tables in UX-13 (per D4). One `loading.tsx` per route group
   only if the browser check shows a blank wait (UX-20). Delete `select.tsx`.
 - **Done when:** no horizontal scroll inside a table at 390 px on the converted screens; build passes after the

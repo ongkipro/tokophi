@@ -20,7 +20,7 @@ import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { cn } from "@tokophi/ui/lib/utils";
-import { IDR, num } from "@tokophi/lib/format";
+import { IDR, dateShort as fmtDateShort, dateTimeShort, num } from "@tokophi/lib/format";
 
 import type { StoreBalance, StoreMovement, StorePayout, StoreMoneySignals } from "@/lib/data";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -43,9 +43,8 @@ const PAYOUT_STATUS_UI: Record<StorePayout["status"], { label: string; cls: stri
 };
 
 const rate = (r: number) => `${(r * 100).toFixed(1)}%`;
-const dateShort = (d: Date) => d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "2-digit" });
-const dateTime = (d: Date) =>
-  `${d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "2-digit" })} ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
+const dateShort = (d: Date) => fmtDateShort(new Date(d).getTime());
+const dateTime = (d: Date) => dateTimeShort(new Date(d).getTime());
 
 // Pagination arrow: a real <a> when it goes somewhere, a disabled native <button> at the edges
 // (Base UI logs a console.error if an anchor is rendered as a native button).
