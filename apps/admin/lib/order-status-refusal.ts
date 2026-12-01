@@ -18,7 +18,8 @@ export type OrderStatusRefusal =
   | "order-not-found"
   | "status-unchanged"
   | "terminal-order"
-  | "transition-not-allowed";
+  | "transition-not-allowed"
+  | "unpaid-order";
 
 // A `Record` rather than a `switch`: adding a refusal to the union above fails `tsc` here until
 // somebody writes the merchant's sentence for it, instead of falling into a default that says
@@ -32,6 +33,8 @@ const MESSAGE: Record<OrderStatusRefusal, string> = {
     "Pesanan ini sudah dibatalkan atau diretur, jadi statusnya tidak bisa diubah lagi. Muat ulang halaman untuk melihat status terbarunya.",
   "transition-not-allowed":
     "Perubahan status itu tidak diizinkan dari status pesanan saat ini. Muat ulang halaman untuk melihat status terbarunya.",
+  "unpaid-order":
+    "Pesanan ini belum dibayar — tunggu pembayaran masuk sebelum memproses atau mengirim pesanan.",
 };
 
 export function orderStatusRefusalMessage(reason: OrderStatusRefusal): string {
