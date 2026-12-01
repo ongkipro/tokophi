@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { createArticle, updateArticle, deleteArticle, type ArticleInput } from "@/lib/actions/articles";
 import { uploadMedia, getMedia } from "@/lib/actions/media";
 import { useCan } from "@/components/admin/permissions";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ArrowLeft, ImageUp, ChevronDown, Newspaper, Trash2 } from "lucide-react";
 
 import type { BlogPost } from "@/lib/types/domain";
@@ -150,15 +151,18 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
       }
     });
   };
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
   const handleDelete = () => {
     if (!post) return;
     startTransition(async () => {
       try {
         await deleteArticle(post.id);
+        setConfirmOpen(false);
         toast.success("Artikel dihapus");
         router.push("/blog");
         router.refresh();
       } catch (error) {
+        setConfirmOpen(false);
         toast.error(refusalOr(error, "Gagal menghapus artikel"));
       }
     });
@@ -180,10 +184,20 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
         </div>
         <div className="flex items-center gap-2">
           {isEdit && canWrite && (
-            <Button variant="outline" className="text-destructive hover:text-destructive" onClick={handleDelete} disabled={pending}>
-              <Trash2 />
-              Hapus artikel
-            </Button>
+            <>
+              <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmOpen(true)} disabled={pending}>
+                <Trash2 />
+                Hapus artikel
+              </Button>
+              <ConfirmDelete
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title={`Hapus artikel "${post?.title ?? ""}"?`}
+                description="Artikel ini dihapus permanen dari blog toko dan tidak bisa dikembalikan."
+                onConfirm={handleDelete}
+                pending={pending}
+              />
+            </>
           )}
           <Button nativeButton={false} variant="ghost" render={<Link href="/blog" />}>
             Batal

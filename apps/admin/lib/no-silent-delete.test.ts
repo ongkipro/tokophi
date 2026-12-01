@@ -37,6 +37,17 @@ const LISTS: Record<string, { file: string; actions: string[] }> = {
   // Third sweep (2026-11-16 UI review): the product editor's "Hapus produk" still archived on one
   // click, from two places. Its control now lives in its own file (the editor is size-capped).
   "produk-editor": { file: "produk/[id]/archive-product.tsx", actions: ["deleteProduct"] },
+  // Fourth sweep (O-09, REV-1130): the remaining four editors, purchase order cancel, and domain
+  // remove/promote still fired their server actions directly on a single click.
+  "diskon-editor": { file: "diskon/[id]/discount-editor.tsx", actions: ["deleteDiscount"] },
+  "halaman-editor": { file: "halaman/[id]/page-editor.tsx", actions: ["deletePage"] },
+  "blog-editor": { file: "blog/[id]/article-editor.tsx", actions: ["deleteArticle"] },
+  "kategori-editor": { file: "produk/kategori/[id]/collection-editor.tsx", actions: ["deleteCollection"] },
+  pembelian: { file: "produk/pembelian/pembelian-client.tsx", actions: ["cancelPurchaseOrder"] },
+  "pengaturan-domain": {
+    file: "../../components/admin/pengaturan/domain-card.tsx",
+    actions: ["removeDomain", "setPrimaryDomain"],
+  },
 };
 
 const src = (file: string) => readFileSync(join(APP, file), "utf8");

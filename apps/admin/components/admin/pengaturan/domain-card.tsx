@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@toko
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Badge } from "@tokophi/ui/badge";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { useCan } from "@/components/admin/permissions";
 import type { StoreDomainRow } from "@/lib/data/domain";
 import { listDomains, addDomain, verifyDomain, setPrimaryDomain, removeDomain, requestDomainChange } from "@/lib/actions/domain";
@@ -83,6 +84,86 @@ function RecordCard({ type, name, value, note }: { type: string; name: string; v
   );
 }
 
+type DomainRunFn = (
+  id: string | null,
+  fn: () => Promise<{ ok: boolean; error?: string }>,
+  okMsg: string,
+  onDone?: () => void,
+) => void;
+
+function DomainRowActions({
+  d,
+  rowBusy,
+  run,
+}: {
+  d: StoreDomainRow;
+  rowBusy: boolean;
+  run: DomainRunFn;
+}) {
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [primaryOpen, setPrimaryOpen] = React.useState(false);
+
+  const promote = () => {
+    run(d.id, () => setPrimaryDomain(d.id), "Domain utama diperbarui.", () => setPrimaryOpen(false));
+  };
+  const remove = () => {
+    run(d.id, () => removeDomain(d.id), "Domain dihapus.", () => setConfirmOpen(false));
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      {d.status === "active" && !d.isPrimary && (
+        <Button size="sm" variant="ghost" disabled={rowBusy} onClick={() => setPrimaryOpen(true)}>
+          <Star className="mr-1 h-3.5 w-3.5" /> Jadikan utama
+        </Button>
+      )}
+      {(d.status === "pending" || d.status === "verifying" || d.status === "error") && (
+        <Button size="sm" disabled={rowBusy} onClick={() => run(d.id, () => verifyDomain(d.id), d.status === "error" ? "Aktivasi diperiksa ulang." : "Kepemilikan terverifikasi.")}>
+          {rowBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><ShieldCheck className="mr-1 h-3.5 w-3.5" /> {d.status === "error" ? "Coba lagi" : "Verifikasi"}</>}
+        </Button>
+      )}
+      {isLocked(d) ? (
+        // Verified/locked: no self-serve delete. The seller opens a ticket; super-admin acts.
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-muted-foreground hover:text-foreground"
+          disabled={rowBusy}
+          title="Ajukan perubahan domain (lewat tim kami)"
+          onClick={() => {
+            const note = window.prompt(`Ajukan perubahan/penghapusan domain ${d.host}. Alasan (opsional):`);
+            if (note === null) return; // cancelled
+            run(d.id, () => requestDomainChange(d.id, note), "Permintaan terkirim — tim kami akan memprosesnya.");
+          }}
+        >
+          <LifeBuoy className="mr-1 h-3.5 w-3.5" /> Ajukan perubahan
+        </Button>
+      ) : (
+        <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-red-600" disabled={rowBusy} title="Hapus domain" onClick={() => setConfirmOpen(true)}>
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      )}
+      <ConfirmDelete
+        open={primaryOpen}
+        onOpenChange={setPrimaryOpen}
+        title={`Jadikan ${d.host} domain utama?`}
+        description={`Semua pengunjung dari alamat bawaan dan domain kustom lain akan langsung diarahkan ke ${d.host}.`}
+        confirmLabel="Ya, jadikan utama"
+        onConfirm={promote}
+        pending={rowBusy}
+      />
+      <ConfirmDelete
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`Hapus domain ${d.host}?`}
+        description="Domain ini dihapus permanen dari daftar domain toko ini."
+        onConfirm={remove}
+        pending={rowBusy}
+      />
+    </div>
+  );
+}
+
 export function DomainCard() {
   const canWrite = useCan("settings:write");
   const [rows, setRows] = React.useState<StoreDomainRow[] | null>(null);
@@ -104,11 +185,12 @@ export function DomainCard() {
   }, []);
   React.useEffect(() => load(), [load]);
 
-  const run = (id: string | null, fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) => {
+  const run: DomainRunFn = (id, fn, okMsg, onDone) => {
     setBusyId(id);
     start(async () => {
       const res = await fn();
       setBusyId(null);
+      onDone?.();
       if (res.ok) {
         toast.success(okMsg);
         load();
@@ -231,41 +313,7 @@ export function DomainCard() {
                       )}
                       <Badge className={toneClass[meta.tone]}>{meta.label}</Badge>
                     </div>
-                    {canWrite && (
-                      <div className="flex items-center gap-1">
-                        {d.status === "active" && !d.isPrimary && (
-                          <Button size="sm" variant="ghost" disabled={rowBusy} onClick={() => run(d.id, () => setPrimaryDomain(d.id), "Domain utama diperbarui.")}>
-                            <Star className="mr-1 h-3.5 w-3.5" /> Jadikan utama
-                          </Button>
-                        )}
-                        {(d.status === "pending" || d.status === "verifying" || d.status === "error") && (
-                          <Button size="sm" disabled={rowBusy} onClick={() => run(d.id, () => verifyDomain(d.id), d.status === "error" ? "Aktivasi diperiksa ulang." : "Kepemilikan terverifikasi.")}>
-                            {rowBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><ShieldCheck className="mr-1 h-3.5 w-3.5" /> {d.status === "error" ? "Coba lagi" : "Verifikasi"}</>}
-                          </Button>
-                        )}
-                        {isLocked(d) ? (
-                          // Verified/locked: no self-serve delete. The seller opens a ticket; super-admin acts.
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-muted-foreground hover:text-foreground"
-                            disabled={rowBusy}
-                            title="Ajukan perubahan domain (lewat tim kami)"
-                            onClick={() => {
-                              const note = window.prompt(`Ajukan perubahan/penghapusan domain ${d.host}. Alasan (opsional):`);
-                              if (note === null) return; // cancelled
-                              run(d.id, () => requestDomainChange(d.id, note), "Permintaan terkirim — tim kami akan memprosesnya.");
-                            }}
-                          >
-                            <LifeBuoy className="mr-1 h-3.5 w-3.5" /> Ajukan perubahan
-                          </Button>
-                        ) : (
-                          <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-red-600" disabled={rowBusy} title="Hapus domain" onClick={() => run(d.id, () => removeDomain(d.id), "Domain dihapus.")}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                      </div>
-                    )}
+                    {canWrite && <DomainRowActions d={d} rowBusy={rowBusy} run={run} />}
                   </div>
 
                   <p className="mt-1.5 flex items-start gap-1.5 text-xs text-muted-foreground">

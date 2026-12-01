@@ -29,6 +29,7 @@ import { useStoreName } from "@/components/admin/store-context";
 import { AutoTag, GoogleCategoryField } from "./taxonomy-field";
 import { useCatalogAutoFill } from "./use-catalog-autofill";
 import { ArchiveProductButton } from "./archive-product";
+import { ProductEditorDialogs } from "./product-editor-dialogs";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
@@ -52,15 +53,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@tokophi/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  DialogClose,
-} from "@tokophi/ui/dialog";
 
 // Google/Meta feed attribute options (ADR 0011 Phase 2). Values are the Google enum; labels are ID.
 const GENDER_OPTS: { value: string; label: string }[] = [
@@ -113,15 +105,6 @@ function cartesian(valueLists: string[][]): string[][] {
   return valueLists.reduce<string[][]>((acc, vals) => acc.flatMap((combo) => vals.map((v) => [...combo, v])), [[]]);
 }
 const comboKeyOf = (combo: string[]) => combo.join(" / ");
-type SavedVariant = NonNullable<Product["variants"]>[number];
-
-function purchaseVariantLabel(variant: SavedVariant): string {
-  return (
-    [variant.option1, variant.option2, variant.option3].filter(Boolean).join(" / ") ||
-    variant.sku ||
-    "Varian default"
-  );
-}
 
 
 export function ProductEditor({ product, categoryOptions = [] }: { product?: Product; categoryOptions?: string[] }) {
@@ -227,6 +210,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const [stockOpen, setStockOpen] = React.useState(false);
   const [stockMode, setStockMode] = React.useState<"set" | "add" | "sub">("add");
   const [stockAmount, setStockAmount] = React.useState("");
+  const [stockComboKey, setStockComboKey] = React.useState("");
   // "Ubah kategori": the value the dialog was opened with, and whether the merchant kept the pick.
   const catOpenedWith = React.useRef("");
   const catKept = React.useRef(false);
@@ -242,15 +226,6 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const [poPending, startPoTransition] = useActionTransition();
   const poRequestKey = React.useRef("");
 
-  const curStock = Number(qty) || 0;
-  const stockAmt = Number(stockAmount) || 0;
-  const newStock =
-    stockMode === "set" ? stockAmt : stockMode === "add" ? curStock + stockAmt : Math.max(0, curStock - stockAmt);
-  const applyStock = () => {
-    setQty(String(newStock));
-    setStockOpen(false);
-    setStockAmount("");
-  };
   const poTotal = (Number(poQty) || 0) * (Number(poCost) || seedCost || 0);
   const poVariant = product?.variants?.find(
     (variant) => variant.id === poVariantId,
@@ -514,6 +489,23 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   // is the condition to disable on, not `hasVariants`.
   const useVariantRows = hasVariants && parsedOptions.length > 0 && combos.length > 0;
   const variantAt = (key: string) => variantMap[key] ?? { price, stock: "0", sku: "" };
+  const comboKeys = combos.map(comboKeyOf);
+  const activeStockKey = useVariantRows
+    ? (comboKeys.includes(stockComboKey) ? stockComboKey : comboKeys[0])
+    : "";
+  const curStock = useVariantRows
+    ? Number(variantAt(activeStockKey).stock) || 0
+    : Number(qty) || 0;
+  const stockAmt = Number(stockAmount) || 0;
+  const newStock =
+    stockMode === "set" ? stockAmt : stockMode === "add" ? curStock + stockAmt : Math.max(0, curStock - stockAmt);
+  const variantPriceDisplay = (() => {
+    if (!useVariantRows) return "";
+    const vals = comboKeys.map((k) => toNum(variantAt(k).price));
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    return min === max ? num(min) : `${num(min)} – ${num(max)}`;
+  })();
 
   // ---- unsaved-changes guard (Task 5.6 / F-C9) ----
   // `dirty` is DERIVED from what the save would persist — `buildInput()` serialised — against a
@@ -538,6 +530,15 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   };
   const setVariantField = (key: string, field: "price" | "stock" | "sku", val: string) =>
     setVariantMap((prev) => ({ ...prev, [key]: { ...(prev[key] ?? { price, stock: "0", sku: "" }), [field]: val } }));
+  const applyStock = () => {
+    if (useVariantRows && activeStockKey) {
+      setVariantField(activeStockKey, "stock", String(newStock));
+    } else {
+      setQty(String(newStock));
+    }
+    setStockOpen(false);
+    setStockAmount("");
+  };
 
   const setOptionName = (idx: number, name: string) => setOptions((prev) => prev.map((o, i) => (i === idx ? { ...o, name } : o)));
   const addOption = () => setOptions((prev) => (prev.length < MAX_OPTIONS ? [...prev, { name: "", values: [] }] : prev));
@@ -827,12 +828,19 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                     <Input
                       id="p-harga"
                       inputMode="numeric"
-                      value={price}
-                      onChange={(e) => setPrice(digitsOnly(e.target.value))}
+                      value={useVariantRows ? variantPriceDisplay : price}
+                      onChange={(e) => { if (!useVariantRows) setPrice(digitsOnly(e.target.value)); }}
+                      readOnly={useVariantRows}
+                      disabled={useVariantRows}
                       placeholder="0"
                       className="pl-8 tabular-nums"
                     />
                   </div>
+                  {useVariantRows && (
+                    <p className="text-xs text-muted-foreground">
+                      Diatur per varian di tabel Varian di bawah.
+                    </p>
+                  )}
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="p-coret">Harga coret</Label>
@@ -1358,205 +1366,49 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
         </div>
       </div>
 
-      {/* Ubah kategori.
-          ⚠️ "Batal" USED TO BE A SECOND "Simpan". Both footer buttons were bare `DialogClose`, while
-          picking from the dropdown had ALREADY called `setCategory(c)` — so a merchant who chose the
-          wrong category, pressed Batal, then pressed the page's Simpan persisted the wrong one.
-          `category` IS written by `buildInput()`, so the damage was real, not cosmetic. The value on
-          open is remembered and restored on cancel — the same ref idiom `brand-color-dialog.tsx`
-          uses for exactly this shape. */}
-      <Dialog
-        open={catOpen}
-        onOpenChange={(next) => {
+      <ProductEditorDialogs
+        catOpen={catOpen}
+        onCatOpenChange={(next) => {
           if (next) catOpenedWith.current = category;
           else if (!catKept.current) setCategory(catOpenedWith.current);
           catKept.current = false;
           setCatOpen(next);
         }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Ubah kategori</DialogTitle>
-            <DialogDescription>Pilih kategori untuk produk ini.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-2">
-            <Label htmlFor="product-category-dialog">Kategori</Label>
-            <Input
-              id="product-category-dialog"
-              list="product-category-options"
-              value={category}
-              maxLength={100}
-              placeholder="mis. Pupuk Organik"
-              onChange={(e) => { setCategory(e.target.value); runAutoFill(name, e.target.value, description); }}
-            />
-          </div>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline">Batal</Button>} />
-            {/* Keeps the pick and closes. It still needs the page's own Simpan to persist, the same
-                as every other field in this editor — it is not a second write. */}
-            <Button onClick={() => { catKept.current = true; setCatOpen(false); }}>Pakai</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Perbarui stok / inventori */}
-      <Dialog open={stockOpen} onOpenChange={setStockOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Perbarui stok</DialogTitle>
-            <DialogDescription>Sesuaikan jumlah inventori produk ini.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-sm">
-              <span className="text-muted-foreground">Stok saat ini</span>
-              <span className="font-semibold tabular-nums">{num(curStock)}</span>
-            </div>
-            <div className="grid gap-2">
-              <Label>Tindakan</Label>
-              <div className="grid grid-cols-3 gap-1 rounded-lg border bg-background p-0.5">
-                {([["set", "Tetapkan"], ["add", "Tambah"], ["sub", "Kurangi"]] as const).map(([m, lbl]) => (
-                  <Button key={m} type="button" size="sm" variant={stockMode === m ? "secondary" : "ghost"} onClick={() => setStockMode(m)}>
-                    {lbl}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="stok-jumlah">Jumlah</Label>
-              <Input id="stok-jumlah" inputMode="numeric" value={stockAmount} onChange={(e) => setStockAmount(digitsOnly(e.target.value))} placeholder="0" />
-            </div>
-            {/* REMOVED: an "Alasan (opsional)" input. Its value was never read — not by
-                `buildInput()`, not by `updateStock` (which takes `{variantId, available, expected}`
-                and nothing else), and there is no reason column anywhere on the inventory path. A
-                field that invites a merchant to explain a stock correction and then drops what they
-                typed is worse than no field: it reads as an audit trail that does not exist. */}
-            {stockAmount !== "" && (
-              <p className="text-sm text-muted-foreground">Stok menjadi <span className="font-semibold text-foreground tabular-nums">{num(newStock)}</span></p>
-            )}
-          </div>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline">Batal</Button>} />
-            <Button onClick={applyStock}>Perbarui stok</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Buat pesanan pembelian (Purchase Order) */}
-      <Dialog open={poOpen} onOpenChange={changePoOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Buat pesanan pembelian</DialogTitle>
-            <DialogDescription>
-              Pesan stok dari pemasok untuk produk ini.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="po-pemasok">Pemasok</Label>
-              <Input
-                id="po-pemasok"
-                value={poSupplier}
-                onChange={(event) => setPoSupplier(event.target.value)}
-                placeholder="mis. CV Sumber Rejeki"
-                disabled={poPending}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label>Varian</Label>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      className="w-full justify-between font-normal"
-                      aria-label="Pilih varian untuk pesanan pembelian"
-                      disabled={poPending}
-                    />
-                  }
-                >
-                  <span className="truncate">
-                    {poVariant ? (
-                      purchaseVariantLabel(poVariant)
-                    ) : (
-                      <span className="text-muted-foreground">Pilih varian</span>
-                    )}
-                  </span>
-                  <ChevronDown className="size-4 text-muted-foreground" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-(--anchor-width)">
-                  {product?.variants?.map((variant) => (
-                    <DropdownMenuItem
-                      key={variant.id}
-                      onClick={() => setPoVariantId(variant.id)}
-                    >
-                      {purchaseVariantLabel(variant)}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-2">
-                <Label htmlFor="po-jumlah">Jumlah</Label>
-                <Input
-                  id="po-jumlah"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={poQty}
-                  onChange={(event) => setPoQty(event.target.value)}
-                  placeholder="0"
-                  disabled={poPending}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="po-biaya">Biaya / unit</Label>
-                <Input
-                  id="po-biaya"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={poCost}
-                  onChange={(event) => setPoCost(event.target.value)}
-                  placeholder={seedCost ? `Rp ${num(seedCost)}` : "Rp 0"}
-                  disabled={poPending}
-                />
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="po-eta">Estimasi tiba</Label>
-              <Input
-                id="po-eta"
-                type="date"
-                value={poEta}
-                onChange={(event) => setPoEta(event.target.value)}
-                disabled={poPending}
-              />
-            </div>
-            <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-sm">
-              <span className="text-muted-foreground">Total pembelian</span>
-              <span className="font-semibold tabular-nums">{IDR(poTotal)}</span>
-            </div>
-            {poError && (
-              <p role="alert" className="text-sm text-destructive">
-                {poError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <DialogClose
-              render={
-                <Button variant="outline" disabled={poPending}>
-                  Batal
-                </Button>
-              }
-            />
-            <Button onClick={submitPurchaseOrder} disabled={poPending}>
-              {poPending ? "Membuat…" : "Buat PO"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        category={category}
+        onCategoryChange={(v) => { setCategory(v); runAutoFill(name, v, description); }}
+        onCatKeep={() => { catKept.current = true; setCatOpen(false); }}
+        stockOpen={stockOpen}
+        onStockOpenChange={setStockOpen}
+        useVariantRows={useVariantRows}
+        comboKeys={comboKeys}
+        activeStockKey={activeStockKey}
+        onStockComboChange={setStockComboKey}
+        curStock={curStock}
+        stockMode={stockMode}
+        onStockModeChange={setStockMode}
+        stockAmount={stockAmount}
+        onStockAmountChange={setStockAmount}
+        newStock={newStock}
+        onApplyStock={applyStock}
+        poOpen={poOpen}
+        onPoOpenChange={changePoOpen}
+        poSupplier={poSupplier}
+        onPoSupplierChange={setPoSupplier}
+        poVariant={poVariant}
+        savedVariants={product?.variants}
+        onPoVariantChange={setPoVariantId}
+        poQty={poQty}
+        onPoQtyChange={setPoQty}
+        poCost={poCost}
+        onPoCostChange={setPoCost}
+        seedCost={seedCost}
+        poEta={poEta}
+        onPoEtaChange={setPoEta}
+        poTotal={poTotal}
+        poError={poError}
+        poPending={poPending}
+        onSubmitPurchaseOrder={submitPurchaseOrder}
+      />
     </div>
   );
 }

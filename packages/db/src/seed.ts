@@ -845,6 +845,9 @@ async function main() {
   await db.insert(schema.storeSettings).values({
     storeId: store.id,
     codEnabled: true,
+    bankName: "BCA",
+    bankAccount: "0000000000",
+    bankHolder: "Batik Nusantara (Demo)",
     senderName: "Gudang Batik Nusantara",
     senderPhone: "081234567890",
     senderAddress: "Jl. Raya Gubeng No. 42, Gubeng",
@@ -852,6 +855,10 @@ async function main() {
     senderKecamatanName: "Gubeng, Surabaya, Jawa Timur",
     // no senderLat/senderLng — those columns are dead (instant/same-day delivery removed).
   });
+  await db
+    .insert(schema.storePaymentMethods)
+    .values({ storeId: store.id, method: "transfer", enabled: true })
+    .onConflictDoNothing();
   await db.insert(schema.storeStats).values({ storeId: store.id, gmvIdr: STORE.gmv, ordersCount: STORE.orders, productsCount: CATALOG.length, ship7dAvg: 15, updatedAt: TODAY });
 
   // One demo custom domain so the CNAME flow is reproducible from a fresh seed. `.test` never resolves

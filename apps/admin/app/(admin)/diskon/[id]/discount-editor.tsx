@@ -9,6 +9,7 @@ import { ArrowLeft, Percent, Tag, Truck, Dice5, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createDiscount, updateDiscount, deleteDiscount, type DiscountInput } from "@/lib/actions/discounts";
 import { useCan } from "@/components/admin/permissions";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
 import {
   Card,
@@ -152,19 +153,22 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
       }
     });
   }
-  function handleDelete() {
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const handleDelete = () => {
     if (!discount) return;
     startTransition(async () => {
       try {
         await deleteDiscount(discount.id);
+        setConfirmOpen(false);
         toast.success(`Diskon ${discount.code} dihapus`);
         router.push("/diskon");
         router.refresh();
       } catch (error) {
+        setConfirmOpen(false);
         toast.error(refusalOr(error, "Gagal menghapus diskon"));
       }
     });
-  }
+  };
 
   const topBarTitle = isEdit ? code || "Tanpa kode" : "Buat diskon";
 
@@ -189,15 +193,25 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
         </div>
         <div className="flex items-center gap-2">
           {isEdit && canWrite && (
-            <Button
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={handleDelete}
-              disabled={pending}
-            >
-              <Trash2 />
-              Hapus diskon
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                onClick={() => setConfirmOpen(true)}
+                disabled={pending}
+              >
+                <Trash2 />
+                Hapus diskon
+              </Button>
+              <ConfirmDelete
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title={`Hapus diskon ${discount?.code ?? ""}?`}
+                description="Diskon ini dihapus permanen beserta riwayat penggunaannya dan tidak bisa dikembalikan."
+                onConfirm={handleDelete}
+                pending={pending}
+              />
+            </>
           )}
           <Button nativeButton={false} variant="ghost" render={<Link href="/diskon" />}>
             Batal

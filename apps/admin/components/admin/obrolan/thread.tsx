@@ -4,6 +4,7 @@ import { Button } from "@tokophi/ui/button";
 import { Textarea } from "@tokophi/ui/textarea";
 import { Send } from "lucide-react";
 import { cn } from "@tokophi/ui/lib/utils";
+import { dateTimeShort } from "@tokophi/lib/format";
 
 // The shared thread: bubble list + composer. The spec (§5c) wants /bantuan, /tiket, /obrolan and the
 // storefront widget to render the SAME shape — this is that component, written generic (sender is a
@@ -17,8 +18,7 @@ export type ThreadMessage = { id: string; sender: string; body: string; createdA
 // server). They are still locale/timezone-formatted, and the container's timezone need not match the
 // merchant's browser, so the one <time> element carries suppressHydrationWarning — the value is
 // identical, only its rendering can differ.
-const time = (iso: string) =>
-  new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const time = (iso: string) => dateTimeShort(new Date(iso).getTime());
 
 export function Thread({
   messages,

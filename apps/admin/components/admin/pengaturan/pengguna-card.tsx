@@ -18,6 +18,7 @@ import {
 } from "@tokophi/ui/dropdown-menu";
 import { useCan } from "@/components/admin/permissions";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
+import { dateShort } from "@tokophi/lib/format";
 import { ROLE_LABEL } from "@/lib/rbac-policy";
 import {
   getStoreUsers, inviteStoreUser, setStoreUserRole, removeStoreUser,
@@ -30,8 +31,7 @@ const ROLE_BADGE: Record<string, "default" | "secondary" | "outline"> = {
   owner: "default", admin: "secondary", staff: "outline", gudang: "outline",
   advertiser: "outline", cs: "outline",
 };
-const fmtTanggal = (iso: string) =>
-  new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const fmtTanggal = (iso: string) => dateShort(new Date(iso).getTime());
 // One line per role saying what the role can DO — pickers that only show a name make the seller
 // guess, and a wrong guess here hands out real capabilities (owner request 2026-08-24: +Advertiser,
 // +Customer Service, "sempurnakan ui/ux"). Keep in step with ROLE_CAPS in lib/rbac-policy.ts.

@@ -115,7 +115,7 @@ export default async function PlatformDashboard() {
   // THE OPERATOR'S QUEUE, one row of counts (2026-11-16). Each of these lived on its own screen —
   // payouts on /pencairan, tickets only as a sidebar badge, backups nowhere at all — so "is anything
   // waiting on us?" took five clicks. Zero renders calm ("beres"), never as an alarm.
-  const ago = (m: number | null) => (m === null ? "belum pernah" : m < 60 ? `${m} mnt lalu` : m < 48 * 60 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`);
+  const ago = (m: number | null) => (m === null ? "belum pernah" : timeAgo(m));
   const backupWord: Record<BackupState, string> = { ok: "OK", stale: "Bermasalah", unknown: "—" };
   const QUEUE: { key: string; label: string; value: string; sub: string; href?: string; alert: boolean; tone?: "danger" }[] = [
     { key: "signup", label: "Pendaftaran", value: num(pending.length), sub: pending.length ? "menunggu persetujuan" : "beres", href: "/toko", alert: pending.length > 0 },

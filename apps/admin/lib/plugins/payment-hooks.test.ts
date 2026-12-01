@@ -1,6 +1,25 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { db } from "@tokophi/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
+import postgres, { type Sql } from "postgres";
+
+const h = vi.hoisted(() => ({
+  db: null as unknown as PostgresJsDatabase,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@tokophi/db", async () => ({
+  schema: await import("@tokophi/db/schema"),
+  db: new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        return Reflect.get(h.db as object, prop);
+      },
+    },
+  ),
+}));
+
 import {
   listPluginPaymentMethods,
   runPluginCallback,
@@ -10,7 +29,9 @@ import {
   type PluginOrderPaymentInput,
 } from "./registry";
 
-const testDbUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
+// Always bind strictly to TEST_DATABASE_URL (`*_test`), never DATABASE_URL (which in CI points at
+// an unmigrated `tokophi` database and locally points at the shared dev copy).
+const testDbUrl = process.env.TEST_DATABASE_URL;
 const SAMPLE_ORDER: PluginOrderPaymentInput = {
   orderId: "00000000-0000-4000-8000-000000000001",
   orderNumber: "PHI-PLUG-001",
@@ -22,6 +43,8 @@ const SAMPLE_ORDER: PluginOrderPaymentInput = {
 };
 
 describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & failure isolation (SOM-3)", () => {
+  let client: Sql;
+  let db: PostgresJsDatabase;
   let accountId: string;
   let activeStoreId: string;
   let dormantStoreId: string;
@@ -29,6 +52,11 @@ describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & fail
   let brokenStoreId: string;
 
   beforeAll(async () => {
+    if (!testDbUrl) return;
+    client = postgres(testDbUrl, { max: 4 });
+    db = drizzle(client, { casing: "snake_case" });
+    h.db = db;
+
     const [acc] = (await db.execute(sql`
       insert into accounts (name) values ('Plugin Payment Hook Test') returning id
     `)) as unknown as { id: string }[];
@@ -59,10 +87,12 @@ describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & fail
   });
 
   afterAll(async () => {
-    if (!accountId) return;
-    await db.execute(sql`delete from store_plugins where store_id in (${activeStoreId}, ${dormantStoreId}, ${disabledStoreId}, ${brokenStoreId})`);
-    await db.execute(sql`delete from stores where account_id = ${accountId}`);
-    await db.execute(sql`delete from accounts where id = ${accountId}`);
+    if (accountId && db) {
+      await db.execute(sql`delete from store_plugins where store_id in (${activeStoreId}, ${dormantStoreId}, ${disabledStoreId}, ${brokenStoreId})`);
+      await db.execute(sql`delete from stores where account_id = ${accountId}`);
+      await db.execute(sql`delete from accounts where id = ${accountId}`);
+    }
+    if (client) await client.end();
   });
 
   it("calls the test payment plugin ONLY for an activating, enabled, unbroken store", async () => {

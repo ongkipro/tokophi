@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createPage, updatePage, deletePage, type PageInput } from "@/lib/actions/pages";
 import { useCan } from "@/components/admin/permissions";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ArrowLeft, ChevronDown, Check, Globe, Trash2 } from "lucide-react";
 
 import {
@@ -124,11 +125,13 @@ export function PageEditor({ page }: { page?: CmsPage }) {
       }
     });
   };
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
   const handleDelete = () => {
     if (!page) return;
     startTransition(async () => {
       try {
         const res = await deletePage(page.id);
+        setConfirmOpen(false);
         if (!res.ok) {
           toast.error(res.error ?? "Gagal menghapus halaman");
           router.refresh();
@@ -138,6 +141,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
         router.push("/halaman");
         router.refresh();
       } catch (error) {
+        setConfirmOpen(false);
         toast.error(refusalOr(error, "Gagal menghapus halaman"));
       }
     });
@@ -177,10 +181,20 @@ export function PageEditor({ page }: { page?: CmsPage }) {
         </div>
         <div className="flex items-center gap-2">
           {isEdit && canWrite && (
-            <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleDelete} disabled={pending}>
-              <Trash2 />
-              Hapus halaman
-            </Button>
+            <>
+              <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirmOpen(true)} disabled={pending}>
+                <Trash2 />
+                Hapus halaman
+              </Button>
+              <ConfirmDelete
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title={`Hapus halaman "${page?.title ?? ""}"?`}
+                description="Halaman ini dihapus permanen dari toko dan tidak bisa dikembalikan."
+                onConfirm={handleDelete}
+                pending={pending}
+              />
+            </>
           )}
           <Button nativeButton={false} variant="ghost" render={<Link href="/halaman" />}>
             Batal

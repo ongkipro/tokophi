@@ -155,6 +155,7 @@ function currentStep(status: OrderStatus): number {
 // Right-side primary action per status.
 function primaryAction(
   status: OrderStatus,
+  canProcess: boolean,
 ): {
   label: string;
   icon: typeof PackageCheck;
@@ -163,12 +164,14 @@ function primaryAction(
 } | null {
   switch (status) {
     case "baru":
-      return {
-        label: "Proses pesanan",
-        icon: PackageCheck,
-        toast: "Pesanan mulai diproses",
-        next: "diproses",
-      };
+      return canProcess
+        ? {
+            label: "Proses pesanan",
+            icon: PackageCheck,
+            toast: "Pesanan mulai diproses",
+            next: "diproses",
+          }
+        : null;
     case "diproses":
       return {
         label: "Tandai dikirim",
@@ -228,7 +231,7 @@ export function OrderDetail({
   const totalQty = lines.reduce((a, l) => a + l.qty, 0);
   const isCod = payment?.method === "cod";
   const isTransfer = payment?.method === "transfer";
-  const canBookShipment = isCod || payment?.status === "berhasil";
+  const canBookShipment = isCod || detail.paid || payment?.status === "berhasil";
   // A gateway bill (VA/QRIS/DANA) exists only when the payments row carries a channel code.
   const hasBill = !!payment?.channelCode;
   // PAY-RETRY: a bill still `menunggu` but past its window is dead — re-billable, same rule the server
@@ -245,7 +248,7 @@ export function OrderDetail({
     order.status !== "batal" &&
     order.status !== "retur";
 
-  const action = primaryAction(order.status);
+  const action = primaryAction(order.status, canBookShipment);
   const router = useRouter();
   const canWrite = useCan("orders:write");
   const [pending, startTransition] = useActionTransition();
