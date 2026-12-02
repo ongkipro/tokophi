@@ -5,6 +5,10 @@
 // what is shared. Every refusal reads the same, whatever the reason. The path is a contract with the
 // storefront's success page: it stays `/klaim`.
 import Layout from "../layouts/Layout.astro";
+import { Alert, AlertDescription } from "@tokophi/ui/alert";
+import { Button } from "@tokophi/ui/button";
+import ButtonLink from "../components/ButtonLink";
+import Panel from "../components/Panel.astro";
 import { db } from "@tokophi/db";
 import { claimOrder, previewClaim } from "../data/orders";
 import { signInUrl } from "../lib/nav";
@@ -17,72 +21,60 @@ const account = Astro.locals.account;
 if (open && !account) return Astro.redirect(signInUrl(Astro.url));
 let token = Astro.url.searchParams.get("t") ?? "";
 let refused = false;
+let consentMissing = false;
 if (open && account && Astro.request.method === "POST") {
   const f = await Astro.request.formData();
   token = String(f.get("t") ?? "");
-  const r = await claimOrder(db, account.id, token, f.get("consent"));
+  const consent = f.get("consent");
+  consentMissing = consent !== "yes";
+  const r = await claimOrder(db, account.id, token, consent);
   if (r.ok) return Astro.redirect(`/orders/${encodeURIComponent(r.orderNumber)}?disimpan=1`, 303);
   refused = true;
 }
 const preview = open && account ? await previewClaim(db, account.id, token) : null;
 if (!preview) Astro.response.status = 503;
 ---
-<Layout title="Simpan pesanan" back={{ href: "/orders", label: "Pesanan" }}>
-  <div class="claim-wrap">
+<Layout title="Simpan pesanan" back={{ href: "/orders", label: "Kembali ke pesanan" }} active="pesanan">
+  <div class="mx-auto w-full max-w-2xl px-4 py-6">
     {!preview && (
-      <section class="section-card dialog-card" role="status" id="claim-closed">
-        <h1 class="claim-title">Simpan pesanan belum tersedia</h1>
-        <p class="dialog-lead">Fitur menyimpan pesanan ke Akun TokoΦ belum dibuka. Pesanan Anda tetap tercatat di toko — tautan ini tidak mengubah apa pun.</p>
-        <p class="field-help">Ada pertanyaan tentang pesanan? Hubungi toko tempat Anda berbelanja dan sebutkan nomor pesanannya.</p>
-      </section>
+      <Panel title="Simpan pesanan belum tersedia" level={1} id="claim-closed">
+        <p>Pesanan Anda tetap tercatat di toko. Untuk bantuan, hubungi toko dan sebutkan nomor pesanannya.</p>
+      </Panel>
     )}
     {preview?.state === "invalid" && (
-      <section class="section-card dialog-card" role="status">
-        <h1 class="claim-title">Tautan ini tidak bisa dipakai</h1>
-        <p class="dialog-lead">
-          Tautan simpan pesanan berlaku 30 hari dan hanya untuk satu akun. Tautan ini sudah kedaluwarsa, sudah dipakai
-          akun lain, atau tidak lengkap.
-        </p>
-        <p class="field-help"><strong>Kalau ini pesanan Anda:</strong> buka lagi tautan dari halaman sukses checkout di perangkat yang sama, atau hubungi toko dengan nomor pesanannya.</p>
-        <div class="claim-actions">
-          <a class="button secondary" href="/orders">Lihat pesanan saya</a>
-        </div>
-      </section>
+      <Panel title="Tautan ini tidak bisa dipakai" level={1}>
+        <p>Tautan berlaku 30 hari dan hanya untuk satu akun. Buka kembali tautan dari halaman sukses checkout, atau hubungi toko dengan nomor pesanan Anda.</p>
+        <ButtonLink variant="outline" href="/orders" className="min-h-11 self-start">Lihat pesanan saya</ButtonLink>
+      </Panel>
     )}
     {preview?.state === "mine" && (
-      <section class="section-card dialog-card" role="status">
-        <h1 class="claim-title">Pesanan sudah tersimpan</h1>
-        <p class="dialog-lead">Pesanan <span class="num">{preview.orderNumber}</span> dari {preview.storeName} sudah ada di akun ini.</p>
-        <div class="claim-actions">
-          <a class="button primary" href={`/orders/${encodeURIComponent(preview.orderNumber)}`}>Buka pesanan</a>
-        </div>
-      </section>
+      <Panel title="Pesanan sudah tersimpan" level={1}>
+        <p>Pesanan <strong>{preview.orderNumber}</strong> dari {preview.storeName} sudah ada di akun ini.</p>
+        <ButtonLink href={`/orders/${encodeURIComponent(preview.orderNumber)}`} className="min-h-11 self-start">Buka pesanan</ButtonLink>
+      </Panel>
     )}
     {preview?.state === "ready" && (
-      <form class="section-card dialog-card" method="post">
-        <h1 class="claim-title">Simpan pesanan {preview.storeName}</h1>
-        <p class="dialog-lead">Nomor pesanan <span class="num">{preview.orderNumber}</span> akan disimpan ke akun <strong>{account?.email}</strong>.</p>
-        <div class="consent-box">
-          <strong>Yang akan terjadi</strong>
-          <ul>
-            <li>Status, isi, dan pengiriman pesanan ini tampil di akun Anda.</li>
-            <li>Pesanan lain dari {preview.storeName} yang Anda simpan nanti ikut tampil di sini.</li>
-            <li>Kalau sebelumnya Anda pernah memutus {preview.storeName}, pesanan yang dulu Anda simpan dari toko ini akan tampil lagi.</li>
-            <li>{preview.storeName} dapat melihat bahwa pesanan ini tersimpan di Akun TokoΦ, tetapi <strong>tidak</strong> mendapat akses ke isi akun (email, perangkat) atau pesanan Anda di toko lain.</li>
-            <li>Anda bisa memutus toko ini kapan saja dari menu Toko.</li>
-          </ul>
-        </div>
-        <input type="hidden" name="t" value={token} />
-        <label class="check-row">
-          <input type="checkbox" name="consent" value="yes" required aria-describedby={refused ? "consent-err" : undefined} aria-invalid={refused ? "true" : undefined} />
-          <span>Saya setuju pesanan dari {preview.storeName} ditampilkan di akun ini.</span>
-        </label>
-        {refused && <p class="field-error" id="consent-err" role="alert">Centang persetujuan di atas untuk menyimpan pesanan ini.</p>}
-        <div class="claim-actions">
-          <button class="button primary" type="submit">Simpan pesanan</button>
-          <a class="button ghost" href="/">Bukan pesanan saya</a>
-        </div>
-      </form>
+      <Panel title={`Simpan pesanan ${preview.storeName}`} level={1}>
+        <p>Pesanan <strong>{preview.orderNumber}</strong> akan disimpan ke akun <strong>{account?.email}</strong>.</p>
+        <ul class="flex list-disc flex-col gap-2 rounded-md bg-muted p-4 pl-8">
+          <li>Status, isi, dan pengiriman pesanan ini tampil di akun Anda.</li>
+          <li>Pesanan lain yang Anda simpan dari toko ini juga akan tampil. Jika pernah memutus toko, pesanan yang dahulu disimpan akan tampil lagi.</li>
+          <li>Toko dapat melihat bahwa pesanan ini tersimpan, tetapi tidak dapat melihat email akun, perangkat, atau pesanan dari toko lain.</li>
+          <li>Anda bisa memutus hubungan kapan saja dari menu Toko.</li>
+        </ul>
+        <form method="post" action="/klaim" class="flex flex-col gap-3">
+          <input type="hidden" name="t" value={token} />
+          <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-md py-2 focus-within:ring-2">
+            <input class="mt-0.5 size-5 shrink-0 accent-primary" type="checkbox" name="consent" value="yes" required aria-describedby={refused ? "consent-err" : undefined} aria-invalid={refused && consentMissing ? "true" : undefined} />
+            <span>Saya setuju pesanan dari {preview.storeName} ditampilkan di akun ini.</span>
+          </label>
+          {refused && <Alert variant="destructive" id="consent-err"><AlertDescription>{consentMissing ? "Centang persetujuan di atas untuk menyimpan pesanan ini." : "Pesanan belum bisa disimpan. Buka lagi tautan dari halaman sukses checkout dan coba kembali."}</AlertDescription></Alert>}
+          <div class="flex flex-wrap gap-2">
+            <Button className="min-h-11" type="submit">Simpan pesanan</Button>
+            <ButtonLink variant="ghost" className="min-h-11" href="/">Bukan pesanan saya</ButtonLink>
+          </div>
+        </form>
+      </Panel>
     )}
   </div>
 </Layout>

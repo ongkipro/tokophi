@@ -5,10 +5,11 @@ import { PanduanCard } from "./panduan-card";
 import { Sparkles } from "lucide-react";
 import { getBilling } from "@/lib/data/billing";
 
+// Status → semantic tone (UI-REVIEW-1202). The word carries the state; the dot only repeats it.
 const STATUS_UI: Record<string, { label: string; dot: string; accent: string }> = {
-  trial: { label: "Uji coba", dot: "bg-amber-500", accent: "border-amber-500/30 bg-amber-500/5" },
-  active: { label: "Aktif", dot: "bg-emerald-500", accent: "border-primary/20 bg-primary/5" },
-  past_due: { label: "Menunggu bayar", dot: "bg-orange-500", accent: "border-orange-500/40 bg-orange-500/5" },
+  trial: { label: "Uji coba", dot: "bg-warning", accent: "border-warning/30 bg-warning/5" },
+  active: { label: "Aktif", dot: "bg-success", accent: "border-primary/20 bg-primary/5" },
+  past_due: { label: "Menunggu bayar", dot: "bg-warning", accent: "border-warning/40 bg-warning/10" },
   suspended: { label: "Ditangguhkan", dot: "bg-destructive", accent: "border-destructive/40 bg-destructive/5" },
 };
 
@@ -29,18 +30,18 @@ export async function Sidebar({ navCounts }: { navCounts?: NavCounts }) {
   // scrolls inside it (min-h-0 lets the flex-1 child shrink below its content and overflow).
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r bg-card lg:flex">
-      <div className="flex h-16 items-center border-b px-5">
+      <div className="flex h-16 shrink-0 items-center border-b px-5">
         <Brand />
       </div>
       {/* subscription badge — fixed right under the logo so it never shifts with nav clicks */}
       <div className="border-b px-3 py-2.5">
         <Link
           href="/akun/langganan"
-          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors hover:bg-muted/50 ${vip ? "border-violet-500/30 bg-violet-500/5" : pending ? "border-amber-500/40 bg-amber-500/5" : ui.accent}`}
+          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors hover:bg-muted/50 ${vip ? "border-primary/30 bg-primary/5" : pending ? "border-warning/40 bg-warning/5" : ui.accent}`}
         >
           <span className="flex items-center gap-1.5 font-medium"><Sparkles className="size-3.5 text-primary" /> Langganan</span>
           <span className="flex items-center gap-1.5">
-            <span className={`size-1.5 rounded-full ${vip ? "bg-violet-500" : pending ? "bg-amber-500" : ui.dot}`} />
+            <span className={`size-1.5 rounded-full ${vip ? "bg-primary" : pending ? "bg-warning" : ui.dot}`} />
             <span className="text-muted-foreground">{label}{days ? ` · ${days}` : ""}</span>
           </span>
         </Link>

@@ -1,7 +1,6 @@
 ---
-// The three commission totals, with what each one MEANS (not only a label). "Siap dibayar" is the lead
-// figure — it is the money the affiliate can ask a store for. Each figure links to its filtered ledger.
-// The Ditahan figure includes orders not finished yet (same sum as the data layer's `heldIdr`).
+// heldIdr includes both unfinished orders and commissions still in the hold window.
+import { Card, CardContent } from "@tokophi/ui/card";
 import { IDR } from "@tokophi/lib/format";
 
 interface Props {
@@ -12,24 +11,23 @@ interface Props {
   label: string;
 }
 const { readyIdr, heldIdr, paidIdr, holdDays, label } = Astro.props;
-const hold = holdDays === null ? "masa tahan toko" : `${holdDays} hari masa tahan`;
+const hold = holdDays === null ? "masa tahan sesuai aturan toko" : `masa tahan ${holdDays} hari`;
+const items = [
+  { label: "Siap dibayar", value: readyIdr, description: "Menunggu transfer dari toko." },
+  { label: "Belum siap dibayar", value: heldIdr, description: `Menunggu pesanan selesai atau ${hold} berakhir.` },
+  { label: "Sudah dibayar", value: paidIdr, description: "Ditandai lunas oleh toko." },
+];
 ---
-<section class="card money" aria-label={label}>
-  <a class="money-main" href="/komisi?state=siap">
-    <span class="k"><span class="dot siap" aria-hidden="true"></span>Siap dibayar</span>
-    <strong class="v num">{IDR(readyIdr)}</strong>
-    <span class="d">Sudah lewat masa tahan. Toko yang mentransfer ke rekening Anda.</span>
-  </a>
-  <div class="money-row">
-    <a href="/komisi?state=ditahan">
-      <span class="k"><span class="dot ditahan" aria-hidden="true"></span>Ditahan</span>
-      <strong class="v num">{IDR(heldIdr)}</strong>
-      <span class="d">Menunggu pesanan selesai + {hold}.</span>
-    </a>
-    <a href="/komisi?state=dibayar">
-      <span class="k"><span class="dot dibayar" aria-hidden="true"></span>Sudah dibayar</span>
-      <strong class="v num">{IDR(paidIdr)}</strong>
-      <span class="d">Ditandai lunas oleh toko.</span>
-    </a>
-  </div>
-</section>
+<Card role="region" aria-label={label} className="py-0">
+  <CardContent className="px-0">
+    <dl class="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      {items.map((item, i) => (
+        <div class="flex min-w-0 flex-col gap-1 p-4 sm:p-5">
+          <dt class="text-sm text-muted-foreground">{item.label}</dt>
+          <dd class:list={["font-semibold tabular-nums wrap-anywhere", i === 0 ? "text-2xl" : "text-xl"]}>{IDR(item.value)}</dd>
+          <dd class="text-sm text-muted-foreground">{item.description}</dd>
+        </div>
+      ))}
+    </dl>
+  </CardContent>
+</Card>

@@ -13,9 +13,9 @@ interface Props {
 const { src, large = false, lazy = false } = Astro.props;
 const px = large ? 64 : 48;
 ---
-<span class={`product-thumb thumb-box${large ? " large" : ""}`} aria-hidden="true">
+<span class:list={["thumb-box relative grid shrink-0 place-content-center overflow-hidden rounded-md bg-muted text-muted-foreground", large ? "size-16" : "size-12"]} aria-hidden="true">
   <svg width={large ? 24 : 18} height={large ? 24 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-  {src && <img src={src} alt="" width={px} height={px} loading={lazy ? "lazy" : undefined} decoding="async" />}
+  {src && <img class="absolute inset-0 size-full object-cover" src={src} alt="" width={px} height={px} loading={lazy ? "lazy" : undefined} decoding="async" />}
 </span>
 <script>
   const hide = (i: HTMLImageElement) => { i.hidden = true; };

@@ -34,32 +34,32 @@ const FU_META: Record<
   keranjang: {
     label: "Keranjang",
     icon: ShoppingCart,
-    cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+    cls: "bg-warning/10 text-warning",
   },
   pembayaran: {
     label: "Pembayaran",
     icon: CreditCard,
-    cls: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400",
+    cls: "bg-destructive/10 text-destructive",
   },
   konfirmasi: {
     label: "Konfirmasi",
     icon: CheckCircle2,
-    cls: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
+    cls: "bg-info/10 text-info",
   },
   pascabeli: {
     label: "Pasca-beli",
     icon: BadgeCheck,
-    cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+    cls: "bg-success/10 text-success",
   },
   repeat: {
     label: "Repeat",
     icon: Repeat,
-    cls: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400",
+    cls: "bg-primary/10 text-primary",
   },
   ulasan: {
     label: "Ulasan",
     icon: Star,
-    cls: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400",
+    cls: "bg-primary/10 text-primary",
   },
 };
 
@@ -74,11 +74,11 @@ const STAGE_LABEL: Record<LeadStage, string> = {
   kalah: "Kalah",
 };
 const STAGE_BAR: Record<string, string> = {
-  baru: "bg-slate-400",
-  dihubungi: "bg-sky-500",
-  nego: "bg-amber-500",
-  closing: "bg-indigo-500",
-  menang: "bg-emerald-500",
+  baru: "bg-muted-foreground",
+  dihubungi: "bg-info",
+  nego: "bg-warning",
+  closing: "bg-primary",
+  menang: "bg-success",
 };
 
 function dueLabel(dueDays: number) {
@@ -114,7 +114,7 @@ export default async function CrmPage() {
       value: num(dueToday.length),
       icon: Clock,
       iconCls:
-        "bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
+        "bg-warning/10 text-warning",
       hint: "menunggu dikirim",
     },
     {
@@ -136,7 +136,7 @@ export default async function CrmPage() {
       value: num(wonThisMonth),
       icon: Trophy,
       iconCls:
-        "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
+        "bg-success/10 text-success",
       hint: "prospek jadi pembeli",
     },
   ];
@@ -213,12 +213,12 @@ export default async function CrmPage() {
 
           {dueToday.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-4 py-14 text-center">
-              <span className="flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+              <span className="flex size-11 items-center justify-center rounded-full bg-success/10 text-success">
                 <CheckCircle2 className="size-5" />
               </span>
               <p className="text-sm font-medium">Semua sudah ditindaklanjuti</p>
               <p className="text-xs text-muted-foreground">
-                Tidak ada follow-up yang tertunda hari ini. 🎉
+                Tidak ada follow-up yang tertunda hari ini.
               </p>
             </div>
           ) : (
@@ -270,7 +270,7 @@ export default async function CrmPage() {
                           className={cn(
                             "text-xs tabular-nums",
                             due.late
-                              ? "font-medium text-rose-600 dark:text-rose-400"
+                              ? "font-medium text-destructive"
                               : "text-muted-foreground",
                           )}
                         >
@@ -286,7 +286,7 @@ export default async function CrmPage() {
                     <Button
                       nativeButton={false}
                       size="sm"
-                      className="shrink-0 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                      className="shrink-0 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/80"
                       render={
                         <a
                           href={waLink(f.phone, message)}

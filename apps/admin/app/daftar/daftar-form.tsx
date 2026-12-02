@@ -320,7 +320,7 @@ export function DaftarForm({
             <Label htmlFor="kecamatan-q">Kecamatan</Label>
             {kec ? (
               <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-                <span className="flex items-center gap-2"><Check className="size-4 text-emerald-600" /> {kec.text}</span>
+                <span className="flex items-center gap-2"><Check className="size-4 text-success" /> {kec.text}</span>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setKec(null)}>Ganti</Button>
               </div>
             ) : (

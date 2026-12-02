@@ -53,12 +53,12 @@ function StockStatusBadge({ qty }: { qty: number }) {
   if (qty <= 0) return <Badge variant="destructive">Habis</Badge>;
   if (qty < LOW_STOCK)
     return (
-      <Badge className="border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-400">
+      <Badge className="border-warning/30 bg-warning/10 text-warning">
         Menipis
       </Badge>
     );
   return (
-    <Badge className="border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-400">
+    <Badge className="border-success/30 bg-success/10 text-success">
       Tersedia
     </Badge>
   );
@@ -321,7 +321,7 @@ export function InventoriClient({
           icon={<AlertTriangle className="size-4" />}
           label="Stok menipis"
           value={num(stats.low)}
-          accent="bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400"
+          accent="bg-warning/10 text-warning"
         />
         <StatCard
           icon={<PackageX className="size-4" />}

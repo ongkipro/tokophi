@@ -2,6 +2,11 @@
 // Sign in: email + password (ADR 0022). Plain form POST to itself — works with JS off. No password reset
 // by email exists (there is no mail provider): the page says who to ask instead.
 import Layout from "../layouts/Layout.astro";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Button } from "@tokophi/ui/button";
+import { Alert, AlertTitle } from "@tokophi/ui/alert";
+import { Input } from "@tokophi/ui/input";
+import { Label } from "@tokophi/ui/label";
 import PasswordField from "../components/PasswordField.astro";
 import ForgotPassword from "../components/ForgotPassword.astro";
 import { db } from "@tokophi/db";
@@ -31,26 +36,28 @@ if (Astro.request.method === "POST") {
 const signupHref = next === "/" ? "/daftar" : `/daftar?next=${encodeURIComponent(next)}`;
 ---
 <Layout title="Masuk">
-  <div class="narrow stack">
-    <header class="page-head">
+  <div class="mx-auto flex max-w-md flex-col gap-5">
+    <header class="flex flex-col gap-2">
       <h1>Masuk ke Affiliate TokoΦ</h1>
-      <p class="lead">Lihat komisi dan bagikan link dari semua toko yang Anda promosikan. Akun ini terpisah dari akun belanja TokoΦ.</p>
+      <p class="text-sm text-muted-foreground">Gunakan akun affiliate, bukan akun belanja TokoΦ.</p>
     </header>
-    <section class="card">
-      <form method="post" novalidate>
-        {error && <p class="alert" role="alert" id="form-err">{error}</p>}
-        <input type="hidden" name="next" value={next} />
-        <div class="field">
-          <label for="email">Email</label>
-          <input id="email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required value={email} aria-describedby={error ? "form-err" : undefined} />
-        </div>
-        <div class="field">
-          <PasswordField id="password" name="password" label="Kata sandi" autocomplete="current-password" autofocus={!!error} describedBy={error ? "form-err" : undefined} />
-          <ForgotPassword />
-        </div>
-        <button class="button primary block" type="submit">Masuk</button>
-      </form>
-    </section>
-    <p class="auth-foot">Belum punya akun? <a href={signupHref}>Daftar jadi affiliate</a></p>
+    <Card>
+      <CardContent>
+        <form method="post" novalidate class="flex flex-col gap-4">
+          {error && <Alert variant="destructive" id="form-err"><AlertTitle>{error}</AlertTitle></Alert>}
+          <input type="hidden" name="next" value={next} />
+          <div class="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required defaultValue={email} className="h-11" aria-describedby={error ? "form-err" : undefined} />
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <PasswordField id="password" name="password" label="Kata sandi" autocomplete="current-password" autofocus={!!error} describedBy={error ? "form-err" : undefined} />
+            <ForgotPassword />
+          </div>
+          <Button type="submit" className="min-h-11">Masuk</Button>
+        </form>
+      </CardContent>
+    </Card>
+    <p class="text-center text-sm text-muted-foreground">Belum punya akun? <a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href={signupHref}>Daftar jadi affiliate</a></p>
   </div>
 </Layout>

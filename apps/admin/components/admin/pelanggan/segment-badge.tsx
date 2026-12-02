@@ -5,23 +5,23 @@ import type { Segment } from "@/lib/types/domain";
 export const SEGMENTS: Record<Segment, { label: string; cls: string; dot: string }> = {
   baru: {
     label: "Baru",
-    cls: "bg-slate-500/12 text-slate-600 dark:text-slate-300",
-    dot: "bg-slate-400",
+    cls: "bg-muted text-muted-foreground",
+    dot: "bg-muted-foreground",
   },
   reguler: {
     label: "Reguler",
-    cls: "bg-blue-500/12 text-blue-600 dark:text-blue-400",
-    dot: "bg-blue-500",
+    cls: "bg-info/12 text-info",
+    dot: "bg-info",
   },
   loyal: {
     label: "Loyal",
-    cls: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
-    dot: "bg-violet-500",
+    cls: "bg-primary/12 text-primary",
+    dot: "bg-primary",
   },
   vip: {
     label: "VIP",
-    cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-    dot: "bg-amber-500",
+    cls: "bg-warning/15 text-warning",
+    dot: "bg-warning",
   },
 };
 

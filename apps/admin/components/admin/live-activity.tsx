@@ -6,11 +6,11 @@ const ICON: Record<Activity["kind"], typeof Eye> = {
   order: ShoppingBag, visitor: Eye, review: Star, stock: PackageMinus, signup: UserPlus,
 };
 const TONE: Record<Activity["kind"], string> = {
-  order: "text-emerald-600 bg-emerald-500/12",
-  visitor: "text-blue-600 bg-blue-500/12",
-  review: "text-amber-600 bg-amber-500/15",
-  stock: "text-red-600 bg-red-500/12",
-  signup: "text-violet-600 bg-violet-500/12",
+  order: "text-success bg-success/12",
+  visitor: "text-info bg-info/12",
+  review: "text-warning bg-warning/15",
+  stock: "text-destructive bg-destructive/12",
+  signup: "text-primary bg-primary/12",
 };
 
 // No "pengunjung online" counter here: the storefront has no session tracking

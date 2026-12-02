@@ -15,7 +15,7 @@ const ICON: Record<string, LucideIcon> = {
 
 const TONE: Record<QueueTone, string> = {
   urgent: "bg-destructive/10 text-destructive",
-  warn: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+  warn: "bg-warning/12 text-warning",
   info: "bg-primary/12 text-primary",
 };
 
@@ -34,7 +34,7 @@ function Tile({ item }: { item: QueueItem }) {
         <span
           className={cn(
             "grid size-8 place-items-center rounded-lg",
-            clear ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" : TONE[item.tone],
+            clear ? "bg-success/12 text-success" : TONE[item.tone],
           )}
         >
           {clear ? <Check className="size-4" /> : <Icon className="size-4" />}
@@ -90,9 +90,9 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
         {stuck.orders > 0 && (
           <Link
             href="/pesanan?tab=perlu_dikirim"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 text-sm tabular-nums transition-colors hover:bg-amber-500/[0.12]"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm tabular-nums transition-colors hover:bg-warning/[0.12]"
           >
-            <span className="font-semibold text-amber-700 dark:text-amber-400">
+            <span className="font-semibold text-warning">
               {IDR(stuck.value)}
             </span>
             {/* The rupiah figure was already tabular; the order COUNT beside it was not, and it moves

@@ -16,21 +16,14 @@ import {
 } from "lucide-react"
 
 import { PageHeader } from "@tokophi/ui/admin/page-header"
-import { ToggleRow } from "@/components/admin/pengaturan/toggle-row"
 import {
   Card,
   CardHeader,
   CardTitle,
-  CardDescription,
   CardContent,
-  CardFooter,
 } from "@tokophi/ui/card"
-import { useBuyerAccountsEnabled, useStoreHref, useStoreName } from "@/components/admin/store-context"
+import { useBuyerAccountsEnabled, useStoreHref } from "@/components/admin/store-context"
 import { settingsSectionVisible } from "@/lib/nav"
-import { initials } from "@/components/admin/initials"
-import { Badge } from "@tokophi/ui/badge"
-import { Separator } from "@tokophi/ui/separator"
-import { Avatar, AvatarFallback } from "@tokophi/ui/avatar"
 import { SenderAddressCard } from "@/components/admin/pengaturan/sender-address-card"
 import { JasaKirimCard } from "@/components/admin/pengaturan/jasa-kirim-card"
 import { MengantarCard } from "@/components/admin/pengaturan/mengantar-card"
@@ -79,24 +72,10 @@ const SECTIONS: {
   {
     id: "notifikasi",
     label: "Notifikasi",
-    desc: "Email & WhatsApp",
+    desc: "Stok & pengiriman",
     icon: <Bell />,
   },
 ]
-
-
-
-// Notifikasi is still a display-only preview: there is no notification system or column for those
-// prefs, so its toggles persist nothing and it keeps this honest footnote rather than a no-op Save
-// button. (Pajak used to be here too, but PPN is now real — tax settings persist to store_settings and
-// the order API prices them; see PajakCard.) The wired sections use their own real save handlers.
-function SaveFooter() {
-  return (
-    <CardFooter className="justify-end">
-      <p className="text-xs text-muted-foreground">Segera hadir — perubahan pada bagian ini belum tersimpan.</p>
-    </CardFooter>
-  )
-}
 
 export default function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // Navigasi. Deep link `/pengaturan?section=alamat` (the Dashboard's Mengantar banner): the page's own
@@ -114,21 +93,6 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
   const buyerAccounts = useBuyerAccountsEnabled()
   const sections = SECTIONS.filter((s) => settingsSectionVisible(s.id, buyerAccounts))
   const [section, setSection] = React.useState<Section>(() => sections.find((s) => s.id === wanted)?.id ?? "profil")
-  const storeName = useStoreName()
-
-
-  // Notifikasi
-  const [notif, setNotif] = React.useState({
-    emailPesanan: true,
-    waPesanan: true,
-    emailStok: true,
-    ringkasanHarian: false,
-    emailPelanggan: false,
-  })
-
-  const setNotifKey = (k: keyof typeof notif) => (v: boolean) =>
-    setNotif((s) => ({ ...s, [k]: v }))
-
 
   return (
     <div>
@@ -139,9 +103,19 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
 
       <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)]">
         {/* LEFT RAIL */}
-        <div className="lg:sticky lg:top-6 h-fit space-y-4">
-          <Card className="p-1.5">
-            <nav className="flex flex-col gap-0.5">
+        <div className="h-fit lg:sticky lg:top-6">
+          <label className="flex flex-col gap-1.5 text-sm font-medium lg:hidden">
+            Bagian pengaturan
+            <select
+              className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              value={section}
+              onChange={(event) => setSection(sections.find((item) => item.id === event.target.value)?.id ?? "profil")}
+            >
+              {sections.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>
+          <Card className="hidden p-1.5 lg:flex">
+            <nav aria-label="Bagian pengaturan" className="flex flex-col gap-0.5">
               {sections.map((s) => {
                 const active = section === s.id
                 return (
@@ -151,7 +125,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
                     onClick={() => setSection(s.id)}
                     aria-current={active ? "page" : undefined}
                     className={[
-                      "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
+                      "flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                       active
                         ? "bg-primary/10 text-primary"
                         : "text-foreground hover:bg-muted",
@@ -184,34 +158,6 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
                 )
               })}
             </nav>
-          </Card>
-
-          {/* Ringkasan toko */}
-          <Card>
-            <CardContent className="grid gap-3 py-4">
-              <div className="flex items-center gap-3">
-                <Avatar className="size-10">
-                  <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
-                    {initials(storeName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">
-                    {storeName}
-                  </p>
-                  <Badge variant="secondary" className="mt-1">
-                    Paket TokoΦ
-                  </Badge>
-                </div>
-              </div>
-
-              <Separator />
-
-              <ul className="grid gap-2 text-sm">
-                {/* The active-service count now lives inside JasaKirimCard, which owns that state.
-                    Re-deriving it here would mean a second source of truth that can disagree. */}
-              </ul>
-            </CardContent>
           </Card>
         </div>
 
@@ -283,48 +229,12 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
             <Card className="max-w-3xl">
               <CardHeader>
                 <CardTitle>Notifikasi</CardTitle>
-                <CardDescription>
-                  Pilih pemberitahuan yang ingin Anda terima lewat email & WhatsApp.
-                </CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-3">
-                <ToggleRow
-                  icon={<Bell />}
-                  title="Email pesanan baru"
-                  description="Kirim email setiap ada pesanan masuk."
-                  checked={notif.emailPesanan}
-                  onCheckedChange={setNotifKey("emailPesanan")}
-                />
-                <ToggleRow
-                  icon={<Bell />}
-                  title="WhatsApp pesanan baru"
-                  description="Notifikasi WhatsApp untuk pesanan masuk."
-                  checked={notif.waPesanan}
-                  onCheckedChange={setNotifKey("waPesanan")}
-                />
-                <ToggleRow
-                  icon={<Bell />}
-                  title="Email stok menipis"
-                  description="Peringatan saat stok produk hampir habis."
-                  checked={notif.emailStok}
-                  onCheckedChange={setNotifKey("emailStok")}
-                />
-                <ToggleRow
-                  icon={<Bell />}
-                  title="Ringkasan harian"
-                  description="Rangkuman penjualan dikirim setiap pagi."
-                  checked={notif.ringkasanHarian}
-                  onCheckedChange={setNotifKey("ringkasanHarian")}
-                />
-                <ToggleRow
-                  icon={<Bell />}
-                  title="Email pelanggan baru"
-                  description="Beri tahu saat pelanggan baru mendaftar."
-                  checked={notif.emailPelanggan}
-                  onCheckedChange={setNotifKey("emailPelanggan")}
-                />
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Lonceng di Seller menampilkan stok menipis dan pesanan yang perlu dikirim; belum ada pengaturan notifikasi email atau WhatsApp.
+                </p>
               </CardContent>
-              <SaveFooter />
             </Card>
           )}
         </div>

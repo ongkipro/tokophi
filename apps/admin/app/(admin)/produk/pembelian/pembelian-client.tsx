@@ -43,15 +43,15 @@ const STATUS_META: Record<POStatus, { label: string; className: string }> = {
   },
   dipesan: {
     label: "Dipesan",
-    className: "border-transparent bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400",
+    className: "border-transparent bg-info/10 text-info",
   },
   sebagian: {
     label: "Diterima sebagian",
-    className: "border-transparent bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
+    className: "border-transparent bg-warning/10 text-warning",
   },
   diterima: {
     label: "Diterima",
-    className: "border-transparent bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
+    className: "border-transparent bg-success/10 text-success",
   },
 };
 
@@ -348,21 +348,21 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
           label="Pesanan aktif"
           value={num(stats.aktif)}
           hint="Draf, dipesan & sebagian"
-          accent="bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-400"
+          accent="bg-primary/10 text-primary"
         />
         <StatCard
           icon={<Wallet className="size-4" />}
           label="Nilai dipesan"
           value={IDR(stats.nilaiDipesan, { compact: true })}
           hint="Belum diterima"
-          accent="bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400"
+          accent="bg-info/10 text-info"
         />
         <StatCard
           icon={<Truck className="size-4" />}
           label="Akan tiba minggu ini"
           value={num(stats.tibaMingguIni)}
           hint="Estimasi 0–7 hari"
-          accent="bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400"
+          accent="bg-warning/10 text-warning"
         />
       </div>
 

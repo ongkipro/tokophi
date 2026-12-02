@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@tokophi/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 
@@ -57,6 +58,27 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
       router.refresh();
     });
   }
+
+  const invoiceActions = (inv: Invoice) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="max-md:size-11" aria-label={`Aksi ${inv.id}`} disabled={pending} />}>
+        <MoreHorizontal className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Ubah status</DropdownMenuLabel>
+        {/* The limit belongs HERE, before the click — a toast explains what already
+            happened, this explains what is about to. Same reason the suspension flow
+            collects its reason on the detail page instead of after the fact. */}
+        <p className="px-2 pb-1.5 text-xs text-muted-foreground">
+          Pembukuan saja — tidak mengubah masa aktif toko.
+        </p>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={inv.status === "dibayar"} onClick={() => mark(inv, "dibayar")}><CircleCheck className="size-4 text-success" /> Tandai dibayar</DropdownMenuItem>
+        <DropdownMenuItem disabled={inv.status === "menunggu"} onClick={() => mark(inv, "menunggu")}><Clock className="size-4 text-warning" /> Tandai menunggu</DropdownMenuItem>
+        <DropdownMenuItem disabled={inv.status === "gagal"} onClick={() => mark(inv, "gagal")}><CircleX className="size-4 text-destructive" /> Tandai gagal</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   const summary = [
     { label: "MRR", value: IDR(sub.mrr, { compact: true }), icon: Wallet, hint: `${num(sub.active)} pelanggan berbayar · ${num(sub.vip)} VIP gratis` },
@@ -136,10 +158,31 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>Tagihan</CardTitle>
           <Tabs value={tab} onValueChange={(v) => setTab(v as "semua" | Invoice["status"])}>
-            <TabsList>{INV_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
+            <TabsList className="max-md:group-data-horizontal/tabs:h-12">{INV_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
           </Tabs>
         </div>
-        <div className="overflow-x-auto border-t">
+        <div className="border-t">
+          {invoices.length === 0 ? (
+            allInvoices.length === 0 ? (
+              <EmptyState title="Belum ada tagihan" desc="Tagihan langganan toko muncul di sini setelah dibuat." />
+            ) : (
+              <EmptyState kind="filter" title="Tidak ada tagihan dengan status ini" />
+            )
+          ) : (
+            <ResponsiveTable
+              cards={invoices.map((inv) => (
+                <DataCard
+                  key={inv.id}
+                  title={<span className="wrap-anywhere font-mono text-sm">{inv.id}</span>}
+                  badge={<InvoiceBadge status={inv.status} />}
+                  actions={invoiceActions(inv)}
+                >
+                  <DataRow label="Toko"><span className="wrap-anywhere">{inv.store}</span></DataRow>
+                  <DataRow label="Jumlah" strong>{IDR(inv.amount)}</DataRow>
+                  <DataRow label="Terbit">{inv.daysAgo} hari lalu</DataRow>
+                </DataCard>
+              ))}
+              table={
           <Table>
             <TableHeader>
               <TableRow>
@@ -160,32 +203,15 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
                   <TableCell><InvoiceBadge status={inv.status} /></TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">{inv.daysAgo} hari lalu</TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Aksi ${inv.id}`} disabled={pending} />}>
-                        <MoreHorizontal className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Ubah status</DropdownMenuLabel>
-                        {/* The limit belongs HERE, before the click — a toast explains what already
-                            happened, this explains what is about to. Same reason the suspension flow
-                            collects its reason on the detail page instead of after the fact. */}
-                        <p className="px-2 pb-1.5 text-xs text-muted-foreground">
-                          Pembukuan saja — tidak mengubah masa aktif toko.
-                        </p>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem disabled={inv.status === "dibayar"} onClick={() => mark(inv, "dibayar")}><CircleCheck className="size-4 text-success" /> Tandai dibayar</DropdownMenuItem>
-                        <DropdownMenuItem disabled={inv.status === "menunggu"} onClick={() => mark(inv, "menunggu")}><Clock className="size-4 text-warning" /> Tandai menunggu</DropdownMenuItem>
-                        <DropdownMenuItem disabled={inv.status === "gagal"} onClick={() => mark(inv, "gagal")}><CircleX className="size-4 text-destructive" /> Tandai gagal</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {invoiceActions(inv)}
                   </TableCell>
                 </TableRow>
               ))}
-              {invoices.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="p-0"><EmptyState title="Belum ada tagihan" desc="Tagihan langganan toko muncul di sini setelah dibuat." /></TableCell></TableRow>
-              )}
             </TableBody>
           </Table>
+              }
+            />
+          )}
         </div>
       </Card>
     </div>

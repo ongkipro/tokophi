@@ -1,0 +1,23 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
+interface Props {
+  title: string;
+  heading: string;
+  description: string;
+  id?: string;
+}
+const { title, heading, description, id } = Astro.props;
+---
+<Layout title={title}>
+  <div id={id} class="grid min-h-dvh place-items-center px-4 py-10">
+    <Card className="w-full max-w-md">
+      <CardHeader className="gap-2">
+        <span class="text-sm font-semibold">TokoΦ</span>
+        <CardTitle level={1} className="text-2xl tracking-tight">{heading}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 wrap-anywhere"><slot /></CardContent>
+    </Card>
+  </div>
+</Layout>

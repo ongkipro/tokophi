@@ -19,6 +19,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
 import { Badge } from "@tokophi/ui/badge";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { IDR, num, share, timeAgo } from "@tokophi/lib/format";
 import { BILLING } from "@tokophi/lib/billing";
 import { initials, SegmentBadge, ActivityIcon, InvoiceBadge, RiskReasonChip } from "@/components/bits";
@@ -241,7 +243,7 @@ export default async function PlatformDashboard() {
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{r.name}</div>
-                      <div className="mt-1 flex flex-wrap gap-1.5">
+                      <div className="mt-1 flex flex-wrap gap-1.5 max-md:[&_[data-slot=badge]]:h-auto max-md:[&_[data-slot=badge]]:whitespace-normal">
                         {r.reasons.map((reason, i) => (
                           <RiskReasonChip key={i} reason={reason} />
                         ))}
@@ -254,7 +256,7 @@ export default async function PlatformDashboard() {
             </ul>
           ) : (
             <div className="flex min-h-24 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
-              {pending.length ? "Tidak ada risiko langganan — sisanya antrean pendaftaran di atas." : "Tidak ada toko yang butuh tindakan 🎉"}
+              {pending.length ? "Tidak ada risiko langganan — sisanya antrean pendaftaran di atas." : "Tidak ada toko yang butuh tindakan"}
             </div>
           )}
         </CardContent>
@@ -409,7 +411,17 @@ export default async function PlatformDashboard() {
             </Link>
           </CardHeader>
           <CardContent className="px-0 pb-0">
-            <div className="overflow-x-auto">
+            {recentInvoices.length === 0 ? <EmptyState title="Belum ada tagihan" /> : (
+            <ResponsiveTable
+              cards={recentInvoices.map((inv) => (
+                <DataCard key={inv.id} title={<span className="wrap-anywhere font-mono text-sm">{inv.id}</span>} badge={<InvoiceBadge status={inv.status} />}>
+                  <DataRow label="Toko"><span className="wrap-anywhere">{inv.store}</span></DataRow>
+                  <DataRow label="Jumlah" strong>{IDR(inv.amount)}</DataRow>
+                  <DataRow label="Terbit">{timeAgo(inv.daysAgo * 1440)}</DataRow>
+                </DataCard>
+              ))}
+              table={
+                <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
@@ -434,8 +446,11 @@ export default async function PlatformDashboard() {
                   ))}
                 </tbody>
               </table>
-            </div>
-            <div className="flex items-center justify-between border-t px-6 py-3 text-sm">
+                </div>
+              }
+            />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-6 py-3 text-sm">
               <span className="text-muted-foreground">Belum dibayar ({num(fin.invoicesPending)}) · gagal ({num(fin.invoicesFailed)})</span>
               <span className="font-semibold tabular-nums text-warning">{IDR(fin.revenuePending + fin.revenueFailed)}</span>
             </div>
@@ -486,8 +501,8 @@ export default async function PlatformDashboard() {
                 <AvatarFallback className="bg-primary/12 text-xs font-semibold text-primary">{initials(s.name)}</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{s.name}</div>
-                <div className="truncate text-xs text-muted-foreground">
+                <div className="wrap-anywhere text-sm font-medium md:truncate">{s.name}</div>
+                <div className="text-xs text-muted-foreground md:truncate">
                   {s.city || "—"} · {num(s.orders)} pesanan · {num(s.orders30d)} dalam 30h
                 </div>
               </div>

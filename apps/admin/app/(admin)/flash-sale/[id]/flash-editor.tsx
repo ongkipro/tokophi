@@ -16,6 +16,7 @@ import { createFlashSale, updateFlashSale, deleteFlashSale, type FlashInput } fr
 import type { FlashSaleEditor } from "@/lib/data/flash";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@tokophi/ui/card";
+import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Switch } from "@tokophi/ui/switch";
@@ -145,7 +146,7 @@ export function FlashEditor({
         {/* Detail */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Zap className="size-4 text-amber-500" /> Detail</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Zap className="size-4 text-warning" /> Detail</CardTitle>
             <CardDescription>Nama, jadwal, dan status kampanye.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -189,7 +190,7 @@ export function FlashEditor({
               const salePrice = Number(raw || 0);
               const pct = on && salePrice > 0 && salePrice < p.basePrice ? Math.round(((p.basePrice - salePrice) / p.basePrice) * 100) : 0;
               return (
-                <div key={p.id} className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 ${on ? "border-amber-300 bg-amber-50/40" : ""}`}>
+                <div key={p.id} className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 ${on ? "border-primary/30 bg-primary/5" : ""}`}>
                   {/* One switch per product, so this shape multiplies: the catalogue rendered 22
                       nameless switches in a column (measured 2026-08-05). */}
                   <Switch id={`fs-p-${p.id}`} checked={on} onCheckedChange={(v) => toggle(p.id, v, p.basePrice)} disabled={!canWrite} />
@@ -207,9 +208,9 @@ export function FlashEditor({
                         <Input aria-label={`Harga promo ${p.title}`} inputMode="numeric" value={raw} onChange={(e) => setPrice(p.id, e.target.value)} placeholder="0" className="pl-8 tabular-nums" disabled={!canWrite} />
                       </div>
                       {pct > 0 ? (
-                        <span className="rounded bg-red-500 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">−{pct}%</span>
+                        <Badge variant="success" className="tabular-nums">−{pct}%</Badge>
                       ) : salePrice >= p.basePrice && salePrice > 0 ? (
-                        <span className="text-xs text-red-600">≥ harga normal</span>
+                        <span className="text-xs text-destructive">≥ harga normal</span>
                       ) : null}
                     </div>
                   )}

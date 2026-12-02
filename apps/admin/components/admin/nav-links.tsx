@@ -91,12 +91,13 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
     <Link
       href={storeHref(item.href)}
       onClick={onNavigate}
+      aria-current={active && (!activeChild || !expanded) ? "page" : undefined}
       className={cn(
-        "group flex flex-1 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+        "flex min-h-9 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
         active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
-      <item.icon className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
+      <item.icon className="size-[18px] shrink-0" aria-hidden />
       <span className="flex-1">{item.label}</span>
       {/* Real count, server-fetched (was the literal string "7"). Hidden at zero: a badge means
           "there is work here" — a grey 0 is noise that trains the eye to skip the row. */}
@@ -119,7 +120,7 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
           onClick={() => setOpen(!expanded)}
           aria-label={expanded ? `Tutup ${item.label}` : `Buka ${item.label}`}
           aria-expanded={expanded}
-          className="ml-0.5 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="ml-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:size-11 pointer-coarse:size-11"
         >
           <ChevronRight className={cn("size-4 transition-transform", expanded && "rotate-90")} />
         </button>
@@ -133,9 +134,10 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
                 key={c.href}
                 href={storeHref(c.href)}
                 onClick={onNavigate}
+                aria-current={cActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors",
-                  cActive ? "font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  "flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
+                  cActive ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 {c.label}
@@ -160,7 +162,7 @@ export type NavCounts = Partial<Record<NavBadgeKey, number>>;
 export function NavLinks({ onNavigate, counts }: { onNavigate?: () => void; counts?: NavCounts }) {
   const groups = navGroupsFor(useStoreSlug(), { buyerAccounts: useBuyerAccountsEnabled() });
   return (
-    <nav className="flex flex-col gap-4 px-3">
+    <nav aria-label="Navigasi Seller" className="flex flex-col gap-4 px-3">
       {groups.map((group, gi) => (
         <div key={gi} className="flex flex-col gap-1">
           {group.label && (

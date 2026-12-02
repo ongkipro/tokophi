@@ -1,1 +1,6 @@
 @import "@tokophi/ui/styles.css";
+
+/* The sidebar and drawer scroll independently; the page scrollbar remains visible. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}

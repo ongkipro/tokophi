@@ -1,82 +1,80 @@
 ---
-// One programme (one of MY affiliate rows): status and what it means, the share kit (active only), the
-// three totals, rate / hold / orders, the payout account (masked, read-only — changed through the
-// seller), and its commission history. Another account's id answers exactly like an unknown one: 404.
+// One of the signed-in affiliate's programmes. Unknown and other accounts' ids both get a 404.
 import Layout from "../../layouts/Layout.astro";
-import Ledger from "../../components/Ledger.astro";
-import CopyScript from "../../components/CopyScript.astro";
-import Icon from "../../components/Icon.astro";
+import CommissionLedger from "../../components/CommissionLedger";
+import ActionLink from "../../components/ActionLink.astro";
+import NotFound from "../../components/NotFound.astro";
 import ShareBlock from "../../components/ShareBlock.astro";
 import MoneySummary from "../../components/MoneySummary.astro";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Badge } from "@tokophi/ui/badge";
 import { db } from "@tokophi/db";
 import { num, waLink } from "@tokophi/lib/format";
-import { myAffiliateDetail } from "../../data/affiliate";
+import { LEDGER_LIMIT, myAffiliateDetail } from "../../data/affiliate";
 import { signInUrl } from "../../lib/nav";
-import { STATUS_LABEL, STATUS_NOTE, initials, ratePct } from "../../lib/view";
+import { STATUS_LABEL, STATUS_NOTE, ratePct } from "../../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
 const d = await myAffiliateDetail(db, account.id, Astro.params.id ?? "");
-if (!d) return new Response(null, { status: 404, statusText: "Not Found" });
-const st = STATUS_LABEL[d.status];
-const hasMoney = d.readyIdr > 0 || d.heldIdr > 0 || d.paidIdr > 0;
+if (!d) Astro.response.status = 404;
+const hasMoney = d && (d.readyIdr > 0 || d.heldIdr > 0 || d.paidIdr > 0);
 ---
-<Layout title={d.storeName} active="ringkasan">
-  <div class="stack-lg">
-    <header>
-      <a class="back" href="/"><Icon name="arrow-left" />Ringkasan</a>
-      <div class="title-row">
-        <span class="mark" aria-hidden="true">{initials(d.storeName)}</span>
-        <div>
-          <h1>{d.storeName}</h1>
-          <span class="prog-sub"><span class={`badge ${st.tone}`}>{st.text}</span><span>Kode <span class="code">{d.code}</span></span></span>
-        </div>
-      </div>
-    </header>
+<Layout title={d?.storeName ?? "Tidak ditemukan"} active={d ? "ringkasan" : undefined}>
+  {d ? (
+    <div class="flex flex-col gap-6">
+      <header class="flex min-w-0 flex-col items-start gap-2">
+        <ActionLink variant="ghost" href="/">← Ringkasan</ActionLink>
+        <h1 class="wrap-anywhere">{d.storeName}</h1>
+        <Badge variant={STATUS_LABEL[d.status].tone}>{STATUS_LABEL[d.status].text}</Badge>
+        {d.status !== "aktif" && <p class="text-sm text-muted-foreground">{STATUS_NOTE[d.status]}</p>}
+      </header>
 
-    {d.status === "aktif" ? (
-      <section class="card" aria-labelledby="share-h">
-        <h2 id="share-h">Bagikan</h2>
-        <ShareBlock affiliateId={d.affiliateId} storeName={d.storeName} storeSlug={d.storeSlug} code={d.code} showRule />
+      {d.status === "aktif" && (
+        <Card role="region" aria-labelledby="share-h">
+          <CardContent>
+            <div class="flex flex-col gap-3">
+              <h2 id="share-h">Bagikan toko</h2>
+              <ShareBlock affiliateId={d.affiliateId} storeName={d.storeName} storeSlug={d.storeSlug} code={d.code} showRule />
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {(d.status === "aktif" || hasMoney) && <MoneySummary readyIdr={d.readyIdr} heldIdr={d.heldIdr} paidIdr={d.paidIdr} holdDays={d.holdDays} label={"Komisi di " + d.storeName} />}
+
+      <section class="flex flex-col gap-3 border-y py-4" aria-labelledby="rules-h">
+        <h2 id="rules-h">Aturan program</h2>
+        <dl class="grid gap-3 text-sm sm:grid-cols-3">
+          {d.rateBps !== null && <div><dt class="text-muted-foreground">Komisi dasar</dt><dd class="font-semibold">{ratePct(d.rateBps)} dari nilai barang</dd></div>}
+          <div><dt class="text-muted-foreground">Masa tahan</dt><dd class="font-semibold">{d.holdDays} hari setelah pesanan selesai</dd></div>
+          <div><dt class="text-muted-foreground">Pesanan yang tidak batal</dt><dd class="font-semibold tabular-nums">{num(d.orders)}</dd></div>
+        </dl>
+        {d.rateBps !== null && <p class="text-sm text-muted-foreground">Nilai barang dihitung setelah diskon, tanpa ongkir dan biaya admin. Persentase komisi dapat berbeda per produk.</p>}
       </section>
-    ) : (
-      <p class="state-note"><Icon name={d.status === "menunggu" ? "hourglass" : "store"} />{STATUS_NOTE[d.status]}</p>
-    )}
 
-    {(d.status === "aktif" || hasMoney) && (
-      <MoneySummary readyIdr={d.readyIdr} heldIdr={d.heldIdr} paidIdr={d.paidIdr} holdDays={d.holdDays} label={`Komisi di ${d.storeName}`} />
-    )}
+      <section class="flex flex-col items-start gap-2" aria-labelledby="payout-h">
+        <h2 id="payout-h">Rekening pembayaran</h2>
+        {d.payout.account ? (
+          <p class="tabular-nums wrap-anywhere">{[d.payout.bankName, d.payout.account, d.payout.holder && "a.n. " + d.payout.holder].filter(Boolean).join(" · ")}</p>
+        ) : (
+          <p class="text-sm text-muted-foreground">Belum ada nomor rekening tercatat.</p>
+        )}
+        <p class="text-sm text-muted-foreground">Toko membayar komisi di luar TokoΦ. Hubungi seller untuk menambah atau mengubah rekening.</p>
+        {d.storeWhatsapp && <ActionLink variant="outline" href={waLink(d.storeWhatsapp, "Halo " + d.storeName + ", saya affiliate dengan kode " + d.code + ".")} target="_blank" rel="noopener noreferrer">Hubungi toko via WhatsApp<span class="sr-only"> (membuka WhatsApp)</span></ActionLink>}
+      </section>
 
-    <ul class="facts" aria-label="Aturan program">
-      {d.rateBps !== null && <li>Komisi dasar <b class="num">{ratePct(d.rateBps)}</b> dari nilai barang</li>}
-      <li>Masa tahan <b class="num">{d.holdDays} hari</b></li>
-      <li><b class="num">{num(d.orders)}</b> pesanan</li>
-    </ul>
-    {d.rateBps !== null && <p class="help facts-note">Nilai barang = harga produk setelah diskon, tanpa ongkir dan biaya admin. Sebagian produk bisa punya persentase berbeda.</p>}
-
-    <section class="card" aria-labelledby="payout-h">
-      <h2 id="payout-h">Rekening pembayaran</h2>
-      {d.payout.bankName || d.payout.account ? (
-        <p class="num">{[d.payout.bankName, d.payout.account, d.payout.holder && `a.n. ${d.payout.holder}`].filter(Boolean).join(" · ")}</p>
-      ) : (
-        <p>Belum ada rekening tercatat. Kirim nomor rekening Anda ke seller agar komisi bisa ditransfer.</p>
-      )}
-      <p class="help">Komisi ditransfer langsung oleh {d.storeName}, di luar TokoΦ. Rekening dicatat dan diubah oleh seller.</p>
-      {d.storeWhatsapp && (
-        <div class="actions">
-          <a class="button secondary" href={waLink(d.storeWhatsapp, `Halo ${d.storeName}, saya affiliate dengan kode ${d.code}.`)} target="_blank" rel="noopener noreferrer"><Icon name="message" />Hubungi toko via WhatsApp<span class="sr-only"> (membuka WhatsApp)</span></a>
-        </div>
-      )}
-    </section>
-
-    <section class="stack" aria-labelledby="hist-h">
-      <div class="section-title"><h2 id="hist-h">Riwayat komisi</h2>{d.commissionCount > 0 && <span class="tiny muted num">{num(d.commissionCount)} pesanan</span>}</div>
-      {d.commissionCount === 0 ? (
-        <div class="card"><p class="muted">{d.status === "aktif" ? "Belum ada pesanan dari kode atau link Anda di toko ini. Bagikan link di atas untuk mulai." : "Belum ada pesanan dari kode atau link Anda di toko ini."}</p></div>
-      ) : (
-        <Ledger rows={d.commissions} caption={`Riwayat komisi di ${d.storeName}`} />
-      )}
-    </section>
-    {d.status === "aktif" && <CopyScript />}
-  </div>
+      <section class="flex flex-col gap-3" aria-labelledby="hist-h">
+        <h2 id="hist-h">Riwayat komisi</h2>
+        {d.commissionCount === 0 ? (
+          <p class="text-sm text-muted-foreground">{d.status === "aktif" ? "Belum ada pesanan dari link atau kode Anda. Bagikan link toko untuk mulai." : "Belum ada pesanan dari program ini."}</p>
+        ) : (
+          <>
+            <p class="text-sm text-muted-foreground tabular-nums">{num(d.commissionCount)} pesanan{d.commissionCount > LEDGER_LIMIT ? " · menampilkan " + LEDGER_LIMIT + " terbaru" : ""}</p>
+            <CommissionLedger rows={d.commissions} caption={"Riwayat komisi di " + d.storeName} />
+          </>
+        )}
+      </section>
+    </div>
+  ) : <NotFound />}
 </Layout>

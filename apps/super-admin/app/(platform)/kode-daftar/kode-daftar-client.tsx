@@ -9,7 +9,9 @@ import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { cn } from "@tokophi/ui/lib/utils";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { normalizeSignupCode } from "@tokophi/lib/signup-code";
 import { BILLING } from "@tokophi/lib/billing";
 import { IDR } from "@tokophi/lib/format";
@@ -48,6 +50,19 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
       toast.error("Tidak bisa menyalin — salin tautannya dari kolom kode.");
     }
   };
+
+  const codeActions = (c: SignupCodeRow) => (
+      <div className="flex flex-wrap justify-end gap-2">
+        {c.active && (
+          <Button variant="outline" size="sm" className="gap-1.5 max-md:min-h-11" onClick={() => copy(c.code)} aria-label={`Salin tautan daftar untuk ${c.code}`}>
+            <Copy className="size-3.5" /> Tautan
+          </Button>
+        )}
+        <Button variant="outline" size="sm" className="max-md:min-h-11" disabled={pending} onClick={() => run(() => setSignupCodeActive(c.code, !c.active))}>
+          {c.active ? "Nonaktifkan" : "Aktifkan"}
+        </Button>
+      </div>
+  );
 
   return (
     <div className="space-y-5">
@@ -124,9 +139,24 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
         </CardHeader>
         <CardContent>
           {codes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada kode daftar.</p>
+            <EmptyState title="Belum ada kode daftar" />
           ) : (
-            <div className="overflow-x-auto">
+            <ResponsiveTable
+              cards={codes.map((c) => (
+                <div key={c.code}>
+                  <DataCard
+                    title={<span className="wrap-anywhere font-mono text-sm font-medium">{c.code}</span>}
+                    badge={<Badge variant={c.active ? "success" : "outline"}>{c.active ? "Aktif" : "Nonaktif"}</Badge>}
+                  >
+                    <DataRow label="Potongan" strong>{c.discountIdr > 0 ? `−${IDR(c.discountIdr)}` : "—"}</DataRow>
+                    <DataRow label="Dipakai">{c.used} toko</DataRow>
+                    <DataRow label="Dibuat">{fmt.format(c.createdAt)}</DataRow>
+                    {c.note && <DataRow label="Catatan"><span className="wrap-anywhere">{c.note}</span></DataRow>}
+                  </DataCard>
+                  <div className="px-4 pb-3">{codeActions(c)}</div>
+                </div>
+              ))}
+              table={
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -156,22 +186,14 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
                         {c.createdBy ? ` · ${c.createdBy}` : ""}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          {c.active && (
-                            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => copy(c.code)} aria-label={`Salin tautan daftar untuk ${c.code}`}>
-                              <Copy className="size-3.5" /> Tautan
-                            </Button>
-                          )}
-                          <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => setSignupCodeActive(c.code, !c.active))}>
-                            {c.active ? "Nonaktifkan" : "Aktifkan"}
-                          </Button>
-                        </div>
+                        {codeActions(c)}
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </div>
+              }
+            />
           )}
         </CardContent>
       </Card>

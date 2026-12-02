@@ -38,8 +38,6 @@ type Admin = { name: string; email: string; role: string };
 /** The rank as the operator reads it. `platform-rank.ts` owns the ladder; this is only its label. */
 const RANK_LABEL: Record<string, string> = { support: "Support", admin: "Admin", owner: "Owner" };
 
-/** 40px touch target on a 32px control: extend the HIT AREA, not the box (same rule as the Seller topbar). */
-const HIT = "relative after:absolute after:-inset-1";
 
 /**
  * ONE nav list, rendered twice: in the sidebar (≥ md) and inside the mobile drawer. Grouped by the
@@ -60,11 +58,11 @@ function NavLinks({ items, isActive, openTickets, onNavigate }: { items: NavItem
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+          "flex min-h-9 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
           active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
         )}
       >
-        <Icon className="size-4 shrink-0" />
+        <Icon className="size-[18px] shrink-0" aria-hidden />
         <span className="flex-1">{item.label}</span>
         {badge > 0 && (
           <Badge variant="warning" className="min-w-5 justify-center px-1.5 text-[11px] font-semibold tabular-nums">
@@ -76,14 +74,14 @@ function NavLinks({ items, isActive, openTickets, onNavigate }: { items: NavItem
   };
   const home = items.filter((i) => !i.group);
   return (
-    <nav aria-label="Navigasi platform" className="space-y-5">
-      {home.length > 0 && <div className="space-y-1">{home.map(link)}</div>}
+    <nav aria-label="Navigasi platform" className="flex flex-col gap-4">
+      {home.length > 0 && <div className="flex flex-col gap-1">{home.map(link)}</div>}
       {NAV_GROUPS.map((g) => {
         const rows = items.filter((i) => i.group === g);
         if (!rows.length) return null;
         return (
-          <div key={g} className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">{g}</p>
+          <div key={g} className="flex flex-col gap-1">
+            <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g}</p>
             {rows.map(link)}
           </div>
         );
@@ -146,8 +144,8 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
       {/* STICKY + viewport-tall (owner 2026-11-16: "sidebar menu biar tidak ikut ke scroll"). It was a
           plain flex child of a `min-h-screen` row, so it grew to the PAGE height (2,575 px on the
           dashboard) and scrolled away with it. Now it is pinned and only its own nav list scrolls. */}
-      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col self-start border-r bg-card md:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b px-4">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r bg-card md:flex">
+        <div className="flex h-16 shrink-0 items-center border-b px-5">
           {/* Ubin + ikon `Store` dibuang — lihat `@tokophi/ui/brand-wordmark`. Φ-nya sudah tanda
               merknya; ikon generik di sebelahnya cuma memperebutkan perhatian dengan nama produk. */}
           <div className="min-w-0">
@@ -158,7 +156,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 scrollbar-none">
           <NavLinks items={nav} isActive={isActive} openTickets={openTickets} />
         </div>
         {/* The gradient "Platform · control plane" card that used to sit here said nothing the
@@ -169,27 +167,27 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
           {/* Mobile drawer — the sidebar is `hidden md:flex`, and until 2026-09-11 nothing replaced it
               below `md`: an operator on a phone had a header, a page, and no way to reach any other
               page. CONTROLLED so a nav tap closes it (see `NavLinks`). */}
           <Sheet open={mobileMenu} onOpenChange={setMobileMenu}>
             <SheetTrigger
               render={
-                <Button variant="ghost" size="icon" className={`${HIT} md:hidden`} aria-label="Menu">
+                <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Menu">
                   <Menu className="size-5" />
                 </Button>
               }
             />
             <SheetContent side="left" className="flex w-72 flex-col p-0">
               <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
-              <div className="flex h-14 shrink-0 items-center gap-2.5 border-b px-4">
+              <div className="flex h-16 shrink-0 items-center border-b px-5">
                 <div className="min-w-0">
                   <BrandWordmark className="block truncate text-sm" />
                   <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><ShieldCheck className="size-3 text-primary" /> Super Admin</div>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-3">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 scrollbar-none">
                 <NavLinks items={nav} isActive={isActive} openTickets={openTickets} onNavigate={() => setMobileMenu(false)} />
               </div>
             </SheetContent>

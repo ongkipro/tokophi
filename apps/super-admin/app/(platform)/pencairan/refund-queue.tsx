@@ -13,6 +13,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@tokophi/ui/dialog";
 import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, dateShort, num, timeAgo } from "@tokophi/lib/format";
@@ -86,6 +87,47 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
     });
   }
 
+  const rowActions = (r: RefundRow) => (
+      <div className="flex flex-wrap justify-end gap-1.5">
+        {r.status === "menunggu" && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="max-md:min-h-11 gap-1.5"
+            disabled={pending}
+            onClick={() => run(() => processRefund(r.id), `Refund ${r.orderNumber} diproses.`)}
+          >
+            <Send className="size-3.5" /> Proses
+          </Button>
+        )}
+        {r.status === "diproses" && (
+          <Button
+            size="sm"
+            className="max-md:min-h-11 gap-1.5"
+            disabled={pending}
+            onClick={() => {
+              setPaying(r);
+              setPayRef("");
+            }}
+          >
+            <CircleCheck className="size-3.5" /> Tandai selesai
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="max-md:min-h-11 gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={pending}
+          onClick={() => {
+            setRejecting(r);
+            setReason("");
+          }}
+        >
+          <Ban className="size-3.5" /> Tolak
+        </Button>
+      </div>
+  );
+
   const owed = summary.pendingAmount + summary.processingAmount;
   const owedCount = summary.pendingCount + summary.processingCount;
 
@@ -128,18 +170,49 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Antrean refund</CardTitle>
-          <div className="flex flex-wrap gap-1">
+          <div role="group" aria-label="Saring refund" className="flex flex-wrap gap-1">
             {TABS.map((t) => (
-              <Button key={t.key} size="sm" variant={tab === t.key ? "default" : "ghost"} onClick={() => setTab(t.key)}>
+              <Button key={t.key} size="sm" className="max-md:min-h-11" aria-pressed={tab === t.key} variant={tab === t.key ? "default" : "ghost"} onClick={() => setTab(t.key)}>
                 {t.label} <span className="ml-1 tabular-nums opacity-70">{count(t.key)}</span>
               </Button>
             ))}
           </div>
         </CardHeader>
         {rows.length === 0 ? (
-          <EmptyState icon={RotateCcw} title="Tidak ada refund di tab ini" />
+          <EmptyState
+            icon={RotateCcw}
+            kind={refunds.length ? "filter" : "kosong"}
+            title={refunds.length ? "Tidak ada refund di tab ini" : "Belum ada refund"}
+          />
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable
+            cards={rows.map((r) => (
+              <div key={r.id}>
+                <DataCard
+                  href={`/toko/${r.storeId}`}
+                  className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
+                  title={<span className="wrap-anywhere text-sm font-medium">{r.orderNumber}</span>}
+                  badge={<Badge variant={STATUS_UI[r.status].variant}>{STATUS_UI[r.status].label}</Badge>}
+                >
+                  <DataRow label="Toko"><span className="wrap-anywhere">{r.storeName}</span></DataRow>
+                  <DataRow label="Jumlah" strong>{IDR(r.amount)}</DataRow>
+                  <DataRow label="Pembeli">
+                    <span className="block wrap-anywhere">{r.buyerName ?? "—"}</span>
+                    {r.buyerPhone && <span className="block wrap-anywhere text-xs tabular-nums text-muted-foreground">{r.buyerPhone}</span>}
+                  </DataRow>
+                  <DataRow label="Dibayar via">{METHOD_LABEL[r.method] ?? r.method}</DataRow>
+                  {r.reason && <DataRow label="Alasan"><span className="wrap-anywhere">{r.reason}</span></DataRow>}
+                  <DataRow label={r.paidAt ? "Selesai" : "Diminta"}>
+                    {r.paidAt ? dateShort(new Date(r.paidAt).getTime()) : timeAgo(r.minutesAgo)}
+                  </DataRow>
+                  {r.note && (r.status === "gagal" || r.status === "selesai") && (
+                    <DataRow label={r.status === "gagal" ? "Alasan penolakan" : "Referensi"}><span className="wrap-anywhere">{r.note}</span></DataRow>
+                  )}
+                </DataCard>
+                {open(r) && <div className="px-4 pb-3">{rowActions(r)}</div>}
+              </div>
+            ))}
+            table={
             <Table>
               <TableHeader>
                 <TableRow>
@@ -194,44 +267,7 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
                     </TableCell>
                     <TableCell className="text-right">
                       {open(r) ? (
-                        <div className="flex justify-end gap-1.5">
-                          {r.status === "menunggu" && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="gap-1.5"
-                              disabled={pending}
-                              onClick={() => run(() => processRefund(r.id), `Refund ${r.orderNumber} diproses.`)}
-                            >
-                              <Send className="size-3.5" /> Proses
-                            </Button>
-                          )}
-                          {r.status === "diproses" && (
-                            <Button
-                              size="sm"
-                              className="gap-1.5"
-                              disabled={pending}
-                              onClick={() => {
-                                setPaying(r);
-                                setPayRef("");
-                              }}
-                            >
-                              <CircleCheck className="size-3.5" /> Tandai selesai
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            disabled={pending}
-                            onClick={() => {
-                              setRejecting(r);
-                              setReason("");
-                            }}
-                          >
-                            <Ban className="size-3.5" /> Tolak
-                          </Button>
-                        </div>
+                        rowActions(r)
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
@@ -240,7 +276,8 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
                 ))}
               </TableBody>
             </Table>
-          </div>
+            }
+          />
         )}
       </Card>
 

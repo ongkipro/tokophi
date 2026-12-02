@@ -147,14 +147,14 @@ export function Topbar({
     ...notifs,
   ];
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
       {/* mobile menu — CONTROLLED so a nav tap closes the drawer. It was uncontrolled, so tapping a
           link navigated the page UNDERNEATH but left the drawer covering it: "diklik tidak tampil
           halaman". onNavigate (fired on every nav Link, not the expand chevron) now closes it. */}
       <Sheet open={mobileMenu} onOpenChange={setMobileMenu}>
         <SheetTrigger
           render={
-            <Button variant="ghost" size="icon" className={`${HIT} lg:hidden`} aria-label="Menu">
+            <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Menu">
               <Menu className="size-5" />
             </Button>
           }

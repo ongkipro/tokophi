@@ -400,6 +400,11 @@ suite("hub filters, detail, buy again, store profile (ADR 0016)", () => {
       expect((await ord.myStore(tx, me, A.slug))!.linkedAt.toISOString()).toBe("2026-01-02T03:04:05.000Z");
 
       await ord.unlinkStore(tx, me, A.id);
+      expect(await ord.previewClaim(tx, me, token(o1.id))).toMatchObject({ state: "ready", orderNumber: o1.number });
+      expect(await ord.myOrder(tx, me, o1.number)).toBeNull();
+      expect(await ord.claimOrder(tx, me, token(o1.id), "yes")).toEqual({ ok: true, orderNumber: o1.number });
+      expect((await ord.previewClaim(tx, me, token(o1.id))).state).toBe("mine");
+      expect(await ord.myOrder(tx, me, o1.number)).not.toBeNull();
       await ord.claimOrder(tx, me, token(o3.id), "yes");
       expect(await consentedAt()).not.toBe("2026-01-02T03:04:05.000Z"); // fresh consent after a revoke
       // The profile still shows the FIRST connection, and every order saved earlier is back.

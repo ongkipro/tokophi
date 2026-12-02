@@ -1,10 +1,10 @@
 ---
-// Ringkasan: totals across every store (siap / ditahan / dibayar) with what each means, the commission
-// lifecycle, and each programme with its status, next step and — when active — its share kit
-// (code, link `<store>/?ref=CODE`, WhatsApp share).
+// Totals and promotion tools for the signed-in affiliate, across their own stores.
 import Layout from "../layouts/Layout.astro";
-import CopyScript from "../components/CopyScript.astro";
-import Icon from "../components/Icon.astro";
+import ActionLink from "../components/ActionLink.astro";
+import { Alert, AlertTitle, AlertDescription } from "@tokophi/ui/alert";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Badge } from "@tokophi/ui/badge";
 import ShareBlock from "../components/ShareBlock.astro";
 import MoneySummary from "../components/MoneySummary.astro";
 import HowItWorks from "../components/HowItWorks.astro";
@@ -12,74 +12,80 @@ import { db } from "@tokophi/db";
 import { IDR, num } from "@tokophi/lib/format";
 import { myAffiliateStores } from "../data/affiliate";
 import { signInUrl } from "../lib/nav";
-import { STATUS_LABEL, STATUS_NOTE, byStatus, firstName, initials } from "../lib/view";
+import { STATUS_LABEL, STATUS_NOTE, byStatus } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
 const stores = (await myAffiliateStores(db, account.id)).sort(byStatus);
-const sum = (k: "readyIdr" | "heldIdr" | "paidIdr") => stores.reduce((s, x) => s + x[k], 0);
-const holdDays = [...new Set(stores.map((s) => s.holdDays))];
+let readyIdr = 0;
+let heldIdr = 0;
+let paidIdr = 0;
+let holdDays: number | null = stores[0]?.holdDays ?? null;
+for (const store of stores) {
+  readyIdr += store.readyIdr;
+  heldIdr += store.heldIdr;
+  paidIdr += store.paidIdr;
+  if (store.holdDays !== holdDays) holdDays = null;
+}
+const inReview = stores.some((s) => s.status === "menunggu");
 ---
 <Layout title="Ringkasan" active="ringkasan">
-  <div class="stack-lg">
-    <header class="page-head">
-      <h1>Halo, {firstName(account.name)}</h1>
-      <p class="lead">{stores.length ? "Komisi dan link dari semua toko yang Anda promosikan." : "Selamat datang di Affiliate TokoΦ."}</p>
-    </header>
-
-    {Astro.url.searchParams.get("daftar") && (
-      <p class="notice" role="status"><Icon name="circle-check" /><span><strong>Pendaftaran terkirim.</strong> Seller akan meninjaunya — statusnya tampil di daftar toko di bawah.</span></p>
+  <div class="flex flex-col gap-6">
+    <h1>Ringkasan</h1>
+    {Astro.url.searchParams.get("daftar") === "1" && inReview && (
+      <Alert variant="success" role="status"><AlertTitle>Pendaftaran terkirim</AlertTitle><AlertDescription>Pantau persetujuan seller di Toko saya.</AlertDescription></Alert>
     )}
 
     {stores.length === 0 ? (
-      <section class="card empty" aria-labelledby="empty-h">
-        <h2 id="empty-h">Mulai dari satu toko</h2>
-        <p class="muted">Anda belum terdaftar di program affiliate toko mana pun. Begini caranya:</p>
-        <ol class="steps">
-          <li><div><strong>Cari toko yang ingin Anda promosikan</strong><span>Pakai alamat tokonya, misalnya <span class="code">namatoko.tokophi.id</span>.</span></div></li>
-          <li><div><strong>Kirim pendaftaran</strong><span>Seller meninjau dan menyetujui pendaftaran Anda.</span></div></li>
-          <li><div><strong>Bagikan link atau kode Anda</strong><span>Setiap pesanan lewat link atau kode Anda mendapat komisi.</span></div></li>
-        </ol>
-        <a class="button primary block" href="/gabung"><Icon name="store" />Cari toko untuk dipromosikan</a>
-        <p class="help">Seller sudah mencatat Anda sebagai affiliate? Minta seller mengirim <strong>link undangan</strong>, lalu buka link itu saat masuk dengan akun ini.</p>
-      </section>
+      <Card>
+        <CardContent>
+          <div class="flex flex-col items-start gap-4">
+            <h2>Belum ada toko</h2>
+            <p class="text-sm text-muted-foreground">Ajukan pendaftaran ke toko yang ingin Anda promosikan. Setelah seller menyetujui, link, kode, dan komisi toko akan tampil di sini.</p>
+            <ActionLink href="/gabung">Cari toko</ActionLink>
+            <p class="text-sm text-muted-foreground">Sudah tercatat sebagai affiliate? Minta link undangan dari seller, lalu buka link itu saat masuk dengan akun ini.</p>
+          </div>
+        </CardContent>
+      </Card>
     ) : (
       <>
-        <MoneySummary readyIdr={sum("readyIdr")} heldIdr={sum("heldIdr")} paidIdr={sum("paidIdr")} holdDays={holdDays.length === 1 ? holdDays[0]! : null} label="Total komisi semua toko" />
-        <HowItWorks stores={stores} open={sum("paidIdr") === 0} />
+        <section aria-labelledby="money-h" class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="money-h">Komisi semua toko</h2>
+            <ActionLink href="/komisi" variant="ghost">Lihat riwayat komisi</ActionLink>
+          </div>
+          <MoneySummary {readyIdr} {heldIdr} {paidIdr} {holdDays} label="Total komisi semua toko" />
+        </section>
 
-        <section aria-labelledby="prog-h" class="stack">
-          <div class="section-title">
-            <h2 id="prog-h">Toko saya</h2>
-            <span class="tiny muted num">{num(stores.length)} toko</span>
+        <section aria-labelledby="prog-h" class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-baseline gap-2"><h2 id="prog-h">Toko saya</h2><span class="text-sm text-muted-foreground tabular-nums">{num(stores.length)} toko</span></div>
+            <ActionLink href="/gabung" variant="outline">Gabung toko lain</ActionLink>
           </div>
           {stores.map((s) => {
             const st = STATUS_LABEL[s.status];
+            const hasHistory = s.readyIdr > 0 || s.heldIdr > 0 || s.paidIdr > 0;
             return (
-              <article class="card prog" aria-labelledby={`name-${s.affiliateId}`}>
-                <a class="prog-head" href={`/toko/${s.affiliateId}`}>
-                  <span class="mark" aria-hidden="true">{initials(s.storeName)}</span>
-                  <span>
-                    <span class="prog-name" id={`name-${s.affiliateId}`}>{s.storeName}</span>
-                    <span class="prog-sub"><span class={`badge ${st.tone}`}>{st.text}</span>{s.status !== "menunggu" && s.status !== "ditolak" && <span class="num">{num(s.orders)} pesanan</span>}</span>
-                  </span>
-                  <Icon name="chevron-right" class="chev" />
-                </a>
-                {s.status !== "aktif" && <p class="state-note"><Icon name={s.status === "menunggu" ? "hourglass" : "store"} />{STATUS_NOTE[s.status]}</p>}
-                {(s.readyIdr > 0 || s.heldIdr > 0 || s.paidIdr > 0) && (
-                  <p class="prog-money num">
-                    <span>Siap dibayar <strong>{IDR(s.readyIdr)}</strong></span>
-                    <span>Ditahan <strong>{IDR(s.heldIdr)}</strong></span>
-                    <span>Dibayar <strong>{IDR(s.paidIdr)}</strong></span>
-                  </p>
-                )}
-                {s.status === "aktif" && <ShareBlock affiliateId={s.affiliateId} storeName={s.storeName} storeSlug={s.storeSlug} code={s.code} />}
-              </article>
+              <Card role="article" aria-labelledby={`name-${s.affiliateId}`}>
+                <CardContent>
+                  <div class="flex min-w-0 flex-col gap-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                      <div class="flex min-w-0 flex-col gap-1">
+                        <h3 id={`name-${s.affiliateId}`} class="font-semibold wrap-anywhere">{s.storeName}</h3>
+                        <Badge variant={st.tone}>{st.text}</Badge>
+                      </div>
+                      <ActionLink href={`/toko/${s.affiliateId}`} variant="ghost" aria-label={`Detail ${s.storeName}`}>Detail toko</ActionLink>
+                    </div>
+                    {s.status !== "aktif" && <p class="text-sm text-muted-foreground">{STATUS_NOTE[s.status]}</p>}
+                    {hasHistory && <p class="text-sm text-muted-foreground tabular-nums">Siap dibayar <strong class="text-foreground">{IDR(s.readyIdr)}</strong> · Belum siap <strong class="text-foreground">{IDR(s.heldIdr)}</strong> · Dibayar <strong class="text-foreground">{IDR(s.paidIdr)}</strong></p>}
+                    {s.status === "aktif" && <ShareBlock affiliateId={s.affiliateId} storeName={s.storeName} storeSlug={s.storeSlug} code={s.code} />}
+                  </div>
+                </CardContent>
+              </Card>
             );
           })}
-          <a class="button secondary block" href="/gabung"><Icon name="store" />Gabung program toko lain</a>
         </section>
-        <CopyScript />
+        <HowItWorks {holdDays} />
       </>
     )}
   </div>

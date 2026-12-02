@@ -65,8 +65,7 @@ function BrandSquare({
   return (
     <span
       aria-hidden
-      style={{ background: channel.brand }}
-      className={`inline-flex shrink-0 items-center justify-center font-bold text-white ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center bg-muted font-bold text-muted-foreground ${className}`}
     >
       {channel.name.charAt(0)}
     </span>
@@ -101,9 +100,9 @@ function TrackingBadge({ st }: { st?: { browser: boolean; server: boolean } }) {
   const browser = !!st?.browser;
   const server = !!st?.server;
   if (browser && server)
-    return <Badge className="gap-1 bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="size-3.5" /> Pelacakan lengkap</Badge>;
-  if (browser) return <Badge className="gap-1 bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="size-3.5" /> Pixel aktif</Badge>;
-  if (server) return <Badge className="gap-1 bg-amber-500/10 text-amber-600">Hanya sisi server</Badge>;
+    return <Badge variant="success"><CheckCircle2 className="size-3.5" /> Pelacakan lengkap</Badge>;
+  if (browser) return <Badge variant="success"><CheckCircle2 className="size-3.5" /> Pixel aktif</Badge>;
+  if (server) return <Badge variant="warning">Hanya sisi server</Badge>;
   return <NotConnectedBadge />;
 }
 
@@ -160,9 +159,9 @@ function IntegrationNotice({ anyTracked }: { anyTracked: boolean }) {
 
 function _IntegrationNoticeEmpty() {
   return (
-    <Card className="border-amber-500/30 bg-amber-500/5 p-4">
+    <Card className="border-warning/30 bg-warning/5 p-4">
       <div className="flex gap-3">
-        <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <Info className="mt-0.5 size-4 shrink-0 text-warning" />
         <div className="space-y-1 text-sm">
           <p className="font-medium">Pelacakan konversi belum diatur</p>
           <p className="text-muted-foreground">
@@ -383,10 +382,10 @@ function SaluranTab({
 // ---- Tab 2: Pelacakan (REAL — merchant configures pixels + CAPI, persisted to store_tracking_channels) ----
 // Shopify-style: the merchant pastes their own Pixel/Tag ID (public) and optional server-side token
 // (CAPI/Measurement Protocol/Events API, encrypted at rest). The storefront fires from this config.
-const CH_META: Record<TrackingChannelKey, { name: string; brand: string; pixelLabel: string; pixelHint: string; capiName: string; where: string }> = {
-  meta:   { name: "Meta Pixel",          brand: "#0866FF", pixelLabel: "Pixel ID",            pixelHint: "cth. 1023456789012345",       capiName: "Conversions API (CAPI)", where: "Meta Events Manager → Data Sources → Pixel" },
-  google: { name: "Google (GA4 / Ads)",  brand: "#4285F4", pixelLabel: "Measurement / Tag ID", pixelHint: "G-XXXXXXX atau AW-XXXXXXXXX", capiName: "Measurement Protocol",    where: "GA4 Admin → Data Streams (atau Google Ads → Konversi)" },
-  tiktok: { name: "TikTok Pixel",        brand: "#000000", pixelLabel: "Pixel ID",            pixelHint: "cth. C4A7B8C9D0E1F2G3H4",     capiName: "Events API",             where: "TikTok Ads Manager → Aset → Events" },
+const CH_META: Record<TrackingChannelKey, { name: string; pixelLabel: string; pixelHint: string; capiName: string; where: string }> = {
+  meta:   { name: "Meta Pixel",         pixelLabel: "Pixel ID",             pixelHint: "cth. 1023456789012345",       capiName: "Conversions API (CAPI)", where: "Meta Events Manager → Data Sources → Pixel" },
+  google: { name: "Google (GA4 / Ads)", pixelLabel: "Measurement / Tag ID", pixelHint: "G-XXXXXXX atau AW-XXXXXXXXX", capiName: "Measurement Protocol",    where: "GA4 Admin → Data Streams (atau Google Ads) → Conversions" },
+  tiktok: { name: "TikTok Pixel",       pixelLabel: "Pixel ID",             pixelHint: "cth. C4A7B8C9D0E1F2G3H4",     capiName: "Events API",             where: "TikTok Ads Manager → Aset → Events" },
 };
 
 function TrackingCard({ cfg, health }: { cfg: TrackingConfig; health?: TrackingHealth }) {
@@ -457,7 +456,6 @@ function TrackingCard({ cfg, health }: { cfg: TrackingConfig; health?: TrackingH
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span aria-hidden style={{ background: meta.brand }} className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white">{meta.name.charAt(0)}</span>
             <div>
               <CardTitle className="text-base">{meta.name}</CardTitle>
               <p className="text-xs text-muted-foreground">Dari {meta.where}</p>
@@ -465,7 +463,7 @@ function TrackingCard({ cfg, health }: { cfg: TrackingConfig; health?: TrackingH
           </div>
           <div className="flex items-center gap-3">
             {live ? (
-              <Badge className="gap-1 bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="size-3.5" /> Aktif</Badge>
+              <Badge variant="success"><CheckCircle2 className="size-3.5" /> Aktif</Badge>
             ) : (
               <NotConnectedBadge />
             )}
@@ -585,14 +583,14 @@ function TrackingCard({ cfg, health }: { cfg: TrackingConfig; health?: TrackingH
             <div className="rounded-lg bg-muted/40 p-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                 <span className="font-medium">7 hari terakhir:</span>
-                <span className="text-emerald-600">{num(health.succeeded)} terkirim</span>
+                <span className="text-success">{num(health.succeeded)} terkirim</span>
                 {health.queued > 0 && <span className="text-muted-foreground">{num(health.queued)} antre</span>}
                 {/* Held rows are not a queue and not a failure — they are prepaid orders waiting on the
                     gateway. Shown so "0 antre" cannot hide a payment webhook that stopped arriving. */}
                 {health.holdingForPayment > 0 && (
                   <span className="text-muted-foreground">{num(health.holdingForPayment)} menunggu pembayaran</span>
                 )}
-                {health.failed > 0 && <span className="text-amber-600">{num(health.failed)} dicoba ulang</span>}
+                {health.failed > 0 && <span className="text-warning">{num(health.failed)} dicoba ulang</span>}
                 {health.deadLetter > 0 && <span className="text-destructive">{num(health.deadLetter)} gagal</span>}
               </div>
               {health.lastError && (
@@ -619,8 +617,8 @@ function TrackingCard({ cfg, health }: { cfg: TrackingConfig; health?: TrackingH
         {!enabled && health && (health.succeeded + health.queued + health.failed + health.deadLetter) > 0 && (
           <div className="rounded-lg bg-muted/40 p-3 text-xs">
             <span className="font-medium">7 hari terakhir:</span>{" "}
-            <span className="text-emerald-600">{num(health.succeeded)} terkirim</span>
-            {health.failed > 0 && <span className="text-amber-600"> · {num(health.failed)} dicoba ulang</span>}
+            <span className="text-success">{num(health.succeeded)} terkirim</span>
+            {health.failed > 0 && <span className="text-warning"> · {num(health.failed)} dicoba ulang</span>}
             {health.deadLetter > 0 && <span className="text-destructive"> · {num(health.deadLetter)} gagal</span>}
           </div>
         )}

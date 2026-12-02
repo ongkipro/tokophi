@@ -83,7 +83,7 @@ const META_LIMIT = 160;
 
 // Char-counter colour: muted normally, amber near the cap, red at the cap.
 const counterClass = (len: number, max: number) =>
-  len >= max ? "text-red-500" : len >= max * 0.9 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground";
+  len >= max ? "text-destructive" : len >= max * 0.9 ? "text-warning" : "text-muted-foreground";
 
 export function CollectionEditor({ collection, products }: { collection?: CollectionDetail; products: Product[] }) {
   const isEdit = Boolean(collection);
@@ -283,7 +283,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
 
         <div className="flex flex-wrap items-center gap-2">
           {published ? (
-            <Badge className="border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-400">
+            <Badge className="border-success/30 bg-success/10 text-success">
               Terbit
             </Badge>
           ) : (
@@ -649,7 +649,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="max-w-2xl rounded-lg border bg-muted/30 p-3">
-                <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">
+                <p className="truncate text-xs text-success">
                   {seoUrl}
                 </p>
                 <p className="mt-0.5 truncate text-sm text-primary">{seoTitleText}</p>

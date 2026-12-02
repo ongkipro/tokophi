@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Landmark, Loader2, Info, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
+import { Alert, AlertDescription } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { useCan } from "@/components/admin/permissions";
@@ -93,10 +94,10 @@ export function RekeningCard() {
         ) : (
           <>
             {!filled && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
-                <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>Isi rekening untuk menerima transfer pembeli di checkout.</span>
-              </div>
+              <Alert variant="warning" role="status">
+                <Info aria-hidden />
+                <AlertDescription>Isi rekening untuk menerima transfer pembeli di checkout.</AlertDescription>
+              </Alert>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">

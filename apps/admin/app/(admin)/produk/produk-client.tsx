@@ -60,8 +60,8 @@ const DATE_RANGES = [
 function StockBadge({ stock }: { stock: number }) {
   if (stock <= 0) return <Badge variant="destructive">Habis</Badge>;
   if (stock < LOW_STOCK)
-    return <Badge className="px-2.5 py-1 border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-400">Menipis · {num(stock)}</Badge>;
-  return <Badge className="px-2.5 py-1 border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-400">Stok {num(stock)}</Badge>;
+    return <Badge className="px-2.5 py-1 border-warning/30 bg-warning/10 text-warning">Menipis · {num(stock)}</Badge>;
+  return <Badge className="px-2.5 py-1 border-success/30 bg-success/10 text-success">Stok {num(stock)}</Badge>;
 }
 
 function StatusBadge({ status }: { status: Product["status"] }) {
@@ -92,7 +92,7 @@ function GoogleCatBadge({ path }: { path?: string }) {
       </Badge>
     );
   return (
-    <Badge className="gap-1 border-amber-200 bg-amber-50 font-normal text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400">
+    <Badge className="gap-1 border-warning/30 bg-warning/10 font-normal text-warning">
       <AlertTriangle className="size-3" /> Perlu kategori Google
     </Badge>
   );
@@ -104,7 +104,7 @@ function GoogleCatBadge({ path }: { path?: string }) {
 function WeightWarning() {
   return (
     <span
-      className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-500"
+      className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-warning"
       title="Berat produk belum diisi — ongkir dihitung dengan asumsi 500 g dan bisa salah. Isi berat di editor produk."
     >
       <AlertTriangle className="h-3 w-3 shrink-0" /> Berat belum diisi
@@ -308,8 +308,8 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
       {/* Stat row (clickable quick-filters) */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={<Package className="size-4" />} label="Total Produk" value={num(counts.all)} active={tab === "all"} onClick={() => setTab("all")} />
-        <StatCard icon={<CheckCircle2 className="size-4" />} label="Produk Aktif" value={num(counts.active)} accent="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400" active={tab === "active"} onClick={() => setTab("active")} />
-        <StatCard icon={<AlertTriangle className="size-4" />} label="Stok Menipis" value={num(counts.low)} accent="bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400" active={tab === "low"} onClick={() => setTab("low")} />
+        <StatCard icon={<CheckCircle2 className="size-4" />} label="Produk Aktif" value={num(counts.active)} accent="bg-success/10 text-success" active={tab === "active"} onClick={() => setTab("active")} />
+        <StatCard icon={<AlertTriangle className="size-4" />} label="Stok Menipis" value={num(counts.low)} accent="bg-warning/10 text-warning" active={tab === "low"} onClick={() => setTab("low")} />
         <StatCard icon={<Tags className="size-4" />} label="Kategori" value={num(new Set(products.map((p) => p.category).filter(Boolean)).size)} />
       </div>
 
@@ -496,7 +496,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
           {pageProducts.map((p) => {
             const isSel = selected.has(p.id);
             return (
-              <Card key={p.id} className={cn("group relative overflow-hidden py-0 transition-all hover:-translate-y-0.5 hover:shadow-md", isSel && "ring-2 ring-primary")}>
+              <Card key={p.id} className={cn("group relative overflow-hidden py-0 transition-colors hover:border-foreground/20", isSel && "ring-2 ring-primary")}>
                 <Link href={`/produk/${p.number ?? p.id}`} aria-label={p.name} className="absolute inset-0 z-[1] rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" />
                 {/* image */}
                 <div className={cn("relative aspect-square", p.status === "draft" && "opacity-70")}>

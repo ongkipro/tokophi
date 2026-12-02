@@ -1,0 +1,28 @@
+---
+import { Badge } from "@tokophi/ui/badge";
+import { IDR } from "@tokophi/lib/format";
+import ProductThumb from "./ProductThumb.astro";
+import type { myOrders } from "../data/orders";
+import { statusOf, when } from "../lib/order-view";
+interface Props {
+  order: Awaited<ReturnType<typeof myOrders>>[number];
+  lazy?: boolean;
+  showStore?: boolean;
+}
+const { order, lazy, showStore = true } = Astro.props;
+const status = statusOf(order);
+---
+<li>
+  <a class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-md px-2 py-3 hover:bg-muted/60 focus-visible:ring-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]" href={`/orders/${encodeURIComponent(order.number)}`}>
+    <ProductThumb src={order.thumb} lazy={lazy} />
+    <div class="flex min-w-0 flex-col items-start gap-1 text-sm wrap-anywhere">
+      <strong class="font-semibold">{showStore ? order.storeName : order.number}</strong>
+      <span class="text-muted-foreground tabular-nums">{when(order.placedAt)}{showStore && ` · ${order.number}`}</span>
+      <span class="text-muted-foreground">{order.firstLine ?? "Pesanan"}{order.lineCount > 1 && ` +${order.lineCount - 1} produk`}</span>
+    </div>
+    <div class="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:col-start-3 sm:flex-col sm:items-end">
+      <Badge variant={status.badge} className="h-auto min-h-5 max-w-full whitespace-normal">{status.label}</Badge>
+      <strong class="text-sm font-semibold tabular-nums">{IDR(order.totalIdr)}</strong>
+    </div>
+  </a>
+</li>

@@ -9,7 +9,6 @@ import {
   Plus,MoreHorizontal,
   Pencil,
   Trash2,
-  MessageSquare,
   Newspaper,
 } from "lucide-react";
 
@@ -24,7 +23,6 @@ import type { BlogPost } from "@/lib/types/domain";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
-import { Checkbox } from "@tokophi/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import {
   Table,
@@ -74,7 +72,7 @@ function RowActions({ id }: { id: string }) {
     <>
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label="Aksi artikel" />}
+        render={<Button variant="ghost" size="icon-sm" aria-label="Aksi artikel" className="min-h-11 min-w-11 md:min-h-0 md:min-w-0" />}
       >
         <MoreHorizontal />
       </DropdownMenuTrigger>
@@ -224,19 +222,15 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
         </Card>
       ) : (
         <Card className="overflow-hidden py-0">
-          <Table>
+          <Table className="table-fixed md:table-auto">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12 px-4">
-                  <Checkbox aria-label="Pilih semua" />
-                </TableHead>
-                <TableHead className="w-[34%] px-4">Artikel</TableHead>
-                <TableHead className="px-4">Blog</TableHead>
-                <TableHead className="px-4">Penulis</TableHead>
-                <TableHead className="px-4">Status</TableHead>
-                <TableHead className="px-4">Tanggal</TableHead>
-                <TableHead className="px-4 text-right">Komentar</TableHead>
-                <TableHead className="w-12 px-4" />
+                <TableHead className="pl-4 md:w-[34%] md:px-4">Artikel</TableHead>
+                <TableHead className="hidden px-4 md:table-cell">Blog</TableHead>
+                <TableHead className="hidden px-4 md:table-cell">Penulis</TableHead>
+                <TableHead className="w-20 md:w-auto md:px-4">Status</TableHead>
+                <TableHead className="hidden px-4 md:table-cell">Tanggal</TableHead>
+                <TableHead className="w-14 md:w-12 md:px-4"><span className="sr-only">Aksi</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -246,10 +240,7 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
                   onClick={() => router.push(`/blog/${p.id}`)}
                   className="cursor-pointer"
                 >
-                  <TableCell className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
-                    <Checkbox aria-label={`Pilih ${p.title}`} />
-                  </TableCell>
-                  <TableCell className="w-[34%] max-w-sm px-4 py-3.5">
+                  <TableCell className="max-w-sm py-3.5 pl-4 md:w-[34%] md:px-4">
                     <Link
                       href={`/blog/${p.id}`}
                       className="line-clamp-2 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -259,29 +250,24 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
                       {p.title}
                     </Link>
                     <p className="mt-1 truncate text-xs text-muted-foreground">
-                      {p.excerpt}
+                      <span className="md:hidden">{p.blog} · {p.author} · {daysAgoLabel(p.publishedDaysAgo)}</span>
+                      <span className="hidden md:inline">{p.excerpt}</span>
                     </p>
                   </TableCell>
-                  <TableCell className="px-4 py-3.5">
+                  <TableCell className="hidden px-4 py-3.5 md:table-cell">
                     <Badge variant="outline">{p.blog}</Badge>
                   </TableCell>
-                  <TableCell className="px-4 py-3.5">
+                  <TableCell className="hidden px-4 py-3.5 md:table-cell">
                     <AuthorCell name={p.author} />
                   </TableCell>
-                  <TableCell className="px-4 py-3.5">
+                  <TableCell className="py-3.5 md:px-4">
                     <BlogStatusBadge published={p.published} />
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-sm text-muted-foreground tabular-nums whitespace-nowrap">
+                  <TableCell className="hidden px-4 py-3.5 text-sm text-muted-foreground tabular-nums whitespace-nowrap md:table-cell">
                     {daysAgoLabel(p.publishedDaysAgo)}
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-right">
-                    <span className="inline-flex items-center gap-1 text-sm text-muted-foreground tabular-nums">
-                      <MessageSquare className="size-3.5" />
-                      {num(p.comments)}
-                    </span>
-                  </TableCell>
                   <TableCell
-                    className="px-4 text-right"
+                    className="px-1.5 text-right md:px-4"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <RowActions id={p.id} />

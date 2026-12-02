@@ -4,6 +4,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { useCan } from "@/components/admin/permissions";
@@ -45,12 +46,12 @@ export function PengaduanCard() {
       </CardHeader>
       <CardContent className="grid gap-3">
         {loaded && !hasWhatsapp && (
-          <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-            <p className="font-medium">Nomor WhatsApp toko belum diisi.</p>
-            <p className="mt-1 text-muted-foreground">
+          <Alert variant="warning" role="status">
+            <AlertTitle>Nomor WhatsApp toko belum diisi.</AlertTitle>
+            <AlertDescription>
               Tanpa nomor ini, pembeli tidak melihat tombol pengajuan retur/komplain dan tidak punya jalur menghubungi toko dari akun mereka. Isi di Pengaturan → Profil Toko.
-            </p>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
         <div className="grid gap-2">
           <Label htmlFor="pengaduan-hari">Jangka waktu penyelesaian komplain (hari kerja)</Label>

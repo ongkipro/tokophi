@@ -11,11 +11,21 @@
   "dependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/node": "^11.1.9",
+    "@astrojs/react": "^7.1.9",
+    "@tailwindcss/vite": "^4.3.5",
     "@tokophi/db": "*",
     "@tokophi/lib": "*",
-    "cookie": "^2.0.1",
+    "@tokophi/ui": "^1.0.0",
     "astro": "^7.4.5",
+    "cookie": "^2.0.1",
     "drizzle-orm": "^0.45.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
   }
 }

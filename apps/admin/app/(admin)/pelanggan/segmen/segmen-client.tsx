@@ -36,12 +36,12 @@ import {
 /** Pilih ikon + warna tint berdasarkan nama segmen. */
 function segmentVisual(name: string): { Icon: typeof Users; tint: string } {
   const n = name.toLowerCase();
-  if (n.includes("vip")) return { Icon: Crown, tint: "bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400" };
-  if (n.includes("loyal")) return { Icon: Sparkles, tint: "bg-violet-100 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400" };
-  if (n.includes("baru")) return { Icon: UserPlus, tint: "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400" };
+  if (n.includes("vip")) return { Icon: Crown, tint: "bg-warning/10 text-warning" };
+  if (n.includes("loyal")) return { Icon: Sparkles, tint: "bg-primary/10 text-primary" };
+  if (n.includes("baru")) return { Icon: UserPlus, tint: "bg-success/10 text-success" };
   if (n.includes("belum")) return { Icon: AlertTriangle, tint: "bg-muted text-muted-foreground" };
-  if (n.includes("churn") || n.includes("risiko")) return { Icon: TrendingDown, tint: "bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400" };
-  if (n.includes("kota")) return { Icon: MapPin, tint: "bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400" };
+  if (n.includes("churn") || n.includes("risiko")) return { Icon: TrendingDown, tint: "bg-destructive/10 text-destructive" };
+  if (n.includes("kota")) return { Icon: MapPin, tint: "bg-info/10 text-info" };
   return { Icon: Users, tint: "bg-muted text-muted-foreground" };
 }
 
@@ -151,7 +151,7 @@ function SegmentCard({ segment }: { segment: CustSegment }) {
           <span
             className={cn(
               "flex items-center gap-0.5 text-xs font-medium tabular-nums",
-              up ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400",
+              up ? "text-success" : "text-destructive",
             )}
           >
             {up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}

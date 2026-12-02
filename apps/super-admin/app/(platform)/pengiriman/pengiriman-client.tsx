@@ -12,13 +12,14 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@tokophi/ui/dialog";
 import { cn } from "@tokophi/ui/lib/utils";
 import { CircleCheck, CircleAlert } from "lucide-react";
 
 import type { MengantarShareRuleRow, MengantarShareSummary, StoreAccountRow, StrandedOrderRow, UnknownBookingRow } from "@/lib/mengantar-ops";
 import { reconcileMengantarBooking, retryStoreMengantar, rotateStoreMengantar, saveMengantarShareRule } from "@/lib/actions";
-import { accountView, summarize, type MgBucket, type MgReadinessStep, type MgTone } from "@/lib/mengantar-overview";
+import { accountView, summarize, type MgAccountView, type MgBucket, type MgReadinessStep, type MgTone } from "@/lib/mengantar-overview";
 import { IDR } from "@tokophi/lib/format";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
@@ -147,6 +148,38 @@ export function PengirimanClient({
     });
   }
 
+  const accountActions = (r: StoreAccountRow, v: MgAccountView) => (
+    <>
+      {v.action === "rotate" && isOwner && (
+        <Button size="sm" className="max-md:min-h-11" variant="outline" disabled={pending} onClick={() => setRotating(r)}>
+          Perbarui kunci
+        </Button>
+      )}
+      {v.action === "register" && (
+        <Button size="sm" className="max-md:min-h-11" variant="outline" disabled={pending} onClick={() => run(() => retryStoreMengantar(r.storeId))}>
+          {r.state === "none" ? "Daftarkan" : "Daftarkan ulang"}
+        </Button>
+      )}
+    </>
+  );
+
+  const reconcileAction = (r: UnknownBookingRow) => (
+    <Button
+      size="sm"
+      className="max-md:min-h-11"
+      variant="outline"
+      disabled={pending}
+      onClick={() => {
+        setRec(r);
+        setMode("adopt");
+        setReference("");
+        setReason("");
+      }}
+    >
+      Rekonsiliasi
+    </Button>
+  );
+
   return (
     <div className="space-y-5">
       <Readiness steps={steps} env={env} />
@@ -168,7 +201,7 @@ export function PengirimanClient({
               {FILTERS.map((f) => {
                 const n = views.filter(({ v }) => f.match(v.bucket)).length;
                 return (
-                  <Button key={f.id} size="sm" variant={filter === f.id ? "default" : "outline"} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                  <Button key={f.id} size="sm" className="max-md:min-h-11" variant={filter === f.id ? "default" : "outline"} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
                     {f.label} <span className="tabular-nums opacity-70">{n}</span>
                   </Button>
                 );
@@ -177,11 +210,31 @@ export function PengirimanClient({
           )}
         </CardHeader>
         {accounts.length === 0 ? (
-<EmptyState title="Belum ada akun Mengantar toko" desc="Akun Mengantar dibuat otomatis saat toko mendaftar atau disetujui." />
+          <EmptyState title="Belum ada akun Mengantar toko" desc="Akun Mengantar dibuat otomatis saat toko mendaftar atau disetujui." />
         ) : shown.length === 0 ? (
-<EmptyState kind="filter" title="Tidak ada akun di saringan ini" desc="Pilih saringan lain untuk melihat akun Mengantar." />
+          <EmptyState kind="filter" title="Tidak ada akun di saringan ini" desc="Pilih saringan lain untuk melihat akun Mengantar." />
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable
+            cards={shown.map(({ r, v }) => (
+              <div key={`${r.storeId}:${r.env}`}>
+                <DataCard
+                  href={`/toko/${r.storeId}`}
+                  className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
+                  title={<span className="wrap-anywhere text-sm font-medium">{r.storeName}</span>}
+                  badge={<Badge variant={TONE[v.tone]}>{v.label}</Badge>}
+                >
+                  <DataRow label="Seller · partner">
+                    <span className="wrap-anywhere font-mono text-xs">{r.sellerId ?? "—"} · {r.partnerId ?? "—"} · kunci {r.keyHint ? `…${r.keyHint}` : "—"}</span>
+                  </DataRow>
+                  <DataRow label="Diperbarui">{when(r.updatedAt)}</DataRow>
+                  {v.hint && <DataRow label="Tindakan"><span className="wrap-anywhere">{v.hint}</span></DataRow>}
+                </DataCard>
+                {(v.action === "register" || (v.action === "rotate" && isOwner)) && (
+                  <div className="flex justify-end px-4 pb-3">{accountActions(r, v)}</div>
+                )}
+              </div>
+            ))}
+            table={
             <Table>
               <TableHeader>
                 <TableRow>
@@ -212,22 +265,14 @@ export function PengirimanClient({
                     </TableCell>
                     <TableCell className="min-w-56 max-w-sm text-xs whitespace-normal text-muted-foreground">{v.hint ?? ""}</TableCell>
                     <TableCell className="text-right">
-                      {v.action === "rotate" && isOwner && (
-                        <Button size="sm" variant="outline" disabled={pending} onClick={() => setRotating(r)}>
-                          Perbarui kunci
-                        </Button>
-                      )}
-                      {v.action === "register" && (
-                        <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => retryStoreMengantar(r.storeId))}>
-                          {r.state === "none" ? "Daftarkan" : "Daftarkan ulang"}
-                        </Button>
-                      )}
+                      {accountActions(r, v)}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
+            }
+          />
         )}
       </Card>
 
@@ -238,7 +283,23 @@ export function PengirimanClient({
         {unknown.length === 0 ? (
           <CardContent className="py-8 text-center text-sm text-muted-foreground">Tidak ada booking yang perlu direkonsiliasi.</CardContent>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable
+            cards={unknown.map((r) => (
+              <div key={r.bookingId}>
+                <DataCard
+                  href={`/toko/${r.storeId}`}
+                  className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
+                  title={<span className="wrap-anywhere font-mono text-sm">{r.orderNumber}</span>}
+                  badge={<Badge variant="warning">Belum diketahui</Badge>}
+                >
+                  <DataRow label="Toko"><span className="wrap-anywhere">{r.storeName}</span></DataRow>
+                  <DataRow label="Layanan">{r.courier} · {r.serviceType}</DataRow>
+                  <DataRow label="Sejak">{when(r.createdAt)}</DataRow>
+                </DataCard>
+                <div className="flex justify-end px-4 pb-3">{reconcileAction(r)}</div>
+              </div>
+            ))}
+            table={
             <Table>
               <TableHeader>
                 <TableRow>
@@ -262,25 +323,14 @@ export function PengirimanClient({
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{when(r.createdAt)}</TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={pending}
-                        onClick={() => {
-                          setRec(r);
-                          setMode("adopt");
-                          setReference("");
-                          setReason("");
-                        }}
-                      >
-                        Rekonsiliasi
-                      </Button>
+                      {reconcileAction(r)}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
+            }
+          />
         )}
       </Card>
 
@@ -296,7 +346,22 @@ export function PengirimanClient({
         {stranded.length === 0 ? (
           <CardContent className="py-8 text-center text-sm text-muted-foreground">Tidak ada pesanan yang tertahan.</CardContent>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable
+            cards={stranded.map((r) => (
+              <DataCard
+                key={r.orderNumber}
+                href={`/toko/${r.storeId}`}
+                className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
+                title={<span className="wrap-anywhere font-mono text-sm">{r.orderNumber}</span>}
+                badge={<Badge variant="warning">Tertahan</Badge>}
+              >
+                <DataRow label="Toko"><span className="wrap-anywhere">{r.storeName}</span></DataRow>
+                <DataRow label="Akun">{r.sellerChanged ? "Dibooking dengan akun lama" : r.accountState ? (STATE_LABEL[r.accountState] ?? r.accountState) : "Belum ada akun"}</DataRow>
+                <DataRow label="Pengiriman">{r.booked ? "Sudah dibooking — pelacakan berhenti" : "Belum dibooking"}</DataRow>
+                <DataRow label="Sejak">{when(r.placedAt)}</DataRow>
+              </DataCard>
+            ))}
+            table={
             <Table>
               <TableHeader>
                 <TableRow>
@@ -324,7 +389,8 @@ export function PengirimanClient({
                 ))}
               </TableBody>
             </Table>
-          </div>
+            }
+          />
         )}
       </Card>
 
@@ -362,7 +428,17 @@ export function PengirimanClient({
               Belum ada aturan basis poin yang disimpan. Bawaan 0 bps digunakan sampai Owner menyimpan konfigurasi per kurir.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <ResponsiveTable
+              cards={shareRules.map((rule) => (
+                <DataCard key={rule.id} title={<span className="font-mono text-sm uppercase">{rule.courier}</span>} badge={<Badge variant="outline">{rule.source}</Badge>}>
+                  <DataRow label="Base (bps)"><span className="tabular-nums">{rule.partnerBaseBps}</span></DataRow>
+                  <DataRow label="Extra (bps)"><span className="tabular-nums">{rule.partnerExtraBps}</span></DataRow>
+                  <DataRow label="Platform (bps)" strong>{rule.platformTakeBps}</DataRow>
+                  <DataRow label="Berlaku sejak">{when(rule.effectiveFrom)}</DataRow>
+                </DataCard>
+              ))}
+              table={
+                <div className="overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -389,7 +465,9 @@ export function PengirimanClient({
                   ))}
                 </TableBody>
               </Table>
-            </div>
+                </div>
+              }
+            />
           )}
 
           {isOwner && (

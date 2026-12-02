@@ -22,15 +22,15 @@ import { MengantarConsent } from "@/components/admin/mengantar-consent";
 // `null` for every other store and the card renders NOTHING — not even while loading, so a KiriminAja
 // seller never sees a Mengantar title flash past (ADR 0004: no provider brand to KiriminAja sellers).
 
-const STATE: Record<MengantarCardState["state"], { label: string; tone: string }> = {
-  none: { label: "Belum terhubung", tone: "bg-muted text-muted-foreground" },
-  pending: { label: "Dijadwalkan", tone: "bg-amber-100 text-amber-800" },
-  registering: { label: "Sedang didaftarkan", tone: "bg-amber-100 text-amber-800" },
-  connected: { label: "Terhubung", tone: "bg-emerald-100 text-emerald-800" },
-  email_taken: { label: "Email sudah dipakai di Mengantar", tone: "bg-red-100 text-red-700" },
-  failed: { label: "Perlu dilengkapi", tone: "bg-red-100 text-red-700" },
-  blocked: { label: "Dinonaktifkan", tone: "bg-red-100 text-red-700" },
-  rotating: { label: "Memperbarui kunci", tone: "bg-amber-100 text-amber-800" },
+const STATE: Record<MengantarCardState["state"], { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
+  none: { label: "Belum terhubung", variant: "secondary" },
+  pending: { label: "Dijadwalkan", variant: "warning" },
+  registering: { label: "Sedang didaftarkan", variant: "warning" },
+  connected: { label: "Terhubung", variant: "success" },
+  email_taken: { label: "Email sudah dipakai di Mengantar", variant: "destructive" },
+  failed: { label: "Perlu dilengkapi", variant: "destructive" },
+  blocked: { label: "Dinonaktifkan", variant: "destructive" },
+  rotating: { label: "Memperbarui kunci", variant: "warning" },
 };
 
 /** `onOpenAlamat` jumps to Pengaturan → Alamat (the page owns which section is open). */
@@ -68,7 +68,7 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
   // Created by TokoΦ (Super Admin) or approved without the owner's click: the account waits for THEIR
   // agreement (`connectStoreMengantar`, partner docs) — a first-time connect, not a failed one.
   const awaitingConsent = state === "pending" && card.lastErrorCode === "awaiting_consent";
-  const meta = awaitingConsent ? { label: "Perlu persetujuan", tone: "bg-amber-100 text-amber-800" } : STATE[state];
+  const meta = awaitingConsent ? { label: "Perlu persetujuan", variant: "warning" as const } : STATE[state];
   const firstConnect = state === "none" || awaitingConsent;
   // No button that cannot work: `blocked` is always refused (`sellerConnectRefusal`), and a store still
   // waiting for TokoΦ's approval is parked again by `connectStoreMengantar` whatever the owner clicks.
@@ -83,7 +83,7 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Truck className="size-4 text-muted-foreground" /> Akun Mengantar
-          <Badge className={`border-transparent ${meta.tone}`}>{meta.label}</Badge>
+          <Badge variant={meta.variant}>{meta.label}</Badge>
         </CardTitle>
         <CardDescription>
           {ownAccount
@@ -102,9 +102,9 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
               className="flex items-start gap-2 rounded-lg border p-3"
             >
               {card.checkout.active ? (
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
               ) : (
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
               )}
               <div className="min-w-0 space-y-1">
                 <p className="font-medium">{card.checkout.active ? "Dipakai di checkout" : "Belum dipakai di checkout"}</p>
@@ -121,7 +121,7 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
               </div>
             </div>
             {state === "connected" && card.balance != null && card.balance <= 0 && (
-              <p className="flex items-start gap-2 text-xs text-amber-800">
+              <p className="flex items-start gap-2 text-xs text-warning">
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 Saldo Mengantar kosong. Pengiriman yang kamu buat tetap tercatat, tapi ongkirnya berstatus belum dibayar dan resi belum terbit
                 sampai saldo diisi lalu ongkir dibayar dari halaman pesanan.

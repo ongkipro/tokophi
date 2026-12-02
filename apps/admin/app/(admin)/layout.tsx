@@ -68,7 +68,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // it carries the ONLY way out that is not "wait 30 minutes": `/impersonate/exit`, which deletes
   // the cookie. Slate, not amber or red — nothing is wrong; this is a state, not a warning.
   const impersonationBanner = session.imp && (
-    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-slate-800 px-4 py-2 text-center text-sm font-medium text-white">
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-foreground px-4 py-2 text-center text-sm font-medium text-background">
       <span>
         Mode Super Admin — kamu membuka Dashboard Seller <strong>{storeName ?? session.email}</strong> sebagai{" "}
         {session.email}. Operator: {session.imp.operatorEmail}.
@@ -87,7 +87,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       // the whole sentence slides both ways around the amount as the countdown ticks down through 10
       // → 9 and as the invoice total changes.
       className={`block px-4 py-2 text-center text-sm font-medium tabular-nums ${
-        pendingApproval ? "bg-amber-500 text-white" : bill.status === "suspended" ? "bg-destructive text-white" : "bg-orange-500 text-white"
+        !pendingApproval && bill.status === "suspended" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"
       }`}
     >
       {pendingApproval

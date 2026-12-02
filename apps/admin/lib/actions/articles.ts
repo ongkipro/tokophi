@@ -69,7 +69,7 @@ export async function createArticle(input: ArticleInput): Promise<string> {
   const { storeId: sid } = await requireCapability("content:write");
   const id = await withTenant(sid, async (db) => {
     const blogId = await resolveBlogId(db, sid, input.blogId);
-    const [a] = await db.insert(schema.articles).values({ storeId: sid, blogId, comments: 0, ...fields(input, null) }).returning();
+    const [a] = await db.insert(schema.articles).values({ storeId: sid, blogId, ...fields(input, null) }).returning();
     return a.id;
   });
   revalidatePath("/blog");

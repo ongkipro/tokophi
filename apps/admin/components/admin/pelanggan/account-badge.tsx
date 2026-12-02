@@ -10,7 +10,7 @@ export function AccountBadge({ registered, className }: { registered: boolean; c
   return registered ? (
     <Badge
       variant="secondary"
-      className={cn("border-0 bg-indigo-500/12 font-medium text-indigo-600 dark:text-indigo-400", className)}
+      className={cn("border-0 bg-primary/12 font-medium text-primary", className)}
     >
       Terdaftar
     </Badge>

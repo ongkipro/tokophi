@@ -2,12 +2,15 @@
 // Not found — also what every "not mine" record answers (another account's order, store or programme
 // is indistinguishable from an unknown one). Rendered inside the shell when signed in.
 import Layout from "../layouts/Layout.astro";
+import Panel from "../components/Panel.astro";
+import ButtonLink from "../components/ButtonLink";
 const home = "/";
 ---
 <Layout title="Tidak ditemukan">
-  <section class="section-card state-card" style="max-width:560px">
-    <h1>Halaman tidak ditemukan</h1>
-    <p class="lead">Alamatnya salah, atau data ini bukan milik akun yang sedang masuk.</p>
-    <p><a class="button primary" href={Astro.locals.account ? home : "/masuk"}>{Astro.locals.account ? "Kembali ke beranda" : "Masuk"}</a></p>
-  </section>
+  <div class="mx-auto w-full max-w-lg px-4 py-6">
+    <Panel title="Halaman tidak ditemukan" level={1}>
+      <p>Periksa kembali alamatnya atau kembali ke beranda.</p>
+      <ButtonLink href={Astro.locals.account ? home : "/masuk"} className="min-h-11 self-start">{Astro.locals.account ? "Kembali ke beranda" : "Masuk"}</ButtonLink>
+    </Panel>
+  </div>
 </Layout>

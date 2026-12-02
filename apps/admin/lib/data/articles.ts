@@ -26,7 +26,6 @@ const sel = {
   imageUrl: schema.articles.imageUrl,
   seoTitle: schema.articles.seoTitle,
   seoDesc: schema.articles.seoDesc,
-  comments: schema.articles.comments,
   publishedAt: schema.articles.publishedAt,
 };
 
@@ -38,7 +37,7 @@ function toPost(r: {
   id: string; title: string; handle: string; blog: string; blogId: string; author: string | null;
   status: "terbit" | "draft"; excerpt: string | null; body: string | null; imageUrl: string | null;
   seoTitle: string | null; seoDesc: string | null;
-  comments: number; publishedAt: Date | null;
+  publishedAt: Date | null;
 }): BlogPost {
   return {
     id: r.id,
@@ -56,7 +55,6 @@ function toPost(r: {
     imageUrl: r.imageUrl ?? "",
     seoTitle: r.seoTitle ?? "",
     seoDesc: r.seoDesc ?? "",
-    comments: r.comments,
   };
 }
 

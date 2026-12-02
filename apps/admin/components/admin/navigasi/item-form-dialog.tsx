@@ -111,7 +111,7 @@ export function ItemFormDialog({
                     <DropdownMenuItem key={t} onClick={() => setType(t)}>
                       <Icon className="text-muted-foreground" />
                       <span className="flex-1">{TYPE_META[t].label}</span>
-                      {t === type && <Check className="size-4 text-emerald-500" />}
+                      {t === type && <Check className="size-4 text-success" />}
                     </DropdownMenuItem>
                   );
                 })}

@@ -60,7 +60,7 @@ function Stars({
           className={cn(
             "size-3.5",
             i < rating
-              ? "fill-amber-400 text-amber-400"
+              ? "fill-warning text-warning"
               : "fill-transparent text-muted-foreground/30",
           )}
         />
@@ -72,13 +72,13 @@ function Stars({
 function StatusBadge({ status }: { status: ReviewStatus }) {
   if (status === "terbit") {
     return (
-      <Badge className="border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+      <Badge className="border-success/20 bg-success/10 text-success">
         <Check className="size-3!" /> Terbit
       </Badge>
     );
   }
   return (
-    <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+    <Badge className="border-warning/20 bg-warning/10 text-warning">
       <Clock className="size-3!" /> Menunggu
     </Badge>
   );
@@ -167,7 +167,7 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
           <span className="text-sm font-medium text-muted-foreground">
             Menunggu moderasi
           </span>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-amber-600 tabular-nums dark:text-amber-400">
+          <div className="mt-3 text-2xl font-bold tracking-tight text-warning tabular-nums">
             {num(menungguCount)}
           </div>
           <div className="mt-1 text-xs text-muted-foreground">

@@ -50,15 +50,17 @@ export async function previewClaim(db: Db, buyerId: string, token: unknown, nowM
   const orderId = tokenOrder(token, nowMs);
   if (!orderId) return { state: "invalid" };
   const [row] = await db
-    .select({ number: o.number, storeName: st.name, claimant: cl.buyerId })
+    .select({ number: o.number, storeName: st.name, claimant: cl.buyerId, activeLink: ln.buyerId })
     .from(o)
     .innerJoin(st, eq(st.id, o.storeId))
     .leftJoin(cl, eq(cl.orderId, o.id))
+    .leftJoin(ln, mine(buyerId))
     .where(eq(o.id, orderId))
     .limit(1);
   if (!row) return { state: "invalid" };
   if (row.claimant && row.claimant !== buyerId) return { state: "invalid" };
-  return { state: row.claimant ? "mine" : "ready", orderNumber: row.number, storeName: row.storeName };
+  // A revoked link still owns the claim, but requires fresh consent before the order is visible.
+  return { state: row.activeLink ? "mine" : "ready", orderNumber: row.number, storeName: row.storeName };
 }
 
 export type ClaimResult = { ok: true; orderNumber: string } | { ok: false };

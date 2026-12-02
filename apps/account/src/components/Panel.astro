@@ -1,0 +1,14 @@
+---
+import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
+interface Props {
+  title: string;
+  id?: string;
+  level?: 1 | 2;
+  class?: string;
+}
+const { title, id, level = 2, class: style } = Astro.props;
+---
+<Card id={id} className={style}>
+  <CardHeader><CardTitle level={level} className={level === 1 ? "text-2xl tracking-tight" : undefined}>{title}</CardTitle></CardHeader>
+  <CardContent className="flex min-w-0 flex-col gap-3 wrap-anywhere"><slot /></CardContent>
+</Card>

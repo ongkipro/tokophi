@@ -3,6 +3,12 @@
 // not linked, or unknown ⇒ the same 404. Sections are anchors (#pembayaran, #pengiriman), not tabs.
 // Nothing here is invented: no tracking events, no ETA, no QR image, no payment simulation.
 import Layout from "../../../layouts/Layout.astro";
+import { Alert, AlertDescription } from "@tokophi/ui/alert";
+import { Badge } from "@tokophi/ui/badge";
+import { Button } from "@tokophi/ui/button";
+import { Separator } from "@tokophi/ui/separator";
+import ButtonLink from "../../../components/ButtonLink";
+import Panel from "../../../components/Panel.astro";
 import CopyScript from "../../../components/CopyScript.astro";
 import ProductThumb from "../../../components/ProductThumb.astro";
 import { db } from "@tokophi/db";
@@ -32,14 +38,9 @@ const STEPS: [string, string][] = [
   ["selesai", "Pesanan selesai"],
 ];
 const stepAt = STEPS.findIndex(([k]) => k === order.status);
-// A delivered order has nothing left to track: no step list, one line.
-const finished = order.status === "selesai";
 const courier = courierName(order.courier);
-// An in-flight order is opened for its shipping progress; payment leads only while unpaid.
-const shipFirst = !unpaid && (order.status === "diproses" || order.status === "dikirim");
-// A delivered order is reopened for what was bought, so Produk leads.
 const productFirst = order.status === "selesai";
-// Only once goods are on their way or delivered, and only if the store declared a window.
+const shipFirst = !unpaid && (order.status === "diproses" || order.status === "dikirim");
 // Complaint hand-off (RR-10): for any order on its way or delivered, whatever window the store declared.
 const complaintWa = complaintLink(order);
 const returnLine = returnLineFor(order);
@@ -48,165 +49,120 @@ const chips: [string, string][] = [["pembayaran", "Pembayaran"], ["pengiriman", 
 if (productFirst) chips.unshift(...chips.splice(2, 1));
 else if (shipFirst) chips.unshift(...chips.splice(1, 1));
 // 16 unspaced digits are hard to read aloud or check: show groups of four; copying still yields one string.
-const vaGroups = pay?.virtualAccount ? (pay.virtualAccount.match(new RegExp("\\d{1,4}", "g")) ?? []) : [];
+const vaGroups = pay?.virtualAccount?.match(/.{1,4}/g) ?? [];
 const payHost = pay?.url ? new URL(pay.url).hostname : null;
+const showProgress = !unpaid && order.status !== "selesai" && stepAt >= 0;
 ---
 <Layout title={`${s.label} · ${order.number}`} active="pesanan" back={{ href: "/orders", label: "Kembali ke pesanan" }}>
-  {saved && <p class="privacy-note notice-ok" role="status">Pesanan tersimpan di akun Anda. {order.storeName} kini tampil di menu Toko.</p>}
-  <header class="page-header">
-    <div>
-      <h1>{s.label}</h1>
-      <p class="lead">{order.storeName} · <span class="num">{order.number}</span> · {whenLong(order.placedAt)}</p>
-    </div>
+  {saved && <Alert variant="success" role="status"><AlertDescription>Pesanan tersimpan. {order.storeName} kini tampil di menu Toko.</AlertDescription></Alert>}
+  <header class="flex flex-col items-start gap-1 wrap-anywhere">
+    <h1 class="text-2xl font-bold tracking-tight">Pesanan {order.number}</h1>
+    <p class="text-sm text-muted-foreground">{order.storeName} · {whenLong(order.placedAt)}</p>
+    <Badge variant={s.badge} className="mt-1 h-auto min-h-5 max-w-full whitespace-normal">{s.label}</Badge>
   </header>
-
-  {/* Phone: summary, chips, sections. ≥1024 px: sections left, summary + totals right (C4). */}
-  <div class="detail-grid buyer-grid order-grid">
-    <section class="order-overview" aria-label="Ringkasan dan tindakan pesanan">
-      <div>
-        <span>Total pesanan</span>
-        <strong class="overview-total num">{IDR(order.totalIdr)}</strong>
-      </div>
-      <div class="order-actions">
-      <div class="order-next">
-        {unpaid ? (
-          <a class="button primary" href="#pembayaran">Selesaikan pembayaran</a>
-        ) : order.status === "dikirim" && order.awb ? (
-          <>
-            <a class="button primary" href="#pengiriman">Lihat pengiriman</a>
-          </>
-        ) : productFirst || !wa ? null : (
-          <a class="button primary" href={wa} rel="noopener noreferrer" target="_blank">Hubungi {order.storeName}</a>
-        )}
-        <a class={`button ${productFirst ? "primary" : "secondary"}`} href={`${base}/receipt`}>Bukti pesanan</a>
-        {productFirst && complaintWa && <a class="button secondary" href={complaintWa} rel="noopener noreferrer" target="_blank">Ajukan retur / komplain</a>}
-      </div>
-      {productFirst && complaintWa && <p class="field-help overview-hint">Ada barang yang bermasalah? Siapkan foto atau video barangnya dan lampirkan di chat WhatsApp toko.</p>}
-      </div>
-    </section>
-
-    <nav class="order-links detail-chips" aria-label="Rincian pesanan">
-      {/* Same order as the sections below. */}
-      {chips.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
-      <a href={`${base}/receipt`}>Bukti pesanan</a>
-    </nav>
-
-    <div class={`stack order-main-col${shipFirst ? " ship-first" : ""}${productFirst ? " product-first" : ""}`}>
-      <section class="section-card" id="pembayaran" aria-labelledby="pay-h">
-        <h2 id="pay-h">Pembayaran</h2>
-        {!pay ? (
-          <p class="field-help">Belum ada catatan pembayaran untuk pesanan ini. Tanyakan ke {order.storeName} bila perlu.</p>
-        ) : (
-          <>
-            <dl class="transaction-refs refs-plain">
-              <div><dt>Metode</dt><dd>{PAYMENT_METHOD[pay.method] ?? pay.method}{pay.channel && !cod ? ` · ${pay.channel.toUpperCase()}` : ""}</dd></div>
-              <div><dt>Status</dt><dd>{cod && pay.status === "menunggu" ? "Dibayar ke kurir saat paket tiba" : (PAYMENT_STATUS[pay.status] ?? pay.status)}</dd></div>
-              {pay.amountIdr !== pay.totalIdr && <div><dt>Jumlah</dt><dd class="num">{IDR(pay.amountIdr)}</dd></div>}
-              {pay.adminFeeIdr > 0 && <div><dt>Biaya admin</dt><dd class="num">{IDR(pay.adminFeeIdr)}</dd></div>}
-              {/* The total is already on this page twice; show what was paid only when it differs from it. */}
-              {pay.totalIdr !== order.totalIdr && <div><dt>Total dibayar</dt><dd class="num">{IDR(pay.totalIdr)}</dd></div>}
-            </dl>
-            {unpaid && (
-              <div class="pay-instruction">
-                {pay.virtualAccount && (
-                  <p class="copy-row">
-                    <span>Nomor virtual account{pay.channel ? ` ${pay.channel.toUpperCase()}` : ""}</span>
-                    <strong class="num mono-lg" id="va">{vaGroups.map((g) => <span class="va-grp">{g}</span>)}</strong>
-                    <button class="button secondary" type="button" data-copy="va" hidden>Salin nomor</button>
-                  </p>
-                )}
-                {pay.url && <a class="button primary" href={pay.url} rel="noopener noreferrer" target="_blank">Lanjutkan di {payHost}</a>}
-                {!pay.virtualAccount && !pay.url && (
-                  <p>Instruksi pembayaran ada di halaman sukses checkout {order.storeName}. Tidak bisa membukanya lagi? Hubungi toko dengan nomor pesanan ini.</p>
-                )}
-                <p class="field-help">Bayar sesuai total di atas. Status berubah otomatis setelah pembayaran diterima.</p>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      <section class="section-card" id="pengiriman" aria-labelledby="ship-h">
-        <h2 id="ship-h">Pengiriman</h2>
-        <dl class="transaction-refs refs-plain">
-          {courier && <div><dt>Kurir</dt><dd>{courier}{order.serviceType && !/^\d+$/.test(order.serviceType) ? ` · ${order.serviceType}` : ""}</dd></div>}
-          <div>
-            <dt>Nomor resi</dt>
-            <dd>
-              {order.awb ? (
-                <span class="copy-inline"><span class="num" id="awb">{order.awb}</span><button class="button secondary small" type="button" data-copy="awb" hidden>Salin</button></span>
-              ) : order.status === "batal" || order.status === "retur" || unpaid ? "—" : "Belum terbit — muncul setelah kurir menjemput paket."}
-            </dd>
-          </div>
-        </dl>
-        {unpaid ? (
-          <p class="field-help">Pengiriman dimulai setelah pembayaran diterima toko.</p>
-        ) : finished ? null : stepAt >= 0 ? (
-          <ol class="timeline" aria-label="Perjalanan pesanan">
+  <div class="flex flex-wrap gap-2">
+    {unpaid && <ButtonLink href="#pembayaran" className="min-h-11">Lihat cara pembayaran</ButtonLink>}
+    {order.status === "dikirim" && order.awb && <ButtonLink href="#pengiriman" className="min-h-11">Lihat pengiriman</ButtonLink>}
+    <ButtonLink href={`${base}/receipt`} variant={productFirst ? "default" : "outline"} className="min-h-11">Bukti pesanan</ButtonLink>
+  </div>
+  <nav aria-label="Rincian pesanan" class="flex flex-wrap gap-2 border-t pt-2">
+    {chips.map(([id, label]) => <ButtonLink variant="ghost" href={`#${id}`} className="min-h-11">{label}</ButtonLink>)}
+  </nav>
+  <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+    <div class="flex min-w-0 flex-col gap-5">
+      {chips.map(([id]) => id === "pembayaran" ? (
+        <Panel title="Pembayaran" id="pembayaran">
+          {!pay ? <p class="text-muted-foreground">Belum ada catatan pembayaran. Tanyakan ke {order.storeName} bila perlu.</p> : (
+            <>
+              <dl class="flex flex-col gap-2">
+                <div><dt class="text-muted-foreground">Metode</dt><dd>{PAYMENT_METHOD[pay.method] ?? pay.method}{pay.channel && !cod ? ` · ${pay.channel.toUpperCase()}` : ""}</dd></div>
+                <div><dt class="text-muted-foreground">Status</dt><dd>{cod && pay.status === "menunggu" ? "Dibayar ke kurir saat paket tiba" : (PAYMENT_STATUS[pay.status] ?? pay.status)}</dd></div>
+                {pay.amountIdr !== pay.totalIdr && <div><dt class="text-muted-foreground">Jumlah</dt><dd class="tabular-nums">{IDR(pay.amountIdr)}</dd></div>}
+                {pay.adminFeeIdr > 0 && <div><dt class="text-muted-foreground">Biaya admin</dt><dd class="tabular-nums">{IDR(pay.adminFeeIdr)}</dd></div>}
+                {pay.totalIdr !== order.totalIdr && <div><dt class="text-muted-foreground">{pay.status === "berhasil" ? "Total dibayar" : "Total pembayaran"}</dt><dd class="tabular-nums">{IDR(pay.totalIdr)}</dd></div>}
+              </dl>
+              {unpaid && (
+                <>
+                  <Separator />
+                  {pay.virtualAccount && <div class="flex flex-col items-start gap-2">
+                    <span class="text-muted-foreground">Nomor virtual account{pay.channel ? ` ${pay.channel.toUpperCase()}` : ""}</span>
+                    <strong class="flex flex-wrap gap-2 font-mono text-lg" id="va">{vaGroups.map((g) => <span>{g}</span>)}</strong>
+                    <Button variant="outline" className="min-h-11" type="button" data-copy="va" data-copy-value={pay.virtualAccount} hidden>Salin nomor</Button>
+                  </div>}
+                  {pay.url && <ButtonLink href={pay.url} rel="noopener noreferrer" target="_blank" className="h-auto min-h-11 self-start whitespace-normal">Lanjutkan di {payHost}</ButtonLink>}
+                  {!pay.virtualAccount && !pay.url ? <p>Lihat cara pembayaran di halaman sukses checkout. Jika halaman tidak bisa dibuka, hubungi toko dengan nomor pesanan ini.</p>
+                    : <p class="text-muted-foreground">Bayar sesuai total pembayaran. Status diperbarui setelah pembayaran diterima.</p>}
+                </>
+              )}
+            </>
+          )}
+        </Panel>
+      ) : id === "pengiriman" ? (
+        <Panel title="Pengiriman" id="pengiriman">
+          <dl class="flex flex-col gap-2">
+            {courier && <div><dt class="text-muted-foreground">Kurir</dt><dd>{courier}{order.serviceType && !/^\d+$/.test(order.serviceType) ? ` · ${order.serviceType}` : ""}</dd></div>}
+            <div><dt class="text-muted-foreground">Nomor resi</dt>
+              <dd class="flex flex-wrap items-center gap-2">
+                {order.awb ? <><strong class="font-mono wrap-anywhere" id="awb">{order.awb}</strong><Button variant="outline" className="min-h-11" type="button" data-copy="awb" hidden>Salin resi</Button></>
+                  : order.status === "batal" || order.status === "retur" || unpaid ? "Tidak tersedia" : "Belum terbit"}
+              </dd>
+            </div>
+          </dl>
+          {unpaid && <p class="text-muted-foreground">Pengiriman dimulai setelah pembayaran diterima toko.</p>}
+          {showProgress && <ol class="flex flex-col gap-2 border-t pt-3" aria-label="Perkembangan pesanan">
             {STEPS.map(([, label], i) => (
-              <li class={`timeline-row ${i < stepAt ? "done-step" : i === stepAt ? "current-step" : "pending-step"}`} aria-current={i === stepAt ? "step" : undefined}>
-                <span class="timeline-dot" aria-hidden="true"></span>
-                <div><strong>{label}</strong><span class={i < stepAt ? "sr-only" : undefined}>{i < stepAt ? "Selesai" : i === stepAt ? "Saat ini" : "Berikutnya"}</span></div>
+              <li class="flex flex-wrap items-center gap-2" aria-current={i === stepAt ? "step" : undefined}>
+                <Badge variant={i < stepAt ? "success" : i === stepAt ? "info" : "secondary"}>{i < stepAt ? "Selesai" : i === stepAt ? "Saat ini" : "Berikutnya"}</Badge>
+                <span>{label}</span>
               </li>
             ))}
-          </ol>
-        ) : (
-          <p class="field-help">{order.status === "retur" ? "Paket sedang/telah dikembalikan ke toko. Hubungi toko untuk perkembangannya." : "Pesanan ini dibatalkan dan tidak dikirim."}</p>
-        )}
-        {order.awb && order.status !== "batal" && <p class="field-help">Lacak perjalanan paket dengan nomor resi di situs {courier ?? "kurir"}.</p>}
-      </section>
-
-      <section class="section-card" id="produk" aria-labelledby="prod-h">
-        <h2 id="prod-h">Produk</h2>
-        {order.lines.map((l) => (
-          <div class="line-item">
-            <ProductThumb src={l.thumb} large />
-            <div><strong>{l.title}</strong><small class="num">{l.qty} × {IDR(l.priceIdr)}</small></div>
-            <strong class="num">{IDR(l.totalIdr)}</strong>
-          </div>
-        ))}
-      </section>
-
-      {(order.ship.recipient || shipLine) && (
-        <section class="section-card" aria-labelledby="addr-h">
-          <h2 id="addr-h">Dikirim ke</h2>
-          <p>
-            <strong>{order.ship.recipient}</strong>{order.ship.phone && <> · <span class="num">{phone(order.ship.phone)}</span></>}
-            <br />{shipLine}
-          </p>
-        </section>
-      )}
+          </ol>}
+          {order.status === "retur" && <p>Hubungi toko untuk mengetahui perkembangan retur.</p>}
+          {order.status === "batal" && <p>Pesanan ini dibatalkan.</p>}
+          {order.awb && order.status !== "batal" && <p class="text-muted-foreground">Untuk melihat perjalanan paket, masukkan nomor resi di situs {courier ?? "kurir"}.</p>}
+        </Panel>
+      ) : (
+        <Panel title="Produk" id="produk">
+          <ul class="divide-y" role="list">
+            {order.lines.map((l) => (
+              <li class="flex items-center gap-3 py-2">
+                <ProductThumb src={l.thumb} />
+                <div class="min-w-0 grow"><strong class="font-medium">{l.title}</strong><span class="block text-muted-foreground tabular-nums">{l.qty} × {IDR(l.priceIdr)}</span></div>
+                <strong class="shrink-0 tabular-nums">{IDR(l.totalIdr)}</strong>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ))}
+      {(order.ship.recipient || shipLine) && <Panel title="Dikirim ke"><p><strong>{order.ship.recipient}</strong>{order.ship.phone && ` · ${phone(order.ship.phone)}`}<br />{shipLine}</p></Panel>}
     </div>
-
-    <div class="stack order-side-col">
-      <section class="section-card" aria-labelledby="sum-h">
-        <h2 id="sum-h">Rincian total</h2>
-        <div class="summary-row"><span>Subtotal</span><strong class="num">{IDR(order.subtotalIdr)}</strong></div>
-        {order.discountIdr > 0 && <div class="summary-row"><span>Diskon</span><strong class="num">−{IDR(order.discountIdr)}</strong></div>}
-        <div class="summary-row"><span>Ongkir</span><strong class="num">{IDR(order.shippingIdr)}</strong></div>
-        {order.taxIdr > 0 && <div class="summary-row"><span>Pajak</span><strong class="num">{IDR(order.taxIdr)}</strong></div>}
-        {otherFeesIdr > 0 && <div class="summary-row"><span>{cod ? "Biaya COD" : "Biaya pembayaran"}</span><strong class="num">{IDR(otherFeesIdr)}</strong></div>}
-        <div class="summary-row total"><span>Total</span><strong class="num">{IDR(order.totalIdr)}</strong></div>
-      </section>
-      <section class="section-card" aria-labelledby="help-h">
-        <h2 id="help-h">Butuh bantuan?</h2>
-        <p>Pertanyaan tentang barang, pengiriman, atau pengembalian dijawab oleh {order.storeName}. Sebutkan nomor pesanan <span class="num">{order.number}</span>.</p>
-        {/* The store's own figures, as labelled rows: they are the facts a buyer with a problem looks for. */}
+    <div class="flex min-w-0 flex-col gap-5">
+      <Panel title="Rincian total">
+        <dl class="flex flex-col gap-2 tabular-nums">
+          <div class="flex justify-between gap-3"><dt>Subtotal</dt><dd>{IDR(order.subtotalIdr)}</dd></div>
+          {order.discountIdr > 0 && <div class="flex justify-between gap-3"><dt>Diskon</dt><dd>−{IDR(order.discountIdr)}</dd></div>}
+          <div class="flex justify-between gap-3"><dt>Ongkir</dt><dd>{IDR(order.shippingIdr)}</dd></div>
+          {order.taxIdr > 0 && <div class="flex justify-between gap-3"><dt>Pajak</dt><dd>{IDR(order.taxIdr)}</dd></div>}
+          {otherFeesIdr > 0 && <div class="flex justify-between gap-3"><dt>{cod ? "Biaya COD" : "Biaya pembayaran"}</dt><dd>{IDR(otherFeesIdr)}</dd></div>}
+          <div class="flex justify-between gap-3 border-t pt-2 font-semibold"><dt>Total</dt><dd>{IDR(order.totalIdr)}</dd></div>
+        </dl>
+      </Panel>
+      <Panel title="Bantuan pesanan">
+        <p>Sebutkan nomor pesanan <strong>{order.number}</strong> saat menghubungi {order.storeName}.</p>
         {(returnLine || complaintPeriod) && (
-          <dl class="transaction-refs refs-plain policy-rows">
-            {returnLine && <div><dt>Jendela retur</dt><dd>{order.returnWindowDays} hari kerja setelah barang diterima</dd></div>}
-            {complaintPeriod && <div><dt>Penyelesaian komplain</dt><dd>{order.complaintResolutionDays} hari kerja</dd></div>}
+          <dl class="flex flex-col gap-2">
+            {returnLine && <div><dt class="text-muted-foreground">Batas waktu retur</dt><dd>{order.returnWindowDays} hari kerja setelah barang diterima</dd></div>}
+            {complaintPeriod && <div><dt class="text-muted-foreground">Penyelesaian komplain</dt><dd>{order.complaintResolutionDays} hari kerja</dd></div>}
           </dl>
         )}
-        {complaintWa && !productFirst && <p class="field-help">Ada barang yang bermasalah? Siapkan foto atau video barangnya dan lampirkan di chat WhatsApp toko.</p>}
-        <div class="card-links">
-          {complaintWa && !productFirst && <a class="button secondary" href={complaintWa} rel="noopener noreferrer" target="_blank">Ajukan retur / komplain</a>}
-          {wa && !complaintWa && <a class="button secondary" href={wa} rel="noopener noreferrer" target="_blank">WhatsApp {order.storeName}</a>}
-          <a class="button secondary" href={order.storeOrigin} rel="noopener noreferrer">Kunjungi toko</a>
+        {complaintWa && <p class="text-muted-foreground">Jika barang bermasalah, lampirkan foto atau video saat menghubungi toko.</p>}
+        <div class="flex flex-wrap gap-2">
+          {complaintWa && <ButtonLink variant="outline" className="min-h-11" href={complaintWa} rel="noopener noreferrer" target="_blank">Ajukan retur / komplain</ButtonLink>}
+          {wa && !complaintWa && <ButtonLink variant="outline" className="min-h-11" href={wa} rel="noopener noreferrer" target="_blank">Hubungi via WhatsApp</ButtonLink>}
+          <ButtonLink variant="outline" className="min-h-11" href={order.storeOrigin} rel="noopener noreferrer">Kunjungi toko</ButtonLink>
         </div>
-      </section>
+      </Panel>
     </div>
   </div>
   <CopyScript />
 </Layout>
-

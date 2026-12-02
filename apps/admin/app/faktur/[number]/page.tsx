@@ -77,7 +77,7 @@ export default async function FakturPage({ params }: { params: Promise<{ number:
               <div className="font-mono text-sm text-muted-foreground">{inv.number}</div>
               {/* Three states, not two: a `gagal` invoice (expired, or cancelled by the seller) printed
                   "MENUNGGU PEMBAYARAN" while the Langganan list beside it said "Gagal". */}
-              <div className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${paid ? "bg-emerald-500/12 text-emerald-600" : inv.status === "gagal" ? "bg-destructive/12 text-destructive" : "bg-amber-500/12 text-amber-600"}`}>
+              <div className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${paid ? "bg-success/12 text-success" : inv.status === "gagal" ? "bg-destructive/12 text-destructive" : "bg-warning/12 text-warning"}`}>
                 {paid ? "LUNAS" : inv.status === "gagal" ? "GAGAL / DIBATALKAN" : "MENUNGGU PEMBAYARAN"}
               </div>
             </div>
@@ -122,7 +122,7 @@ export default async function FakturPage({ params }: { params: Promise<{ number:
                     <div className="font-medium">Potongan kode {inv.discountCode}</div>
                     <div className="text-xs text-muted-foreground">Berlaku sekali, untuk tagihan langganan pertama</div>
                   </td>
-                  <td className="py-3 text-right tabular-nums text-emerald-700 dark:text-emerald-400">−{IDR(discount)}</td>
+                  <td className="py-3 text-right tabular-nums text-success">−{IDR(discount)}</td>
                 </tr>
               )}
             </tbody>

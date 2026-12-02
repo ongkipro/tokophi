@@ -71,6 +71,8 @@ import type { Order, OrderStatus } from "@/lib/types/domain";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
 import { COMMISSION_STATE } from "@/lib/commission-state";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
+import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
 import { Separator } from "@tokophi/ui/separator"
 import { KelolaOrderPanel } from "@/components/admin/kelola-order-panel";
@@ -629,31 +631,19 @@ export function OrderDetail({
     });
   };
   // Task 8.31 — `refunds.status`. "Menunggu" = we owe it and nobody has started the transfer yet.
-  const REFUND_STATUS: Record<string, { label: string; cls: string }> = {
-    menunggu: { label: "Refund menunggu", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-    diproses: { label: "Refund diproses", cls: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
-    selesai: { label: "Refund selesai", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-    gagal: { label: "Refund ditolak", cls: "bg-destructive/12 text-destructive" },
-  };
-  const PAY_STATUS: Record<string, { label: string; cls: string }> = {
-    berhasil: {
-      label: "Dibayar",
-      cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-    },
-    menunggu: {
-      label: "Menunggu pembayaran",
-      cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-    },
-    gagal: {
-      label: "Gagal / kedaluwarsa",
-      cls: "bg-red-500/12 text-red-600 dark:text-red-400",
-    },
+  const REFUND_STATUS = {
+    menunggu: { label: "Refund menunggu", tone: "warning" },
+    diproses: { label: "Refund diproses", tone: "info" },
+    selesai: { label: "Refund selesai", tone: "success" },
+    gagal: { label: "Refund ditolak", tone: "destructive" },
+  } as const;
+  const PAY_STATUS = {
+    berhasil: { label: "Dibayar", tone: "success" },
+    menunggu: { label: "Menunggu pembayaran", tone: "warning" },
+    gagal: { label: "Gagal / kedaluwarsa", tone: "destructive" },
     // PAY-RETRY: still `menunggu` in the row, past its window — derived, never stored.
-    kedaluwarsa: {
-      label: "Kedaluwarsa",
-      cls: "bg-muted text-muted-foreground",
-    },
-  };
+    kedaluwarsa: { label: "Kedaluwarsa", tone: "secondary" },
+  } as const;
 
   // Print a shipping label (resi) → browser print dialog (Save as PDF / thermal 100×150mm).
   //
@@ -764,7 +754,7 @@ export function OrderDetail({
                   before you read anything else. */}
               {shipment.problemAt && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-md bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400"
+                  className="inline-flex items-center gap-1 rounded-md bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive"
                   title={
                     shipment.problemNote ??
                     "Kurir melaporkan kendala pengiriman."
@@ -814,7 +804,7 @@ export function OrderDetail({
           {canReturn && canWrite && (
             <Button
               variant="outline"
-              className="text-orange-600 hover:text-orange-600"
+              className="text-warning hover:text-warning"
               disabled={pending}
               onClick={() => {
                 setReturnReason(DEFAULT_RETURN_REASON);
@@ -976,10 +966,10 @@ export function OrderDetail({
 
               {/* A discrepancy is information — surface it, do not paper over it. */}
               {money.mismatch && (
-                <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                <div className="mt-4 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                   <div className="space-y-0.5 text-muted-foreground">
-                    <div className="font-medium text-amber-700 dark:text-amber-400">
+                    <div className="font-medium text-warning">
                       Angka pesanan ini tidak cocok
                     </div>
                     <div>
@@ -1018,10 +1008,10 @@ export function OrderDetail({
             </CardHeader>
             <CardContent>
               {returned ? (
-                <div className="flex items-start gap-3 rounded-lg border border-orange-500/25 bg-orange-500/5 p-3">
-                  <Undo2 className="mt-0.5 size-5 shrink-0 text-orange-500" />
+                <div className="flex items-start gap-3 rounded-lg border border-warning/25 bg-warning/5 p-3">
+                  <Undo2 className="mt-0.5 size-5 shrink-0 text-warning" />
                   <div className="space-y-1 text-sm">
-                    <div className="font-medium text-orange-700 dark:text-orange-400">
+                    <div className="font-medium text-warning">
                       Paket kembali (retur)
                     </div>
                     <div className="text-muted-foreground">
@@ -1043,10 +1033,10 @@ export function OrderDetail({
                   </div>
                 </div>
               ) : cancelled ? (
-                <div className="flex items-center gap-3 rounded-lg border border-red-500/20 bg-red-500/5 p-3">
-                  <XCircle className="size-5 text-red-500" />
+                <div className="flex items-center gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+                  <XCircle className="size-5 text-destructive" />
                   <div className="text-sm">
-                    <div className="font-medium text-red-600 dark:text-red-400">
+                    <div className="font-medium text-destructive">
                       Pesanan dibatalkan
                     </div>
                     <div className="text-muted-foreground">
@@ -1172,8 +1162,8 @@ export function OrderDetail({
                   screen, it is true RIGHT NOW. It is not dismissable by hand on purpose: a seller
                   clicking it away would not unstick the parcel, it would only unstick the warning. */}
               {shipment.problemAt && (
-                <div className="space-y-1 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2">
-                  <div className="flex items-center gap-2 text-xs font-medium text-red-700 dark:text-red-400">
+                <div className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2">
+                  <div className="flex items-center gap-2 text-xs font-medium text-destructive">
                     <AlertTriangle className="size-4 shrink-0" /> Kendala
                     pengiriman
                   </div>
@@ -1210,7 +1200,7 @@ export function OrderDetail({
                     {shipment.awb}
                   </span>
                 ) : booked ? (
-                  <span className="text-amber-700 dark:text-amber-400">
+                  <span className="text-warning">
                     Menunggu resi dari kurir
                   </span>
                 ) : (
@@ -1247,7 +1237,7 @@ export function OrderDetail({
                   <span
                     className={
                       shipment.payment.blocking
-                        ? "text-right font-medium text-red-600 dark:text-red-400"
+                        ? "text-right font-medium text-destructive"
                         : "text-right text-muted-foreground"
                     }
                   >
@@ -1295,7 +1285,7 @@ export function OrderDetail({
                 <div
                   className={
                     "space-y-2 rounded-lg px-3 py-2 " +
-                    (hasResi ? "bg-emerald-500/10" : "bg-amber-500/10")
+                    (hasResi ? "bg-success/10" : "bg-warning/10")
                   }
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1303,8 +1293,8 @@ export function OrderDetail({
                       className={
                         "flex items-center gap-2 text-xs font-medium " +
                         (hasResi
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-amber-700 dark:text-amber-400")
+                          ? "text-success"
+                          : "text-warning")
                       }
                     >
                       <Truck className="size-4" />
@@ -1327,7 +1317,7 @@ export function OrderDetail({
                           variant="outline"
                           disabled={cancelling}
                           onClick={() => setCancelAsk(true)}
-                          className="text-red-600 hover:text-red-600"
+                          className="text-destructive hover:text-destructive"
                         >
                           {cancelling ? "…" : "Batalkan"}
                         </Button>
@@ -1380,10 +1370,10 @@ export function OrderDetail({
                 </span>
               </div>
               {address?.street && !address.cityMatchesOrder && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5 text-xs">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 p-2.5 text-xs">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                   <div className="space-y-0.5 text-muted-foreground">
-                    <div className="font-medium text-amber-700 dark:text-amber-400">
+                    <div className="font-medium text-warning">
                       Alamat tersimpan pelanggan beda kota
                     </div>
                     <div>
@@ -1445,25 +1435,17 @@ export function OrderDetail({
               {payment && (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Status</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${PAY_STATUS[payment.expired ? "kedaluwarsa" : payment.status].cls}`}
-                  >
+                  <Badge variant={PAY_STATUS[payment.expired ? "kedaluwarsa" : payment.status].tone}>
                     {PAY_STATUS[payment.expired ? "kedaluwarsa" : payment.status].label}
-                  </span>
+                  </Badge>
                 </div>
               )}
               {refundWarning && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs"
-                  data-paid-after-cancel
-                >
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
-                  <div className="space-y-0.5">
-                    <div className="font-medium text-amber-700 dark:text-amber-400">{refundWarning.title}</div>
-                    <div className="text-muted-foreground">{refundWarning.body}</div>
-                  </div>
-                </div>
+                <Alert variant="warning" data-paid-after-cancel>
+                  <AlertTriangle aria-hidden />
+                  <AlertTitle>{refundWarning.title}</AlertTitle>
+                  <AlertDescription>{refundWarning.body}</AlertDescription>
+                </Alert>
               )}
               {payment?.status === "menunggu" && !payment.expired && payment.expiresAtLabel && (
                 <div className="flex items-center justify-between gap-2">
@@ -1487,9 +1469,9 @@ export function OrderDetail({
                             {i + 1}. {a.createdAtLabel}
                             {a.channelCode ? ` · ${a.channelCode}` : ""}
                           </span>
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 font-medium ${PAY_STATUS[key].cls}`}>
+                          <Badge variant={PAY_STATUS[key].tone}>
                             {PAY_STATUS[key].label}
-                          </span>
+                          </Badge>
                         </li>
                       );
                     })}
@@ -1517,11 +1499,9 @@ export function OrderDetail({
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-muted-foreground">Pengembalian dana</span>
                   <span className="text-right">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${REFUND_STATUS[refund.status].cls}`}
-                    >
+                    <Badge variant={REFUND_STATUS[refund.status].tone}>
                       {REFUND_STATUS[refund.status].label} · {IDR(refund.amount)}
-                    </span>
+                    </Badge>
                     {refund.status === "selesai" && refund.paidAtLabel && (
                       <span className="mt-1 block text-xs text-muted-foreground">
                         {refund.paidAtLabel}
@@ -1679,8 +1659,8 @@ export function OrderDetail({
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                     financial.reconciliationStatus === "cocok"
-                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                      : "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                      ? "bg-success/10 text-success"
+                      : "bg-warning/10 text-warning"
                   }`}
                 >
                   {financial.reconciliationStatus === "cocok"
@@ -1790,7 +1770,7 @@ export function OrderDetail({
                 </span>
               </div>
               {financial.source === "legacy" && (
-                <p className="rounded-md bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
+                <p className="rounded-md bg-warning/10 p-2 text-xs text-warning">
                   Pesanan lama tidak memiliki pembagian diskon barang/ongkir.
                   Nilai historis tidak diubah otomatis.
                 </p>
@@ -1842,10 +1822,10 @@ export function OrderDetail({
           {/* The booking blocker the merchant can actually fix. Stays on screen until resolved —
               a toast that vanishes is not an error message for a setup problem. */}
           {senderError && (
-            <div className="mt-2 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-xs">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-500" />
+            <div className="mt-2 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <div className="space-y-1.5 text-muted-foreground">
-                <div className="font-medium text-red-600 dark:text-red-400">
+                <div className="font-medium text-destructive">
                   Pengiriman tidak bisa dibuat — alamat pengirim belum lengkap
                 </div>
                 <div>{senderError}</div>
@@ -1886,7 +1866,7 @@ export function OrderDetail({
                       <td className="px-3 py-2 font-medium">
                         {r.service}
                         {r.cod && (
-                          <span className="ml-1.5 rounded bg-emerald-500/12 px-1 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                          <span className="ml-1.5 rounded bg-success/12 px-1 py-0.5 text-[10px] font-medium text-success">
                             COD
                           </span>
                         )}
@@ -2036,7 +2016,7 @@ export function OrderDetail({
                   {track.awb ? (
                     <span className="font-mono font-medium">{track.awb}</span>
                   ) : (
-                    <span className="text-amber-700 dark:text-amber-400">
+                    <span className="text-warning">
                       Belum diterbitkan kurir
                     </span>
                   )}
@@ -2059,8 +2039,8 @@ export function OrderDetail({
                 className={
                   "rounded-lg border p-3 text-xs leading-snug " +
                   (track.ok
-                    ? "border-emerald-500/30 bg-emerald-500/5"
-                    : "border-amber-500/30 bg-amber-500/5")
+                    ? "border-success/30 bg-success/5"
+                    : "border-warning/30 bg-warning/5")
                 }
               >
                 {track.message}
@@ -2099,7 +2079,7 @@ export function OrderDetail({
             <DialogTitle>Tandai retur — {order.id}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="rounded-lg border border-orange-500/25 bg-orange-500/5 p-3 text-sm text-muted-foreground">
+            <div className="rounded-lg border border-warning/25 bg-warning/5 p-3 text-sm text-muted-foreground">
               Paket dianggap kembali ke gudang. Stok {totalQty} item akan{" "}
               <span className="font-medium text-foreground">
                 ditambahkan kembali

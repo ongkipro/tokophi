@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDownToLine, CalendarDays, ChevronDown, Clock, Info, Loader2, Undo2, Wallet } from "lucide-react";
+import { Alert } from "@tokophi/ui/alert";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
@@ -67,17 +68,17 @@ function groupByDay<T extends { createdAt: Date | string | number; amount: numbe
 }
 
 const PAYOUT_LABEL: Record<string, { label: string; cls: string }> = {
-  menunggu: { label: "Menunggu", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  diproses: { label: "Diproses", cls: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
-  selesai: { label: "Selesai", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  gagal: { label: "Gagal", cls: "bg-red-500/12 text-red-600 dark:text-red-400" },
+  menunggu: { label: "Menunggu", cls: "bg-warning/15 text-warning" },
+  diproses: { label: "Diproses", cls: "bg-info/12 text-info" },
+  selesai: { label: "Selesai", cls: "bg-success/12 text-success" },
+  gagal: { label: "Gagal", cls: "bg-destructive/12 text-destructive" },
 };
 
 /** A ledger row's status in the merchant's words — `payout` rows are stored as `available`. */
 function movementStatus(m: Movement): { label: string; cls: string } {
-  if (m.kind === "payout") return { label: "Sudah ditarik", cls: "bg-blue-500/12 text-blue-600 dark:text-blue-400" };
-  if (m.status === "pending") return { label: "Dalam proses", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" };
-  return { label: "Belum ditarik", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" };
+  if (m.kind === "payout") return { label: "Sudah ditarik", cls: "bg-info/12 text-info" };
+  if (m.status === "pending") return { label: "Dalam proses", cls: "bg-warning/15 text-warning" };
+  return { label: "Belum ditarik", cls: "bg-success/12 text-success" };
 }
 
 /**
@@ -267,12 +268,9 @@ export function SaldoClient({
       />
 
       {/* SOM-6a (ADR 0023): platform ledger is read-only history; no new withdrawals are created. */}
-      <div
-        data-saldo-readonly=""
-        className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
-      >
+      <Alert variant="info" role="note" data-saldo-readonly="" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2.5 text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
           <p>
             <span className="font-medium text-foreground">Mode riwayat:</span> TokoΦ tidak lagi menahan dana hasil penjualan atau membuka penarikan saldo baru. Pembeli mentransfer langsung ke rekening bank Anda atau lewat akun pembayaran Anda sendiri.
           </p>
@@ -280,7 +278,7 @@ export function SaldoClient({
         <Button size="sm" variant="outline" className="shrink-0" nativeButton={false} render={<Link href="/pengaturan?section=rekening" />}>
           Atur rekening penerima transfer
         </Button>
-      </div>
+      </Alert>
 
       {/* ── Ringkasan riwayat ─────────────────────────────────────────────── */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -402,7 +400,7 @@ export function SaldoClient({
                                     <CalendarDays className="size-3.5 text-muted-foreground" /> {day.label}
                                     <span className="font-normal text-muted-foreground">· {day.rows.length} mutasi</span>
                                   </span>
-                                  <span className={`text-xs font-medium tabular-nums ${day.net < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
+                                  <span className={`text-xs font-medium tabular-nums ${day.net < 0 ? "text-destructive" : "text-success"}`}>
                                     {day.net < 0 ? "−" : "+"}{IDR(Math.abs(day.net))}
                                   </span>
                                 </div>
@@ -442,7 +440,7 @@ export function SaldoClient({
                                   </Badge>
                                 </TableCell>
                                 <TableCell
-                                  className={`text-right tabular-nums ${m.amount < 0 ? "text-red-600 dark:text-red-400" : ""}`}
+                                  className={`text-right tabular-nums ${m.amount < 0 ? "text-destructive" : ""}`}
                                 >
                                   {m.amount < 0 ? "−" : "+"}
                                   {IDR(Math.abs(m.amount))}
@@ -624,7 +622,7 @@ export function SaldoClient({
                                     money is back in the balance), selesai ⇒ the operator's bank
                                     transfer reference — the number to match against mutasi rekening. */}
                                 {p.status === "gagal" && p.note && (
-                                  <div className="text-xs text-red-600 dark:text-red-400">Alasan: {p.note}</div>
+                                  <div className="text-xs text-destructive">Alasan: {p.note}</div>
                                 )}
                                 {p.status === "selesai" && p.note && (
                                   <div className="text-xs text-muted-foreground">Ref: {p.note}</div>

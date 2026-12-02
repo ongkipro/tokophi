@@ -2,16 +2,16 @@ import type { CommissionState, MyStore } from "../data/affiliate";
 
 export const STATUS_LABEL = {
   menunggu: { text: "Menunggu persetujuan", tone: "warning" },
-  aktif: { text: "Aktif", tone: "done" },
-  ditolak: { text: "Ditolak", tone: "danger" },
-  nonaktif: { text: "Nonaktif", tone: "muted" },
+  aktif: { text: "Aktif", tone: "success" },
+  ditolak: { text: "Ditolak", tone: "destructive" },
+  nonaktif: { text: "Nonaktif", tone: "secondary" },
 } as const;
 
 /** What each programme status means for the affiliate, in one sentence — and what to do next. */
 export const STATUS_NOTE: Record<MyStore["status"], string> = {
   aktif: "",
-  menunggu: "Seller sedang meninjau pendaftaran Anda. Kode dan link Anda aktif begitu disetujui.",
-  ditolak: "Pendaftaran tidak disetujui seller. Ada pertanyaan? Hubungi tokonya langsung.",
+  menunggu: "Seller sedang meninjau pendaftaran Anda. Link dan kode akan aktif setelah disetujui.",
+  ditolak: "Seller tidak menyetujui pendaftaran ini. Hubungi toko jika ada pertanyaan.",
   nonaktif: "Seller menonaktifkan kode ini. Pesanan baru tidak menghasilkan komisi; komisi yang sudah tercatat tetap tampil.",
 };
 
@@ -38,16 +38,13 @@ export function waShareUrl(storeName: string, link: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-/** "Rina Wulandari" → "Rina" (the greeting). */
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
-
-export const STATE_LABEL: Record<CommissionState, { text: string; tone: string }> = {
-  belum_selesai: { text: "Pesanan belum selesai", tone: "muted" },
+export const STATE_LABEL = {
+  belum_selesai: { text: "Pesanan belum selesai", tone: "secondary" },
   ditahan: { text: "Ditahan", tone: "warning" },
-  siap: { text: "Siap dibayar", tone: "done" },
+  siap: { text: "Siap dibayar", tone: "success" },
   dibayar: { text: "Sudah dibayar", tone: "info" },
-  batal: { text: "Batal", tone: "danger" },
-};
+  batal: { text: "Batal", tone: "destructive" },
+} as const satisfies Record<CommissionState, { text: string; tone: string }>;
 
 export const dateId = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
@@ -57,15 +54,6 @@ export function stateText(c: { state: CommissionState; eligibleAt: Date | null; 
   if (c.state === "dibayar" && c.paidAt) return `Dibayar ${dateId(c.paidAt)}`;
   return STATE_LABEL[c.state].text;
 }
-
-/** Store initials for the avatar. */
-export const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("") || "?";
 
 /** 1000 bps → "10%", 750 → "7,5%" (id-ID decimal comma). */
 export const ratePct = (bps: number) => `${(bps / 100).toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;

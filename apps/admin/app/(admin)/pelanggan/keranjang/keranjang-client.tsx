@@ -251,7 +251,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
                       <Button
                         size="sm"
                         variant={c.contactedLabel ? "outline" : "default"}
-                        className={c.contactedLabel ? "gap-1.5" : "gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"}
+                        className={c.contactedLabel ? "gap-1.5" : "gap-1.5 bg-primary text-primary-foreground hover:bg-primary/80"}
                         disabled={pending && busyId === c.id}
                         onClick={() => contact(c)}
                       >

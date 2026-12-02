@@ -86,7 +86,7 @@ function ReturnRateTile({ returns: r }: { returns: ReturnSummary }) {
           only signal. With nothing shipped, `rate` is 0 and it draws nothing. */}
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className={cn("h-full rounded-full", bad ? "bg-destructive" : "bg-emerald-500")}
+          className={cn("h-full rounded-full", bad ? "bg-destructive" : "bg-success")}
           style={{ width: `${Math.min(100, rate)}%` }}
         />
       </div>

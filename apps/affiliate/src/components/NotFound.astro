@@ -1,0 +1,10 @@
+---
+import ActionLink from "./ActionLink.astro";
+
+const signedIn = !!Astro.locals.account;
+---
+<section class="mx-auto flex max-w-md flex-col items-start gap-4">
+  <h1>Halaman tidak ditemukan</h1>
+  <p class="text-sm text-muted-foreground">Periksa alamat halaman atau kembali ke halaman utama.</p>
+  {signedIn ? <ActionLink href="/">Kembali ke Ringkasan</ActionLink> : <ActionLink href="/masuk">Masuk</ActionLink>}
+</section>

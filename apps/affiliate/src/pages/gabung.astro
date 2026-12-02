@@ -3,11 +3,18 @@
 // links here as `/gabung?toko=<slug>`. Two steps on one URL, both plain forms: store (GET ?toko=) →
 // application (POST). The application uses the ACCOUNT's own name and WhatsApp; the merchant approves.
 import Layout from "../layouts/Layout.astro";
-import Icon from "../components/Icon.astro";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Button } from "@tokophi/ui/button";
+import { Alert, AlertTitle } from "@tokophi/ui/alert";
+import { Input } from "@tokophi/ui/input";
+import { Label } from "@tokophi/ui/label";
+import ActionLink from "../components/ActionLink.astro";
+import { Badge } from "@tokophi/ui/badge";
+import { Separator } from "@tokophi/ui/separator";
 import { db } from "@tokophi/db";
 import { joinProgramme, joinableStore, myAffiliateStores, type JoinResult } from "../data/affiliate";
 import { signInUrl, slugFromInput, storefrontOrigin } from "../lib/nav";
-import { STATUS_LABEL, initials } from "../lib/view";
+import { STATUS_LABEL } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) {
@@ -51,62 +58,66 @@ if (Astro.request.method === "POST" && store && !mine) {
 }
 ---
 <Layout title="Gabung program toko" active="gabung">
-  <div class="stack narrow">
+  <div class="mx-auto flex max-w-md flex-col gap-5">
     {!store ? (
       <>
-        <header class="page-head">
+        <header class="flex flex-col gap-2">
           <h1>Gabung program toko</h1>
-          <p class="lead">Daftar ke program affiliate sebuah toko TokoΦ. Seller meninjau pendaftaran Anda; setelah disetujui, kode dan link Anda muncul di Ringkasan.</p>
+          <p class="text-sm text-muted-foreground">Gunakan alamat toko yang ingin Anda promosikan.</p>
         </header>
-        <form class="card" method="get" novalidate role="search" aria-label="Cari toko">
-          <div class="field">
-            <label for="toko">Alamat toko</label>
-            <input id="toko" name="toko" value={raw} inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off" placeholder="namatoko.tokophi.id" autofocus={!!lookupError} aria-invalid={lookupError ? "true" : undefined} aria-describedby={lookupError ? "toko-err toko-help" : "toko-help"} />
-            {lookupError && <p class="error" id="toko-err">{lookupError}</p>}
-            <p class="help" id="toko-help">Ketik nama tokonya di alamat, mis. <span class="code">batiknusantara</span>, atau tempel link toko/produknya.</p>
-          </div>
-          <button class="button primary block" type="submit">Cari toko</button>
-        </form>
-        <section class="card">
-          <h2>Diundang seller?</h2>
-          <p class="muted">Jika seller mengirim <strong>link undangan</strong>, cukup buka link itu saat masuk dengan akun ini. Tidak perlu mendaftar lagi di sini.</p>
+        <Card><CardContent>
+          <form method="get" novalidate role="search" aria-label="Cari toko" class="flex flex-col gap-4">
+            <div class="flex min-w-0 flex-col gap-2">
+              <Label htmlFor="toko">Alamat toko</Label>
+              <Input id="toko" name="toko" defaultValue={raw} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="search" autoComplete="off" placeholder="namatoko.tokophi.id" className="h-11" autoFocus={!!lookupError} aria-invalid={!!lookupError} aria-describedby={lookupError ? "toko-err toko-help" : "toko-help"} />
+              {lookupError && <p class="text-sm text-destructive" id="toko-err">{lookupError}</p>}
+              <p class="text-sm text-muted-foreground" id="toko-help">Masukkan nama di alamat toko atau tempel link toko atau produknya.</p>
+            </div>
+            <Button type="submit" className="min-h-11 self-start">Cari toko</Button>
+          </form>
+        </CardContent></Card>
+        <section class="flex flex-col gap-2 border-t pt-4">
+          <h2>Sudah diundang seller?</h2>
+          <p class="text-sm text-muted-foreground">Buka link undangan dari seller saat masuk dengan akun ini. Tidak perlu mengajukan pendaftaran baru.</p>
         </section>
       </>
     ) : (
       <>
-        <header class="page-head">
-          <h1>Gabung affiliate {store.name}</h1>
-          <p class="lead">Kirim pendaftaran, lalu seller meninjaunya. Statusnya tampil di Ringkasan.</p>
+        <header class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div class="min-w-0">
+            <p class="text-sm text-muted-foreground">Gabung program toko</p>
+            <h1 class="wrap-anywhere">{store.name}</h1>
+            <p class="text-sm text-muted-foreground wrap-anywhere">{storefrontOrigin(store.slug).replace(/^https:\/\//, "")}</p>
+          </div>
+          <ActionLink variant="outline" href="/gabung">Ganti toko</ActionLink>
         </header>
-        <section class="card prog-head" aria-label="Toko yang dipilih">
-          <span class="mark" aria-hidden="true">{initials(store.name)}</span>
-          <span><span class="prog-name">{store.name}</span><span class="prog-sub">{storefrontOrigin(store.slug).replace(/^https:\/\//, "")}</span></span>
-          <a class="button secondary" href="/gabung">Ganti</a>
-        </section>
         {mine ? (
-          <section class="card">
+          <Card><CardContent><div class="flex flex-col gap-4">
             <h2>Anda sudah terdaftar di program ini</h2>
-            <p class="prog-sub"><span class={`badge ${STATUS_LABEL[mine.status].tone}`}>{STATUS_LABEL[mine.status].text}</span><span>Kode <span class="code">{mine.code}</span></span></p>
-            <div class="actions"><a class="button primary" href={`/toko/${mine.affiliateId}`}>Buka program</a></div>
-          </section>
+            <Badge variant={STATUS_LABEL[mine.status].tone}>{STATUS_LABEL[mine.status].text}</Badge>
+            <ActionLink class="self-start" href={`/toko/${mine.affiliateId}`}>Buka program</ActionLink>
+          </div></CardContent></Card>
         ) : (
-          <form class="card" method="post" novalidate>
-            <h2>Data pendaftaran</h2>
-            {formError && <p class="alert" role="alert">{formError}</p>}
-            <p class="state-note"><Icon name="user" /><span>Seller menerima nama <strong>{account.name}</strong> dan WhatsApp <span class="num">{account.phone}</span> dari akun Anda.</span></p>
-            <div class="field">
-              <label for="note">Di mana Anda akan promosi? <span class="opt">(opsional)</span></label>
-              <input id="note" name="note" maxlength="200" value={v.note} autocapitalize="sentences" placeholder="mis. TikTok @nama, grup WhatsApp reseller" aria-describedby="note-help" />
-              <p class="help" id="note-help">Membantu seller memutuskan lebih cepat.</p>
-            </div>
-            <hr class="divider" />
-            <p class="form-group-title">Rekening untuk komisi <span class="opt">(opsional)</span></p>
-            <p class="help">Komisi ditransfer langsung oleh toko. Setelah terdaftar, perubahan rekening lewat seller.</p>
-            <div class="field"><label for="bankName">Bank / e-wallet</label><input id="bankName" name="bankName" maxlength="60" value={v.bankName} autocomplete="off" placeholder="mis. BCA, GoPay" /></div>
-            <div class="field"><label for="bankAccount">Nomor rekening</label><input id="bankAccount" name="bankAccount" inputmode="numeric" maxlength="40" autocomplete="off" value={v.bankAccount} /></div>
-            <div class="field"><label for="bankHolder">Atas nama</label><input id="bankHolder" name="bankHolder" maxlength="80" autocomplete="off" autocapitalize="words" value={v.bankHolder} /></div>
-            <button class="button primary block" type="submit">Kirim pendaftaran</button>
-          </form>
+          <Card><CardContent>
+            <form method="post" novalidate class="flex flex-col gap-4">
+              <h2>Data pendaftaran</h2>
+              {formError && <Alert variant="destructive"><AlertTitle>{formError}</AlertTitle></Alert>}
+              <p class="text-sm text-muted-foreground wrap-anywhere">Seller menerima nama <strong>{account.name}</strong> dan nomor WhatsApp <span class="tabular-nums">{account.phone}</span> dari akun Anda. Status pendaftaran bisa dilihat di Ringkasan.</p>
+              <div class="flex min-w-0 flex-col gap-2">
+                <Label htmlFor="note">Di mana Anda akan promosi? <span class="text-muted-foreground">(opsional)</span></Label>
+                <Input id="note" name="note" maxLength={200} defaultValue={v.note} autoCapitalize="sentences" placeholder="Mis. TikTok atau grup WhatsApp" className="h-11" />
+              </div>
+              <Separator />
+              <fieldset class="flex flex-col gap-4">
+                <legend class="mb-2 font-medium">Rekening untuk komisi <span class="text-sm text-muted-foreground">(opsional)</span></legend>
+                <p class="text-sm text-muted-foreground">Komisi ditransfer langsung oleh toko. Perubahan rekening setelah mendaftar dilakukan melalui seller.</p>
+                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankName">Bank / e-wallet</Label><Input id="bankName" name="bankName" maxLength={60} defaultValue={v.bankName} autoComplete="off" className="h-11" /></div>
+                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankAccount">Nomor rekening</Label><Input id="bankAccount" name="bankAccount" inputMode="numeric" maxLength={40} autoComplete="off" defaultValue={v.bankAccount} className="h-11" /></div>
+                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankHolder">Atas nama</Label><Input id="bankHolder" name="bankHolder" maxLength={80} autoComplete="off" autoCapitalize="words" defaultValue={v.bankHolder} className="h-11" /></div>
+              </fieldset>
+              <Button type="submit" className="min-h-11">Kirim pendaftaran</Button>
+            </form>
+          </CardContent></Card>
         )}
       </>
     )}

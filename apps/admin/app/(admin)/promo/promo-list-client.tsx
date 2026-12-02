@@ -13,7 +13,34 @@ import type { LandingListRow } from "@/lib/data/landing";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
+
+function PromoCard({ href, title, image, enabled, shareUrl, copied, onCopy, slug, product }: {
+  href: string; title: string; image?: string | null; enabled: boolean; shareUrl: string;
+  copied: boolean; onCopy: () => void; slug?: string; product?: string;
+}) {
+  return (
+    <DataCard
+      title={<Link href={href} className="block min-h-11 content-center font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-ring">{title}</Link>}
+      lead={image ? <ProductThumb src={image} alt="" className="size-10 shrink-0" /> : undefined}
+      badge={<Badge variant={enabled ? "success" : "secondary"}>{enabled ? "Aktif" : "Nonaktif"}</Badge>}
+      media={enabled && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="min-h-11" onClick={onCopy}>
+            {copied ? <Check className="text-success" /> : <Copy />} {copied ? "Disalin" : "Salin link"}
+          </Button>
+          <Button variant="outline" className="min-h-11" nativeButton={false} render={<a href={shareUrl} target="_blank" rel="noreferrer" />}>
+            <ExternalLink /> Buka halaman
+          </Button>
+        </div>
+      )}
+    >
+      {slug && <DataRow label="Slug"><span className="wrap-anywhere">/lp/{slug}</span></DataRow>}
+      {product && <DataRow label="Produk"><span className="wrap-anywhere">{product}</span></DataRow>}
+    </DataCard>
+  );
+}
 
 export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; landings: LandingListRow[] }) {
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -43,82 +70,89 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
             <span>{rows.length} produk</span>
             <span>{enabledCount} halaman promo aktif</span>
           </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[60%]">Produk</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.productId}>
-                  <TableCell className="max-w-lg">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ProductThumb src={r.image ?? undefined} alt={r.name} className="h-10 w-10 shrink-0" />
-                      <Link
-                        href={`/promo/${r.productId}`}
-                        className="line-clamp-2 min-w-0 flex-1 whitespace-normal break-words font-medium hover:underline"
-                        title={r.name}
-                      >
-                        {r.name}
-                      </Link>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {r.enabled ? (
-                      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Aktif</Badge>
-                    ) : (
-                      <Badge variant="secondary">Nonaktif</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1">
-                      {r.enabled && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => copy(r.shareUrl, r.productId)}
-                            title="Salin link"
+          <ResponsiveTable
+            table={
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[60%]">Produk</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Aksi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r) => (
+                    <TableRow key={r.productId}>
+                      <TableCell className="max-w-lg">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <ProductThumb src={r.image ?? undefined} alt={r.name} className="h-10 w-10 shrink-0" />
+                          <Link
+                            href={`/promo/${r.productId}`}
+                            className="line-clamp-2 min-w-0 flex-1 whitespace-normal break-words font-medium hover:underline"
+                            title={r.name}
                           >
-                            {copied === r.productId ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-                          </Button>
+                            {r.name}
+                          </Link>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {r.enabled ? (
+                          <Badge variant="success">Aktif</Badge>
+                        ) : (
+                          <Badge variant="secondary">Nonaktif</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-1">
+                          {r.enabled && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => copy(r.shareUrl, r.productId)}
+                                title="Salin link"
+                              >
+                                {copied === r.productId ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                nativeButton={false}
+                                title="Buka halaman"
+                                render={<a href={r.shareUrl} target="_blank" rel="noreferrer" />}
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             nativeButton={false}
-                            title="Buka halaman"
-                            render={<a href={r.shareUrl} target="_blank" rel="noreferrer" />}
+                            render={<Link href={`/promo/${r.productId}`} />}
                           >
-                            <ExternalLink className="h-4 w-4" />
+                            <Pencil className="mr-1.5 h-4 w-4" />
+                            Atur
                           </Button>
-                        </>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        nativeButton={false}
-                        render={<Link href={`/promo/${r.productId}`} />}
-                      >
-                        <Pencil className="mr-1.5 h-4 w-4" />
-                        Atur
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-12 text-center text-muted-foreground">
-                    <Rocket className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                    Belum ada produk aktif untuk dibuat halaman promo.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {rows.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={3} className="py-12 text-center text-muted-foreground">
+                        <Rocket className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                        Belum ada produk aktif untuk dibuat halaman promo.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            }
+            cards={rows.length ? rows.map((r) => (
+              <PromoCard key={r.productId} href={`/promo/${r.productId}`} title={r.name} image={r.image} enabled={r.enabled} shareUrl={r.shareUrl} copied={copied === r.productId} onCopy={() => copy(r.shareUrl, r.productId)} />
+            )) : <p className="p-6 text-center text-sm text-muted-foreground">Belum ada produk aktif untuk dibuat halaman promo.</p>}
+          />
         </CardContent>
       </Card>
 
@@ -133,7 +167,8 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
               <Plus className="mr-1.5 h-4 w-4" /> Buat baru
             </Button>
           </div>
-          <Table>
+          <ResponsiveTable
+            table={<Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[36%]">Judul / Slug</TableHead>
@@ -163,7 +198,7 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
                   <TableCell className="max-w-xs"><span className="line-clamp-2 whitespace-normal break-words text-sm text-muted-foreground" title={l.productName}>{l.productName}</span></TableCell>
                   <TableCell>
                     {l.enabled ? (
-                      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Aktif</Badge>
+                      <Badge variant="success">Aktif</Badge>
                     ) : (
                       <Badge variant="secondary">Nonaktif</Badge>
                     )}
@@ -173,7 +208,7 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
                       {l.enabled && (
                         <>
                           <Button variant="ghost" size="sm" onClick={() => copy(l.shareUrl, l.id)} title="Salin link">
-                            {copied === l.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                            {copied === l.id ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
                           </Button>
                           <Button variant="ghost" size="sm" nativeButton={false} title="Buka halaman" render={<a href={l.shareUrl} target="_blank" rel="noreferrer" />}>
                             <ExternalLink className="h-4 w-4" />
@@ -196,7 +231,11 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
                 </TableRow>
               )}
             </TableBody>
-          </Table>
+            </Table>}
+            cards={landings.length ? landings.map((l) => (
+              <PromoCard key={l.id} href={`/promo/html/${l.id}`} title={l.title} slug={l.slug} product={l.productName} enabled={l.enabled} shareUrl={l.shareUrl} copied={copied === l.id} onCopy={() => copy(l.shareUrl, l.id)} />
+            )) : <p className="p-6 text-center text-sm text-muted-foreground">Belum ada landing HTML. Klik “Buat baru” untuk menempel HTML Anda.</p>}
+          />
         </CardContent>
       </Card>
     </div>

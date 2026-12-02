@@ -58,11 +58,11 @@ import { createLead, setLeadStage, deleteLead } from "@/lib/actions/crm";
 
 // Board columns (kalah is intentionally excluded — still counted for closing rate).
 const COLUMNS: { stage: LeadStage; title: string; accent: string }[] = [
-  { stage: "baru", title: "Baru", accent: "bg-slate-400" },
-  { stage: "dihubungi", title: "Dihubungi", accent: "bg-blue-500" },
-  { stage: "nego", title: "Negosiasi", accent: "bg-amber-500" },
-  { stage: "closing", title: "Closing", accent: "bg-violet-500" },
-  { stage: "menang", title: "Menang", accent: "bg-emerald-500" },
+  { stage: "baru", title: "Baru", accent: "bg-muted-foreground" },
+  { stage: "dihubungi", title: "Dihubungi", accent: "bg-info" },
+  { stage: "nego", title: "Negosiasi", accent: "bg-warning" },
+  { stage: "closing", title: "Closing", accent: "bg-primary" },
+  { stage: "menang", title: "Menang", accent: "bg-success" },
 ];
 
 // All stages a lead can be moved to (COLUMNS + the off-board "kalah").
@@ -75,11 +75,11 @@ const SOURCE_META: Record<
   LeadSource,
   { icon: LucideIcon; className: string }
 > = {
-  WhatsApp: { icon: MessageSquare, className: "text-emerald-600" },
-  Instagram: { icon: Camera, className: "text-pink-500" },
+  WhatsApp: { icon: MessageSquare, className: "text-success" },
+  Instagram: { icon: Camera, className: "text-primary" },
   TikTok: { icon: Music2, className: "text-foreground" },
-  Referral: { icon: UserPlus, className: "text-blue-500" },
-  Marketplace: { icon: Store, className: "text-orange-500" },
+  Referral: { icon: UserPlus, className: "text-info" },
+  Marketplace: { icon: Store, className: "text-warning" },
 };
 
 const SOURCES: LeadSource[] = [
@@ -250,7 +250,7 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
           <Button
             size="xs"
             nativeButton={false}
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
+            className="bg-primary text-primary-foreground hover:bg-primary/80"
             render={
               <a
                 href={waHref}

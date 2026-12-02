@@ -18,9 +18,9 @@ export function commissionState(c: {
 }
 
 export const COMMISSION_STATE: Record<CommissionState, { label: string; className: string }> = {
-  belum_selesai: { label: "Pesanan berjalan", className: "bg-blue-500/10 text-blue-700 dark:text-blue-400" },
-  ditahan: { label: "Masa retur", className: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
-  siap: { label: "Siap dibayar", className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+  belum_selesai: { label: "Pesanan berjalan", className: "bg-info/10 text-info" },
+  ditahan: { label: "Masa retur", className: "bg-warning/10 text-warning" },
+  siap: { label: "Siap dibayar", className: "bg-success/10 text-success" },
   dibayar: { label: "Dibayar", className: "bg-muted text-muted-foreground" },
   batal: { label: "Batal", className: "bg-muted text-muted-foreground line-through" },
 };

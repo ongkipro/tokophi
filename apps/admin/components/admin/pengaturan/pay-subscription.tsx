@@ -78,7 +78,7 @@ export function PaySubscription({ firstInvoicePaid, codeDiscountIdr, discountCod
         <button type="button" onClick={() => setCycle("annual")} className={cn("rounded-lg border p-3 text-left transition-colors", cycle === "annual" ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/50")}>
           <div className="flex items-center justify-between"><span className="font-semibold">Tahunan</span>{cycle === "annual" && <Check className="size-4 text-primary" />}</div>
           <div className="mt-0.5 text-sm tabular-nums">{IDR(aTotal.total)}</div>
-          <div className="text-xs text-emerald-600 dark:text-emerald-400">{a.bonusMonth ? `${a.months} bln (1 gratis)` : `hemat ${BILLING.ANNUAL_DISCOUNT_PCT}%`}{a.codeDiscountIdr > 0 ? ` · potongan kode −${IDR(a.codeDiscountIdr)}` : ""}{ppnEnabled ? " · termasuk PPN 11%" : ""}</div>
+          <div className="text-xs text-success">{a.bonusMonth ? `${a.months} bln (1 gratis)` : `hemat ${BILLING.ANNUAL_DISCOUNT_PCT}%`}{a.codeDiscountIdr > 0 ? ` · potongan kode −${IDR(a.codeDiscountIdr)}` : ""}{ppnEnabled ? " · termasuk PPN 11%" : ""}</div>
         </button>
       </div>
 
@@ -131,7 +131,7 @@ export function PaymentView({ detail }: { detail: PaymentDetail }) {
         </div>
       ) : detail.qrImage ? (
         <div className="mt-2 flex flex-col items-center gap-1">
-          <Image src={detail.qrImage} alt="QRIS" width={200} height={200} className="rounded-md bg-white p-2" unoptimized />
+          <Image src={detail.qrImage} alt="QRIS" width={200} height={200} className="rounded-md bg-background p-2" unoptimized />
           <p className="text-xs text-muted-foreground">Scan dengan aplikasi apa pun yang mendukung QRIS</p>
         </div>
       ) : detail.paymentUrl ? (

@@ -5,6 +5,8 @@
 // not shared cookies").
 import { defineConfig } from "astro/config";
 import node from "@astrojs/node";
+import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
 import { loadEnv } from "vite";
 
 // Read with `process.env` at runtime (Docker configures the container); Vite only puts `.env` into
@@ -15,6 +17,7 @@ for (const key of ["DATABASE_URL", "AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CL
 }
 
 export default defineConfig({
+  integrations: [react()],
   output: "server",
   adapter: node({ mode: "standalone" }),
   // Form POSTs are the whole write surface; Astro refuses a cross-origin POST (default, stated).
@@ -25,5 +28,5 @@ export default defineConfig({
   security: { checkOrigin: true, allowedDomains: [{ hostname: "account.tokophi.com", protocol: "https" }] },
   // The dev toolbar floats over the bottom tab bar on a phone; this app is reviewed on phones.
   devToolbar: { enabled: false },
-  vite: { ssr: { external: ["postgres"] } },
+  vite: { plugins: [tailwindcss()], ssr: { external: ["postgres"] } },
 });
