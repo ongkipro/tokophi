@@ -8,7 +8,13 @@
 
 ## Log History & Execution Entries
 
-### [2026-12-03 01:10 UTC] — UI · UI-REVIEW-1202 follow-up: Halaman SEO saved (`0134`), Produk tiles → tabs, affiliate ledger paging (branch `feat/ui-findings-1203`, not merged)
+### [2026-12-02 20:08 UTC] — DEPLOY · `15958885` (PR #532, migration `0134_page_seo`) live on production
+Executor: Main Session. Owner: "ya lanjutkan".
+- **PR #532** merged (`15958885`, head `496a0291`) after 7/7 PR checks; CI on `main` green before the deploy. Full safety dump before deploy: `/tmp/pre-15958885-20261202T1943.dump` on the VPS (4.0 MB).
+- **Deploy:** Coolify `yusyejwr1oi9m9syjyyckrxx`, finished 20:06 UTC. All 7 web containers on `15958885` and `(healthy)`; `migrate` + `seed` `Exited (0)`.
+- **Verified on production (read-only):** `__drizzle_migrations` **135**, newest stamp `1787600013000`; `pages.seo_title` / `seo_desc` both `text`; 0 of 7 pages have SEO set yet, so `/halaman/cara-pemesanan` and `/halaman/kebijakan-privasi` serve the unchanged fallback (`<title>Cara Pemesanan - Batik Nusantara`, description `Cara Pemesanan — Batik Nusantara.`). `app.tokophi.com/login` and `affiliate.tokophi.com/masuk` 200. `ops/tokophi-probe.sh` **exit 0**, disk **59%** / 36 GB free (below the new 65% cleanup line, no manual prune needed this time).
+
+### [2026-12-02 19:20 UTC] — UI · UI-REVIEW-1202 follow-up: Halaman SEO saved (`0134`), Produk tiles → tabs, affiliate ledger paging (branch `feat/ui-findings-1203` → PR #532, merged `15958885`)
 Executor: Main Session. Owner: "lanjutkan temuan UI yang tersisa, mulai dari field SEO halaman yang belum tersimpan".
 - **Halaman SEO (was: typed, never saved):** migration `0134_page_seo` (hand-written, idempotent, stamp `1787600013000` > head) adds `pages.seo_title` + `seo_desc` with column comments. Wired through `schema.ts`, `lib/data/pages.ts`, `lib/actions/pages.ts` (blank → NULL, trimmed; same rule as articles), `CmsPage`, `page-editor.tsx` (loads saved values), storefront `data/content.ts` + `halaman/[handle].astro` (`<title>`/description prefer them, fall back to the old title/description). Panduan `halaman-statis.mdx` now explains the fields instead of warning they do nothing.
 - **Produk:** removed the four tinted stat tiles (they repeated the tab counts); hand-rolled tab buttons → `Tabs`/`TabsList`/`TabsTrigger` in `TabStrip` (same recipe as Pesanan) + an "N kategori" caption. Shared `KpiTile` delta pill emerald/red → `success`/`destructive`; `packages/ui/` added to `test/raw-palette-ratchet.test.ts` (that gap is how the pill survived UI-REVIEW-1202).
