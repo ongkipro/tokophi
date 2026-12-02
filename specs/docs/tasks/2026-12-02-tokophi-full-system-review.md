@@ -21,7 +21,7 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 | Domain | Surface / App | Status Saat Ini | Kekuatan Utama | Gap Terbesar |
 |---|---|---|---|---|
 | **Arsitektur & Infra** | Monorepo, DB, Compose, Cloudflare | 🟢 Solid (single-VPS) | RLS dua-pool, enkripsi AES-GCM, backup lokal + R2 immutable (teruji restore), 7-service watchdog | Tidak ada alerting off-box (uptime cron GH jalan tiap 5–9 jam), belum ada email/WA provider, upload masih volume Docker lokal, UU PDP masih draft |
-| **Dashboard Seller** | `apps/admin` (59 hal, 21 API) | 🟢 Kuat di inti, 🟡 ada fitur setengah jadi | Order state machine, Mengantar + bulk resi/label, transfer `Tandai lunas`, CAS stok varian, RBAC 6 role/19 cap, CAPI dedup | **AutoLaris BYOK plugin (SOM-4) belum dibangun**, Notifikasi palsu (O-22), CRM masih terkunci demo/seed, tidak ada order manual (`/pesanan/baru`), tidak ada media picker/reorder, tabel mobile & limit 50/300 |
+| **Dashboard Seller** | `apps/admin` (59 hal, 21 API) | 🟢 Kuat di inti, 🟡 ada fitur setengah jadi | Order state machine, Mengantar + bulk resi/label, transfer `Tandai lunas`, CAS stok varian, RBAC 6 role/19 cap, CAPI dedup, **plugin AutoLaris BYOK (SOM-4, PR #528)** | SOM-4 belum terbukti dengan pembayaran nyata, Notifikasi palsu (O-22), CRM masih terkunci demo/seed, tidak ada order manual (`/pesanan/baru`), tidak ada media picker/reorder, tabel mobile & limit 50/300 |
 | **Super Admin** | `apps/super-admin` (15 hal, 2 API) | 🟢 Sangat terstruktur | Rank re-read DB tiap request, impersonation 1× grant, audit trail bernamakan operator (O-02), UI semantic token 0 raw palette (5a), hub `/pengiriman` | Sync Pengaturan bisa menimpa flag (O-21), limit 50 toko tanpa paginasi, inkonsistensi tampilan tombol per rank (O-18), belum ada mailer untuk pengingat bayar |
 | **User Pembeli — Storefront** | `apps/storefront` (19 hal, 11 API) | 🟢 Checkout cepat, 🔴 lemah pasca-beli | HTML-first Astro, ongkir live Mengantar, validasi ID `novalidate`, cart recovery WA, COD funnel `/lp` & `/promo` | **Tidak ada halaman publik "Cek Status / Cek Resi"**, tidak ada upload bukti transfer, tidak ada konfirmasi order (email/WA), tidak ada submit ulasan/wishlist |
 | **User Pembeli — Akun TokoΦ** | `apps/account` (11 hal, 5 API) | ⚪ Terbangun, **DORMANT (503)** | Consent eksplisit per toko, HMAC claim token 30 hari, zero auto-match email/HP, session per-device, penutupan akun bersih | Belum aktif di produksi (butuh Google OAuth + `ACCOUNT_CLAIM_SECRET` + persetujuan UU PDP), tidak ada saved address/autofill, tidak ada ekspor data UU PDP, tidak ada login non-Google |
@@ -29,7 +29,7 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 
 ### 5 Blocker / Keputusan Owner Paling Mendesak
 
-1. **SOM-4 (AutoLaris BYOK Plugin):** Saat ini kunci platform sudah dicabut dari checkout (SOM-5), tetapi `apps/admin/lib/plugins/autolaris/` belum dibangun — artinya seller **hanya punya Transfer Manual + COD**, belum ada QRIS/VA otomatis sampai konfirmasi AutoLaris per-akun & callback (§5.3 `PAYMENT_PLUGIN_SPEC.md`) selesai.
+1. **Go-live SOM-4 (AutoLaris BYOK Plugin):** *(direvisi saat review ulang, lihat "Hasil Review — SOM-4")* Plugin sudah di-merge (PR #528, `5076a47b`) dan teruji di kode, tetapi belum ada bukti: deploy ke produksi, satu pembayaran sandbox/nyata per channel dengan kunci toko uji (acceptance `PAYMENT_PLUGIN_SPEC.md` §8), dan jawaban AutoLaris atas §5.3 (1 akun/seller, `callback_url` per transaksi dihormati, fee per akun).
 2. **Mekanisme Partner Share Mengantar & Legal (ADR 0023):** Perlu kepastian tertulis dari Mengantar soal cara pencairan share (rebate periodik vs diskon akun seller) + 1 transaksi nyata SPX & SPX-COD di produksi untuk menutup gerbang SOM-8/SOM-9 secara penuh.
 3. **Alerting Off-Box & Billing Guard (R-20 / BACKUP-OWNER step 3):** Memilih monitor eksternal (UptimeRobot / healthchecks.io) + `BACKUP_HEARTBEAT_URL` + alert saldo Vultr agar insiden outage 70 jam (Sep 2026) tidak terulang.
 4. **Aktivasi Akun TokoΦ (`BUYER-ACCOUNT-ENABLE`) & UU PDP:** Menyetujui teks privasi di `PRIVACY-COMPLIANCE.md`, menetapkan retensi `buyer_sessions`, dan mengisi kredensial Google OAuth di Coolify — atau membangun halaman publik **Cek Resi/Pesanan** untuk pembeli guest terlebih dahulu.
@@ -93,7 +93,7 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 | **SOM-1** | Transfer bank manual (`payments.method='transfer'`, `transfer_destination` `0128`, `markTransferPaid` + `releasePurchase`) | ✅ Merged | `apps/admin/lib/actions/transfer-payment.ts` aktif; demo bank ter-seed |
 | **SOM-2** | Sweep copy Landing, Storefront & Panduan | ✅ Merged (`0868763a`) | `test/som-public-copy.test.ts` + `transfer-copy-guard.test.ts` |
 | **SOM-3** | Plugin payment hook (amandemen ADR 0021) | ✅ Merged | `registry.ts`: `paymentMethods`, `startPayment`, `retryPayment`, `handleCallback` + `transferFallback` |
-| **SOM-4** | **Plugin AutoLaris BYOK (kunci per toko)** | ❌ **Belum dibangun** | `apps/admin/lib/plugins/` hanya berisi `kelola/`. Menunggu konfirmasi AutoLaris (1 akun/seller & callback per akun) |
+| **SOM-4** | **Plugin AutoLaris BYOK (kunci per toko)** | ✅ Merged (PR #528, `5076a47b`) | `apps/admin/lib/plugins/autolaris/{index,wire,sync}.ts` + callback `/api/public/pay/callback/[plugin]/[handle]`. Belum: bukti deploy, pembayaran nyata per channel, jawaban AutoLaris §5.3 |
 | **SOM-5** | Cabut kunci AutoLaris platform dari seluruh jalur order | ✅ Merged | Hanya untuk langganan (`invoices.kind='subscription'`), guard `no-platform-autolaris-in-orders.test.ts` |
 | **SOM-6a** | Bekukan Ledger, `/saldo`, `/pencairan`, Refunds jadi read-only | ✅ Merged | `som-ledger-readonly.test.ts`; CAS terminal tetap aktif untuk baris lama |
 | **SOM-6b** | Hapus layar & kode ledger/payout setelah saldo Rp0 | ⏳ Menunggu | Bertahap setelah seluruh baris historis selesai |
@@ -115,8 +115,8 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 3. **🔴 Media uploads di volume Docker lokal (`tokophi-uploads`):** Disajikan oleh container `admin` (`/api/uploads/`), belum memakai S3/R2 object storage — menjadi hambatan scaling horizontal & pemisahan tanggung jawab.
 4. **🟠 UU PDP (`PRIVACY-COMPLIANCE.md`) masih DRAFT:** Belum direview/disetujui owner & legal; tidak ada DPA dengan Kelola CRM (yang mengirim PII nama/HP/alamat ke `kelolatim.com` saat diaktifkan); tidak ada job pembersihan `buyer_sessions` lama; belum ada alur Data Subject Request / ekspor data; belum ada keputusan transfer data lintas batas (server Singapore untuk data WNI).
 5. **🟠 Hardening Sesi JWT & Keamanan Minor:**
-   - `apps/admin/lib/auth.ts` (`signSession`) dan `apps/super-admin/lib/platform-auth.ts` (`signPlatformSession`) **belum menyematkan/memverifikasi klaim `aud`**, sehingga token HS256 antar-surface belum dipisahkan lewat audience (berbeda dengan `/impersonate`, `account`, dan `affiliate`).
-   - `docker-compose.coolify.yml` masih memakai default kosong `CRON_SECRET: ${CRON_SECRET:-}` (sebaiknya `${CRON_SECRET:?...}` agar fail-closed saat deploy).
+   - *(direview 2026-12-02, lihat "Hasil Review — `aud` JWT")* JWT Seller dan Super Admin memang **tanpa `aud`**, tetapi **tidak bisa dipertukarkan** untuk akses: `getSession()` mewajibkan `userId`+`storeId` lalu membaca ulang `store_users`, dan `getPlatformSession()` mewajibkan `adminId` lalu membaca ulang `platform_admins`. Celah yang tersisa kecil: middleware edge di kedua app meloloskan JWT apa pun yang ditandatangani `AUTH_SECRET` (termasuk token recovery keranjang), sehingga request hanya sampai ke halaman/route lalu ditolak di sana. Hardening, bukan kebocoran.
+   - *(direview 2026-12-02, lihat "Hasil Review — `CRON_SECRET`")* ~~Default kosong `CRON_SECRET:-` di compose~~ **aman**: `cronAuthorized()` menolak semua request cron saat secret kosong di `NODE_ENV=production`. Yang tersisa hanya soal kenyamanan: deploy tanpa secret tidak gagal, cron-nya diam-diam ditolak terus.
    - `tokophi.id` masih `min_tls_version=1.0` (T-4) & Cloudflare Email Obfuscation + long-cache TTL (`N2`) belum diterapkan di zona.
    - `R-12` Google sign-in Seller melewati TOTP 2FA; `R-13` perubahan password/2FA saat impersonation belum diblokir/diaudit eksplisit; `R-14` beberapa baris di `media.ts` masih memakai owner `db`.
    - `R-23`/`R-24`: Dockerfiles single-stage jalan sebagai `root`, `COPY . .` sebelum `npm ci` (memperbesar image ~1.7 GB & memakan disk VPS).
@@ -160,7 +160,7 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 #### Kebutuhan Pengembangan Dashboard Seller (Prioritas)
 
 - **P0 — Kritis Bisnis & Integritas:**
-  1. **Bangun Plugin AutoLaris BYOK (`SOM-4`):** Pasang di `apps/admin/lib/plugins/autolaris/` memanfaatkan kontrak SOM-3 yang sudah siap (`registry.ts`) — enkripsi API key per toko, "Uji koneksi", toggle channel QRIS/VA, callback terisolasi per toko (`/api/public/pay/callback/autolaris/<handle>`), `brokenAt` auto-hide.
+  1. **Buktikan Plugin AutoLaris BYOK (`SOM-4`) di produksi:** kode sudah ada (PR #528). Sisa: konfirmasi deploy, satu pembayaran per channel dengan kunci toko uji (QRIS + VA) dibaca balik di SQL, callback lintas toko ditolak di runtime, dan jawaban AutoLaris §5.3 dicatat.
   2. **Selesaikan Model Diskon (`O-05` / `D1`):** Izinkan edit `starts_at` + `ends_at` eksplisit untuk voucher terjadwal, atau sederhanakan UI menjadi switch `Aktif/Nonaktif` + rentang tanggal agar tidak menipu seller.
   3. **Sembunyikan atau Bangun Notifikasi (`O-22`):** Hapus/sembunyikan 5 toggle palsu di Pengaturan → Notifikasi sampai ada backend notifikasi nyata.
 - **P1 — Fitur Operasional Harian Seller:**
@@ -224,7 +224,7 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
   - Guest checkout murni (tanpa wajib daftar akun).
   - Validasi lokal Indonesia via `<form novalidate>` + `@tokophi/lib/validate` (tidak over-validate nomor HP/nama/alamat, tanpa focus trap blur).
   - Ongkir live Mengantar dari alamat pickup seller (`shipping-quote.ts`), promosi tarif termurah otomatis, 5 syarat COD server-side (`cod.ts`).
-  - Pembayaran mendukung **COD**, **Transfer Bank langsung ke rekening seller** (`payments.method='transfer'`, Rp0 fee), serta **Payment Plugin** (siap saat SOM-4 hadir, dengan `transferFallback`).
+  - Pembayaran mendukung **COD**, **Transfer Bank langsung ke rekening seller** (`payments.method='transfer'`, Rp0 fee), serta **QRIS/VA lewat plugin AutoLaris milik toko** (SOM-4, PR #528; tetap ada `transferFallback` bila plugin gagal/`broken_at`).
   - Voucher (`/api/public/promo`), kode affiliate (`?ref=` / ketik manual), PPN toko, cart recovery via link WA bertanda tangan (`?r=`, 7 hari), serta funnel iklan khusus `/lp/[slug]` & `/promo/[handle]`.
 - **Halaman Sukses (`/checkout/sukses`):** Menampilkan nomor order asli, instruksi transfer/VA/QRIS, batas waktu bayar, fitur "Bayar ulang" (`payToken`, khusus plugin), link WhatsApp kirim bukti, dan CTA "Simpan ke Akun TokoΦ" (muncul otomatis saat `ACCOUNT_APP_URL` aktif).
 
@@ -328,7 +328,7 @@ Sebagian besar kekurangan di keempat surface ternyata berakar pada **4 fondasi b
 | Enabler | Fitur & Masalah yang Langsung Terbuka |
 |---|---|
 | **1. Transactional Messaging Layer** (Email via Resend/Postmark/SES + WhatsApp Business API opt-in) | Reset password mandiri (Affiliate & Seller) · Konfirmasi order & resi pembeli · Notifikasi Affiliate (`F-A16`) · Seller Notifikasi nyata (`O-22`) · Pengingat bayar langganan Super Admin · CRM Follow-up WA (`CRM-FU-4`) · OTP verifikasi HP anti-fraud |
-| **2. Penuntasan SOM (`SOM-4` + Mengantar Terms + `SOM-6b`)** | Seller kembali bisa menawarkan QRIS/VA otomatis dengan akun AutoLaris sendiri (tanpa risiko izin BI) · Kepastian pendapatan partner share Mengantar · Penghapusan kode/layar ledger beku |
+| **2. Penuntasan SOM (bukti go-live SOM-4 + Mengantar Terms + `SOM-6b`)** | QRIS/VA otomatis dengan akun AutoLaris toko sendiri sudah ada di kode; tinggal dibuktikan dengan transaksi nyata · Kepastian pendapatan partner share Mengantar · Penghapusan kode/layar ledger beku |
 | **3. Object Storage S3/R2 untuk Media & Dokumen** | Menghapus ketergantungan volume lokal `tokophi-uploads` · Siap multi-container · Membuka fitur upload bukti transfer pembeli & upload bukti bayar komisi affiliate tanpa membebani disk VPS |
 | **4. Ops, Alerting & UU PDP Compliance** | Menutup risiko outage senyap (off-box uptime + Vultr billing alert + `BACKUP_HEARTBEAT_URL`) · Membuka izin legal untuk menyalakan `apps/account` dan plugin Kelola CRM secara publik |
 
@@ -345,10 +345,10 @@ flowchart LR
 - [ ] **Ops:** Pasang monitor eksternal (5–7 host + `/api/public/ongkir`), aktifkan Vultr billing alert + auto-pay, dan isi `BACKUP_HEARTBEAT_URL` (`R-20`, `BACKUP-OWNER` step 3).
 - [ ] **Bisnis/Legal:** Konfirmasi tertulis dari Mengantar soal partner share (Q1–Q9) + eksekusi 1 booking nyata SPX & SPX-COD di produksi; konfirmasi AutoLaris soal 1 akun/seller & callback per akun (`PAYMENT_PLUGIN_SPEC.md` §5.3).
 - [ ] **Keputusan Produk:** Putuskan `D1` (Diskon terjadwal), `D2` (Halaman SEO), `D3` (Kategori otomatis), `D4` (Super Admin mobile & tampilan role), `OD-A1` (Affiliate `paid-then-returned`), dan review draft `PRIVACY-COMPLIANCE.md`.
-- [ ] **Quick Fixes Keamanan & Bug:** Perbaiki `O-21` (Super Admin Sync overwrite), kunci `CRON_SECRET:?` di compose, dan sembunyikan toggle palsu Notifikasi (`O-22`) sementara.
+- [ ] **Quick Fixes Keamanan & Bug:** Perbaiki `O-21` (Super Admin Sync overwrite), sembunyikan toggle palsu Notifikasi (`O-22`) sementara, dan (opsional) ubah `CRON_SECRET:-` → `CRON_SECRET:?` di compose agar deploy tanpa secret gagal keras alih-alih cron diam-diam ditolak.
 
 #### Gelombang 1 — P0 Revenue & Pengalaman Pembeli Inti (1–2 minggu)
-- [ ] **SOM-4 (AutoLaris BYOK Plugin):** Implementasi `apps/admin/lib/plugins/autolaris/` + callback per toko + guard isolasi lintas toko.
+- [ ] **SOM-4 go-live:** kode sudah merged (PR #528). Sisa: bukti deploy + 1 pembayaran per channel dengan kunci toko uji + jawaban AutoLaris §5.3.
 - [ ] **Halaman Publik "Lacak Pesanan / Cek Resi" (`/lacak` di Storefront):** Input nomor order + verifikasi WA/email, rate-limited, menampilkan status, AWB Mengantar, dan instruksi transfer/bayar ulang.
 - [ ] **Upload Bukti Transfer Pembeli:** Di `/checkout/sukses` & `/lacak`, tampil langsung di Seller `/pesanan/[id]` di samping tombol "Tandai lunas".
 - [ ] **Paginasi Data Kritis (`O-16`):** Hapus cap 50 pelanggan (Seller), 50 toko (Super Admin), dan 200/300 komisi (Affiliate/Seller).
@@ -358,7 +358,7 @@ flowchart LR
 - [ ] **Transactional Email Provider (`packages/lib/src/mail.ts`):** Hidupkan reset password mandiri Affiliate & Seller, konfirmasi order & resi pembeli, pengingat tagihan Super Admin, dan notifikasi Affiliate (`F-A16`).
 - [ ] **Aktivasi Akun TokoΦ (`BUYER-ACCOUNT-ENABLE`):** Set Google OAuth + `ACCOUNT_CLAIM_SECRET` + `ACCOUNT_APP_URL` + teks UU PDP disetujui + job purge `buyer_sessions` + fitur ekspor data pribadi pembeli.
 - [ ] **Operasional Seller Inti:** Buat Pesanan Manual (`/pesanan/baru`), Media Picker lintas editor + reorder foto produk, serta CRM Follow-up WA nyata berbasis order (`CRM-FU-1..3`).
-- [ ] **Tutup Keputusan `D1`–`D4` & Keamanan Sesi:** Implementasi hasil `D1`/`D2`/`D3`, tambah `aud` pada Seller & Super Admin JWT (dengan jendela logout terencana), perbaiki `O-13`/`O-14`/`O-15` (mobile 390px) dan `O-18`.
+- [ ] **Tutup Keputusan `D1`–`D4` & Keamanan Sesi:** Implementasi hasil `D1`/`D2`/`D3`, perbaiki `O-13`/`O-14`/`O-15` (mobile 390px) dan `O-18`. `aud` JWT Seller/Super Admin = hardening prioritas rendah (lihat hasil review), tidak perlu jendela logout mendesak.
 
 #### Gelombang 3 — P2 Growth, Affiliate v2 & Infrastruktur Skala (1–2 bulan)
 - [ ] **Pembeli v2:** Timeline tracking per-event Mengantar, Alamat Tersimpan + autofill checkout (Akun TokoΦ), Form Submit Ulasan pasca-`selesai`, Wishlist, dan Komplain terstruktur.
@@ -369,7 +369,7 @@ flowchart LR
 
 Agar agent/engineer berikutnya tidak salah membaca status sistem:
 1. **`specs/decisions/0023-mengantar-shipping-autolaris-payment.md`** & **`2026-12-01-seller-owned-money-plan.md`:** Masih berstatus `Proposed` / `"no code yet"`, padahal SOM-1, 2, 3, 5, 6a, 7a/b/c, 8, 9, 10 dan O2 live sudah masuk `main`.
-2. **`specs/docs/PAYMENT_PLUGIN_SPEC.md`:** Header masih bertuliskan `"not built"`, padahal Part A (SOM-1), Part B (SOM-3), dan Part D (SOM-5) sudah terbangun — tinggal Part C (SOM-4).
+2. **`specs/docs/PAYMENT_PLUGIN_SPEC.md`:** ✅ Header sudah diperbarui ke "implemented (SOM-1…SOM-5)" oleh PR #528. **Sisa drift:** §5.3 masih berjudul "Must be confirmed with AutoLaris before SOM-4", padahal SOM-4 sudah dibangun dan jawaban AutoLaris tidak tercatat di mana pun.
 3. **`specs/docs/TASKS.md`:** Masih menandai `SA-3` (`isUuid` Super Admin) sebagai terbuka padahal sudah tertutup di kode; konflik kewenangan antrean tugas dengan root `TASKS.md` (`R-40`).
 4. **`specs/AFFILIATE_SPEC.md`:** Teks F-A7 menulis default hold 7 hari (kode & §9 = 3 hari).
 5. **`specs/docs/SECURITY.md` & `SLA-DRP.md`:** Masih menyebut 6 cron sidecar (sebenarnya 7), klaim "no failed login written anywhere" (kontradiksi dengan `failed-login` streak ke `platform_activity`), dan ketidaksinkronan spesifikasi VPS (`vhp-2c-4gb-amd` vs `4-vCPU` di ADR 0017).
@@ -390,9 +390,9 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 
 **A. Klaim yang perlu diverifikasi ulang sebelum dipercaya**
 - [ ] Angka tes & metrik VPS diambil dari `BUILD-LOG.md`, bukan dijalankan ulang — jalankan `npm run test:db` dan `ops/tokophi-probe.sh` saat review.
-- [ ] **SOM-4 sudah STALE:** report ditulis di baseline `5a3a92e4`; sesudahnya PR #528 (`5076a47b`, "SOM-4 AutoLaris independent per-seller payment plugin") di-merge ke `main`. Semua klaim "SOM-4 belum dibangun" (Ringkasan, 1.3, 2A P0, 5.1, 5.2 Gelombang 1, 5.3) harus dicek ulang terhadap kode terbaru.
-- [ ] JWT Seller & Super Admin tanpa `aud` — konfirmasi `jwtVerify` di `apps/admin/lib/auth.ts` dan `apps/super-admin/lib/platform-auth.ts`, lalu putuskan perlu atau tidak.
-- [ ] `CRON_SECRET:-` default kosong — cek perilaku `lib/cron-auth.ts` saat secret kosong (fail-closed atau tidak).
+- [x] **SOM-4 (direview 2026-12-02):** klaim "belum dibangun" salah sejak PR #528 dan sudah dikoreksi di Ringkasan, 1.3, 2A, 3A, 5.1, 5.2 dan 5.3. Detail: "Hasil Review — SOM-4" di bawah.
+- [x] **JWT `aud` (direview 2026-12-02):** dikonfirmasi tanpa `aud`, tetapi tidak dapat dipertukarkan untuk akses. Turun dari 🟠 ke 🟡 hardening. Detail di "Hasil Review — `aud` JWT".
+- [x] **`CRON_SECRET` (direview 2026-12-02):** fail-closed di produksi. Bukan celah. Detail di "Hasil Review — `CRON_SECRET`".
 - [ ] Status SF-REDESIGN-C (storefront redesign) di produksi.
 - [ ] Gerbang SOM-8: sudah ada booking nyata SPX & SPX-COD di produksi atau belum.
 
@@ -404,6 +404,69 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 - [ ] Drift dokumen di Bagian 5.3 dirapikan sekarang atau bertahap.
 
 **C. Hasil review**
-- Tanggal review: —
-- Reviewer: —
-- Keputusan & task yang dibuat: —
+- Tanggal review: 2026-12-02 — **sebagian** (SOM-4, `CRON_SECRET`, JWT `aud`; butir A lainnya dan seluruh B masih terbuka).
+- Reviewer: Main Session atas perintah owner ("cek SOM-4 dulu", lalu "lanjut cek CRON_SECRET dan aud JWT").
+- Keputusan & task yang dibuat: belum ada; hasil dicatat di bawah sebagai bahan keputusan.
+
+### Hasil Review — SOM-4 (2026-12-02, `main` @ `6f904378`)
+
+**Kesimpulan:** SOM-4 sudah dibangun dengan rapi dan aman di level kode, tetapi **belum terbukti di produksi**. Status: ✅ kode · ⏳ go-live.
+
+**Diverifikasi di kode:**
+- **Lokasi:** `apps/admin/lib/plugins/autolaris/{index,wire,sync}.ts`, terdaftar di `registry.ts`. Hook yang dipakai: `paymentMethods`, `startPayment`, `retryPayment`, `handleCallback`, dan `reconcilePendingPayments` (hook baru, dipanggil dari `/api/cron/plugins`). Tanpa tabel atau migrasi baru (tetap 100 tabel / 133 migrasi).
+- **Kunci per toko:** API key + `callback_secret` disegel AES-256-GCM di `store_plugins.secret_enc`. `callback_handle` berupa 24-hex acak. Kunci AutoLaris platform tidak pernah dibaca (`sync.ts` §1).
+- **Callback** `POST /api/public/pay/callback/[plugin]/[handle]`:
+  - rate limit 60/menit per IP;
+  - handle → tepat satu baris `store_plugins` (2 hasil = 404);
+  - auth hanya lewat HMAC `?cb=` per pembayaran atau header `x-callback-token` dengan secret milik toko itu; tidak ada pintu `?token=`;
+  - pencarian pembayaran dibatasi ke `store_id` toko pemilik handle; `reff` harus sama dengan ref yang ditandatangani;
+  - nominal harus persis sama, kalau tidak di-*ignore* dan dicatat.
+- **Settlement** (`lib/plugin-payment-settlement.ts`): satu transaksi dengan `FOR UPDATE` pada order. `payments` di-CAS ke `berhasil`, `financial_status='dibayar'`, `baru → diproses` lewat `applyOrderStatusChange` (writer tunggal), satu baris audit, **0 `ledger_entries`**. Plugin tidak pernah menulis `orders`/`payments` sendiri (ADR 0021 §2.7 terjaga).
+- **Advice:** auto-settle hanya untuk `00/PAID` yang masih dalam `expires_at`. `PAID` lewat batas waktu atau status yang tidak jelas ditahan untuk konfirmasi manual seller (`confirmAutolarisPaymentManual`, `orders:write`).
+- **Hak akses:** kelola kunci plugin = `plugins:manage` (owner-only). Cek Advice dan konfirmasi manual = `orders:write`.
+
+**Dijalankan:** `vitest` untuk `apps/admin/lib/plugins`, `app/api/public/pay/callback`, `provider-label.test.ts`, `no-platform-autolaris-in-orders.test.ts` di DB tes sekali pakai (`ai-testdb`, PG16): **15/15 file, 109/109 tes lulus**. Suite penuh dan browser QA tidak dijalankan ulang; angka di commit PR #528 (295 file / 2.663 tes, 16/16 render) belum diverifikasi ulang.
+
+**Masih terbuka (masuk Gelombang 1):**
+1. **Deploy belum tercatat.** Tidak ada entri BUILD-LOG yang mendeploy `5076a47b` ke produksi. Cek container yang jalan sebelum menganggapnya live.
+2. **Belum ada pembayaran nyata/sandbox per channel** dengan kunci toko uji (acceptance spec §8). Commit hanya mencatat QA headless dan tes unit/DB.
+3. **Jawaban AutoLaris §5.3 tidak tercatat:** 1 akun per seller, `callback_url` per transaksi dihormati per akun, dan fee per akun. Kode mengandalkan `callback_url` per transaksi. Kalau AutoLaris ternyata memakai satu callback per akun, desain handle per toko perlu dicek ulang.
+4. **Bayar setelah order dibatalkan** `[INFERENCE, perlu dicek]`: kalau callback `paid` datang untuk order `batal`/`retur`, pembayaran tetap jadi `berhasil` tetapi status order tidak berubah. Antrean refund platform sudah dibekukan (SOM-6a), jadi seller harus mengembalikan dana sendiri. Belum terlihat penanda khusus di `/pesanan/[id]` untuk kasus "lunas setelah batal". Cek tampilannya dan putuskan perlu badge atau tidak.
+5. **Lingkungan tes:** DB bersama `tokophi_test` di workstation gagal migrasi (`relation "signup_codes" does not exist`), sehingga tes DB di-*skip* diam-diam pada `npx vitest` biasa. Gunakan `ai-testdb` atau buat ulang DB itu (perlu persetujuan, karena bisa dipakai agent lain).
+
+### Hasil Review — `CRON_SECRET` (2026-12-02)
+
+**Kesimpulan:** ✅ bukan celah. Klaim report sebelumnya ("default kosong berbahaya") **dibatalkan**.
+
+- Semua route cron (`billing`, `domains`, `order-expiry`, `payment-advice`, `plugins`, `tracking`, `tracking-events`) dan `/api/health/env` melewati satu gerbang yang sama, `cronAuthorized()` di `apps/admin/lib/cron-auth.ts`.
+- Saat `CRON_SECRET` kosong dan `NODE_ENV === "production"`, fungsi itu mengembalikan `false` dan mencatat `CRON_SECRET unset in production — REJECTING`. Bebas tanpa secret hanya di dev/local.
+- Container admin memang jalan dengan `NODE_ENV=production` (`apps/admin/Dockerfile:16`).
+- Secret hanya dibaca dari header `x-cron-secret`, dibandingkan dengan `timingSafeEqual`. `?secret=` ditolak dan dicatat.
+- **Dijalankan:** `apps/admin/lib/cron-auth.test.ts` **16/16 lulus**, termasuk kasus produksi tanpa secret.
+- **Sisa kecil (opsional):** `${CRON_SECRET:-}` di compose membuat deploy tanpa secret tetap sukses, lalu semua cron ditolak diam-diam (terlihat sebagai cron merah di Super Admin → Analitik → Sistem). Ganti ke `${CRON_SECRET:?CRON_SECRET must be set}` kalau ingin gagal di saat deploy. Ini soal operasional, bukan keamanan.
+
+### Hasil Review — `aud` JWT (2026-12-02)
+
+**Kesimpulan:** 🟡 hardening prioritas rendah, **bukan kebocoran**. Turun dari 🟠.
+
+**Fakta di kode:**
+- Lima jenis token ditandatangani dengan `AUTH_SECRET` (HS256):
+
+| Token | Tempat | `aud` |
+|---|---|---|
+| Sesi Seller | `apps/admin/lib/auth.ts` `signSession` | ❌ tidak ada |
+| Sesi Super Admin | `apps/super-admin/lib/platform-auth.ts` `signPlatformSession` | ❌ tidak ada |
+| Recovery keranjang | `packages/lib/src/recovery.ts` | ❌ tidak ada (dibatasi `st` = store) |
+| Chat pengunjung | `apps/storefront/src/lib/chat.ts` | ✅ ada |
+| Sesi Akun TokoΦ | `apps/account/src/lib/session.ts` | ✅ `ACCOUNT_AUDIENCE` (kunci turunan) |
+
+- Impersonation sekarang memakai grant opaque sekali pakai, bukan JWT, jadi tidak termasuk daftar ini.
+
+**Kenapa tidak bisa dipakai untuk masuk:**
+- `getSession()` (Seller) menolak token tanpa `userId`+`storeId`, lalu membaca ulang `store_users` + `users.password_changed_at`. Token chat/recovery/Super Admin tidak punya field itu, jadi ditolak.
+- `getPlatformSession()` (Super Admin) menolak token tanpa `adminId`, lalu membaca ulang `platform_admins`. Sesi Seller tidak punya `adminId`.
+- Cookie berbeda (`session` vs `platform_session`) dan host berbeda (`app.` vs `rich.`).
+
+**Celah sempit yang tersisa:** middleware edge (`apps/admin/middleware.ts:23`, `apps/super-admin/middleware.ts:35`) hanya mengecek tanda tangan. Diuji dengan `jose`: token recovery dan token chat (ber-`aud`) **lolos** cek `jwtVerify(…, { algorithms: ["HS256"] })` tanpa opsi `audience`. Dampaknya hanya request sampai ke layout/halaman, lalu ditolak di `getSession()`/`platformRouteGate` (redirect ke `/api/auth/signout`). Route yang hanya mengandalkan middleware (mis. `/api/csp-report`) cuma menulis satu baris log.
+
+**Rekomendasi (jika dikerjakan):** tambahkan `aud` (`tokophi:seller`, `tokophi:platform`, `tokophi:recovery`) saat sign dan wajibkan di semua `jwtVerify`, termasuk middleware. Konsekuensi: semua sesi aktif ter-logout sekali (paling lama 7 hari jika dibuat masa transisi yang menerima token lama). Tidak mendesak.

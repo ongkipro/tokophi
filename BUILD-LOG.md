@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 12:10 UTC] — AUDIT · REVIEW-1202 partial re-review: SOM-4, `CRON_SECRET`, JWT `aud`
+Executor: Main Session.
+- **Scope:** First three items of the re-review checklist in `specs/docs/tasks/2026-12-02-tokophi-full-system-review.md`, checked against `main` (`6f904378`). Docs only.
+- **SOM-4:** built and merged (PR #528); the report's "not built" claims are corrected. Still open: no deploy record, no real payment per channel, AutoLaris §5.3 answers not recorded, paid-after-cancel display unverified.
+- **`CRON_SECRET`:** not a gap. `cronAuthorized()` rejects every cron call when the secret is empty in production (`NODE_ENV=production` in `apps/admin/Dockerfile`); the report's earlier claim is withdrawn.
+- **JWT `aud`:** Seller and Super Admin tokens have no audience, but cannot be swapped for access (claim checks + DB re-read). Only the edge middleware accepts any `AUTH_SECRET` token. Downgraded to low-priority hardening.
+- **Verification:** SOM-4 tests on a throwaway `ai-testdb` (PG16) **15/15 files, 109/109 tests**; `apps/admin/lib/cron-auth.test.ts` **16/16**; `jose` probe showing that recovery and chat tokens pass the middleware-style check; `node scripts/verify-doc-authority.mjs` ok. Note: the shared `tokophi_test` DB on the workstation fails to migrate (`relation "signup_codes" does not exist`), so DB tests are skipped there; it was left untouched.
+
 ### [2026-12-02 11:38 UTC] — OPS · CI browser speed-up: use pre-installed `/usr/bin/google-chrome` on `ubuntu-latest` (branch `chore/ci-use-system-chrome`)
 Executor: Antigravity Execution Pass (worktree `/home/ongki/Projects/tokophi-ci-chrome`, branched from `main` `5076a47b`).
 - **Change:** Updated `.github/workflows/ci.yml` (`ensure browser for the storefront checks`) to use the pre-installed `/usr/bin/google-chrome` on `ubuntu-latest` (already supported by `launchChromium()` in `apps/storefront/scripts/check-env.mjs`), falling back to `npx playwright install --with-deps chromium` only when `/usr/bin/google-chrome` is absent; updated step/comment count from 6 to 8 registered storefront checks.
