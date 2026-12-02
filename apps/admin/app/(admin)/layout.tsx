@@ -104,7 +104,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   );
   return (
     <PermissionsProvider role={session?.role}>
-      <StoreProvider name={storeName ?? "Toko"} slug={storeSlug ?? ""} buyerAccounts={buyerAccountEnabled()}>
+      <StoreProvider name={storeName ?? "Toko"} slug={storeSlug ?? ""} host={storefrontHost} buyerAccounts={buyerAccountEnabled()}>
         <AdminChrome
           sidebar={<Sidebar navCounts={navCounts} />}
           topbar={

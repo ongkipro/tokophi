@@ -25,7 +25,7 @@ import { type Product } from "@/lib/types/domain";
 import { toast } from "sonner";
 import { IDR, NO_FIGURE, num, share } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
-import { useStoreName } from "@/components/admin/store-context";
+import { useStoreHost, useStoreName } from "@/components/admin/store-context";
 import { AutoTag, GoogleCategoryField } from "./taxonomy-field";
 import { useCatalogAutoFill } from "./use-catalog-autofill";
 import { ArchiveProductButton } from "./archive-product";
@@ -567,10 +567,11 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
     });
     toast.success("Harga & stok diterapkan ke semua varian.");
   };
+  const storeHost = useStoreHost();
   const seoTitleText = seoTitle || name || "Judul produk";
   const seoDescText =
     metaDesc || "Deskripsi meta produk akan tampil di sini pada hasil pencarian.";
-  const seoUrl = `tokoanda.com › produk › ${handle || "produk"}`;
+  const seoUrl = `${storeHost} › produk › ${handle || "produk"}`;
 
   return (
     <div>

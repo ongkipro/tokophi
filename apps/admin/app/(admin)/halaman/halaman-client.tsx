@@ -223,7 +223,7 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
                         {p.title}
                       </Link>
                       <span className="truncate text-xs text-muted-foreground">
-                        /pages/{p.handle}
+                        /halaman/{p.handle}
                       </span>
                     </div>
                   </TableCell>

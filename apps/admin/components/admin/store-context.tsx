@@ -1,19 +1,35 @@
 "use client";
 import { createContext, useContext } from "react";
 
-// The current store's name + URL slug, provided once by the admin layout (from the session store)
-// so any client component can show the name or build /store/{slug}/… links. Reflects impersonation.
+// The current store's name + URL slug + public storefront host, provided once by the admin layout
+// (from the session store) so any client component can show the name, build /store/{slug}/… links,
+// or preview real storefront URLs (`<slug>.tokophi.id/…`). Reflects impersonation.
 const StoreNameContext = createContext<string>("Toko");
 const StoreSlugContext = createContext<string>("");
+const StoreHostContext = createContext<string>("");
 // TokoΦ Account (ADR 0016) ON/OFF, decided on the SERVER by the admin layout (`buyerAccountEnabled()`);
 // default false = dormant, so a component rendered outside the provider never shows the buyer surfaces.
 const BuyerAccountsContext = createContext<boolean>(false);
 
-export function StoreProvider({ name, slug = "", buyerAccounts = false, children }: { name: string; slug?: string; buyerAccounts?: boolean; children: React.ReactNode }) {
+export function StoreProvider({
+  name,
+  slug = "",
+  host = "",
+  buyerAccounts = false,
+  children,
+}: {
+  name: string;
+  slug?: string;
+  host?: string;
+  buyerAccounts?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <StoreNameContext.Provider value={name}>
       <StoreSlugContext.Provider value={slug}>
-        <BuyerAccountsContext.Provider value={buyerAccounts}>{children}</BuyerAccountsContext.Provider>
+        <StoreHostContext.Provider value={host}>
+          <BuyerAccountsContext.Provider value={buyerAccounts}>{children}</BuyerAccountsContext.Provider>
+        </StoreHostContext.Provider>
       </StoreSlugContext.Provider>
     </StoreNameContext.Provider>
   );
@@ -29,6 +45,12 @@ export function useStoreName(): string {
 
 export function useStoreSlug(): string {
   return useContext(StoreSlugContext);
+}
+
+export function useStoreHost(): string {
+  const host = useContext(StoreHostContext);
+  const slug = useContext(StoreSlugContext);
+  return host || (slug ? `${slug}.tokophi.id` : "toko.tokophi.id");
 }
 
 // Prefix an internal admin href with the store segment (Shopify-style). "/produk" → "/store/{slug}/produk".

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { createCollection, updateCollection, deleteCollection, type CollectionInput } from "@/lib/actions/collections";
 import { uploadMedia, getMedia } from "@/lib/actions/media";
 import { useCan } from "@/components/admin/permissions";
+import { useStoreHost } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import {
   ChevronLeft,
@@ -249,11 +250,12 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
   // ---- derived ----
   const title = isEdit ? name || "Tanpa judul" : "Buat koleksi";
 
+  const storeHost = useStoreHost();
   const seoTitleText = seoTitle || name || "Judul koleksi";
   const seoDescText =
     metaDesc ||
     "Deskripsi meta koleksi akan tampil di sini pada hasil pencarian.";
-  const seoUrl = `tokoanda.com › kategori › ${handle || "koleksi"}`;
+  const seoUrl = `${storeHost} › kategori › ${handle || "koleksi"}`;
 
   return (
     <div>

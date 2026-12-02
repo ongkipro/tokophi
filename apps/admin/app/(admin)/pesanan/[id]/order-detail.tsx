@@ -155,11 +155,13 @@ function currentStep(status: OrderStatus): number {
 function primaryAction(
   status: OrderStatus,
   canProcess: boolean,
+  booked: boolean,
 ): {
   label: string;
   icon: typeof PackageCheck;
   toast: string;
   next: OrderStatus;
+  manual?: boolean;
 } | null {
   switch (status) {
     case "baru":
@@ -173,10 +175,11 @@ function primaryAction(
         : null;
     case "diproses":
       return {
-        label: "Tandai dikirim",
+        label: booked ? "Tandai dikirim" : "Tandai dikirim (manual)",
         icon: Truck,
         toast: "Pesanan ditandai dikirim",
         next: "dikirim",
+        manual: !booked,
       };
     case "dikirim":
       return {
@@ -217,9 +220,10 @@ export function OrderDetail({
   const step = currentStep(order.status);
   const cancelled = order.status === "batal";
   const returned = order.status === "retur";
+  const isTerminal = cancelled || returned || order.status === "selesai";
 
   // Two DIFFERENT facts, deliberately not collapsed into one:
-  //   booked   — KiriminAja accepted the pickup request (orders.ka_order_id).
+  //   booked   — the courier aggregator accepted the pickup request (orders.ka_order_id).
   //   hasResi  — a COURIER issued a waybill (orders.awb). This is what a label needs.
   // A booking without a waybill is the normal state right after "Buat Pengiriman"; the AWB arrives
   // when the courier accepts the parcel and is synced by "Lacak".
@@ -231,10 +235,13 @@ export function OrderDetail({
   const canBookShipment = isCod || detail.paid || payment?.status === "berhasil";
   // A gateway bill (VA/QRIS/DANA) exists only when the payments row carries a channel code.
   const hasBill = !!payment?.channelCode;
-  // PAY-RETRY: a bill still `menunggu` but past its window is dead — re-billable, same rule the server
-  // applies in `createOrderPayment` (lib/pay-retry.ts). Manual transfers never open a gateway bill.
+  // PAY-RETRY + O-17: a bill still `menunggu` but past its window is dead — re-billable, same rule
+  // the server applies in `createOrderPayment` (lib/pay-retry.ts). Manual transfers, COD orders,
+  // and terminal orders (`batal`/`retur`/`selesai`) can never open a gateway bill.
   const canBill =
     !isTransfer &&
+    !isCod &&
+    !isTerminal &&
     (!payment ||
       payment.status === "gagal" ||
       payment.expired ||
@@ -245,7 +252,7 @@ export function OrderDetail({
     order.status !== "batal" &&
     order.status !== "retur";
 
-  const action = primaryAction(order.status, canBookShipment);
+  const action = primaryAction(order.status, canBookShipment, booked);
   const router = useRouter();
   const canWrite = useCan("orders:write");
   const [pending, startTransition] = useActionTransition();
@@ -267,6 +274,34 @@ export function OrderDetail({
   // `selesai` is terminal and releases the money to Saldo (and books a COD order as collected).
   // It ran on one click; it now asks first, like the list's "Selesaikan".
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+
+  // O-17: cancel an active order directly from order detail (works on phone & desktop) behind
+  // ConfirmDelete with the exact same honest consequences as `pesanan-client.tsx`.
+  const [cancelOrderOpen, setCancelOrderOpen] = React.useState(false);
+  const cancelOrderDescription = [
+    "Pesanan dibatalkan dan stok dikembalikan.",
+    detail.paid && !isCod
+      ? "Pembeli sudah membayar — dananya dicatat untuk dikembalikan ke pembeli."
+      : "Tagihan yang belum dibayar ditutup.",
+    ...(booked
+      ? ["Pengiriman yang sudah dibooking TIDAK ikut dibatalkan — batalkan dulu di kartu Pengiriman."]
+      : []),
+    "Status ini tidak bisa dikembalikan.",
+  ].join(" ");
+  const cancelOrder = () => {
+    startTransition(async () => {
+      try {
+        const res = await setOrderStatus(order.id, "batal");
+        if (res.applied) toast.success("Pesanan dibatalkan.");
+        else toast.error(orderStatusRefusalMessage(res.reason));
+        router.refresh();
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal membatalkan pesanan"));
+      } finally {
+        setCancelOrderOpen(false);
+      }
+    });
+  };
 
   // SOM-1b: Seller confirms receipt of a manual bank transfer via explicit dialog.
   const [confirmPaidOpen, setConfirmPaidOpen] = React.useState(false);
@@ -694,23 +729,25 @@ export function OrderDetail({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={checkOngkir}
-            disabled={ratePending || !canBookShipment}
-            title={
-              canBookShipment
-                ? undefined
-                : "Pesanan prepaid hanya dapat dikirim setelah pembayaran berhasil."
-            }
-          >
-            <Truck className="size-4" />{" "}
-            {ratePending
-              ? "Cek ongkir…"
-              : canBookShipment
-                ? "Cek Ongkir"
-                : "Menunggu pembayaran"}
-          </Button>
+          {canWrite && !isTerminal && (
+            <Button
+              variant={order.status === "diproses" && !booked && canBookShipment ? "default" : "outline"}
+              onClick={checkOngkir}
+              disabled={ratePending || !canBookShipment}
+              title={
+                canBookShipment
+                  ? undefined
+                  : "Pesanan prepaid hanya dapat dikirim setelah pembayaran berhasil."
+              }
+            >
+              <Truck className="size-4" />{" "}
+              {ratePending
+                ? "Cek ongkir…"
+                : canBookShipment
+                  ? "Cek Ongkir"
+                  : "Menunggu pembayaran"}
+            </Button>
+          )}
           <Button
             variant="ghost"
             onClick={printLabel}
@@ -738,8 +775,27 @@ export function OrderDetail({
               <Undo2 /> Tandai retur
             </Button>
           )}
+          {canWrite && !isTerminal && (
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={pending}
+              onClick={() => setCancelOrderOpen(true)}
+            >
+              <XCircle /> Batalkan
+            </Button>
+          )}
           {action && canWrite && (
-            <Button onClick={action.next === "selesai" ? () => setConfirmOpen(true) : advance} disabled={pending}>
+            <Button
+              variant={action.manual ? "outline" : "default"}
+              title={
+                action.manual
+                  ? "Ubah status tanpa booking kurir — gunakan Cek Ongkir untuk booking pengiriman"
+                  : undefined
+              }
+              onClick={action.next === "selesai" ? () => setConfirmOpen(true) : advance}
+              disabled={pending}
+            >
               <action.icon /> {action.label}
             </Button>
           )}
@@ -750,6 +806,15 @@ export function OrderDetail({
             description="Lakukan hanya kalau paket sudah diterima pembeli. Dana pesanan ini dilepas ke Saldo dan status ini tidak bisa dikembalikan (selain lewat retur)."
             confirmLabel="Ya, selesaikan"
             onConfirm={advance}
+            pending={pending}
+          />
+          <ConfirmDelete
+            open={cancelOrderOpen}
+            onOpenChange={setCancelOrderOpen}
+            title={`Batalkan ${order.id}?`}
+            description={cancelOrderDescription}
+            confirmLabel="Ya, batalkan pesanan"
+            onConfirm={cancelOrder}
             pending={pending}
           />
         </div>

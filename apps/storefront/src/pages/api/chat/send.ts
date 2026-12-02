@@ -132,6 +132,7 @@ export const POST: APIRoute = async (ctx) => {
         sender: schema.conversationMessages.sender,
         body: schema.conversationMessages.body,
         createdAt: schema.conversationMessages.createdAt,
+        createdAtIso: sql<string>`to_char(${schema.conversationMessages.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       });
     // +1 for the RECEIVING side — the merchant's inbox badge is one sum(), never an EXISTS scan.
     await tx
@@ -147,7 +148,7 @@ export const POST: APIRoute = async (ctx) => {
   });
 
   const messages: WireMessage[] = [
-    { id: message.id, sender: message.sender, body: message.body, createdAt: message.createdAt.toISOString() },
+    { id: message.id, sender: message.sender, body: message.body, createdAt: message.createdAtIso },
   ];
   const delta: ChatDelta = { conversationId, status: "open", messages, cursor: cursorOf(messages), unread: 0 };
   return json(delta);

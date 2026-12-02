@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { IDR, num } from "@tokophi/lib/format";
 import { BILLING } from "@tokophi/lib/billing";
-import { getStores, getFinanceStats, getSubscriptionStats, getSystemStatus, getServerMetrics, getGmvByCity, getPlatformFloat, getConversion, getCourierCostAbsorbed } from "@/lib/data";
+import { getStores, getFinanceStats, getPlatformFinance, getSubscriptionStats, getSystemStatus, getServerMetrics, getGmvByCity, getPlatformFloat, getConversion, getCourierCostAbsorbed } from "@/lib/data";
 import { cronRows } from "./cron-liveness";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
@@ -24,8 +24,8 @@ export default async function AnalitikPage() {
   const gate = await platformRouteGate("/analitik");
   if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
 
-  const [stores, fin, sub, sys, srv, geo, float, conv, courier] = await Promise.all([
-    getStores(), getFinanceStats(), getSubscriptionStats(), getSystemStatus(), getServerMetrics(),
+  const [stores, fin, platformFinance, sub, sys, srv, geo, float, conv, courier] = await Promise.all([
+    getStores(), getFinanceStats(), getPlatformFinance(), getSubscriptionStats(), getSystemStatus(), getServerMetrics(),
     getGmvByCity(), getPlatformFloat(), getConversion(), getCourierCostAbsorbed(),
   ]);
 
@@ -36,7 +36,14 @@ export default async function AnalitikPage() {
   const kpis = [
     { label: "MRR (pendapatan kami)", value: IDR(fin.mrr, { compact: true }), icon: Wallet, hint: `${num(sub.active)} pelanggan berbayar` },
     { label: "ARR (proyeksi)", value: IDR(fin.arr, { compact: true }), icon: TrendingUp, hint: "MRR × 12" },
-    { label: "Diterima (tagihan lunas)", value: IDR(fin.revenuePaid, { compact: true }), icon: Receipt, hint: `${num(fin.invoicesPaid)} tagihan · termasuk PPN` },
+    {
+      label: "Diterima (tagihan lunas)",
+      value: IDR(fin.revenuePaid, { compact: true }),
+      icon: Receipt,
+      hint: platformFinance.subscriptionPpnEnabled
+        ? `${num(fin.invoicesPaid)} tagihan · PPN 11% aktif`
+        : `${num(fin.invoicesPaid)} tagihan · sesuai total faktur terbit`,
+    },
     { label: "GMV merchant", value: IDR(fin.gmvTotal, { compact: true }), icon: ShoppingBag, hint: "nilai transaksi toko — bukan pendapatan kami" },
   ];
 
@@ -116,7 +123,10 @@ export default async function AnalitikPage() {
               </p>
             </div>
             <div className="border-t pt-3 text-xs text-muted-foreground">
-              Paket {BILLING.PLAN_NAME}: {IDR(BILLING.MONTHLY_IDR)}/bln · tahunan {IDR(BILLING.ANNUAL_MONTHLY_IDR)}/bln ({IDR(BILLING.ANNUAL_IDR)}/thn). Semua jumlah tagihan sudah termasuk PPN 11%.
+              Paket {BILLING.PLAN_NAME}: {IDR(BILLING.MONTHLY_IDR)}/bln · tahunan {IDR(BILLING.ANNUAL_MONTHLY_IDR)}/bln ({IDR(BILLING.ANNUAL_IDR)}/thn).{" "}
+              {platformFinance.subscriptionPpnEnabled
+                ? "PPN 11% aktif untuk tagihan baru."
+                : "PPN langganan nonaktif (tagihan baru tanpa PPN; faktur lama tetap sesuai PPN saat terbit)."}
             </div>
           </CardContent>
         </Card>

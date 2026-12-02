@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createPage, updatePage, deletePage, type PageInput } from "@/lib/actions/pages";
 import { useCan } from "@/components/admin/permissions";
+import { useStoreHost } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ArrowLeft, ChevronDown, Check, Globe, Trash2 } from "lucide-react";
 
@@ -64,6 +65,7 @@ const counterClass = (len: number, max: number) =>
 export function PageEditor({ page }: { page?: CmsPage }) {
   const isEdit = Boolean(page);
   const canWrite = useCan("content:write");
+  const storeHost = useStoreHost();
 
   const [title, setTitle] = React.useState(page?.title ?? "");
   const [handle, setHandle] = React.useState(page?.handle ?? "");
@@ -247,7 +249,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Globe className="size-3" />
                   <span className="truncate text-emerald-700 dark:text-emerald-500">
-                    tokophi.id › pages › {previewHandle}
+                    {storeHost} › halaman › {previewHandle}
                   </span>
                 </div>
                 <p className="mt-1 truncate text-base font-medium text-blue-700 dark:text-blue-400">
@@ -298,7 +300,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
                 <Label htmlFor="handle">URL &amp; handle</Label>
                 <div className="flex items-center rounded-md border border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                   <span className="pl-2.5 text-sm text-muted-foreground">
-                    /pages/
+                    /halaman/
                   </span>
                   <Input
                     id="handle"

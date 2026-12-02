@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { createArticle, updateArticle, deleteArticle, type ArticleInput } from "@/lib/actions/articles";
 import { uploadMedia, getMedia } from "@/lib/actions/media";
 import { useCan } from "@/components/admin/permissions";
+import { useStoreHost, useStoreName } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ArrowLeft, ImageUp, ChevronDown, Newspaper, Trash2 } from "lucide-react";
 
@@ -56,6 +57,8 @@ const counterClass = (len: number, max: number) =>
 export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef[] }) {
   const isEdit = Boolean(post);
   const canWrite = useCan("content:write");
+  const storeHost = useStoreHost();
+  const storeName = useStoreName();
 
   const [title, setTitle] = React.useState(post?.title ?? "");
   // The REAL body. This used to be `${post.excerpt}\n\n${post.title}` — a fabrication, because the
@@ -263,11 +266,10 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
               {/* Google preview */}
               <div className="max-w-2xl rounded-lg border bg-background p-3">
                 <p className="truncate text-xs text-muted-foreground">
-                  tokoanda.com › blogs › {blogTitle.toLowerCase().replace(/\s+/g, "-")}{" "}
-                  › {handle || "judul-artikel"}
+                  {storeHost} › blog › {handle || slugFallback || "judul-artikel"}
                 </p>
                 <p className="mt-0.5 truncate text-sm font-medium text-[#1a0dab] dark:text-blue-400">
-                  {title || "Judul artikel Anda"} - Toko Anda
+                  {seoTitle || title || "Judul artikel Anda"} — {storeName}
                 </p>
                 <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                   {metaDesc ||
@@ -310,7 +312,7 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
                 <Label htmlFor="handle">Handle URL</Label>
                 <div className="flex items-center rounded-md border bg-muted/30 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                   <span className="pl-3 text-sm text-muted-foreground whitespace-nowrap">
-                    /blogs/…/
+                    /blog/
                   </span>
                   <Input
                     id="handle"

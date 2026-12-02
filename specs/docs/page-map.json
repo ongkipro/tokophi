@@ -233,6 +233,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
@@ -511,6 +512,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "Static page editor."
@@ -549,6 +551,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
@@ -896,6 +899,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/actions/orders.test.ts",
+            "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/uuid-guard.test.ts",
             "packages/lib/src/autolaris-submit.test.ts"
           ],
@@ -946,6 +950,7 @@
           "tests": [
             "apps/admin/lib/actions/orders.test.ts",
             "apps/admin/lib/data/action-queue.test.ts",
+            "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts",
@@ -1890,7 +1895,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": true,
-          "tests": [],
+          "tests": [
+            "apps/super-admin/lib/o19-o20-guards.test.ts"
+          ],
           "whatItIs": "'Akun Affiliate' (ADR 0022, AFFILIATE-PW-RESET interim) — every affiliate account (email, name, stores joined), with reset password (minted once, sessions revoked) and disable / enable; floor admin."
         },
         {
@@ -1908,6 +1915,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/super-admin/lib/o19-o20-guards.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "Platform analytics + cron liveness cards (billing, tracking, conversions, payment advice)."
@@ -2008,7 +2016,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/super-admin/lib/o19-o20-guards.test.ts"
+          ],
           "whatItIs": "Platform dashboard (MRR, revenue, merchant float, latest invoices) — `admin` rank; support is forwarded to its landing."
         },
         {
@@ -2090,6 +2100,7 @@
             "apps/super-admin/lib/audit-writes.test.ts",
             "apps/super-admin/lib/gateway-enabled-is-not-a-gate.test.ts",
             "apps/super-admin/lib/kurir-panel-layout.test.ts",
+            "apps/super-admin/lib/o19-o20-guards.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "'Pengaturan' — payment channels/gateway, couriers + COD policy (SPX only), KiriminAja test/sync + env badge, finance (PPN toggle), operators."
@@ -2192,7 +2203,8 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/uuid-guard.test.ts",
-            "apps/super-admin/lib/add-store-user.test.ts"
+            "apps/super-admin/lib/add-store-user.test.ts",
+            "apps/super-admin/lib/o19-o20-guards.test.ts"
           ],
           "whatItIs": "Store detail: billing, users (add/reset — credential shown once), suspend with a reason, comp a month, 'Buka Dashboard Seller'."
         },
@@ -2219,6 +2231,7 @@
           "tests": [
             "apps/admin/lib/uuid-guard.test.ts",
             "apps/super-admin/lib/add-store-user.test.ts",
+            "apps/super-admin/lib/o19-o20-guards.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "'Toko' — all stores by lifecycle segment (trial / first invoice / regular / VIP) + review queue."
@@ -4685,6 +4698,7 @@
           "getStoreInvoices",
           "getStoreMoneySignals",
           "getStoreMovements",
+          "getStoreMrr",
           "getStoreOptions",
           "getStorePayouts",
           "getStoreUsers",

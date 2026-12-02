@@ -48,6 +48,7 @@ import { refused } from "@/lib/refused";
 import type { PaymentChannelRow } from "@/lib/data";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
+import { CredentialRevealDialog } from "@/components/credential-reveal-dialog";
 
 type Toggle = { key: string; name: string; desc: string; on: boolean };
 
@@ -171,17 +172,22 @@ export function PengaturanClient({
   const [resetting, startReset] = useTransition();
   // Confirm first (UI-UNIFY 4b): a reset ends every session that operator has, wherever they are.
   const [resetAsk, setResetAsk] = useState<TeamMember | null>(null);
+  // O-19: non-backdrop-dismissable reveal dialog for one-time operator passwords (reset & invite).
+  const [credReveal, setCredReveal] = useState<{ title: string; email: string; password: string; description: string } | null>(null);
   const resetOperator = (m: TeamMember) =>
     startReset(async () => {
       const r = await resetPlatformAdminPassword(m.id);
       const no = refused(r);
       if (no) return void toast.error(no);
-      // Shown ONCE and never again — same hand-over as the invite below, so it stays until dismissed.
-      toast.success(`Password ${m.email} direset.`, {
-        description: `Password sementara: ${r.password} — salin sekarang, tidak bisa dilihat lagi. Semua sesi lamanya dicabut, jadi ia harus masuk ulang.`,
-        duration: Infinity,
-        closeButton: true,
-      });
+      if (r.password) {
+        setCredReveal({
+          title: `Password ${m.email} direset`,
+          email: m.email,
+          password: r.password,
+          description: "Semua sesi lamanya dicabut, jadi ia harus masuk ulang menggunakan password sementara ini.",
+        });
+      }
+      toast.success(`Password ${m.email} direset.`);
     });
 
   // invite dialog
@@ -225,18 +231,20 @@ export function PengaturanClient({
     startTransition(async () => {
       const r = await invitePlatformAdmin({ name: invName, email: invEmail, role: invRole });
       if (r.ok) {
-        // The password is random and shown ONCE — it is not stored anywhere readable and there is no
-        // "resend". A toast that vanishes would strand the operator, so it stays on screen until
-        // dismissed, exactly like the store-user hand-over.
-        toast.success(`Operator ${invEmail} ditambahkan.`, {
-          description: r.password ? `Password sementara: ${r.password} — salin sekarang, tidak bisa dilihat lagi.` : undefined,
-          duration: Infinity,
-          closeButton: true,
-        });
+        const email = invEmail;
         setInviteOpen(false);
         setInvName("");
         setInvEmail("");
         setInvRole("admin");
+        if (r.password) {
+          setCredReveal({
+            title: "Operator ditambahkan",
+            email,
+            password: r.password,
+            description: "Berikan ke operator baru dan minta ia mengubah kata sandi setelah masuk.",
+          });
+        }
+        toast.success(`Operator ${email} ditambahkan.`);
         router.refresh();
       } else {
         toast.error(r.error ?? "Gagal mengundang operator.");
@@ -542,6 +550,14 @@ export function PengaturanClient({
           setResetAsk(null);
           if (m) resetOperator(m);
         }}
+      />
+      <CredentialRevealDialog
+        open={!!credReveal}
+        onClose={() => setCredReveal(null)}
+        title={credReveal?.title}
+        email={credReveal?.email ?? ""}
+        password={credReveal?.password ?? ""}
+        description={credReveal?.description}
       />
     </div>
   );

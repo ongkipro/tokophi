@@ -5,7 +5,7 @@ import { isUuid } from "@tokophi/lib/uuid";
 
 import {
   getStoreById, getStoreBilling, getStoreBillingIfUncomped, getStoreInvoices, getStoreUsers, getStoreActivity, getStoreComp,
-  getStoreBalance, getStoreMovements, getStorePayouts, getStoreMoneySignals,
+  getStoreBalance, getStoreMovements, getStorePayouts, getStoreMoneySignals, getStoreMrr,
 } from "@/lib/data";
 import { getStoreHealth } from "@/lib/health";
 import { StoreDetail } from "./store-detail";
@@ -31,7 +31,7 @@ export default async function StoreDetailPage({
   // `/produk/…` takes the catalog NUMBER, so merchants do try `/<this route>/1042`. See @tokophi/lib/uuid.
   if (!isUuid(id)) notFound();
   const { tx } = await searchParams;
-  const [store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, billingIfUncomped] = await Promise.all([
+  const [store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, billingIfUncomped, mrrContribution] = await Promise.all([
     getStoreById(id),
     getStoreHealth(id),
     getStoreBilling(id),
@@ -44,13 +44,14 @@ export default async function StoreDetailPage({
     getStorePayouts(id),
     getStoreMoneySignals(id),
     getStoreBillingIfUncomped(id),
+    getStoreMrr(id),
   ]);
   if (!store) notFound();
   return (
     <StoreDetail
       store={store} health={health} billing={billing} invoices={invoices} users={users} activity={activity} comp={comp}
       balance={balance} movements={movements} payouts={payouts} signals={signals}
-      billingIfUncomped={billingIfUncomped}
+      billingIfUncomped={billingIfUncomped} mrrContribution={mrrContribution}
     />
   );
 }

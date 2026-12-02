@@ -142,19 +142,18 @@ The defects sit one layer down, in what a button **does** and what a number **co
   - customers: 50, no pagination; "Total Pelanggan" caps at 50.
   - Super Admin stores: 50; the worklist, totals and search miss the rest.
   - affiliate commissions: 300; "Siap dibayar" is summed client-side.
-- [ ] **O-17 Order detail flow** *(agent)*:
-  - The primary "Tandai dikirim" books nothing; the booking path is the outline "Cek Ongkir".
-  - "Cek Ongkir" is shown to roles without `orders:write` and on terminal orders.
-  - "Buat Tagihan" is shown where the server refuses it (batal/retur, COD).
-  - An order cannot be cancelled on mobile or from the detail page.
+- [x] **O-17 Order detail flow** *(fixed 2026-12-02, branch `feat/rev-1130-p2-polish`)*:
+  - On `diproses` when unbooked and billable, "Cek Ongkir" is promoted to the primary (`default`) button while "Tandai dikirim (manual)" becomes secondary (`outline`) with an explicit tooltip explaining it does not book a courier.
+  - "Cek Ongkir" is gated on `canWrite && !isTerminal`.
+  - "Buat Tagihan" (`canBill`) excludes COD and terminal (`batal`/`retur`/`selesai`) orders.
+  - Added "Batalkan" behind `ConfirmDelete` on order detail (works on phone & desktop, with honest restock/refund/booked-shipment copy). Pinned by `apps/admin/lib/p2-polish-guards.test.ts`.
 - [ ] **O-18 Super Admin rank display is inconsistent** *(agent)*. `support` sees owner-only buttons on the store
   detail; `admin` sees "Undang" and "Rekonsiliasi", while other owner-only buttons are hidden. → owner decision D4.
-- [ ] **O-19 Super Admin one-time credentials** sit in dismissable dialogs or toasts, with no copy button
-  *(agent)*. Reuse the affiliate reveal dialog.
-- [ ] **O-20 Super Admin copy that is not true** *(agent)*:
-  - "Kirim pengingat bayar" only writes a log line.
-  - "Kontribusi MRR" shows Rp178.500 for stores that pay nothing.
-  - "termasuk PPN 11%" shows while the PPN toggle is off.
+- [x] **O-19 Super Admin one-time credentials** *(fixed 2026-12-02, branch `feat/rev-1130-p2-polish`)*: extracted shared non-backdrop-dismissable, copyable `apps/super-admin/components/credential-reveal-dialog.tsx` (`disablePointerDismissal`, `showCloseButton={false}`, `select-all`, one-click Copy + fallback toast) and wired across operator invite/reset (`pengaturan-client.tsx`), store creation (`toko-client.tsx`), store owner/user reset & add (`store-detail.tsx`), and affiliate reset (`affiliate-accounts-client.tsx`). Pinned by `apps/super-admin/lib/o19-o20-guards.test.ts`.
+- [x] **O-20 Super Admin copy that is not true** *(fixed 2026-12-02, branch `feat/rev-1130-p2-polish`)*:
+  - Renamed "Kirim pengingat bayar" → "Catat pengingat bayar" in `store-detail.tsx`.
+  - Added `getStoreMrr(storeId)` reusing `subscriptionKpiBucket` so "Kontribusi MRR" honestly shows `Rp0` for trial/comped/vip/suspended/demo stores.
+  - Gated Dashboard & Analitik PPN 11% copy on live `getPlatformFinance().subscriptionPpnEnabled`. Pinned by `apps/super-admin/lib/o19-o20-guards.test.ts`.
 - [ ] **O-21 Super Admin Pengaturan** *(agent)*: after "Sync", the list does not re-seed, so the next "Simpan" writes
   stale flags back.
 - [ ] **O-22 ✔ Pengaturan → Notifikasi:** five switches persist nothing, and two default ON.
@@ -165,10 +164,8 @@ The defects sit one layer down, in what a button **does** and what a number **co
   - "Dilihat" / "Komentar" columns, which have no writer;
   - the collection toolbar;
   - the order-detail copy icon.
-- [ ] **O-24 Previews show wrong URLs** *(agent)*: `/pages/` (real: `/halaman/`), `/blogs/…` (real: `/blog/`),
-  `tokoanda.com`.
-- [ ] **O-25 Obrolan** *(agent)*: the composer clears before the send result, so a reply is lost on failure. The poll
-  cursor (ms vs µs) may re-fetch the last message every 5 s.
+- [x] **O-24 Previews show wrong URLs** *(fixed 2026-12-02, branch `feat/rev-1130-p2-polish`)*: passed live `storefrontHost` through `StoreProvider` (`useStoreHost()`), replaced `/pages/` → `/halaman/`, `/blogs/…/` → `/blog/`, and `tokoanda.com` → `{storeHost}` across Halaman, Blog, Produk, and Kategori editors/lists. Pinned by `apps/admin/lib/p2-polish-guards.test.ts`.
+- [x] **O-25 Obrolan** *(fixed 2026-12-02, branch `feat/rev-1130-p2-polish`)*: `Composer` now awaits `onSend` and clears the draft only when send succeeds (`!== false`); added `@tokophi/lib/chat-cursor` + Postgres UTC microsecond `to_char(... 'US"Z"')` across Seller Obrolan (`apps/admin/lib/{data,actions}/chat.ts`) and Storefront chat (`apps/storefront/src/{lib/chat.ts,pages/api/chat/{poll,send}.ts}`) so cursors preserve all 6 microsecond digits and never re-fetch the last message every 5 s. Pinned by `packages/lib/src/chat-cursor.test.ts` and `apps/admin/lib/p2-polish-guards.test.ts`.
 
 ### P3
 

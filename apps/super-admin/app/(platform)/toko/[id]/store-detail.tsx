@@ -36,6 +36,7 @@ import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
+import { CredentialRevealDialog } from "@/components/credential-reveal-dialog";
 
 const BAR_TONE: Record<StoreHealth["verdict"], string> = { sehat: "bg-success", perhatian: "bg-warning", bermasalah: "bg-destructive" };
 // Every `store_users.role`. Two were missing, so "Tambah pengguna" rendered two blank role buttons
@@ -47,7 +48,7 @@ function CheckIcon({ status }: { status: CheckStatus }) {
   return <Icon className={cn("size-4 shrink-0", checkToneClass[status])} />;
 }
 
-export function StoreDetail({ store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, billingIfUncomped }: {
+export function StoreDetail({ store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, billingIfUncomped, mrrContribution = 0 }: {
   store: Store; health: StoreHealth | null; billing: BillingState | null;
   invoices: StoreInvoiceRow[]; users: StoreUserRow[]; activity: PActivity[];
   comp: { comped: boolean; reason: string | null };
@@ -57,6 +58,8 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   signals: StoreMoneySignals;
   /** What billing reads if VIP is revoked now (null when the store is not VIP) — for the confirm copy. */
   billingIfUncomped?: BillingState | null;
+  /** True MRR contribution from `subscriptionKpiBucket` (0 for trial/comped/vip/suspended/demo). */
+  mrrContribution?: number;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -460,7 +463,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                     {billing.status !== "suspended" && (
                       <div className="flex justify-between"><span>{billing.status === "trial" ? "Sisa uji coba" : "Perpanjang dalam"}</span><span className="font-medium text-foreground">{billing.daysLeft} hari</span></div>
                     )}
-                    <div className="flex justify-between"><span>Kontribusi MRR</span><span className="font-medium text-foreground tabular-nums">{IDR(billing.nextAmount)}</span></div>
+                    <div className="flex justify-between"><span>Kontribusi MRR</span><span className="font-medium text-foreground tabular-nums">{IDR(mrrContribution)}</span></div>
                   </div>
                 )}
               </div>
@@ -478,7 +481,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
               {!comp.comped && (
                 <>
                   <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={makeInvoice}><Receipt className="size-4" /> Buat tagihan (VA)</Button>
-                  <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={remind}><Send className="size-4" /> Kirim pengingat bayar</Button>
+                  <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={remind}><Send className="size-4" /> Catat pengingat bayar</Button>
                 </>
               )}
               {comp.comped ? (
@@ -567,23 +570,14 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
         }}
       />
 
-      {/* credential reveal dialog */}
-      <Dialog open={!!cred} onOpenChange={(o) => !o && setCred(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>Password sementara</DialogTitle></DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <p className="text-sm text-muted-foreground">Salin dan berikan ke pemilik. Password disimpan terenkripsi (scrypt) — ini satu-satunya kali ditampilkan.</p>
-            <div className="rounded-lg border bg-muted/40 p-3 text-sm">
-              <div className="text-xs text-muted-foreground">{cred?.email}</div>
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="font-mono font-semibold">{cred?.password}</span>
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { if (cred) { navigator.clipboard?.writeText(cred.password); toast.success("Disalin."); } }}><Copy className="size-3.5" /> Salin</Button>
-              </div>
-            </div>
-          </div>
-          <DialogFooter><DialogClose render={<Button>Selesai</Button>} /></DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* credential reveal dialog — non-backdrop-dismissable (O-19) */}
+      <CredentialRevealDialog
+        open={!!cred}
+        onClose={() => setCred(null)}
+        email={cred?.email ?? ""}
+        password={cred?.password ?? ""}
+        description="Berikan ke pemilik atau pengguna toko dan minta ia menggantinya setelah masuk."
+      />
     </div>
   );
 }

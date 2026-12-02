@@ -41,6 +41,7 @@ export async function sendReply(conversationId: string, body: string): Promise<{
         sender: schema.conversationMessages.sender,
         body: schema.conversationMessages.body,
         createdAt: schema.conversationMessages.createdAt,
+        createdAtIso: sql<string>`to_char(${schema.conversationMessages.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       });
 
     await db
@@ -68,7 +69,15 @@ export async function sendReply(conversationId: string, body: string): Promise<{
 
   if (!message) return { ok: false, error: "Obrolan tidak ditemukan." };
   revalidatePath("/obrolan");
-  return { ok: true, message: { ...message, createdAt: message.createdAt.toISOString() } };
+  return {
+    ok: true,
+    message: {
+      id: message.id,
+      sender: message.sender,
+      body: message.body,
+      createdAt: message.createdAtIso,
+    },
+  };
 }
 
 /** The merchant opened a thread → clear its badge. A read is not a write to the store's data in the
