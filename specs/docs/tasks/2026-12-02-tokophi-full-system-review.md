@@ -98,7 +98,7 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 | **SOM-6a** | Bekukan Ledger, `/saldo`, `/pencairan`, Refunds jadi read-only | ✅ Merged | `som-ledger-readonly.test.ts`; CAS terminal tetap aktif untuk baris lama |
 | **SOM-6b** | Hapus layar & kode ledger/payout setelah saldo Rp0 | ⏳ Menunggu | Bertahap setelah seluruh baris historis selesai |
 | **SOM-7a/b/c** | Registrasi Mengantar di signup (`0129`), partner share (`0130`), sync dompet/invoice read-only & lifecycle pause | ✅ Merged + O2 Live | Origin `https://app.mengantar.com` aktif (2026-12-01). **Belum final:** mekanisme settlement partner share dari Mengantar (rebate vs diskon akun) & konsultasi legal |
-| **SOM-8** | COD penuh di Mengantar, semua kurir, default SPX (`0131`) | ✅ Merged | **Gerbang produksi:** 1 booking nyata SPX & SPX-COD terverifikasi masuk dompet seller |
+| **SOM-8** | COD penuh di Mengantar, semua kurir, default SPX (`0131`) | ✅ Merged · ❌ gerbang belum | **Gerbang produksi belum terpenuhi** (direview 2026-12-02): 0 booking Mengantar nyata, SPX maupun SPX-COD. Lihat "Hasil Review — Gerbang SOM-8" |
 | **SOM-9 & 10** | Hapus runtime KiriminAja (`0132`), default `mengantar` | ✅ Merged (`7f310632`) | 20 file KiriminAja dihapus, data historis & tabel area dipertahankan |
 
 ### 1.4 Keamanan, Privasi (UU PDP) & Operasional
@@ -235,7 +235,7 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 4. **🟠 Tidak ada form submit ulasan pembeli:** Toko bisa menampilkan dan memoderasi ulasan di Seller `/pelanggan/ulasan`, tetapi pembeli di storefront **tidak memiliki jalur untuk mengirim ulasan** setelah pesanan selesai.
 5. **🟡 Tidak ada Wishlist & Alamat Tersimpan:** `ProductCard.astro` secara eksplisit belum memiliki wishlist; pembeli repeat (guest) harus mengetik ulang nama, WA, kecamatan, kelurahan, kode pos, dan alamat setiap kali belanja.
 6. **🟡 Live Chat nonaktif (`CHAT_ENABLED=false`):** Kontak hanya bergantung pada WhatsApp eksternal.
-7. **🟡 Status Redesign Storefront (`SF-REDESIGN-C`):** Cabang redesign storefront (Horizon + kepercayaan lokal) tercatat belum sepenuhnya diverifikasi/digabungkan ke produksi.
+7. **🟢 Redesign Storefront (`SF-REDESIGN-C`) sudah live** *(direview 2026-12-02, lihat "Hasil Review — SF-REDESIGN-C")*: fase 1–5 di-merge lewat PR #451 dan dideploy 2026-11-05, monochrome reset sudah dijalankan di produksi. Yang belum: fase 6 (preset 6-section + tombol Tema "Pakai susunan baru") dan fase 7 (`dotuiux compare` + review visual independen). Status di `specs/docs/TASKS.md` sudah dikoreksi.
 
 ### 3B. Akun TokoΦ (`apps/account` — 11 halaman · 5 endpoints · ADR 0016)
 
@@ -393,8 +393,8 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 - [x] **SOM-4 (direview 2026-12-02):** klaim "belum dibangun" salah sejak PR #528 dan sudah dikoreksi di Ringkasan, 1.3, 2A, 3A, 5.1, 5.2 dan 5.3. Detail: "Hasil Review — SOM-4" di bawah.
 - [x] **JWT `aud` (direview 2026-12-02):** dikonfirmasi tanpa `aud`, tetapi tidak dapat dipertukarkan untuk akses. Turun dari 🟠 ke 🟡 hardening. Detail di "Hasil Review — `aud` JWT".
 - [x] **`CRON_SECRET` (direview 2026-12-02):** fail-closed di produksi. Bukan celah. Detail di "Hasil Review — `CRON_SECRET`".
-- [ ] Status SF-REDESIGN-C (storefront redesign) di produksi.
-- [ ] Gerbang SOM-8: sudah ada booking nyata SPX & SPX-COD di produksi atau belum.
+- [x] **SF-REDESIGN-C (direview 2026-12-02):** live sejak 2026-11-05 (PR #451). Sisa fase 6 & 7. Detail di "Hasil Review — SF-REDESIGN-C".
+- [x] **Gerbang SOM-8 (direview 2026-12-02):** **belum ada** booking Mengantar nyata, SPX maupun SPX-COD. Detail di "Hasil Review — Gerbang SOM-8".
 
 **B. Keputusan owner yang dibutuhkan**
 - [ ] Urutan prioritas Gelombang 0–3 (Bagian 5.2) disetujui / diubah.
@@ -404,9 +404,9 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 - [ ] Drift dokumen di Bagian 5.3 dirapikan sekarang atau bertahap.
 
 **C. Hasil review**
-- Tanggal review: 2026-12-02 — **sebagian** (SOM-4, `CRON_SECRET`, JWT `aud`; butir A lainnya dan seluruh B masih terbuka).
-- Reviewer: Main Session atas perintah owner ("cek SOM-4 dulu", lalu "lanjut cek CRON_SECRET dan aud JWT").
-- Keputusan & task yang dibuat: belum ada; hasil dicatat di bawah sebagai bahan keputusan.
+- Tanggal review: 2026-12-02 — **sebagian** (SOM-4, `CRON_SECRET`, JWT `aud`, gerbang SOM-8, SF-REDESIGN-C; tinggal suite penuh + probe produksi di A, dan seluruh B).
+- Reviewer: Main Session atas perintah owner ("cek SOM-4 dulu", "lanjut cek CRON_SECRET dan aud JWT", "lanjut cek booking SPX & SPX-COD dan status SF-REDESIGN-C").
+- Keputusan & task yang dibuat: belum ada; hasil dicatat di bawah sebagai bahan keputusan. Satu koreksi status dilakukan langsung: baris `SF-REDESIGN-C` di `specs/docs/TASKS.md` (`[~]` "LOCAL ONLY" → fase 1–5 live, fase 6–7 terbuka).
 
 ### Hasil Review — SOM-4 (2026-12-02, `main` @ `6f904378`)
 
@@ -470,3 +470,48 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 **Celah sempit yang tersisa:** middleware edge (`apps/admin/middleware.ts:23`, `apps/super-admin/middleware.ts:35`) hanya mengecek tanda tangan. Diuji dengan `jose`: token recovery dan token chat (ber-`aud`) **lolos** cek `jwtVerify(…, { algorithms: ["HS256"] })` tanpa opsi `audience`. Dampaknya hanya request sampai ke layout/halaman, lalu ditolak di `getSession()`/`platformRouteGate` (redirect ke `/api/auth/signout`). Route yang hanya mengandalkan middleware (mis. `/api/csp-report`) cuma menulis satu baris log.
 
 **Rekomendasi (jika dikerjakan):** tambahkan `aud` (`tokophi:seller`, `tokophi:platform`, `tokophi:recovery`) saat sign dan wajibkan di semua `jwtVerify`, termasuk middleware. Konsekuensi: semua sesi aktif ter-logout sekali (paling lama 7 hari jika dibuat masa transisi yang menerima token lama). Tidak mendesak.
+
+### Hasil Review — Gerbang SOM-8: booking SPX & SPX-COD (2026-12-02)
+
+**Kesimpulan:** ❌ **belum terpenuhi.** Tidak ada satu pun booking Mengantar nyata di produksi, baik non-COD maupun COD. Kode COD Mengantar (SOM-8) sudah merged, tetapi gerbang yang disyaratkan ADR 0023 fase 3 (satu booking SPX dan satu SPX-COD, owner-approved, terkirim, uang COD terlihat di dompet Mengantar seller) belum pernah dijalankan.
+
+**Sumber bukti:**
+- **Dokumen:** tidak ada entri `BUILD-LOG.md` yang mencatat booking Mengantar nyata di produksi. Yang tercatat hanya:
+  - E2E sandbox (JT drop-off, booking + cancel + simulasi DELIVERED);
+  - probe O2 origin produksi 2026-12-01 (hanya `partnerListSellers`, tanpa booking).
+- **DB lokal** (salinan produksi, query `begin read only` lalu `rollback`, tanpa data pribadi). Batas: order terbaru di salinan ini 2026-12-01 07:21 UTC, jadi apa pun setelah itu tidak terlihat.
+  - `shipment_bookings`: **0 baris**.
+  - Order bertanda Mengantar: **1**, yaitu test order `PHI-555925447U5H` (2026-11-13). Status `batal`, QRIS `gagal`, tanpa `mg_order_id`, tanpa resi. Booking-nya tidak pernah dibuat.
+  - Order dengan resi: 4, semuanya `shipping_provider` NULL (era KiriminAja lama).
+  - `store_mengantar_accounts` (env produksi): 1 `connected` (toko demo) + **9 `pending`**. Sebagian besar toko belum punya akun Mengantar aktif.
+
+**Implikasi:**
+1. Setelah KiriminAja dihapus (SOM-9), satu-satunya jalur kirim adalah Mengantar, padahal jalur itu belum pernah dibuktikan dengan satu paket nyata. Booking pertama yang nyata akan datang dari pembeli sungguhan, kecuali uji coba dijalankan lebih dulu.
+2. 9 toko masih `pending` di Mengantar. Toko-toko ini belum bisa booking atau menawarkan COD lewat Mengantar sampai akunnya `connected`.
+3. Mekanisme partner share (`mg_*` di `shipment_bookings`) juga belum pernah terisi data nyata.
+
+**Langkah yang disarankan (butuh persetujuan owner, karena uang nyata):**
+1. Cek dulu di produksi: hitung booking Mengantar sejak 2026-12-01 dan status akun Mengantar per toko, untuk memastikan salinan lokal tidak ketinggalan.
+2. Toko demo: 1 order SPX prepaid (transfer) → booking → resi terbit lewat `cron-tracking` → cancel atau kirim sungguhan.
+3. Toko demo: 1 order SPX-COD → booking → terkirim → uang COD terlihat di dompet Mengantar seller (kartu `[data-mengantar-invoices]`).
+4. Catat ketiganya di `BUILD-LOG.md`, lalu tandai gerbang SOM-8 selesai.
+5. Selidiki kenapa 9 akun Mengantar masih `pending`: menunggu persetujuan toko, consent owner, atau batas registrasi Partner (q8).
+
+### Hasil Review — SF-REDESIGN-C (2026-12-02)
+
+**Kesimpulan:** 🟢 **sudah live**, klaim report awal ("belum digabungkan ke produksi") **salah**. Hanya fase 6 & 7 yang belum.
+
+**Bukti:**
+- `565d6880` (fase 1–5) dan merge PR #451 (`0e4d950a`) ada di `main`.
+- `BUILD-LOG.md` 2026-11-05 12:25 UTC: #451 dideploy ke produksi. Semua container sehat, probe exit 0, dan `batiknusantara.tokophi.id` diperiksa di 390 + 1440 px.
+- `BUILD-LOG.md` 2026-11-05 12:45 UTC: monochrome reset dijalankan di produksi atas perintah owner ("ya reset keseluruhan"). 3 toko di-reset, dengan dry-run lebih dulu.
+- Cek hari ini: `https://batiknusantara.tokophi.id/` → HTTP 200, markup memakai ikon keranjang Lucide (`lucide-shopping-cart`) dari pass presisi redesign.
+- Sesudah #451, sudah ada 14 commit lain yang menyentuh `apps/storefront/src`. Redesign kini menjadi dasar storefront.
+
+**Yang belum (dari task aslinya):**
+- **Fase 6:** preset 6-section di `tema-platform` + tombol Tema "Pakai susunan baru". Tidak ada kode untuk tombol itu.
+- **Fase 7:** `dotuiux compare` + review visual independen sesudah deploy.
+- Checkout sengaja tidak di-redesign (ditahan owner 2026-11-05).
+- Catatan lama dari review #451 yang belum ditutup: baris COD di announcement bar/PDP membaca switch toko ∧ platform, bukan kurir COD toko. Toko tanpa kurir COD aktif bisa menampilkan "COD" yang tidak ditawarkan checkout. Setelah SOM-8, ini perlu dicek ulang terhadap `store_settings.cod_couriers`.
+
+**Koreksi yang dilakukan:** baris `SF-REDESIGN-C` di `specs/docs/TASKS.md` masih bertuliskan "LOCAL ONLY until owner review" dan "Status 2026-11-04". Sudah diperbarui: fase 1–5 live, fase 6–7 terbuka, status tetap `[~]`.

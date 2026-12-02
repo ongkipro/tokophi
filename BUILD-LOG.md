@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 12:40 UTC] — AUDIT · REVIEW-1202: SOM-8 gate (SPX & SPX-COD) + SF-REDESIGN-C status
+Executor: Main Session.
+- **SOM-8 gate:** NOT met. No real Mengantar booking exists, prepaid or COD. Evidence: no BUILD-LOG entry for one; a read-only query (`begin read only` / `rollback`, aggregates only) on the local production copy (newest order 2026-12-01 07:21 UTC) shows `shipment_bookings` = 0, one Mengantar-marked order (`PHI-555925447U5H`, `batal`, QRIS `gagal`, never booked), and `store_mengantar_accounts` production = 1 `connected` + 9 `pending`.
+- **SF-REDESIGN-C:** live since PR #451 (`0e4d950a`, deployed 2026-11-05 12:25 UTC; monochrome reset run 12:45 UTC). Phase 6 ("Pakai susunan baru" preset, no code found) and phase 7 remain open. Corrected the stale "LOCAL ONLY" status line in `specs/docs/TASKS.md`.
+- **Files:** `specs/docs/tasks/2026-12-02-tokophi-full-system-review.md`, `specs/docs/TASKS.md`, `BUILD-LOG.md`. Docs only.
+- **Verification:** `git merge-base --is-ancestor` for `565d6880` and `0e4d950a` (both in `main`); `curl https://batiknusantara.tokophi.id/` → 200 with redesign markup; read-only SQL above; `node scripts/verify-doc-authority.mjs` ok. Production itself was not queried: bookings after 2026-12-01 07:21 UTC would not be visible here.
+
 ### [2026-12-02 12:10 UTC] — AUDIT · REVIEW-1202 partial re-review: SOM-4, `CRON_SECRET`, JWT `aud`
 Executor: Main Session.
 - **Scope:** First three items of the re-review checklist in `specs/docs/tasks/2026-12-02-tokophi-full-system-review.md`, checked against `main` (`6f904378`). Docs only.
