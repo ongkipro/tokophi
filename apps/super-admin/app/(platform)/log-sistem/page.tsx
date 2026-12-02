@@ -2,25 +2,17 @@ import { Search } from "lucide-react";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { getActivityLog, getStoreOptions } from "@/lib/data";
-import { ACTIVITY_KINDS, ACTIVITY_KIND_LABEL, LOG_PAGE_SIZE, logHref, logPages, parseLogQuery } from "@/lib/activity-log";
+import { ACTIVITY_KINDS, ACTIVITY_KIND_LABEL, LOG_PAGE_SIZE, logHref, parseLogQuery } from "@/lib/activity-log";
 import { ActivityIcon } from "@/components/bits";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@tokophi/ui/pagination";
 import { dateTimeShort, num, timeAgo } from "@tokophi/lib/format";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { ListPagination } from "@tokophi/ui/admin/list-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +43,6 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
 
   const query = parseLogQuery(await searchParams);
   const [{ rows, total, page }, stores] = await Promise.all([getActivityLog(query), getStoreOptions()]);
-  // `page` is the one the database actually served (clamped inside `getActivityLog`), not the URL's.
-  const pager = logPages(total, page, LOG_PAGE_SIZE);
-  const from = total === 0 ? 0 : (pager.page - 1) * LOG_PAGE_SIZE + 1;
-  const to = total === 0 ? 0 : from + rows.length - 1;
   const filtered = Boolean(query.kind || query.storeId || query.q);
 
   return (
@@ -141,29 +129,16 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
         </CardContent>
       </Card>
 
-      {pager.pageCount > 1 ? (
-        <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
-          <p className="text-xs text-muted-foreground tabular-nums">
-            Menampilkan {num(from)}–{num(to)} dari {num(total)} · halaman {num(pager.page)} dari {num(pager.pageCount)}
-          </p>
-          {/* Real links: filters travel in the href, and the browser's own history handles back/forward. */}
-          <Pagination className="mx-0 w-auto">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious text="Sebelumnya" aria-disabled={pager.page === 1} href={pager.page === 1 ? undefined : logHref(query, pager.page - 1)} className={pager.page === 1 ? "pointer-events-none opacity-50" : undefined} />
-              </PaginationItem>
-              {pager.numbers.map((n, i) => (
-                <PaginationItem key={n}>
-                  {i > 0 && pager.numbers[i - 1] !== n - 1 ? <PaginationEllipsis /> : null}
-                  <PaginationLink href={logHref(query, n)} isActive={n === pager.page}>{n}</PaginationLink>
-                </PaginationItem>
-              ))}
-              <PaginationItem>
-                <PaginationNext text="Berikutnya" aria-disabled={pager.page === pager.pageCount} href={pager.page === pager.pageCount ? undefined : logHref(query, pager.page + 1)} className={pager.page === pager.pageCount ? "pointer-events-none opacity-50" : undefined} />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        </div>
+      {/* Real links: filters travel in the href, and the browser's own history handles back/forward. */}
+      {total > LOG_PAGE_SIZE ? (
+        <ListPagination
+          page={page}
+          total={total}
+          pageSize={LOG_PAGE_SIZE}
+          unit="catatan"
+          hrefFor={(n) => logHref(query, n)}
+          className="border-t-0 px-0 py-0"
+        />
       ) : null}
     </div>
   );

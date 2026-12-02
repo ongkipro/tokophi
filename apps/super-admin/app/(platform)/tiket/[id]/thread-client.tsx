@@ -45,7 +45,7 @@ export function ThreadClient({ ticket }: { ticket: PTicketDetail }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-bold tracking-tight">{ticket.subject}</h1>
-        <Badge variant="secondary" className={cn("border-transparent", TICKET_UI[ticket.status]?.cls)}>{TICKET_UI[ticket.status]?.label ?? ticket.status}</Badge>
+        <Badge variant={TICKET_UI[ticket.status]?.variant ?? "secondary"}>{TICKET_UI[ticket.status]?.label ?? ticket.status}</Badge>
         <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Store className="size-3.5" /> {ticket.storeName}</span>
       </div>
 

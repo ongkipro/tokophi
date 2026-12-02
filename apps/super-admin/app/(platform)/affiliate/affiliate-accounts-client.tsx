@@ -97,7 +97,7 @@ export function AffiliateAccountsClient({ rows, filtered }: { rows: Row[]; filte
     r.disabledAt ? (
       <Badge variant="secondary">Nonaktif sejak {date(r.disabledAt)}</Badge>
     ) : (
-      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Aktif</Badge>
+      <Badge variant="success">Aktif</Badge>
     );
 
   return (

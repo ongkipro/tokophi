@@ -10,72 +10,65 @@ import { SEGMENT_META, type StoreSegment } from "@tokophi/lib/billing";
 
 export { initials };
 
-const STATUS_STYLES: Record<StoreStatus, string> = {
-  aktif: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  trial: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  menunggak: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
-  ditangguhkan: "bg-destructive/12 text-destructive",
-};
+type BadgeTone = "success" | "warning" | "info" | "destructive" | "secondary" | "default";
 
-const STATUS_LABEL: Record<StoreStatus, string> = {
-  aktif: "Aktif",
-  trial: "Trial",
-  menunggak: "Menunggak",
-  ditangguhkan: "Ditangguhkan",
+const STATUS_META: Record<StoreStatus, { label: string; variant: BadgeTone }> = {
+  aktif: { label: "Aktif", variant: "success" },
+  trial: { label: "Trial", variant: "warning" },
+  menunggak: { label: "Menunggak", variant: "warning" },
+  ditangguhkan: { label: "Ditangguhkan", variant: "destructive" },
 };
 
 export function StatusBadge({ status, className }: { status: StoreStatus; className?: string }) {
+  const m = STATUS_META[status];
   return (
-    <Badge variant="secondary" className={cn("border-transparent", STATUS_STYLES[status], className)}>
-      {STATUS_LABEL[status]}
+    <Badge variant={m.variant} className={className}>
+      {m.label}
     </Badge>
   );
 }
 
 // Billing lifecycle segment (the 4 sessions): trial → first_invoice → regular → vip.
-const SEGMENT_STYLES: Record<StoreSegment, string> = {
-  trial: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  first_invoice: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
-  regular: "bg-primary/10 text-primary",
-  vip: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
+const SEGMENT_META_UI: Record<StoreSegment, { variant: BadgeTone; cls?: string }> = {
+  trial: { variant: "warning" },
+  first_invoice: { variant: "info" },
+  regular: { variant: "secondary", cls: "bg-primary/10 text-primary" },
+  vip: { variant: "default" },
 };
 export function SegmentBadge({ segment, className }: { segment: StoreSegment; className?: string }) {
+  const ui = SEGMENT_META_UI[segment];
   return (
-    <Badge variant="secondary" className={cn("border-transparent", SEGMENT_STYLES[segment], className)}>
+    <Badge variant={ui.variant} className={cn(ui.cls, className)}>
       {SEGMENT_META[segment].short}
     </Badge>
   );
 }
 
-const INVOICE_STYLES: Record<InvoiceStatus, string> = {
-  dibayar: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  menunggu: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  gagal: "bg-destructive/12 text-destructive",
-};
-const INVOICE_LABEL: Record<InvoiceStatus, string> = {
-  dibayar: "Dibayar",
-  menunggu: "Menunggu",
-  gagal: "Gagal",
+const INVOICE_META: Record<InvoiceStatus, { label: string; variant: BadgeTone }> = {
+  dibayar: { label: "Dibayar", variant: "success" },
+  menunggu: { label: "Menunggu", variant: "warning" },
+  gagal: { label: "Gagal", variant: "destructive" },
 };
 
 export function InvoiceBadge({ status, className }: { status: InvoiceStatus; className?: string }) {
+  const m = INVOICE_META[status];
   return (
-    <Badge variant="secondary" className={cn("border-transparent", INVOICE_STYLES[status], className)}>
-      {INVOICE_LABEL[status]}
+    <Badge variant={m.variant} className={className}>
+      {m.label}
     </Badge>
   );
 }
 
-const VERDICT_STYLES: Record<HealthVerdict, string> = {
-  sehat: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  perhatian: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  bermasalah: "bg-destructive/12 text-destructive",
+const VERDICT_VARIANT: Record<HealthVerdict, BadgeTone> = {
+  sehat: "success",
+  perhatian: "warning",
+  bermasalah: "destructive",
 };
 
 // Composite store-health badge (Sehat / Perhatian / Bermasalah) — a colored dot + label.
 export function HealthBadge({ verdict, className }: { verdict: HealthVerdict; className?: string }) {
   return (
-    <Badge variant="secondary" className={cn("gap-1.5 border-transparent", VERDICT_STYLES[verdict], className)}>
+    <Badge variant={VERDICT_VARIANT[verdict]} className={cn("gap-1.5", className)}>
       <span className="size-1.5 rounded-full bg-current" />
       {verdictMeta[verdict].label}
     </Badge>
@@ -84,11 +77,11 @@ export function HealthBadge({ verdict, className }: { verdict: HealthVerdict; cl
 
 const ACTIVITY_META: Record<PActivity["kind"], { icon: LucideIcon; tint: string }> = {
   signup: { icon: UserPlus, tint: "bg-primary/10 text-primary" },
-  upgrade: { icon: ArrowUpRight, tint: "bg-chart-3/15 text-chart-3" },
-  payment: { icon: CreditCard, tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  churn: { icon: TrendingDown, tint: "bg-destructive/12 text-destructive" },
-  support: { icon: LifeBuoy, tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-  admin: { icon: ShieldCheck, tint: "bg-chart-3/15 text-chart-3" },
+  upgrade: { icon: ArrowUpRight, tint: "bg-info/10 text-info dark:bg-info/20" },
+  payment: { icon: CreditCard, tint: "bg-success/10 text-success dark:bg-success/20" },
+  churn: { icon: TrendingDown, tint: "bg-destructive/10 text-destructive dark:bg-destructive/20" },
+  support: { icon: LifeBuoy, tint: "bg-warning/10 text-warning dark:bg-warning/20" },
+  admin: { icon: ShieldCheck, tint: "bg-info/10 text-info dark:bg-info/20" },
 };
 
 export function ActivityIcon({ kind }: { kind: PActivity["kind"] }) {
@@ -102,36 +95,29 @@ export function ActivityIcon({ kind }: { kind: PActivity["kind"] }) {
 
 // One reason a store is on the operator's worklist. Each chip states the FACT, not a verdict —
 // "ditangguhkan 2 hari lagi", not "berisiko". An operator can act on the first and not the second.
-const RISK_TONE = {
-  red: "bg-destructive/12 text-destructive",
-  orange: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
-  amber: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  slate: "bg-muted text-muted-foreground",
-} as const;
-
-function riskLabel(r: RiskReason): { text: string; tone: keyof typeof RISK_TONE } {
+function riskLabel(r: RiskReason): { text: string; variant: BadgeTone } {
   switch (r.kind) {
     case "suspended":
-      return { text: "Ditangguhkan — toko read-only", tone: "red" };
+      return { text: "Ditangguhkan — toko read-only", variant: "destructive" };
     case "grace":
-      return { text: `Ditangguhkan ${r.daysLeft} hari lagi`, tone: "red" };
+      return { text: `Ditangguhkan ${r.daysLeft} hari lagi`, variant: "destructive" };
     case "failed_invoice":
-      return { text: `${r.count} tagihan GAGAL · ${IDR(r.amount)}`, tone: "red" };
+      return { text: `${r.count} tagihan GAGAL · ${IDR(r.amount)}`, variant: "destructive" };
     case "unpaid_invoice":
-      return { text: `${r.count} tagihan belum dibayar · ${IDR(r.amount)}${r.oldestDays ? ` (${r.oldestDays}h)` : ""}`, tone: "orange" };
+      return { text: `${r.count} tagihan belum dibayar · ${IDR(r.amount)}${r.oldestDays ? ` (${r.oldestDays}h)` : ""}`, variant: "warning" };
     case "trial_ending":
-      return { text: `Trial berakhir ${r.daysLeft} hari lagi`, tone: "amber" };
+      return { text: `Trial berakhir ${r.daysLeft} hari lagi`, variant: "warning" };
     case "never_ordered":
-      return { text: "Belum pernah ada pesanan", tone: "amber" };
+      return { text: "Belum pernah ada pesanan", variant: "warning" };
     case "dormant":
-      return { text: `Tidak ada pesanan ${r.days} hari`, tone: "slate" };
+      return { text: `Tidak ada pesanan ${r.days} hari`, variant: "secondary" };
   }
 }
 
 export function RiskReasonChip({ reason }: { reason: RiskReason }) {
-  const { text, tone } = riskLabel(reason);
+  const { text, variant } = riskLabel(reason);
   return (
-    <Badge variant="secondary" className={cn("border-transparent text-[11px] font-medium", RISK_TONE[tone])}>
+    <Badge variant={variant} className="text-[11px] font-medium">
       {text}
     </Badge>
   );

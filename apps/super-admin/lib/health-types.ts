@@ -14,7 +14,7 @@ export const verdictMeta: Record<HealthVerdict, { label: string; tone: "ok" | "w
 };
 
 export const checkToneClass: Record<CheckStatus, string> = {
-  ok: "text-emerald-600 dark:text-emerald-400",
-  warn: "text-amber-600 dark:text-amber-400",
-  fail: "text-red-600 dark:text-red-400",
+  ok: "text-success",
+  warn: "text-warning",
+  fail: "text-destructive",
 };

@@ -12,9 +12,9 @@
 # other three, and landing too.)
 #
 # DELIBERATELY NARROW — it does exactly one safe thing:
-#  - Only the 5 always-on app services (admin, super-admin, storefront, landing, docs). It NEVER touches
-#    postgres / backup / coolify / cron, and NEVER `migrate` — migrate is SUPPOSED to sit at
-#    `exited (0)` after it applies migrations, and starting it would re-run them.
+#  - Only the 7 always-on app services (admin, super-admin, storefront, landing, docs, account,
+#    affiliate). It NEVER touches postgres / backup / coolify / cron, and NEVER `migrate` — migrate
+#    is SUPPOSED to sit at `exited (0)` after it applies migrations, and starting it would re-run them.
 #  - Only acts on `created` / `exited`. A `running` container (even an unhealthy one) or a `restarting`
 #    crash-loop is LEFT ALONE — restarting a live container is a different, riskier decision that belongs
 #    to L2 (external probe) / L3 (deploy-failure alarm), not here.
@@ -26,7 +26,7 @@
 set -euo pipefail
 
 APP_UUID="${TOKOPHI_APP_UUID:-qbd85i0yfaugxctv8pb15djw}"  # Coolify resource UUID — stable across deploys
-SERVICES="admin super-admin storefront landing docs"
+SERVICES="admin super-admin storefront landing docs account affiliate"
 LOG="${TOKOPHI_WATCHDOG_LOG:-/var/log/tokophi-watchdog.log}"
 HEARTBEAT="${TOKOPHI_WATCHDOG_HEARTBEAT:-/var/run/tokophi-watchdog.last}"
 DOCKER="${DOCKER:-/usr/bin/docker}"

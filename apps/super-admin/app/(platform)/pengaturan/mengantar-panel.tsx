@@ -70,7 +70,7 @@ function PartnerForm({ env, encryptionAvailable }: { env: Env; encryptionAvailab
       <Button type="submit" size="sm" disabled={disabled || !partnerId.trim() || !secret.trim()}>
         {saving ? "Menguji & menyimpan…" : "Uji & simpan"}
       </Button>
-      {result && !result.ok && <p className="basis-full text-xs text-red-600 dark:text-red-400">✕ {result.message}</p>}
+      {result && !result.ok && <p className="basis-full text-xs text-destructive">✕ {result.message}</p>}
     </form>
   );
 }
@@ -117,7 +117,7 @@ function ProductionOriginForm({ stored }: { stored: string | null }) {
       <Button type="submit" size="sm" variant="outline" disabled={saving || origin.trim() === (stored ?? "")}>
         {saving ? "Menyimpan…" : !origin.trim() && stored ? "Kosongkan" : "Simpan origin"}
       </Button>
-      {result && !result.ok && <p className="basis-full text-xs text-red-600 dark:text-red-400">✕ {result.message}</p>}
+      {result && !result.ok && <p className="basis-full text-xs text-destructive">✕ {result.message}</p>}
     </form>
   );
 }
@@ -134,7 +134,7 @@ export function MengantarKeys({ status, canEdit, encryptionAvailable }: { status
         </Link>
       </p>
       {!status.ready && status.why && (
-        <p className="text-xs text-amber-700 dark:text-amber-400" data-mg-not-ready>
+        <p className="text-xs text-warning" data-mg-not-ready>
           Belum siap: {status.why}
         </p>
       )}
@@ -155,7 +155,7 @@ export function MengantarKeys({ status, canEdit, encryptionAvailable }: { status
               </div>
             </div>
             {!slot.originKnown && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+              <p className="mt-1 text-xs text-warning">
                 Origin Partner API {env} belum diisi — pendaftaran akun toko di {env} belum bisa jalan.
               </p>
             )}

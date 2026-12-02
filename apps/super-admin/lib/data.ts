@@ -1318,7 +1318,7 @@ export async function getStoreMovements(
   storeId: string,
   page = 1,
   perPage = MOVEMENTS_PER_PAGE,
-): Promise<{ rows: StoreMovement[]; total: number; page: number; pages: number }> {
+): Promise<{ rows: StoreMovement[]; total: number; page: number; pages: number; perPage: number }> {
   const [countRow] = (await db.execute(sql`
     select count(*)::int as "total" from ledger_entries where store_id = ${storeId}
   `)) as unknown as { total: number }[];
@@ -1339,6 +1339,7 @@ export async function getStoreMovements(
     total,
     page: p,
     pages,
+    perPage,
   };
 }
 

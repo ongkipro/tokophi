@@ -12,10 +12,11 @@
 import Link from "next/link";
 import {
   Wallet, Clock, Banknote, Undo2, ArrowRight, Landmark, TriangleAlert, CircleCheck,
-  ChevronLeft, ChevronRight, ReceiptText,
+  ReceiptText,
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
+import { Alert, AlertDescription } from "@tokophi/ui/alert";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
@@ -24,44 +25,30 @@ import { IDR, dateShort as fmtDateShort, dateTimeShort, num } from "@tokophi/lib
 
 import type { StoreBalance, StoreMovement, StorePayout, StoreMoneySignals } from "@/lib/data";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { ListPagination } from "@tokophi/ui/admin/list-pagination";
 
-const KIND_UI: Record<string, { label: string; cls: string }> = {
-  sale: { label: "Penjualan", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  retur: { label: "Retur", cls: "bg-destructive/12 text-destructive" },
-  payout: { label: "Penarikan", cls: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
-  adjustment: { label: "Penyesuaian", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
+type BadgeTone = "success" | "warning" | "info" | "destructive" | "secondary";
+
+const KIND_UI: Record<string, { label: string; variant: BadgeTone }> = {
+  sale: { label: "Penjualan", variant: "success" },
+  retur: { label: "Retur", variant: "destructive" },
+  payout: { label: "Penarikan", variant: "info" },
+  adjustment: { label: "Penyesuaian", variant: "warning" },
 };
-const LEDGER_STATUS_UI: Record<string, { label: string; cls: string }> = {
-  available: { label: "Tersedia", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  pending: { label: "Dalam proses", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
+const LEDGER_STATUS_UI: Record<string, { label: string; variant: BadgeTone }> = {
+  available: { label: "Tersedia", variant: "success" },
+  pending: { label: "Dalam proses", variant: "warning" },
 };
-const PAYOUT_STATUS_UI: Record<StorePayout["status"], { label: string; cls: string }> = {
-  menunggu: { label: "Menunggu", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-  diproses: { label: "Diproses", cls: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
-  selesai: { label: "Selesai", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  gagal: { label: "Ditolak", cls: "bg-destructive/12 text-destructive" },
+const PAYOUT_STATUS_UI: Record<StorePayout["status"], { label: string; variant: BadgeTone }> = {
+  menunggu: { label: "Menunggu", variant: "warning" },
+  diproses: { label: "Diproses", variant: "info" },
+  selesai: { label: "Selesai", variant: "success" },
+  gagal: { label: "Ditolak", variant: "destructive" },
 };
 
 const rate = (r: number) => `${(r * 100).toFixed(1)}%`;
 const dateShort = (d: Date) => fmtDateShort(new Date(d).getTime());
 const dateTime = (d: Date) => dateTimeShort(new Date(d).getTime());
-
-// Pagination arrow: a real <a> when it goes somewhere, a disabled native <button> at the edges
-// (Base UI logs a console.error if an anchor is rendered as a native button).
-function PageButton({ href, disabled, label, children }: { href: string; disabled: boolean; label: string; children: React.ReactNode }) {
-  if (disabled) {
-    return (
-      <Button variant="outline" size="icon-sm" aria-label={label} disabled>
-        {children}
-      </Button>
-    );
-  }
-  return (
-    <Button variant="outline" size="icon-sm" aria-label={label} nativeButton={false} render={<Link href={href} scroll={false} />}>
-      {children}
-    </Button>
-  );
-}
 
 type Signal = { tone: "danger" | "warn" | "ok"; title: string; detail: string };
 
@@ -136,8 +123,8 @@ function buildSignals(s: StoreMoneySignals, b: StoreBalance): Signal[] {
 
 const TONE: Record<Signal["tone"], { cls: string; icon: typeof TriangleAlert }> = {
   danger: { cls: "text-destructive", icon: TriangleAlert },
-  warn: { cls: "text-amber-600 dark:text-amber-400", icon: TriangleAlert },
-  ok: { cls: "text-emerald-600 dark:text-emerald-400", icon: CircleCheck },
+  warn: { cls: "text-warning", icon: TriangleAlert },
+  ok: { cls: "text-success", icon: CircleCheck },
 };
 
 export function SaldoSection({
@@ -149,18 +136,18 @@ export function SaldoSection({
 }: {
   storeId: string;
   balance: StoreBalance;
-  movements: { rows: StoreMovement[]; total: number; page: number; pages: number };
+  movements: { rows: StoreMovement[]; total: number; page: number; pages: number; perPage: number };
   payouts: StorePayout[];
   signals: StoreMoneySignals;
 }) {
   const cards = [
-    { label: "Saldo tersedia", value: IDR(balance.available), hint: "Bisa ditarik merchant", icon: Wallet, tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-    { label: "Dana dalam proses", value: IDR(balance.pending), hint: "Tertahan sampai pesanan selesai", icon: Clock, tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-    { label: "Total sudah dicairkan", value: IDR(balance.withdrawn), hint: "Seluruh penarikan tercatat", icon: Banknote, tint: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
-    { label: "Ditarik kembali (retur)", value: IDR(balance.returned), hint: "Dipotong dari saldo karena retur", icon: Undo2, tint: "bg-destructive/12 text-destructive" },
+    { label: "Saldo tersedia", value: IDR(balance.available), hint: "Bisa ditarik merchant", icon: Wallet, tint: "bg-success/10 text-success dark:bg-success/20" },
+    { label: "Dana dalam proses", value: IDR(balance.pending), hint: "Tertahan sampai pesanan selesai", icon: Clock, tint: "bg-warning/10 text-warning dark:bg-warning/20" },
+    { label: "Total sudah dicairkan", value: IDR(balance.withdrawn), hint: "Seluruh penarikan tercatat", icon: Banknote, tint: "bg-info/10 text-info dark:bg-info/20" },
+    { label: "Ditarik kembali (retur)", value: IDR(balance.returned), hint: "Dipotong dari saldo karena retur", icon: Undo2, tint: "bg-destructive/10 text-destructive dark:bg-destructive/20" },
   ];
   const items = buildSignals(signals, balance);
-  const { page, pages, total, rows } = movements;
+  const { page, total, perPage, rows } = movements;
   const href = (p: number) => `/toko/${storeId}?tx=${p}#transaksi`;
 
   return (
@@ -176,12 +163,11 @@ export function SaldoSection({
           Riwayat pencairan <ArrowRight className="size-4" />
         </Button>
       </div>
-      <div
-        data-pencairan-readonly=""
-        className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3.5 py-2.5 text-xs text-muted-foreground"
-      >
-        <span className="font-medium text-foreground">Mode riwayat:</span> tidak ada mutasi saldo atau penarikan baru yang dicatat oleh platform.
-      </div>
+      <Alert variant="warning" data-pencairan-readonly="">
+        <AlertDescription className="text-xs">
+          <span className="font-medium text-foreground">Mode riwayat:</span> tidak ada mutasi saldo atau penarikan baru yang dicatat oleh platform.
+        </AlertDescription>
+      </Alert>
 
       {/* BALANCE */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -238,70 +224,60 @@ export function SaldoSection({
               <ReceiptText className="size-4 text-muted-foreground" /> Log transaksi
               <span className="text-xs font-normal text-muted-foreground">({num(total)} entri)</span>
             </div>
-            {pages > 1 && (
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <PageButton href={href(page - 1)} disabled={page <= 1} label="Halaman sebelumnya">
-                  <ChevronLeft className="size-4" />
-                </PageButton>
-                <span className="tabular-nums">
-                  Hal. {num(page)}/{num(pages)}
-                </span>
-                <PageButton href={href(page + 1)} disabled={page >= pages} label="Halaman berikutnya">
-                  <ChevronRight className="size-4" />
-                </PageButton>
-              </div>
-            )}
           </div>
           {rows.length === 0 ? (
             <EmptyState title="Belum ada transaksi" />
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tanggal</TableHead>
-                    <TableHead>Jenis</TableHead>
-                    <TableHead>Pesanan</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Jumlah</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((m) => {
-                    const k = KIND_UI[m.kind] ?? { label: m.kind, cls: "bg-muted text-muted-foreground" };
-                    const st = LEDGER_STATUS_UI[m.status] ?? { label: m.status, cls: "bg-muted text-muted-foreground" };
-                    return (
-                      <TableRow key={m.id}>
-                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground tabular-nums">
-                          {dateTime(m.createdAt)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className={cn("border-transparent", k.cls)}>{k.label}</Badge>
-                          {!m.orderNumber && m.note && (
-                            <div className="mt-0.5 max-w-[30ch] truncate text-xs text-muted-foreground" title={m.note}>
-                              {m.note}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">{m.orderNumber ?? "—"}</TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className={cn("border-transparent", st.cls)}>{st.label}</Badge>
-                        </TableCell>
-                        <TableCell
-                          className={cn(
-                            "text-right font-semibold tabular-nums",
-                            m.amount < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400",
-                          )}
-                        >
-                          {m.amount < 0 ? "−" : "+"}
-                          {IDR(Math.abs(m.amount))}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tanggal</TableHead>
+                      <TableHead>Jenis</TableHead>
+                      <TableHead>Pesanan</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Jumlah</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((m) => {
+                      const k = KIND_UI[m.kind] ?? { label: m.kind, variant: "secondary" as const };
+                      const st = LEDGER_STATUS_UI[m.status] ?? { label: m.status, variant: "secondary" as const };
+                      return (
+                        <TableRow key={m.id}>
+                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground tabular-nums">
+                            {dateTime(m.createdAt)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={k.variant}>{k.label}</Badge>
+                            {!m.orderNumber && m.note && (
+                              <div className="mt-0.5 max-w-[30ch] truncate text-xs text-muted-foreground" title={m.note}>
+                                {m.note}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">{m.orderNumber ?? "—"}</TableCell>
+                          <TableCell>
+                            <Badge variant={st.variant}>{st.label}</Badge>
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "text-right font-semibold tabular-nums",
+                              m.amount < 0 ? "text-destructive" : "text-success",
+                            )}
+                          >
+                            {m.amount < 0 ? "−" : "+"}
+                            {IDR(Math.abs(m.amount))}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+              <ListPagination page={page} total={total} pageSize={perPage} unit="entri" hrefFor={href} />
+            </>
           )}
         </Card>
 
@@ -320,7 +296,7 @@ export function SaldoSection({
                 <div key={p.id} className={cn("py-3", i > 0 && "border-t")}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold tabular-nums">{IDR(p.amount)}</span>
-                    <Badge variant="secondary" className={cn("border-transparent", PAYOUT_STATUS_UI[p.status].cls)}>
+                    <Badge variant={PAYOUT_STATUS_UI[p.status].variant}>
                       {PAYOUT_STATUS_UI[p.status].label}
                     </Badge>
                   </div>
