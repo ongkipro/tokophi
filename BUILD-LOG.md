@@ -8,7 +8,14 @@
 
 ## Log History & Execution Entries
 
-### [2026-12-02 23:20 UTC] — UI · UI-REVIEW-1202: Seller, Super Admin, Affiliate, Akun TokoΦ on shared tokens + shadcn (branch `feat/ui-review-1202`, not merged)
+### [2026-12-02 17:05 UTC] — DEPLOY · `cfeca9ab` (PR #531 UI-REVIEW-1202) live on production; disk alert cleared
+Executor: Main Session. Owner: "ya commit dan push, buat PR lalu deploy setelah CI hijau dan verifikasi di produksi".
+- **PR #531** merged (merge commit `cfeca9ab`, head `d3fe0cdb`) after 7/7 PR checks green; CI on `main` green before the deploy. No migration in this release. Safety dump before deploy: `/tmp/pre-cfeca9ab-20261202T1626.dump` on the VPS (full `pg_dump -Fc`, 4.0 MB).
+- **Deploy:** Coolify `d8dxcqfocpiydidmktgt2nwd`, finished 16:59 UTC. All 7 web containers on `cfeca9ab` and `(healthy)`; `migrate` + `seed` `Exited (0)`.
+- **Disk:** the first probe after the deploy failed ONE check — root filesystem **69%** (limit 65%). Cause: Docker build cache **30.86 GB**, all reclaimable (two full rebuilds today, the new affiliate/account images are 1.28 GB each with React). Ran only `docker builder prune -af` (no image or volume prune, rollback images kept; skipped if a Coolify helper is running), logged in `/var/log/tokophi-docker-cleanup.log`. Result **45%, 49 GB free**. The hourly cleanup only prunes cache older than 24 h until the disk crosses 70%, so same-day rebuilds can trip the 65% probe first: worth lowering `TOKOPHI_CLEANUP_AGGRESSIVE_PCT` to 65 to match the probe (owner call, not changed).
+- **Verified on production:** `ops/tokophi-probe.sh` exit 0 (all HTTP checks, `db_ongkir`, `ongkir_rates` 2 rates, ssh, disk, watchdog). Read-only browser pass (no sign-in), 390 + 1440, light + dark: `app.tokophi.com/login`, `rich.tokophi.com/login`, `affiliate.tokophi.com/` (→ `/masuk`), `/masuk`, `/daftar` — all 200, exactly one `<h1>`, 0 horizontal overflow, 0 console errors, shared Geist + tokens applied, dark mode follows the system. `account.tokophi.com/` → 503 by design (Akun TokoΦ dormant, `BUYER-ACCOUNT-ENABLE`); the dormant page renders on the new shared stylesheet. Signed-in screens were verified on the branch DB before merge (entry below), not in production.
+
+### [2026-12-02 16:10 UTC] — UI · UI-REVIEW-1202: Seller, Super Admin, Affiliate, Akun TokoΦ on shared tokens + shadcn (branch `feat/ui-review-1202` → PR #531, merged `cfeca9ab`)
 Executor: Main Session + 6 sub-agents (SellerOpsTones, SellerRestTones, ShellAlign, SuperAdminTables, AffiliateShadcn, AccountShadcn); integration and final checks by Main Session. Owner: "review ui ux dan sempurnakan … pakai shadcn … hindari ai slop … keseluruhan"; decisions D1–D4 + Astro React islands on 2026-12-02.
 - **Scope + findings:** `specs/docs/tasks/2026-12-02-ui-review.md`.
 - **Deps:** `@astrojs/react`, `react`, `react-dom`, `@tokophi/ui`, `@tailwindcss/vite`, `tailwindcss`, `@types/react*` added to `@tokophi/affiliate` and `@tokophi/account` (lockfile +107 packages, all React/Tailwind integration).
