@@ -1,6 +1,7 @@
 "use client";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Landmark, Loader2, Info, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@tokophi/ui/card";
@@ -140,7 +141,12 @@ export function RekeningCard() {
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <span>
                 Setiap pesanan menyimpan salinan rekening saat pesanan dibuat, sehingga mengubah rekening di sini{" "}
-                <span className="font-medium text-foreground">tidak mengubah</span> instruksi pada pesanan maupun riwayat pencairan sebelumnya.
+                <span className="font-medium text-foreground">tidak mengubah</span> instruksi pada pesanan maupun riwayat pencairan sebelumnya.{" "}
+                Ingin membuka pembayaran QRIS &amp; Virtual Account otomatis? Aktifkan{" "}
+                <Link href="/plugin" className="font-medium text-foreground underline underline-offset-4">
+                  AutoLaris Payment Gateway di Plugin
+                </Link>
+                .
               </span>
             </div>
 

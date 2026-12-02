@@ -40,4 +40,16 @@ describe("buildCheckoutPayGroups (SOM-1c)", () => {
   it("returns empty array when neither transfer nor gateway channels exist", () => {
     expect(buildCheckoutPayGroups([], { enabled: false, bankName: null })).toEqual([]);
   });
+
+  it("preserves explicit Rp0 fee from per-store payment plugins (SOM-4)", () => {
+    const pluginChannels = [
+      { code: "QRIS", label: "QRIS", kind: "qris", feeType: "flat" as const, feeValue: 0, feeBase: "payable" as const },
+      { code: "VABCA", label: "Virtual Account BCA", kind: "va", feeType: "flat" as const, feeValue: 0, feeBase: "payable" as const },
+    ];
+    const groups = buildCheckoutPayGroups(pluginChannels, { enabled: true, bankName: "BCA" });
+    const qris = groups.find((g) => g.kind === "qris")!.items[0]!;
+    const vabca = groups.find((g) => g.kind === "va")!.items[0]!;
+    expect(qris).toMatchObject({ id: "QRIS", feeType: "flat", feeValue: 0 });
+    expect(vabca).toMatchObject({ id: "VABCA", feeType: "flat", feeValue: 0 });
+  });
 });

@@ -25,6 +25,7 @@ import {
   Mail,
   MessageCircle,
   Phone,
+  RefreshCw,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -46,6 +47,10 @@ import {
 } from "@/components/admin/pesanan/shipping-label";
 import { createOrderPayment } from "@/lib/actions/payments";
 import { markTransferPaid } from "@/lib/actions/transfer-payment";
+import {
+  checkAutolarisOrderPayment,
+  confirmAutolarisPaymentManual,
+} from "@/lib/actions/plugins";
 import { payMengantarShipping } from "@/lib/actions/mengantar";
 import type { OrderDetail as OrderDetailData } from "@/lib/data/order-detail";
 import {
@@ -201,10 +206,12 @@ export function OrderDetail({
   order,
   detail,
   orderReturn,
+  paymentChannels = [],
 }: {
   order: Order;
   detail: OrderDetailData;
   orderReturn: OrderReturn | null;
+  paymentChannels?: { code: string; label: string }[];
 }) {
   // Everything below is REAL: `detail` comes from order_line_items / orders / customers /
   // customer_addresses / payments.
@@ -306,6 +313,14 @@ export function OrderDetail({
   // SOM-1b: Seller confirms receipt of a manual bank transfer via explicit dialog.
   const [confirmPaidOpen, setConfirmPaidOpen] = React.useState(false);
   const [markingPaid, startMarkPaid] = useActionTransition();
+  const [checkingAl, startCheckAl] = useActionTransition();
+  const [confirmAlManualOpen, setConfirmAlManualOpen] = React.useState(false);
+  const [markingAlManual, startMarkAlManual] = useActionTransition();
+  const canReconcileAutolaris =
+    payment?.provider === "autolaris" &&
+    payment.status !== "berhasil" &&
+    !isTerminal;
+
   const confirmMarkTransferPaid = () => {
     startMarkPaid(async () => {
       try {
@@ -321,6 +336,39 @@ export function OrderDetail({
         }
       } catch (error) {
         toast.error(refusalOr(error, "Gagal menandai pembayaran lunas"));
+      }
+    });
+  };
+
+  const handleCheckAutolaris = () => {
+    startCheckAl(async () => {
+      try {
+        const res = await checkAutolarisOrderPayment(order.id);
+        if (res.paid) {
+          toast.success(res.message);
+          router.refresh();
+        } else {
+          toast.info(res.message, { duration: 8000 });
+        }
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal memeriksa status pembayaran ke AutoLaris"));
+      }
+    });
+  };
+
+  const handleConfirmAutolarisManual = () => {
+    startMarkAlManual(async () => {
+      try {
+        const res = await confirmAutolarisPaymentManual(order.id);
+        if (res.ok) {
+          toast.success(res.message);
+          setConfirmAlManualOpen(false);
+          router.refresh();
+        } else {
+          toast.error(res.message);
+        }
+      } catch (error) {
+        toast.error(refusalOr(error, "Gagal mengonfirmasi pembayaran"));
       }
     });
   };
@@ -517,14 +565,6 @@ export function OrderDetail({
   // resi yet (see printLabel). The action refuses in production; the button path only runs when allowed.
 
   // Create a real payment bill (VA/QRIS/DANA) for this order via the platform PSP.
-  const PAY_CHANNELS = [
-    { code: "QRIS", label: "QRIS" },
-    { code: "VABCA", label: "VA BCA" },
-    { code: "VAMANDIRI", label: "VA Mandiri" },
-    { code: "VABNI", label: "VA BNI" },
-    { code: "VABRI", label: "VA BRI" },
-    { code: "DANA", label: "DANA" },
-  ];
   const [billOpen, setBillOpen] = React.useState(false);
   const [billIntentChannel, setBillIntentChannel] = React.useState<string | null>(
     null,
@@ -1511,6 +1551,31 @@ export function OrderDetail({
                   </Button>
                 );
               })()}
+              {canReconcileAutolaris && canWrite && (
+                <div className="space-y-2">
+                  {payment?.trxId && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full gap-1.5"
+                      disabled={checkingAl || markingAlManual}
+                      onClick={handleCheckAutolaris}
+                    >
+                      <RefreshCw className={`size-4${checkingAl ? " animate-spin" : ""}`} />
+                      {checkingAl ? "Memeriksa AutoLaris…" : "Cek status AutoLaris"}
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full gap-1.5 text-xs"
+                    disabled={checkingAl || markingAlManual}
+                    onClick={() => setConfirmAlManualOpen(true)}
+                  >
+                    <CheckCircle2 className="size-3.5" /> Konfirmasi lunas manual
+                  </Button>
+                </div>
+              )}
               {canBill && canWrite && (
                 <Button
                   variant="outline"
@@ -2108,6 +2173,51 @@ export function OrderDetail({
         </DialogContent>
       </Dialog>
 
+      {/* SOM-4: Konfirmasi manual pembayaran AutoLaris (fallback jika Advice lewat expiry / unproven) */}
+      <Dialog
+        open={confirmAlManualOpen}
+        onOpenChange={(open) => !markingAlManual && setConfirmAlManualOpen(open)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Konfirmasi pembayaran AutoLaris — {order.id}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="space-y-1.5 rounded-lg border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Nominal tagihan</span>
+                <span className="font-semibold tabular-nums">
+                  {IDR(payment?.total ?? money.total)}
+                </span>
+              </div>
+              {payment?.trxId && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">ID transaksi AutoLaris</span>
+                  <span className="font-mono text-xs tabular-nums">{payment.trxId}</span>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Gunakan konfirmasi manual ini hanya setelah Anda memastikan dana benar-benar sudah masuk di dashboard
+              AutoLaris milik toko Anda. Pesanan akan dipindahkan ke status Diproses.
+            </p>
+          </div>
+          <DialogFooter>
+            <DialogClose
+              render={<Button variant="outline" disabled={markingAlManual} />}
+            >
+              Batal
+            </DialogClose>
+            <Button
+              disabled={markingAlManual}
+              onClick={handleConfirmAutolarisManual}
+            >
+              {markingAlManual ? "Menyimpan…" : "Ya, konfirmasi lunas"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Buat Tagihan (create a payment bill) */}
       <Dialog open={billOpen} onOpenChange={setBillOpen}>
         <DialogContent className="sm:max-w-sm">
@@ -2118,22 +2228,32 @@ export function OrderDetail({
             Pilih metode pembayaran. Nomor VA / QRIS terbit otomatis untuk{" "}
             {IDR(money.total)}.
           </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {PAY_CHANNELS.map((c) => (
-              <Button
-                key={c.code}
-                variant="outline"
-                disabled={
-                  ratePending ||
-                  (billIntentChannel !== null &&
-                    billIntentChannel !== c.code)
-                }
-                onClick={() => createBill(c.code)}
-              >
-                {c.label}
-              </Button>
-            ))}
-          </div>
+          {paymentChannels.length > 0 ? (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {paymentChannels.map((c) => (
+                <Button
+                  key={c.code}
+                  variant="outline"
+                  disabled={
+                    ratePending ||
+                    (billIntentChannel !== null &&
+                      billIntentChannel !== c.code)
+                  }
+                  onClick={() => createBill(c.code)}
+                >
+                  {c.label}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+              Belum ada channel pembayaran otomatis yang aktif di toko ini. Aktifkan{" "}
+              <Link href="/plugin" className="font-medium text-foreground underline underline-offset-4">
+                AutoLaris Payment Gateway
+              </Link>{" "}
+              terlebih dahulu untuk menerbitkan tagihan QRIS / Virtual Account.
+            </p>
+          )}
         </DialogContent>
       </Dialog>
     </div>

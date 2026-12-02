@@ -25,7 +25,7 @@ const STORE_SLUG = store.slug;
 // Payment choices: store manual bank transfer (SOM-1c, Rp0 fee, first when enabled & complete)
 // followed by enabled gateway channels, grouped by family (`src/lib/checkout-payments.ts`).
 const PAY_GROUPS = buildCheckoutPayGroups(
-  await enabledPaymentChannels(),
+  await enabledPaymentChannels(store.id),
   await storeManualTransferOffer(store.id),
 );
 

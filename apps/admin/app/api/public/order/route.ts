@@ -846,9 +846,13 @@ async function handle(req: Request) {
       ? "transfer"
       : channelCode === "QRIS"
         ? "qris"
-        : channelCode === "DANA"
-          ? "dana"
-          : "va";
+        : channelCode === "OVO"
+          ? "ovo"
+          : channelCode === "GOPAY"
+            ? "gopay"
+            : channelCode === "DANA"
+              ? "dana"
+              : "va";
   // PAY-RETRY — the shopper's one-order secret for "Bayar ulang" (lib/pay-retry.ts). Gateway prepaid
   // only: COD and manual bank transfers have no gateway instruction to renew. Minted here, stored as
   // a hash ON the order row inside the write txn, and handed back to the browser once in this

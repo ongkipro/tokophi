@@ -42,12 +42,12 @@ describe("SF-4 — the cart's payment trust line is DERIVED, never written", () 
   // lives once in `data/catalog.ts` as `paymentKindWords(style)`. So this asserts BOTH links: the
   // page derives from that helper, AND that helper derives from the live channel list. Pinning the
   // old name alone would have gone red on a refactor that made the guarantee stronger.
-  it("reads the platform's live channel list, the same one checkout offers", () => {
+  it("reads the store's live channel list, the same one checkout offers", () => {
     expect(CODE).toMatch(/import\s*\{[^}]*paymentKindWords/);
-    expect(CODE).toMatch(/await\s+paymentKindWords\s*\(\s*"(?:title|sentence)"\s*\)/);
+    expect(CODE).toMatch(/await\s+paymentKindWords\s*\(\s*"(?:title|sentence)"\s*(?:,\s*store\s*\.\s*id\s*)?\)/);
     const catalog = codeOnly(read("../data/catalog.ts"));
     expect(catalog).toMatch(/export\s+async\s+function\s+paymentKindWords/);
-    expect(catalog).toMatch(/await\s+enabledPaymentChannels\s*\(\s*\)/);
+    expect(catalog).toMatch(/await\s+enabledPaymentChannels\s*\(\s*(?:storeId\s*)?\)/);
   });
 
   it("renders the derived value, and falls back to a claim that holds with zero channels", () => {
@@ -73,8 +73,8 @@ describe("SF-4 — the cart's payment trust line is DERIVED, never written", () 
 
   it("would go red if the derivation were commented out", () => {
     const regressed = cartRaw.replace(
-      'const payKinds = await paymentKindWords("sentence");',
-      '// const payKinds = await paymentKindWords("sentence");',
+      'const payKinds = await paymentKindWords("sentence", store.id);',
+      '// const payKinds = await paymentKindWords("sentence", store.id);',
     );
     expect(regressed, "the mutation no longer matches the source — update this self-check").not.toBe(cartRaw);
     expect(codeOnly(regressed)).not.toMatch(/await\s+paymentKindWords\s*\(/);

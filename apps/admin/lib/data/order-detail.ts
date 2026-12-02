@@ -177,6 +177,9 @@ export type OrderPaymentRecord = {
   /** `menunggu` in the row but past its window (lib/pay-retry.ts) — not payable, re-billable. */
   expired: boolean;
   expiresAtLabel: string | null;
+  /** SOM-4: payment provider key (`manual` | `cod` | `autolaris` | …) and provider transaction id. */
+  provider: string | null;
+  trxId: string | null;
   /** SOM-1a/1b (0128): snapshot of seller's bank account shown at checkout for method='transfer'. */
   transferDestination: { bank: string; account: string; holder: string } | null;
 };
@@ -496,6 +499,8 @@ export async function getOrderDetail(
           channelCode: p.channelCode ?? null,
           expired: expired(p),
           expiresAtLabel: p.expiresAt ? FMT.format(p.expiresAt) : null,
+          provider: p.provider ?? null,
+          trxId: p.trxId ?? null,
           transferDestination: p.transferDestination ?? null,
         }
       : null;

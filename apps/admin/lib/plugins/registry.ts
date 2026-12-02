@@ -22,6 +22,7 @@ import "server-only";
 import { db } from "@tokophi/db";
 import { sql } from "drizzle-orm";
 import { kelolaPlugin } from "./kelola";
+import { autolarisPlugin } from "./autolaris";
 
 type Q = Pick<typeof db, "execute">;
 
@@ -120,9 +121,18 @@ export type Plugin = {
   ): Promise<PluginPaymentInstruction>;
   /** SOM-3: authenticate and parse a per-store webhook; returns outcome for core to settle. */
   handleCallback?(req: Request, storeHandle: string): Promise<PluginCallbackOutcome>;
+  /**
+   * SOM-4: scheduled payment-status reconciliation (e.g. AutoLaris `/api/h2h/advice`).
+   * Read-only on `orders`/`payments` (ADR 0021 §2.7) — returns verified settled outcomes for the
+   * core cron route to apply atomically.
+   */
+  reconcilePendingPayments?(
+    ctx: PluginContext,
+    now: Date,
+  ): Promise<{ asked: number; outcomes: Extract<PluginCallbackOutcome, { kind: "settled" }>[] }>;
 };
 
-export const PLUGINS: readonly Plugin[] = [kelolaPlugin];
+export const PLUGINS: readonly Plugin[] = [kelolaPlugin, autolarisPlugin];
 
 export function findPlugin(id: string) {
   return PLUGINS.find((p) => p.id === id) ?? null;
@@ -424,4 +434,37 @@ export async function runPluginCron(now: Date) {
     }
   }
   return { stores: new Set(rows.map((r) => r.store_id)).size, counts, failures };
+}
+
+/**
+ * SOM-4: run scheduled payment reconciliation across every store's enabled, unbroken payment plugins.
+ * Returns verified settled outcomes so the core cron route (`api/cron/plugins`) settles them via
+ * `settlePluginPaymentCallback` without any plugin ever writing `orders`.
+ */
+export async function runPluginPaymentReconcile(now: Date) {
+  const rows = (await db.execute(sql`
+    select store_id, plugin from store_plugins where enabled and broken_at is null order by store_id, plugin`)) as unknown as {
+    store_id: string;
+    plugin: string;
+  }[];
+  const asked: Record<string, number> = {};
+  const outcomes: { pluginId: string; outcome: Extract<PluginCallbackOutcome, { kind: "settled" }> }[] = [];
+  const failures: string[] = [];
+  for (const r of rows) {
+    const p = findPlugin(r.plugin);
+    if (!p?.reconcilePendingPayments) continue;
+    try {
+      const res = await p.reconcilePendingPayments({ storeId: r.store_id }, now);
+      asked[p.id] = (asked[p.id] ?? 0) + res.asked;
+      for (const o of res.outcomes) outcomes.push({ pluginId: p.id, outcome: o });
+    } catch (e) {
+      failures.push(`${p.id}:${r.store_id}`);
+      console.error("[plugins] payment reconcile failed", {
+        plugin: p.id,
+        storeId: r.store_id,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  return { asked, outcomes, failures };
 }

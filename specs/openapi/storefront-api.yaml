@@ -296,6 +296,75 @@ paths:
                     const: false
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/public/pay/callback/{plugin}/{handle}:
+    post:
+      operationId: receivePluginPaymentCallback
+      tags: [Payment callbacks]
+      summary: Apply a per-store payment plugin status callback (SOM-4)
+      description: |
+        Resolves one store by its opaque random callback handle (`handle`), authenticates
+        strictly with that store's sealed per-store callback secret (`?cb=` per-payment
+        HMAC bound to plugin + store + `reff_id`, or `x-callback-token`), verifies exact
+        amount equality for PAID callbacks, and atomically settles buyer `payments` and
+        `orders` with zero platform ledger writes. Cross-store references are refused.
+      security:
+        - callbackSignedRef: []
+        - callbackHeaderAuth: []
+      parameters:
+        - name: plugin
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9_-]{0,31}$'
+        - name: handle
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16,64}$'
+        - $ref: '#/components/parameters/CallbackSignedRefQuery'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCallbackRequest'
+      responses:
+        '200':
+          description: Callback acknowledged (settled or ignored).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Signed callback reference does not match a payment belonging to this store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+        '404':
+          description: Unknown plugin, unknown store handle, or payment not found in this store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+        '429':
+          description: Callback rate limit exceeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    const: false
+        '500':
+          $ref: '#/components/responses/InternalError'
 # Public routes that are deliberately NOT part of this contract. Task 5.13 / NF-15: `npm run
 # verify:openapi` fails on any public route that is neither documented above nor listed here, so an
 # exclusion is a decision recorded in the spec's own diff. Every entry needs a `reason`; an entry

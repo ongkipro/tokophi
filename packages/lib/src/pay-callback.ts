@@ -86,6 +86,52 @@ export function verifyPayCallbackRef(value: string | null, secret: string | unde
 }
 
 /**
+ * SOM-4: Per-store, per-payment callback HMAC for payment plugins.
+ * Uses a distinct domain tag bound to `(pluginId, storeId, reffId)` and the store's own sealed
+ * callback secret — never `AUTOLARIS_CALLBACK_SECRET`.
+ */
+export function signPluginCallbackRef(
+  pluginId: string,
+  storeId: string,
+  ref: string,
+  secret: string,
+): string {
+  return createHmac("sha256", secret)
+    .update(`plugin-pay-callback:v1:${pluginId}:${storeId}:${ref}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function verifyPluginCallbackRef(
+  value: string | null,
+  pluginId: string,
+  storeId: string,
+  secret: string | undefined,
+): string | null {
+  if (!value || !pluginId || !storeId || !secret) return null;
+  const cut = value.lastIndexOf(".");
+  if (cut <= 0 || cut === value.length - 1) return null;
+  const ref = value.slice(0, cut);
+  const supplied = Buffer.from(value.slice(cut + 1));
+  const expected = Buffer.from(signPluginCallbackRef(pluginId, storeId, ref, secret));
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  return ref;
+}
+
+export function pluginPayCallbackUrl(input: {
+  pluginId: string;
+  storeHandle: string;
+  storeId: string;
+  reffId: string;
+  secret: string;
+  baseUrl?: string;
+}): string {
+  const base = (input.baseUrl ?? process.env.PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  const sig = signPluginCallbackRef(input.pluginId, input.storeId, input.reffId, input.secret);
+  return `${base}/api/public/pay/callback/${encodeURIComponent(input.pluginId)}/${encodeURIComponent(input.storeHandle)}?${PAY_CALLBACK_PARAM}=${encodeURIComponent(`${input.reffId}.${sig}`)}`;
+}
+
+/**
  * Compare the credential supplied by AutoLaris with the configured callback secret.
  *
  * Missing configuration fails closed unless a caller explicitly opts into local development mode.

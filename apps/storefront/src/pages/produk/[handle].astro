@@ -87,7 +87,7 @@ const specs = catalogSpecs(product, store.name);
 
 // Pengiriman & pembayaran lines — ONE short line each (owner 2026-11-05), and only what this store
 // really offers: payment kinds from its enabled channels, COD only when the store + platform allow it.
-const [payWords, cod] = await Promise.all([paymentKindWords("sentence"), storeCodPolicy(store.id)]);
+const [payWords, cod] = await Promise.all([paymentKindWords("sentence", store.id), storeCodPolicy(store.id)]);
 const payLine = (() => {
   const kinds = payWords.slice(0, 2).map((w) => w.replace(/^transfer bank$/i, "transfer"));
   if (cod.enabled) kinds.push("COD");

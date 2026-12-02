@@ -28,7 +28,7 @@ const COD_ENABLED = await storeCodEnabled(store.id);
 // real data. It was also silent about Virtual Account, which is 5 of the 6 channels that DO work.
 //
 // Derived from the same list checkout offers, so the two can never drift apart.
-const PAY_KINDS = await paymentKindWords("title");
+const PAY_KINDS = await paymentKindWords("title", store.id);
 // No live channel ⇒ no claim. The badge falls back to the one thing that is true regardless.
 const PAY_BADGE = PAY_KINDS.length
   ? { Icon: QrCode, title: PAY_KINDS.join(" & "), text: "Bayar praktis, tanpa ribet." }
