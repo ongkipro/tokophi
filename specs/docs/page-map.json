@@ -890,10 +890,13 @@
             "mengantar",
             "orders",
             "payments",
+            "plugins",
             "shipping",
             "transfer-payment"
           ],
-          "gate": [],
+          "gate": [
+            "tenant"
+          ],
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
@@ -975,7 +978,7 @@
             "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/plugins/payment-hooks.test.ts"
           ],
-          "whatItIs": "'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — every compiled-in first-party plugin with this store's state; Aktifkan / Nonaktifkan / Hapus koneksi and Kelola CRM's credential + send history. Switches are owner-only (`plugins:manage`) in the actions. `/pengaturan?section=plugin` redirects here."
+          "whatItIs": "'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — every compiled-in first-party plugin with this store's state; Aktifkan / Nonaktifkan / Hapus koneksi, Kelola CRM's credential + send history, and AutoLaris Payment Gateway's per-seller API key + channel toggles (SOM-4). Switches are owner-only (`plugins:manage`) in the actions. `/pengaturan?section=plugin` redirects here."
         },
         {
           "url": "/produk/[id]",
@@ -1513,11 +1516,11 @@
           ],
           "clientGates": [],
           "dynamic": true,
-          "ownerDb": false,
+          "ownerDb": true,
           "tests": [
             "apps/admin/lib/cron-auth.test.ts"
           ],
-          "whatItIs": "Every 15 min: retries + leads for each store's active first-party plugin (Kelola CRM); idle until a merchant connects one."
+          "whatItIs": "Every 15 min: retries + leads for each store's active first-party plugins (Kelola CRM push/leads, AutoLaris observe-only Advice sweep); idle until a merchant connects one."
         },
         {
           "url": "/api/cron/tracking-events",
@@ -1662,6 +1665,25 @@
           "whatItIs": "THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment."
         },
         {
+          "url": "/api/public/pay/callback/[plugin]/[handle]",
+          "kind": "api",
+          "methods": [
+            "POST"
+          ],
+          "file": "apps/admin/app/api/public/pay/callback/[plugin]/[handle]/route.ts",
+          "clients": [],
+          "data": [],
+          "actions": [],
+          "gate": [
+            "rate-limit"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": true,
+          "tests": [],
+          "whatItIs": "Per-store payment plugin callback (SOM-4) — resolves one store by opaque handle, authenticates with that store's sealed callback secret (`?cb=` per-payment HMAC or `x-callback-token`), and atomically settles buyer `payments` + `orders` with zero ledger writes."
+        },
+        {
           "url": "/api/public/pay/callback",
           "kind": "api",
           "methods": [
@@ -1682,7 +1704,8 @@
           "tests": [
             "apps/admin/app/api/public/pay/callback/route.retry.test.ts",
             "apps/admin/lib/fee-truth.test.ts",
-            "apps/admin/lib/no-platform-autolaris-in-orders.test.ts"
+            "apps/admin/lib/no-platform-autolaris-in-orders.test.ts",
+            "apps/admin/lib/plugins/autolaris/wire.test.ts"
           ],
           "whatItIs": "PSP subscription payment callback (SOM-5) — signed per-invoice `?cb=`, settles TokoΦ `invoices` (`kind='subscription'`) only; never mutates buyer `payments`."
         },
@@ -4366,13 +4389,18 @@
       {
         "module": "plugins.ts",
         "exports": [
+          "checkAutolarisOrderPayment",
+          "confirmAutolarisPaymentManual",
           "getKelolaOrderPanel",
           "getPluginCard",
           "removePluginData",
           "resendKelolaOrder",
+          "saveAutolaris",
           "saveKelola",
+          "setAutolarisChannel",
           "setKelolaLeads",
-          "setPluginActive"
+          "setPluginActive",
+          "syncAutolaris"
         ]
       },
       {

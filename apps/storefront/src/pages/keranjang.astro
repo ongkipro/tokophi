@@ -38,7 +38,7 @@ const recommended = catalog.bestsellers().slice(0, 4);
 // homepage; `index.astro` derives its badge from this list for exactly that reason. Derived from
 // the same list checkout offers, so the cart and the checkout can never disagree.
 //
-const payKinds = await paymentKindWords("sentence");
+const payKinds = await paymentKindWords("sentence", store.id);
 // No live channel ⇒ no claim. The line falls back to the half that is true regardless.
 const PAY_TRUST = payKinds.length
   ? `Pembayaran lewat kanal resmi — ${payKinds.join(" & ")}.`

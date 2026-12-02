@@ -1,6 +1,6 @@
 # Store payments — bank transfer by default, AutoLaris as a plugin (spec)
 
-**Status:** spec, not built · **Date:** 2026-12-01 · **Decision:** ADR 0023 (Proposed) phase 1 · **Tasks:** SOM-1,
+**Status:** implemented (SOM-1, SOM-2, SOM-3, SOM-4, SOM-5) · **Date:** 2026-12-01 (updated 2026-12-02) · **Decision:** ADR 0023 · **Tasks:** SOM-1,
 SOM-2, SOM-3, SOM-4, SOM-5 in `specs/docs/tasks/2026-12-01-seller-owned-money-plan.md`.
 **Owner direction (2026-12-01):** "AutoLaris payment gateway jadi plugin, bisa dipakai seller … defaultnya pakai
 akun rekening masing-masing seller." Build in stages; this file comes first.

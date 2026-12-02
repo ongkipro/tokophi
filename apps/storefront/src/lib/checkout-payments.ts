@@ -1,6 +1,13 @@
 import { PAYMENT_FEES, channelFeeValue, type FeeKind } from "@tokophi/lib/payment-fees";
 
-export type GatewayChannelInput = { code: string; label: string; kind: string };
+export type GatewayChannelInput = {
+  code: string;
+  label: string;
+  kind: string;
+  feeType?: "flat" | "pct";
+  feeValue?: number;
+  feeBase?: "payable" | "omset";
+};
 export type ManualTransferInput = { enabled: boolean; bankName: string | null };
 
 export type CheckoutPayItem = {
@@ -75,15 +82,16 @@ export function buildCheckoutPayGroups(
 
   for (const c of gatewayChannels) {
     const fee = PAYMENT_FEES[c.kind as FeeKind];
+    const hasExplicitFee = typeof c.feeValue === "number";
     payments.push({
       id: c.code,
       label: c.label,
       short: shortLabel(c.label, c.kind),
       kind: c.kind,
       desc: payDesc(c.kind, c.label),
-      feeType: fee?.type ?? "flat",
-      feeValue: fee ? channelFeeValue(fee.kind, c.code) : 0,
-      feeBase: fee?.base ?? "payable",
+      feeType: hasExplicitFee ? (c.feeType ?? "flat") : (fee?.type ?? "flat"),
+      feeValue: hasExplicitFee ? c.feeValue! : (fee ? channelFeeValue(fee.kind, c.code) : 0),
+      feeBase: hasExplicitFee ? (c.feeBase ?? "payable") : (fee?.base ?? "payable"),
     });
   }
 

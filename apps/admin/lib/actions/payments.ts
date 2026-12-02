@@ -374,9 +374,13 @@ export async function createOrderPayment(
         method:
           channelCode === "QRIS"
             ? "qris"
-            : channelCode === "DANA"
-              ? "dana"
-              : "va",
+            : channelCode === "OVO"
+              ? "ovo"
+              : channelCode === "GOPAY"
+                ? "gopay"
+                : channelCode === "DANA"
+                  ? "dana"
+                  : "va",
         amountIdr: order.total,
         adminFee: gatewayFee,
         total: buyerPayable,

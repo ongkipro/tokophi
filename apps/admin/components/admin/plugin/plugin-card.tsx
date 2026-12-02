@@ -12,6 +12,7 @@ import { Switch } from "@tokophi/ui/switch";
 import { useCan } from "@/components/admin/permissions";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
+import { AutolarisPluginCard } from "@/components/admin/plugin/autolaris-plugin-card";
 import {
   getPluginCard,
   removePluginData,
@@ -39,7 +40,7 @@ export function PluginCard() {
   const [busy, startBusy] = useActionTransition();
   const [url, setUrl] = React.useState("");
   const [secret, setSecret] = React.useState("");
-  const [confirmRemove, setConfirmRemove] = React.useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = React.useState<string | null>(null);
 
   const load = React.useCallback(() => {
     getPluginCard()
@@ -92,6 +93,8 @@ export function PluginCard() {
 
   const k = card.kelola;
   const kelolaMeta = card.plugins.find((p) => p.id === "kelola");
+  const autolarisMeta = card.plugins.find((p) => p.id === "autolaris");
+  const removeTarget = confirmRemoveId ? card.plugins.find((p) => p.id === confirmRemoveId) : null;
 
   return (
     <div className="space-y-4">
@@ -114,7 +117,7 @@ export function PluginCard() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{p.name}</span>
                     {p.enabled ? (
-                      <Badge className="bg-emerald-100 text-emerald-800">Aktif</Badge>
+                      <Badge variant="success">Aktif</Badge>
                     ) : (
                       <Badge variant="secondary">Nonaktif</Badge>
                     )}
@@ -140,7 +143,13 @@ export function PluginCard() {
                     </span>
                   </div>
                   {p.installed && (
-                    <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => setConfirmRemove(true)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive"
+                      disabled={busy}
+                      onClick={() => setConfirmRemoveId(p.id)}
+                    >
                       Hapus koneksi
                     </Button>
                   )}
@@ -295,14 +304,26 @@ export function PluginCard() {
         </Card>
       )}
 
+      <AutolarisPluginCard meta={autolarisMeta} state={card.autolaris} busy={busy} run={run} />
+
       <ConfirmDelete
-        open={confirmRemove}
-        onOpenChange={setConfirmRemove}
-        title="Hapus koneksi Kelola CRM?"
-        description="Kredensial dan riwayat pengiriman ke Kelola di toko ini dihapus permanen, dan plugin dinonaktifkan. Untuk memakainya lagi, aktifkan dan tempel ulang URL & secret. Data yang sudah ada di Kelola tidak terhapus."
+        open={confirmRemoveId !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRemoveId(null);
+        }}
+        title={`Hapus koneksi ${removeTarget?.name ?? "plugin"}?`}
+        description={
+          confirmRemoveId === "autolaris"
+            ? "API key AutoLaris, pengaturan channel, dan URL callback toko ini dihapus permanen, dan plugin dinonaktifkan. Pembayaran QRIS & Virtual Account langsung berhenti di checkout (Transfer Bank & COD tetap berjalan)."
+            : "Kredensial dan riwayat pengiriman ke Kelola di toko ini dihapus permanen, dan plugin dinonaktifkan. Untuk memakainya lagi, aktifkan dan tempel ulang URL & secret. Data yang sudah ada di Kelola tidak terhapus."
+        }
         confirmLabel="Ya, hapus koneksi"
         pending={busy}
-        onConfirm={() => run(() => removePluginData("kelola"), () => setConfirmRemove(false))}
+        onConfirm={() => {
+          const targetId = confirmRemoveId;
+          if (!targetId) return;
+          run(() => removePluginData(targetId), () => setConfirmRemoveId(null));
+        }}
       />
     </div>
   );

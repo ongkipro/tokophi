@@ -86,7 +86,26 @@ export type AlChannelConfig = {
   rawAdmin: string;
   rawTipeAdmin: string;
 };
-export type AlListPayment = { ok: boolean; channels: AlChannelConfig[]; error?: string };
+export type AlListPayment = {
+  ok: boolean;
+  channels: AlChannelConfig[];
+  error?: string;
+  httpStatus?: number;
+  authRejected?: boolean;
+};
+
+/**
+ * Pure classifier for AutoLaris authentication / API-key refusal responses.
+ * Used by per-store payment plugins (SOM-4) to mark `broken_at` ONLY when AutoLaris positively
+ * rejects the seller's key — never on transient 5xx, rate limits, or network timeouts.
+ */
+export function isAutolarisAuthError(httpStatus?: number, error?: string): boolean {
+  if (httpStatus === 401 || httpStatus === 403) return true;
+  if (!error) return false;
+  return /\bunauthorized\b|\bforbidden\b|\binvalid[\s_-]*(api[\s_-]*key|key|token)\b|\bapi[\s_-]*key\b[^.]{0,30}\b(invalid|salah|tidak\s*valid|ditolak|expired|revoked)\b|\btoken\b[^.]{0,30}\b(invalid|expired|tidak\s*valid|ditolak)\b/i.test(
+    error,
+  );
+}
 
 /**
  * PURE parser for a `list_payment` response — no network, no env, so the shape rules are testable.
@@ -139,16 +158,50 @@ export function parseListPayment(json: unknown): AlListPayment {
  * substitution rule (`PAY_START_FAILED` in `api/public/order`) is unchanged and unaffected: no
  * public route reaches this function.
  */
-export async function alListPayment(): Promise<AlListPayment> {
-  const { base, key } = (await getProviderConfig()).autolaris;
+export async function alListPayment(
+  cfg?: AutolarisConfig,
+  fetcher: typeof fetch = fetch,
+): Promise<AlListPayment> {
+  const { base, key } = cfg ?? (await getProviderConfig()).autolaris;
   if (!key) return { ok: false, channels: [], error: NO_KEY };
   try {
-    const res = await fetch(`${base}/api/h2h/list_payment`, {
+    const res = await fetcher(`${base}/api/h2h/list_payment`, {
       method: "GET",
       headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(AL_TIMEOUT_MS),
     });
-    return parseListPayment(await res.json());
+    let json: unknown = null;
+    try {
+      json = await res.json();
+    } catch {
+      json = null;
+    }
+    if (res.status === 401 || res.status === 403) {
+      const ket =
+        json && typeof json === "object" && typeof (json as { ket?: unknown }).ket === "string"
+          ? (json as { ket: string }).ket.trim()
+          : "";
+      const err = ket || `API key ditolak (HTTP ${res.status}).`;
+      return { ok: false, channels: [], error: err, httpStatus: res.status, authRejected: true };
+    }
+    if (json === null) {
+      return {
+        ok: false,
+        channels: [],
+        error: `Respons AutoLaris tidak valid (HTTP ${res.status}).`,
+        httpStatus: res.status,
+      };
+    }
+    const parsed = parseListPayment(json);
+    if (!parsed.ok) {
+      return {
+        ...parsed,
+        httpStatus: res.status,
+        authRejected: isAutolarisAuthError(res.status, parsed.error),
+      };
+    }
+    return { ...parsed, httpStatus: res.status };
   } catch (e) {
     return { ok: false, channels: [], error: e instanceof Error ? e.message : "Gagal terhubung." };
   }
@@ -245,22 +298,34 @@ export function compareChannelFees(channels: AlChannelProbe[]): FeeComparisonRow
 // treats as "gagal terhubung" rather than as an answer.
 const AL_TIMEOUT_MS = 15_000;
 
-async function al<T = Record<string, unknown>>(path: string, body: unknown, cfg?: AutolarisConfig): Promise<T> {
+async function al<T = Record<string, unknown>>(
+  path: string,
+  body: unknown,
+  cfg?: AutolarisConfig,
+  fetcher: typeof fetch = fetch,
+): Promise<{ httpStatus: number; data: T | null }> {
   const { base, key } = cfg ?? (await getProviderConfig()).autolaris;
-  const res = await fetch(`${base}${path}`, {
+  const res = await fetcher(`${base}${path}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key ?? ""}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
     signal: AbortSignal.timeout(AL_TIMEOUT_MS),
   });
-  return (await res.json()) as T;
+  let data: T | null = null;
+  try {
+    data = (await res.json()) as T;
+  } catch {
+    data = null;
+  }
+  return { httpStatus: res.status, data };
 }
 
 export type AlPayment = {
   ok: boolean;
   trxId?: string; virtualAccount?: string; qr?: string; paymentCode?: string; url?: string;
   amount?: number; admin?: number; total?: number; expiresAt?: string; error?: string;
+  httpStatus?: number; authRejected?: boolean; transportError?: boolean;
 };
 
 export type AlPaymentStatus = {
@@ -326,9 +391,9 @@ export async function alCreatePayment(input: {
   reffId: string; channelCode: string; amount: number;
   customerId: string; customerName: string; customerPhone: string; customerEmail: string;
   callbackUrl: string;
-}, cfg?: AutolarisConfig): Promise<AlPayment> {
+}, cfg?: AutolarisConfig, fetcher: typeof fetch = fetch): Promise<AlPayment> {
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const r = await al<{ rc: string; ket?: string; data?: {
+  const { httpStatus, data: r } = await al<{ rc: string; ket?: string; data?: {
     trx_id?: string; virtual_account?: string; qr?: string; payment_code?: string; url?: string;
     amount?: number; admin?: number; total?: number;
   } }>("/api/h2h/create_payment", {
@@ -341,19 +406,33 @@ export async function alCreatePayment(input: {
     expired: expiryStamp(expiresAt.getTime() - Date.now()),
     amount: String(input.amount),
     callback_url: input.callbackUrl,
-  }, cfg);
-  if (r.rc !== AUTOLARIS_RC_OK || !r.data) return { ok: false, error: r.ket ?? `Gagal (rc=${r.rc})` };
+  }, cfg, fetcher);
+  if (!r) {
+    const authRejected = httpStatus === 401 || httpStatus === 403;
+    return {
+      ok: false,
+      error: authRejected ? `API key ditolak (HTTP ${httpStatus}).` : `Respons tidak valid (HTTP ${httpStatus}).`,
+      httpStatus,
+      authRejected,
+      transportError: !authRejected,
+    };
+  }
+  if (r.rc !== AUTOLARIS_RC_OK || !r.data) {
+    const error = r.ket ?? `Gagal (rc=${r.rc})`;
+    return { ok: false, error, httpStatus, authRejected: isAutolarisAuthError(httpStatus, error) };
+  }
   const d = r.data;
   return {
     ok: true, trxId: d.trx_id, virtualAccount: d.virtual_account || undefined, qr: d.qr || undefined,
     paymentCode: d.payment_code || undefined, url: d.url || undefined,
     amount: d.amount, admin: d.admin, total: d.total, expiresAt: expiresAt.toISOString(),
+    httpStatus,
   };
 }
 
 /**
  * Create a DIGITAL order via `/api/h2h/submit` — the shape the owner ruled for 2026-08-24 (AL-ORDER):
- * AutoLaris is a PAYMENT GATEWAY only (all shipping is KiriminAja), and their CMS detects a digital
+ * AutoLaris is a PAYMENT GATEWAY only (all shipping is Mengantar), and their CMS detects a digital
  * order from **`courir_id: 1`**. Contract PROBED live 2026-08-24 against the real endpoint:
  *   · `channel_code` IS required — omitting it answers rc=01 "Invalid parameter" (measured), so the
  *     shopper's picked channel keeps flowing through exactly as with create_payment;
@@ -363,8 +442,7 @@ export async function alCreatePayment(input: {
  *     `transaction_id` — the SAME identifier family the callback reports as `trx_id`;
  *   · **`total` = `grand_total`** — unlike create_payment (total = amount + admin), the provider's
  *     admin fee (`biaya_admin`, e.g. VABCA 6.500 / QRIS 0,7%) is NOT added to what the buyer pays;
- *     it nets against settlement. The buyer therefore pays exactly the number WE computed — which
- *     already carries the platform fee schedule (specs/docs/FINANCE.md).
+ *     it nets against settlement. The buyer therefore pays exactly the number WE computed.
  * ⚠️ The vendor's field really is spelled `courir_id`. Do not "fix" the typo; the API owns it.
  */
 export async function alCreateOrder(input: {
@@ -373,9 +451,15 @@ export async function alCreateOrder(input: {
   callbackUrl: string;
   /** line items shown in the AutoLaris CMS; defaults to one line carrying the whole amount */
   items?: { name: string; qty: number; unitPrice: number }[];
-}): Promise<AlPayment> {
+  /** optional store-owned shipper label for per-seller payment plugins (SOM-4) */
+  shipper?: { name?: string; phone?: string; email?: string; address?: string };
+}, cfg?: AutolarisConfig, fetcher: typeof fetch = fetch): Promise<AlPayment> {
   const items = input.items?.length ? input.items : [{ name: "Pesanan", qty: 1, unitPrice: input.amount }];
-  const r = await al<{ rc: string; ket?: string; data?: {
+  const shipperName = input.shipper?.name?.trim() || "TokoPhi";
+  const shipperPhone = input.shipper?.phone?.trim() || "081227168633";
+  const shipperEmail = input.shipper?.email?.trim() || "billing@tokophi.id";
+  const shipperAddress = input.shipper?.address?.trim() || `Pesanan digital ${shipperName}`;
+  const { httpStatus, data: r } = await al<{ rc: string; ket?: string; data?: {
     transaction_id?: string; channel_code?: string; total?: number; biaya_admin?: number; diskon?: number;
     payment_info?: { expired?: string; va?: string; qr?: string; url?: string };
   } }>("/api/h2h/submit", {
@@ -387,15 +471,28 @@ export async function alCreateOrder(input: {
     // sample (Sumobito / Sawahan) + 1-unit dims. biaya_kirim is 0 on every probed response.
     origin: 3517100, destination: 3518010,
     weight: "1", length: "1", width: "1", height: "1",
-    shipper_name: "TokoPhi", shipper_phone: "081227168633", shipper_email: "billing@tokophi.id", shipper_address: "Pesanan digital TokoPhi",
+    shipper_name: shipperName, shipper_phone: shipperPhone, shipper_email: shipperEmail, shipper_address: shipperAddress,
     receiver_name: input.customerName, receiver_phone: input.customerPhone, receiver_email: input.customerEmail, receiver_address: "Pesanan digital",
     callback_url: input.callbackUrl,
     grand_total: String(input.amount), cod_value: "0",
     longitude: "", latitude: "",
     remark: `TokoPhi ${input.reffId}`,
     order_details: items.map((i) => ({ name: i.name, qty: String(i.qty), unit_price: String(i.unitPrice) })),
-  });
-  if (r.rc !== AUTOLARIS_RC_OK || !r.data) return { ok: false, error: r.ket ?? `Gagal (rc=${r.rc})` };
+  }, cfg, fetcher);
+  if (!r) {
+    const authRejected = httpStatus === 401 || httpStatus === 403;
+    return {
+      ok: false,
+      error: authRejected ? `API key ditolak (HTTP ${httpStatus}).` : `Respons tidak valid (HTTP ${httpStatus}).`,
+      httpStatus,
+      authRejected,
+      transportError: !authRejected,
+    };
+  }
+  if (r.rc !== AUTOLARIS_RC_OK || !r.data) {
+    const error = r.ket ?? `Gagal (rc=${r.rc})`;
+    return { ok: false, error, httpStatus, authRejected: isAutolarisAuthError(httpStatus, error) };
+  }
   const d = r.data;
   return {
     ok: true,
@@ -406,6 +503,7 @@ export async function alCreateOrder(input: {
     amount: input.amount, admin: d.biaya_admin, total: d.total,
     // ISO with an offset, or absent — never the vendor's zoneless wall clock (see parseAlExpiry).
     expiresAt: parseAlExpiry(d.payment_info?.expired)?.toISOString(),
+    httpStatus,
   };
 }
 
@@ -432,7 +530,15 @@ export async function alCreateOrder(input: {
 // or seeded and carry no `trx_id`, so there is no settled transaction to ask about).
 // Skill rule 8 stands: pending, generic success wording, and shipping vocabulary such as
 // `DELIVERED` are not proof of payment.
-export type AlAdvice = { ok: boolean; rc: string; ket: string; awb?: string; error?: string };
+export type AlAdvice = {
+  ok: boolean;
+  rc: string;
+  ket: string;
+  awb?: string;
+  error?: string;
+  httpStatus?: number;
+  authRejected?: boolean;
+};
 
 export type AdviceOutcome = "paid" | "pending" | "failed" | "unknown";
 
@@ -487,42 +593,50 @@ export function classifyAdvice(rc: string | null | undefined, ket: string | null
  * (`data.transaction_id` from `/submit`, or `trx_id` from `/create_payment`) — never a local
  * `reff_id`, per skill rule 7.
  */
-export async function alAdvice(transactionId: string): Promise<AlAdvice> {
+export async function alAdvice(
+  transactionId: string,
+  cfg?: AutolarisConfig,
+  fetcher: typeof fetch = fetch,
+): Promise<AlAdvice> {
   const id = transactionId.trim();
   if (!id) return { ok: false, rc: "", ket: "", error: "transaction_id wajib diisi." };
-  if (!(await getProviderConfig()).autolaris.key) return { ok: false, rc: "", ket: "", error: NO_KEY };
+  const c = cfg ?? (await getProviderConfig()).autolaris;
+  if (!c.key) return { ok: false, rc: "", ket: "", error: NO_KEY };
   try {
-    const r = await al<{ rc?: string; ket?: string; data?: { awb?: string } }>("/api/h2h/advice", { transaction_id: id });
-    return { ok: true, rc: String(r.rc ?? ""), ket: String(r.ket ?? ""), awb: r.data?.awb || undefined };
+    const { httpStatus, data: r } = await al<{ rc?: string; ket?: string; data?: { awb?: string } }>(
+      "/api/h2h/advice",
+      { transaction_id: id },
+      c,
+      fetcher,
+    );
+    if (!r) {
+      const authRejected = httpStatus === 401 || httpStatus === 403;
+      return {
+        ok: false,
+        rc: "",
+        ket: "",
+        error: authRejected ? `API key ditolak (HTTP ${httpStatus}).` : `Respons tidak valid (HTTP ${httpStatus}).`,
+        httpStatus,
+        authRejected,
+      };
+    }
+    const rc = String(r.rc ?? "");
+    const ket = String(r.ket ?? "");
+    const authRejected = isAutolarisAuthError(httpStatus, ket);
+    if (authRejected) {
+      return { ok: false, rc, ket, error: ket || `API key ditolak (HTTP ${httpStatus}).`, httpStatus, authRejected: true };
+    }
+    return { ok: true, rc, ket, awb: r.data?.awb || undefined, httpStatus };
   } catch (e) {
     return { ok: false, rc: "", ket: "", error: e instanceof Error ? e.message : "Gagal terhubung." };
   }
 }
 
-/**
- * Ask AutoLaris for the gateway's current view of a transaction instead of trusting a callback body.
- * `ok` means the inquiry itself succeeded; callers must still require `status === "PAID"` and compare
- * the returned amount with their own payment row before settling money.
- *
- * 🔴 NOTHING IN THIS REPOSITORY CALLS THIS, AND THE ENDPOINT DOES NOT EXIST ON OUR ACCOUNT.
- * `inquiry_payment` is not one of the eight endpoints the vendor publishes. Driven live from the
- * production admin container on 2026-09-09 against four real provider transaction ids, every one
- * answered **`{"rc":"404","ket":"not found"}`** — including ids `/api/h2h/advice` answers for in the
- * same session. Its unit test in `pay-callback.test.ts` stubs `fetch`, so it has always been green
- * over a path the provider does not serve: a guard passing for the wrong reason.
- *
- * It is kept, not deleted, for one reason: settlement is decided in
- * `apps/admin/app/api/public/pay/callback/route.ts` (`status === "PAID"` → `berhasil` →
- * `creditSaleForPayment`) and nothing here is on that path, so removing it changes no behaviour and
- * would only discard a shape to re-confirm with the vendor. **Do not wire it to anything, and do not
- * present it as a settlement source, until AutoLaris confirms the path.** `alAdvice` above is the
- * documented reconciliation read — and it cannot settle either; see its own note.
- */
-export async function alInquirePaymentStatus(trxId: string): Promise<AlPaymentStatus> {
+export async function alInquirePaymentStatus(trxId: string, cfg?: AutolarisConfig, fetcher: typeof fetch = fetch): Promise<AlPaymentStatus> {
   const normalizedTrxId = trxId.trim();
   if (!normalizedTrxId) return { ok: false, error: "trx_id wajib diisi." };
 
-  const r = await al<{
+  const { data: r } = await al<{
     rc: string;
     ket?: string;
     data?: {
@@ -533,10 +647,10 @@ export async function alInquirePaymentStatus(trxId: string): Promise<AlPaymentSt
       total?: number;
       paid_at?: string;
     };
-  }>("/api/h2h/inquiry_payment", { trx_id: normalizedTrxId });
+  }>("/api/h2h/inquiry_payment", { trx_id: normalizedTrxId }, cfg, fetcher);
 
-  if (r.rc !== AUTOLARIS_RC_OK || !r.data) {
-    return { ok: false, error: r.ket ?? `Gagal (rc=${r.rc})` };
+  if (!r || r.rc !== AUTOLARIS_RC_OK || !r.data) {
+    return { ok: false, error: r?.ket ?? `Gagal (rc=${r?.rc ?? "?"})` };
   }
 
   return {

@@ -8,7 +8,7 @@
 // INVARIANT: nothing here runs at module scope / build time — `astro build` must stay DB-FREE
 // (the Docker image is built without DATABASE_URL). All DB access happens inside these functions.
 import { db, schema } from "@tokophi/db";
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { StoredTemplateData } from "@tokophi/sections";
 import { cached } from "./cache";
 import { STATIC_IMAGE_WIDTHS } from "./static-image-widths";
@@ -797,10 +797,63 @@ export const randomProducts = (list: Product[]) => {
 // our own invoice while exposing the shopper's checkout. Backwards.
 // SOM-5 (ADR 0023): TokoΦ's platform AutoLaris key is strictly for merchant subscription invoices
 // and is no longer offered on shopper checkouts. Shoppers pay by direct bank transfer to the
-// seller's bank account (or COD where allowed); optional QRIS/VA channels will arrive per-store
-// via the AutoLaris payment plugin (SOM-4).
-export async function enabledPaymentChannels(): Promise<{ code: string; label: string; kind: string }[]> {
-  return [];
+// SOM-4 (ADR 0023): online payment channels come strictly from THIS store's active, connected,
+// unbroken payment plugin (`store_plugins.settings`, non-secret JSONB) — never from
+// `platform_payment_channels` (subscription-only). Uncached so turning off the plugin, toggling a
+// channel, or a rejected key (`broken_at`) takes effect on the very next checkout request.
+export type StorePaymentChannel = {
+  code: string;
+  label: string;
+  kind: string;
+  feeType: "flat" | "pct";
+  feeValue: number;
+  feeBase: "payable" | "omset";
+};
+
+const VALID_PLUGIN_KINDS = new Set(["qris", "va", "ewallet", "retail"]);
+
+export async function enabledPaymentChannels(storeId?: string): Promise<StorePaymentChannel[]> {
+  if (!storeId) return [];
+  const rows = await db
+    .select({ settings: schema.storePlugins.settings })
+    .from(schema.storePlugins)
+    .where(
+      and(
+        eq(schema.storePlugins.storeId, storeId),
+        eq(schema.storePlugins.enabled, true),
+        isNotNull(schema.storePlugins.connectedAt),
+        isNotNull(schema.storePlugins.secretEnc),
+        isNull(schema.storePlugins.brokenAt),
+      ),
+    );
+  const seen = new Set<string>();
+  const out: StorePaymentChannel[] = [];
+  for (const row of rows) {
+    if (!row.settings || typeof row.settings !== "object") continue;
+    const settings = row.settings as Record<string, unknown>;
+    const handle = typeof settings.callback_handle === "string" ? settings.callback_handle.trim() : "";
+    if (!/^[a-f0-9]{16,64}$/.test(handle)) continue;
+    const avail = Array.isArray(settings.available_channels) ? settings.available_channels : [];
+    const enabledRaw = Array.isArray(settings.enabled_channels) ? settings.enabled_channels : [];
+    const enabledSet = new Set(
+      enabledRaw.filter((v): v is string => typeof v === "string").map((v) => v.trim().toUpperCase()),
+    );
+    if (enabledSet.size === 0) continue;
+    for (const item of avail) {
+      if (!item || typeof item !== "object") continue;
+      const r = item as Record<string, unknown>;
+      const code = typeof r.code === "string" ? r.code.trim().toUpperCase() : "";
+      const kind = typeof r.kind === "string" ? r.kind.trim().toLowerCase() : "";
+      const label = typeof r.label === "string" && r.label.trim() ? r.label.trim() : code;
+      if (!code || code === "COD" || seen.has(code) || !enabledSet.has(code) || !VALID_PLUGIN_KINDS.has(kind)) {
+        continue;
+      }
+      seen.add(code);
+      // Seller-owned payment plugin: Rp0 TokoΦ admin fee (matches /api/public/order buyerPayable).
+      out.push({ code, label, kind, feeType: "flat", feeValue: 0, feeBase: "payable" });
+    }
+  }
+  return out;
 }
 
 /**
@@ -822,8 +875,8 @@ const PAYMENT_KIND_WORDS: Record<string, { title: string; sentence: string }> = 
   retail: { title: "Gerai Retail", sentence: "gerai retail" },
 };
 
-export async function paymentKindWords(style: "title" | "sentence"): Promise<string[]> {
-  const kinds = [...new Set((await enabledPaymentChannels()).map((c) => c.kind))];
+export async function paymentKindWords(style: "title" | "sentence", storeId?: string): Promise<string[]> {
+  const kinds = [...new Set((await enabledPaymentChannels(storeId)).map((c) => c.kind))];
   return kinds.map((k) => PAYMENT_KIND_WORDS[k]?.[style] ?? null).filter((w): w is string => !!w);
 }
 
