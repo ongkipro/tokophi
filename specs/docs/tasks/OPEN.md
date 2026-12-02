@@ -9,7 +9,7 @@ This file is a navigation handoff. It is not a second task board.
 
 ## 📝 Pending owner re-review — 2026-12-02
 
-Full system & needs review (overall, Seller, Super Admin, buyer, affiliate): [`2026-12-02-tokophi-full-system-review.md`](./2026-12-02-tokophi-full-system-review.md).
+Full system & needs review (overall, Seller, Super Admin, buyer, affiliate): moved to private repo `ongkipro/tokophi-internal` (`audits/2026-12-02-tokophi-full-system-review.md`).
 **DRAFT, not yet reviewed by the owner** — none of its recommendations are active tasks. Review it first (checklist at its end), then move approved items into root `TASKS.md`.
 
 ## ▶ Resume here — 2026-11-13
