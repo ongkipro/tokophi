@@ -8,6 +8,18 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 13:40 UTC] — DEPLOY · `04c7ba71` (paid-after-cancel warning + `ongkir_rates` probe) live on production
+Executor: Main Session. Owner: "ya deploy sekarang, lalu verifikasi di produksi".
+- **Pre-checks:** deploy queue empty; CI on `04c7ba71` `success`; disk 37 %; runtime diff vs the running `5076a47b` = only `order-detail.tsx` + `lib/paid-after-cancel.ts` (no migration, no compose change).
+- **Attempt 1 (13:13 UTC) FAILED during the image build, nothing swapped:** `npm ci --workspace @tokophi/account` in the `account` Dockerfile hit `npm error code ECONNRESET / network aborted` reaching the registry. Transient: registry answered 200 in ~1.2 s from the VPS right after; production stayed on `5076a47b`, all 7 web containers healthy.
+- **Attempt 2 (13:17 → 13:38 UTC, ~21 min) finished.** All 7 web containers (admin, super-admin, storefront, landing, docs, account, affiliate) on `…:04c7ba71eefa2832403e243328e480746c8d42c0` and `(healthy)`; `migrate` and `seed` `Exited (0)`.
+- **Verified on production:**
+  - `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` → **exit 0**, including the new `ongkir_rates` (demo store → 2 rates); disk 46 % / 48 GB free after the build.
+  - `cron-tracking` last run `{"ok":true,…,"errors":0}`; `cron-tracking-events` `ok:true`.
+  - The warning copy is in the running admin bundle (`order-detail` SSR chunk + client chunk); the client chunk serves 200; `/pesanan/<n>` without a session → 307 `/login` as before.
+  - Read-only count: 0 production orders currently match the warning (paid non-COD on `batal`/`retur` with no `refunds` row), so no live order shows it yet; the rendering itself was proven in the browser before the deploy (entry 14:20 UTC below).
+- **Not changed:** no data written; nothing done to the 9 stores awaiting Mengantar consent.
+
 ### [2026-12-02 14:20 UTC] — FIX + OPS · paid-after-cancel warning on the order page, `ongkir_rates` probe, `npm ci` on the main checkout (REVIEW-1202 follow-up)
 Executor: Main Session. Owner: "ya jalankan npm ci di checkout utama, tambah badge lunas setelah batal dan cek tarif di probe, lalu commit dan push".
 - **Paid-after-cancel warning (Seller):** new pure rule `apps/admin/lib/paid-after-cancel.ts` (+ `paid-after-cancel.test.ts`, 7 tests: plugin payment on `batal`, `retur` title, transfer wording, silent on live/completed, unpaid, COD, and when a `refunds` row exists). `pesanan/[id]/order-detail.tsx` renders it in the payment card as `role="alert"` (`data-paid-after-cancel`). Since SOM-6a nothing else told the seller that a buyer's money that landed after the cancel must be returned from the store's own bank / gateway account. No data, schema or action change.
