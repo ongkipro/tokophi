@@ -111,7 +111,7 @@ dbSuite("cascade, against a live database (N42)", () => {
         from pg_constraint fk
         join pg_class child on child.oid = fk.conrelid
        where fk.contype = 'f'
-         and child.relname in ('platform_admins', 'shipping_aggregator', 'platform_payment_gateways')`;
+         and child.relname in ('platform_admins', 'platform_payment_gateways')`;
     expect(rows.map((r) => r.child)).toEqual([]);
   });
 

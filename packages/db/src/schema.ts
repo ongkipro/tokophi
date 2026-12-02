@@ -210,12 +210,6 @@ export const gatewayProvider = pgEnum("gateway_provider", [
   "duitku",
   "autolaris",
 ]);
-export const aggregatorProvider = pgEnum("aggregator_provider", [
-  "biteship",
-  "rajaongkir",
-  "shipper",
-  "kiriminaja",
-]);
 export const invoiceStatus = pgEnum("invoice_status", [
   "dibayar",
   "menunggu",
@@ -2201,26 +2195,6 @@ export const productTaxonomy = pgTable(
   // The picker searches by path substring; ILIKE on 5.6k rows is fine but the index keeps it snappy.
   (t) => ({ pathIdx: index("product_taxonomy_path_idx").on(t.path) }),
 );
-
-// RETIRED (SOM-9): the KiriminAja provider row. Nothing reads it; 0132 wiped its keys. Kept only until
-// the DROP migration in `specs/docs/tasks/2026-12-02-kiriminaja-db-cleanup.md` is approved.
-export const shippingAggregator = pgTable("shipping_aggregator", {
-  id: pk(),
-  provider: aggregatorProvider().notNull(),
-  // DEAD: nothing reads it (kept, not dropped). The live keys are the *_key_enc columns (0111).
-  apiKey: text(),
-  enabled: boolean().notNull().default(false),
-  // Task 8.33 (0111): per-environment KiriminAja keys encrypted at rest, the env the platform books
-  // against, and when each stored key last passed a live test. NULL key = fall back to env.
-  sandboxKeyEnc: text(),
-  productionKeyEnc: text(),
-  activeEnv: text().notNull().default("sandbox"),
-  // 0115: the order_id prefix is per ACCOUNT (= per env). Row > KIRIMINAJA_ORDER_PREFIX env > code default.
-  sandboxOrderPrefix: text(),
-  productionOrderPrefix: text(),
-  sandboxTestedAt: ts(),
-  productionTestedAt: ts(),
-});
 
 // 0116 (SHIP-MENGANTAR): Mengantar's own area catalogue — kelurahan grain, 24-hex `_id`. Reference data
 // imported from 99ribu's harvest (scripts/load-mengantar-areas.mjs), NOT store-scoped (no RLS).

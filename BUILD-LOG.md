@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 15:30 UTC] — DB · KiriminAja cleanup step A: migration `0133_drop_shipping_aggregator` (step B declined)
+Executor: Main Session. Owner: "ya jalankan langkah A, untuk langkah B biarkan dulu demo tetap ramai" + "untuk demo pesanan bukan di hilangkan jika perlu tambahkan untuk view demo lebih komplex".
+- **Migration `0133`** (hand-written, idempotent `drop table if exists` / `drop type if exists`, journal stamp `1787600012000` > head): drops `shipping_aggregator` (1 row, keys wiped by `0132`, 0 readers, no FK in) and enum `aggregator_provider` (no other column used it, checked on production). KEPT: `kiriminaja_areas`, `kelurahan` (+ `ka_kelurahan_id`), `orders.ka_order_id`, `orders.ka_payment_status`.
+- **Code:** `schema.ts` (table + enum removed), `seed-guard.ts` (IRREPLACEABLE entry + note), `seed-guard.test.ts` (singleton list), `verify-rls.ts` (global list), super-admin `aggregator-enabled-is-not-a-gate.test.ts` (header).
+- **Docs:** counts now 99 tables · 134 migrations `0000`–`0133` · 48 enums (`AGENTS.md`, `CODE_MAP.md`, `STATUS.md`, `SCHEMA.md`, rows for the table/enum removed); plan `specs/docs/tasks/2026-12-02-kiriminaja-db-cleanup.md` records step A done and step B declined: **demo data is never deleted to tidy up; to make the demo richer, ADD data** (`seed:recent`).
+- **Verification:** fresh throwaway DB `tokophi_mig0133` (dropped afterwards): all 134 migrations applied, `shipping_aggregator` absent, `aggregator_provider` count 0, `__drizzle_migrations` 134; re-running `0133` exit 0 (idempotent). `verify-migrations` ✓. `tsc` db + super-admin exit 0. `test:db` seed-guard, doc-counts, aggregator guard, fk-indexes, schema-indexes: 40/40. `verify-doc-authority` ok. `verify-rls` not run (needs a seeded DB; no policy changed).
+- **Not done:** not deployed; production still has the table until the next deploy runs `migrate`. Local `tokophi` (prod copy) untouched; `tokophi-sync-prod` aligns it after deploy.
+
 ### [2026-12-02 14:45 UTC] — DOCS · KiriminAja DB cleanup: step 1 (comments) done, step 2 (plan) prepared
 Executor: Main Session. Owner: "ya kerjakan langkah 1 dan siapkan langkah 2, lalu commit dan push".
 - **Step 1, comments only (no code/behaviour change; diff verified comment-only):**

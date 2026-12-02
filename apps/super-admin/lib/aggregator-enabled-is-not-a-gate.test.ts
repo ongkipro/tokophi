@@ -2,10 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { codeOnly } from "../../../test/source-code";
 
-// ⚪ `shipping_aggregator.enabled` IS A RECORD, NOT A SWITCH (Task 8.12 / SOM-9).
-// Since SOM-9 removed KiriminAja completely, `getAggregator` is gone from `data.ts`,
-// `pengaturan-client.tsx` renders nothing off `aggregator.enabled`, and the active courier
-// counter stays visible on the Kurir card.
+// ⚪ The KiriminAja provider row is gone (SOM-9; table `shipping_aggregator` dropped in 0133).
+// What stays pinned: no status light is built off a provider "enabled" record, `getAggregator` stays
+// out of `data.ts`, and the ENFORCED active-courier counter stays visible on the Kurir card.
 
 const SCREEN_PATH = new URL("../app/(platform)/pengaturan/pengaturan-client.tsx", import.meta.url);
 const SCREEN = codeOnly(readFileSync(SCREEN_PATH, "utf8"));

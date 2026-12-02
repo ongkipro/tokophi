@@ -1,6 +1,11 @@
 # KiriminAja DB cleanup after SOM-9 — plan (2026-12-02)
 
-**Status:** PLAN, owner approval required before any step in §3 runs. Nothing here has been applied.
+> **Owner decisions 2026-12-02:** Step A **approved and executed** (migration `0133`, see BUILD-LOG).
+> Step B **not done — demo orders stay**: "biarkan dulu demo tetap ramai" and "untuk demo pesanan bukan
+> di hilangkan jika perlu tambahkan untuk view demo lebih komplex". Rule from now on: demo data is never
+> removed to tidy up; if the demo needs to look richer, ADD rows (e.g. `seed:recent`), never delete.
+
+**Status:** Step A applied in the repo (migration `0133`, deploy pending); step B declined; §4 later.
 **Owner request:** "untuk db kiriminaja mungkin bisa kita bersihkan jika tidak terpakai" → step 1 (comments) done,
 step 2 (this plan) prepared.
 **Measured:** 2026-12-02, read-only on production (`begin read only` … `rollback`, aggregates only), image `04c7ba71`.
@@ -60,13 +65,16 @@ step 2 (this plan) prepared.
   - After deploy, `select to_regclass('shipping_aggregator')` returns NULL on production.
 - **Rollback:** restore the table from the pre-deploy dump (one row, no FKs). There is no data value at risk: the keys were already wiped by `0132`.
 
-### Step B — close the open pre-Mengantar orders
+### Step B — open pre-Mengantar orders: ❌ NOT DONE (owner 2026-12-02: keep the demo busy)
 
-- **Demo store (76 orders):** mark the old demo/sandbox orders `batal` through `applyOrderStatusChange` (the one writer), so stock restores and the order screens stop showing a stale queue. Two options; the owner picks:
-  1. **Seller UI** — "Batalkan" on each order (76 clicks; slow, but uses the normal path).
-  2. **One-off script** — iterates the 76 ids and calls `applyOrderStatusChange` (not raw SQL), dry-run first, `platform_activity` line per order. Recommended.
-- ⚠️ The demo storefront and the Seller demo use these rows as sample data (`toko.tokophi.com`). Cancelling them changes what the demo dashboard shows. If the owner wants the demo to keep looking busy, leave them.
-- **Real merchant (1 order):** do **not** touch from our side. Ask the seller whether it was delivered, then they mark it `selesai` or `batal` themselves.
+- **Demo store (76 orders): LEFT AS THEY ARE.** They are the demo's sample data (`toko.tokophi.com`, Seller demo
+  dashboard). Owner rule: never delete or cancel demo data to tidy up; if the demo should look more complete,
+  ADD data (e.g. `npm run seed:recent -w @tokophi/db`, which only inserts). The 3 KiriminAja sandbox bookings
+  among them stay too; they show how a historic (pre-Mengantar) order looks.
+- **Real merchant (1 order):** unchanged: ask the seller whether it was delivered; they mark it `selesai`
+  or `batal` themselves.
+- Former options (kept for the record, not to be run): cancel via Seller UI one by one, or a one-off script
+  through `applyOrderStatusChange`.
 
 ## 4. Later (not now) — retire `ka_kelurahan_id`
 

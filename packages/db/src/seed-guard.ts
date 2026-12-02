@@ -24,8 +24,9 @@
 //    (`products → product_taxonomy` is the harmless direction: cascade walks parent → child, so
 //    truncating a child never reaches the parent it references.)
 //  ② "the keep-list cannot protect ANY of this" — FALSE for the platform singletons.
-//    `platform_admins`, `shipping_aggregator` and `platform_payment_gateways` have **no foreign keys
-//    at all** and were measured surviving a keep-list in the same probe. They are not on it for a
+//    `platform_admins` and `platform_payment_gateways` have **no foreign keys
+//    at all** and were measured surviving a keep-list in the same probe. (`shipping_aggregator` was the
+//    third singleton here until 0133 dropped it.) They are not on it for a
 //    different reason: `seed.ts` INSERTs `admin@tokophi.id` unconditionally and the table has a
 //    UNIQUE constraint on `email`, so keeping the old row makes the reseed CRASH. Protecting them
 //    means editing the seed's writes, not its delete — a bigger change than N42 is, and one nobody
@@ -71,7 +72,6 @@ export const IRREPLACEABLE: Loss[] = [
   { table: "flash_sales", what: "flash sales — no seeder anywhere writes this table" },
   { table: "media", what: "media library rows (the FILES survive on disk; the rows pointing at them do not)" },
   { table: "platform_admins", what: "platform operator logins — replaced by ONE freshly seeded account" },
-  { table: "shipping_aggregator", column: "api_key", what: "the courier aggregator API key — re-seeded NULL" },
   { table: "platform_payment_gateways", column: "credentials", what: "the payment gateway credentials — re-seeded NULL" },
   // 0117 / ADR 0019: operator-made signup codes. The seed writes none, and `stores.signup_code` points at them.
   { table: "signup_codes", what: "signup codes made in Super Admin — the seed writes none" },

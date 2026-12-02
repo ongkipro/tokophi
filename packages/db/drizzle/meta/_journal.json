@@ -932,6 +932,13 @@
       "when": 1787600011000,
       "tag": "0132_default_shipping_mengantar",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1787600012000,
+      "tag": "0133_drop_shipping_aggregator",
+      "breakpoints": true
     }
   ]
 }
