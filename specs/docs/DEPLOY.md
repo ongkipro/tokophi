@@ -469,14 +469,14 @@ running-but-unhealthy container, not a `created`/`exited` one — the watchdog c
   becomes a runtime/build input rather than documentation.
 - **Prevention (installed):** `ops/tokophi-docker-cleanup.sh` → `/usr/local/bin/tokophi-docker-cleanup.sh`,
   run hourly at minute 17 by `/etc/cron.d/tokophi-docker-cleanup`. Normal mode prunes build cache older
-  than 24h and UNUSED images older than 48h. At **≥70% used OR <25 GB free**, it first prunes all unused
+  than 24h and UNUSED images older than 48h. At **≥65% used OR <25 GB free** (65 since 2026-12-02, was 70), it first prunes all unused
   build cache and measures the disk again; only persistent pressure removes all unused images. This
   keeps rollback images when the cheaper cache cleanup is enough. `flock` prevents a manual cleanup
   and cron from overlapping. It never touches volumes or images attached to a container. Logs to
   `/var/log/tokophi-docker-cleanup.log`.
   ✅ **Repo copy = the box again (2026-08-12, same day the gap was found):** the tracked
   `ops/tokophi-docker-cleanup.sh` is now the byte-for-byte copy of the live hourly two-stage script
-  (`17 * * * *`, `AGGRESSIVE_PCT=70`, `MIN_FREE_GB=25`, `flock`), fetched read-only from the box.
+  (`17 * * * *`, `AGGRESSIVE_PCT=65` since 2026-12-02 (was 70), `MIN_FREE_GB=25`, `flock`), fetched read-only from the box.
   For a few hours it was the older daily/80% version while the live one had never been committed —
   the `scp` below would have DOWNGRADED the box; that window is closed and the command is safe again.
   ```bash
@@ -515,8 +515,9 @@ is that witness.
      `{ok:false,"Shipping belum dikonfigurasi."}` — a different problem with a different runbook, and
      the message says which.
   3. **Disk % + free GB over ssh** — the actual leading indicator of 2026-07-18, which nothing watched.
-     Alerts at **≥65% used OR <25 GB free**, before `tokophi-docker-cleanup.sh` becomes aggressive at
-     70%. This leaves an investigation window even after the probe's three-pass debounce. The free-space
+     Alerts at **≥65% used OR <25 GB free** — the same line at which `tokophi-docker-cleanup.sh` turns
+     aggressive (65% since 2026-12-02; at 70% two same-day rebuilds left 31 GB of build cache unswept at 69%).
+     The three-pass debounce gives the hourly broom its turn first, so an alert that persists means cleanup could not fix it. The free-space
      floor covers a burst of five-service builds (images are ~1.7 GB each, gotcha #8) — below that the
      box is losing the ability to build its own repair, and remember you
      **cannot redeploy your way out of a full disk**.

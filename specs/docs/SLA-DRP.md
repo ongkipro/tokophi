@@ -44,8 +44,9 @@ unchanged — it was the owner, not a monitor, who noticed (Task 8.1).
 **Observed — the safety nets that exist** (`DEPLOY.md` has the detail):
 - **L1 watchdog** restarts containers stuck `created`/`exited`. Heartbeat measured **45 s** fresh
   against a 10-minute staleness threshold.
-- **L1b disk cleanup**, daily 03:30 UTC, prunes build cache and unused images older than 48 h, and goes
-  aggressive at ≥80 %. Disk measured **57 %**. It is working.
+- **L1b disk cleanup**, hourly at minute 17, prunes build cache older than 24 h and unused images older
+  than 48 h, and goes aggressive at ≥65 % or <25 GB free (2026-12-02; it was 70 %, and once daily/80 %
+  when this paragraph was first written). Disk measured **57 %** then, **45 %** on 2026-12-02 after a prune.
 - **Compose healthchecks** with `depends_on: service_healthy`; migrations run as a one-shot the apps
   wait on.
 

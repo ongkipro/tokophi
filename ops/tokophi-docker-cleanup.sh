@@ -13,7 +13,10 @@ set -euo pipefail
 
 LOG="${TOKOPHI_CLEANUP_LOG:-/var/log/tokophi-docker-cleanup.log}"
 LOCK="${TOKOPHI_CLEANUP_LOCK:-/var/lock/tokophi-docker-cleanup.lock}"
-AGGRESSIVE_PCT="${TOKOPHI_CLEANUP_AGGRESSIVE_PCT:-70}"
+# 65 = the probe's DISK_PCT_MAX (owner 2026-12-02). At 70 two same-day full rebuilds left ~31 GB of build
+# cache that the normal sweep (cache older than 24h) could not touch, so the probe alarmed at 69% while
+# this script still thought nothing was wrong.
+AGGRESSIVE_PCT="${TOKOPHI_CLEANUP_AGGRESSIVE_PCT:-65}"
 MIN_FREE_GB="${TOKOPHI_CLEANUP_MIN_FREE_GB:-25}"
 
 # Cron and a manual recovery must never prune concurrently.

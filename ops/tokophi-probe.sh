@@ -51,9 +51,10 @@ FAIL_THRESHOLD="${TOKOPHI_PROBE_FAIL_THRESHOLD:-3}"
 # This is the actual leading indicator of the 2026-07-18 outage and NOTHING currently watches it.
 # Two thresholds, because percent alone lies on a big disk and free-space alone lies on a small one:
 #
-#   DISK_PCT_MAX=65   — warn before `tokophi-docker-cleanup.sh` switches to aggressive pruning at
-#                       70%. Three failed 5-minute probes still leave time for the hourly broom to
-#                       run, and enough headroom to investigate a deployment loop.
+#   DISK_PCT_MAX=65   — the SAME line at which `tokophi-docker-cleanup.sh` turns aggressive (65% since
+#                       2026-12-02; it was 70%, which let same-day build cache sit at 69% unswept). The
+#                       probe alarms after three failed 5-minute passes; the hourly broom gets its turn
+#                       inside that hour, so an alarm that PERSISTS means cleanup could not fix it.
 #   DISK_FREE_MIN_GB=25 — a deploy BUILDS on this box, and the images are ~1.7 GB each (DEPLOY.md
 #                       gotcha #8) before build cache. Under ~25 GB there is too little margin for a
 #                       burst of five-service builds, so the box is losing the ability to ship its

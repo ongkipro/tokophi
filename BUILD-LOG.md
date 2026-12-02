@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 18:40 UTC] — OPS · disk cleanup turns aggressive at 65% (was 70%), matching the probe
+Executor: Main Session. Owner: "ya turunkan ke 65% lalu commit dan push".
+- **Why:** after the `cfeca9ab` deploy the probe alarmed at 69% while `tokophi-docker-cleanup.sh` still ran its normal sweep (build cache older than 24 h only), so 30.9 GB of same-day build cache sat untouched. Probe alert line and cleanup line are now the same: `DISK_PCT_MAX=65` = `AGGRESSIVE_PCT=65`. `MIN_FREE_GB=25` unchanged.
+- **Files:** `ops/tokophi-docker-cleanup.sh` (default 70 → 65 + reason), `ops/tokophi-probe.sh` (comment only), `specs/docs/DEPLOY.md` (L1b + probe §3), `specs/docs/SLA-DRP.md` (the L1b line still said "daily, aggressive at ≥80 %" — corrected to the live hourly/65 % behaviour).
+- **Verified (stubbed `docker`/`df`, system bash, no real pruning):** new script at 64% + 49 GB free → normal sweep (`--filter until=24h` / `until=48h`); at 65% and 69% → aggressive (all build cache, then unused images only if pressure persists); at 64% + 20 GB free → aggressive (free-space floor intact). The `HEAD` copy at 69% → normal sweep (the gap this closes). `bash -n` on both scripts ok.
+- **Installed on the VPS:** `/usr/local/bin/tokophi-docker-cleanup.sh` replaced via `install -m 755 -o root` after `bash -n`; sha256 `baaa3d328bc170ec…` identical to the repo; previous version kept as `tokophi-docker-cleanup.sh.bak-20261202`; cron `17 * * * *` unchanged. Disk at install time 45% (below the new line, so the next hourly run is a normal sweep).
+
 ### [2026-12-02 17:05 UTC] — DEPLOY · `cfeca9ab` (PR #531 UI-REVIEW-1202) live on production; disk alert cleared
 Executor: Main Session. Owner: "ya commit dan push, buat PR lalu deploy setelah CI hijau dan verifikasi di produksi".
 - **PR #531** merged (merge commit `cfeca9ab`, head `d3fe0cdb`) after 7/7 PR checks green; CI on `main` green before the deploy. No migration in this release. Safety dump before deploy: `/tmp/pre-cfeca9ab-20261202T1626.dump` on the VPS (full `pg_dump -Fc`, 4.0 MB).
