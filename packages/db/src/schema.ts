@@ -1441,6 +1441,9 @@ export const pages = pgTable(
     status: contentStatus().notNull().default("draft"),
     template: text().default("page"),
     views: integer().notNull().default(0),
+    // 0134: merchant SEO override, same pair as `articles`/`products`. NULL = storefront falls back to the title.
+    seoTitle: text(),
+    seoDesc: text(),
     updatedAt: createdAt(),
   },
   (t) => [unique().on(t.storeId, t.handle)],

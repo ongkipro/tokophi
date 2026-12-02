@@ -37,7 +37,7 @@ export type Article = ArticleCard & { body: string; seoTitle: string | null; seo
 // from ONE shared `fields()` used by both create and update, so every save moves it. (A `<lastmod>`
 // that never changes is worse than none — crawlers stop believing the field, for the whole file.)
 export type PageCard = { handle: string; title: string; updatedAt: Date };
-export type Page = PageCard & { body: string };
+export type Page = PageCard & { body: string; seoTitle: string | null; seoDesc: string | null };
 
 // ---------- body rendering ----------
 // `body` is PLAIN TEXT typed by the merchant into a textarea (the admin's rich-text editor is still
@@ -168,7 +168,14 @@ export async function getPages(storeId: string): Promise<PageCard[]> {
 export async function getPage(storeId: string, handle: string): Promise<Page | null> {
   return cached(`content:page:${storeId}:${handle}`, async () => {
     const [row] = await db
-      .select({ handle: schema.pages.handle, title: schema.pages.title, body: schema.pages.body, updatedAt: schema.pages.updatedAt })
+      .select({
+        handle: schema.pages.handle,
+        title: schema.pages.title,
+        body: schema.pages.body,
+        seoTitle: schema.pages.seoTitle,
+        seoDesc: schema.pages.seoDesc,
+        updatedAt: schema.pages.updatedAt,
+      })
       .from(schema.pages)
       .where(
         and(

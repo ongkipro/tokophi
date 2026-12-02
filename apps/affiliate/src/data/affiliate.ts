@@ -90,10 +90,16 @@ export type Commission = {
   eligibleAt: Date | null;
   paidAt: Date | null;
 };
-export type Ledger = { rows: Commission[]; count: number; baseIdr: number; commissionIdr: number };
+export type Ledger = { rows: Commission[]; count: number; baseIdr: number; commissionIdr: number; page: number; pages: number };
 
 /** Rows shown per ledger page; the count and totals always cover the whole filtered set. */
-export const LEDGER_LIMIT = 200;
+export const LEDGER_LIMIT = 50;
+
+/** `?page=` → a 1-based page inside `pages`; anything else (missing, junk, out of range) clamps, never errors. */
+export function ledgerPage(raw: unknown, pages: number): number {
+  const n = typeof raw === "string" && /^\d{1,6}$/.test(raw) ? Number(raw) : 1;
+  return Math.min(Math.max(n, 1), Math.max(pages, 1));
+}
 
 /**
  * One commission ledger across every programme of MY account, newest order first. `store` is one of
@@ -103,46 +109,52 @@ export const LEDGER_LIMIT = 200;
 export async function myCommissions(
   db: Db,
   accountId: string,
-  opts: { store?: string | null; state?: CommissionState | null } = {},
+  opts: { store?: string | null; state?: CommissionState | null; page?: string | null } = {},
 ): Promise<Ledger> {
-  if (opts.store && !isUuid(opts.store)) return { rows: [], count: 0, baseIdr: 0, commissionIdr: 0 };
+  const empty: Ledger = { rows: [], count: 0, baseIdr: 0, commissionIdr: 0, page: 1, pages: 1 };
+  if (opts.store && !isUuid(opts.store)) return empty;
   const where = and(
     eq(a.accountId, accountId),
     opts.store ? eq(c.affiliateId, opts.store) : undefined,
     opts.state ? sql`(${STATE}) = ${opts.state}` : undefined,
   );
-  const [rows, [sum]] = await Promise.all([
-    db
-      .select({
-        affiliateId: c.affiliateId,
-        storeName: schema.stores.name,
-        orderNumber: schema.orders.number,
-        placedAt: schema.orders.placedAt,
-        baseIdr: c.baseIdr,
-        commissionIdr: c.commissionIdr,
-        rateNote: c.rateNote,
-        state: STATE,
-        eligibleAt: c.eligibleAt,
-        paidAt: c.paidAt,
-      })
-      .from(c)
-      .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
-      .innerJoin(schema.stores, eq(schema.stores.id, c.storeId))
-      .innerJoin(schema.orders, and(eq(schema.orders.id, c.orderId), eq(schema.orders.storeId, c.storeId)))
-      .where(where)
-      .orderBy(desc(schema.orders.placedAt), desc(c.id))
-      .limit(LEDGER_LIMIT),
-    db
-      .select({
-        count: sql<number>`count(*)`.mapWith(Number),
-        baseIdr: sql<number>`coalesce(sum(${c.baseIdr}), 0)`.mapWith(Number),
-        commissionIdr: sql<number>`coalesce(sum(${c.commissionIdr}), 0)`.mapWith(Number),
-      })
-      .from(c)
-      .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
-      .where(where),
-  ]);
-  return { rows, count: sum?.count ?? 0, baseIdr: sum?.baseIdr ?? 0, commissionIdr: sum?.commissionIdr ?? 0 };
+  // Totals first: the page number is clamped against the REAL page count, so a stale `?page=9` after
+  // the set shrank shows the last page instead of an empty table that reads like "no commission".
+  const [sum] = await db
+    .select({
+      count: sql<number>`count(*)`.mapWith(Number),
+      baseIdr: sql<number>`coalesce(sum(${c.baseIdr}), 0)`.mapWith(Number),
+      commissionIdr: sql<number>`coalesce(sum(${c.commissionIdr}), 0)`.mapWith(Number),
+    })
+    .from(c)
+    .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
+    .where(where);
+  const count = sum?.count ?? 0;
+  if (count === 0) return empty;
+  const pages = Math.ceil(count / LEDGER_LIMIT);
+  const page = ledgerPage(opts.page ?? null, pages);
+  const rows = await db
+    .select({
+      affiliateId: c.affiliateId,
+      storeName: schema.stores.name,
+      orderNumber: schema.orders.number,
+      placedAt: schema.orders.placedAt,
+      baseIdr: c.baseIdr,
+      commissionIdr: c.commissionIdr,
+      rateNote: c.rateNote,
+      state: STATE,
+      eligibleAt: c.eligibleAt,
+      paidAt: c.paidAt,
+    })
+    .from(c)
+    .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
+    .innerJoin(schema.stores, eq(schema.stores.id, c.storeId))
+    .innerJoin(schema.orders, and(eq(schema.orders.id, c.orderId), eq(schema.orders.storeId, c.storeId)))
+    .where(where)
+    .orderBy(desc(schema.orders.placedAt), desc(c.id))
+    .limit(LEDGER_LIMIT)
+    .offset((page - 1) * LEDGER_LIMIT);
+  return { rows, count, baseIdr: sum?.baseIdr ?? 0, commissionIdr: sum?.commissionIdr ?? 0, page, pages };
 }
 
 /** `•••• 7801` — the payout account is shown, never handed out: only the last 4 digits leave the DB layer. */
@@ -157,9 +169,8 @@ export function maskHolder(n: string | null): string | null {
 }
 
 export type MyStoreDetail = MyStore & {
-  commissions: Commission[];
-  /** All of this programme's commission rows (`commissions` stops at LEDGER_LIMIT). */
-  commissionCount: number;
+  /** One page of this programme's commissions; `ledger.count` covers them all. */
+  ledger: Ledger;
   /** Masked, read-only: a payout account the affiliate could edit is a fraud path. */
   payout: { bankName: string | null; account: string | null; holder: string | null };
   /** The store's WhatsApp (digits, `62…`) for payment questions, or null. */
@@ -167,7 +178,7 @@ export type MyStoreDetail = MyStore & {
 };
 
 /** One of MY affiliate rows, or null — another account's id answers exactly like an unknown one. */
-export async function myAffiliateDetail(db: Db, accountId: string, affiliateId: string): Promise<MyStoreDetail | null> {
+export async function myAffiliateDetail(db: Db, accountId: string, affiliateId: string, page?: string | null): Promise<MyStoreDetail | null> {
   if (!isUuid(affiliateId)) return null;
   const [head] = await myAffiliateStores(db, accountId, affiliateId);
   if (!head) return null;
@@ -178,12 +189,11 @@ export async function myAffiliateDetail(db: Db, accountId: string, affiliateId: 
       .innerJoin(schema.stores, eq(schema.stores.id, a.storeId))
       .where(and(eq(a.id, affiliateId), eq(a.accountId, accountId)))
       .limit(1),
-    myCommissions(db, accountId, { store: affiliateId }),
+    myCommissions(db, accountId, { store: affiliateId, page }),
   ]);
   return {
     ...head,
-    commissions: ledger.rows,
-    commissionCount: ledger.count,
+    ledger,
     payout: { bankName: extra?.bankName ?? null, account: maskAccount(extra?.bankAccount ?? null), holder: maskHolder(extra?.bankHolder ?? null) },
     storeWhatsapp: extra?.whatsapp || null,
   };

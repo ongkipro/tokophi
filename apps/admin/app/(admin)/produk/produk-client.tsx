@@ -6,8 +6,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Plus, Upload,LayoutGrid, List, ChevronDown, MoreHorizontal,
-  Pencil, Copy, Archive, Package, CheckCircle2, AlertTriangle, Tags, Check,
+  Plus, Upload, LayoutGrid, List, ChevronDown, MoreHorizontal,
+  Pencil, Copy, Archive, Package, AlertTriangle, Tags, Check,
   ArrowUpDown, X, CircleCheck, FileText, Calendar, Sparkles,
 } from "lucide-react";
 
@@ -34,6 +34,8 @@ import {
 } from "@tokophi/ui/dropdown-menu";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
 import { ADMIN_LIST_PAGE_SIZE, ListPagination } from "@tokophi/ui/admin/list-pagination";
+import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 import { DateTimeCell } from "@/components/admin/date-time-cell";
 
 const LOW_STOCK = 20;
@@ -164,24 +166,6 @@ function RowActions({ id, number, className }: { id: string; number?: number; cl
   );
 }
 
-function StatCard({ icon, label, value, accent, active, onClick }: {
-  icon: React.ReactNode; label: string; value: string; accent?: string; active?: boolean; onClick?: () => void;
-}) {
-  return (
-    <button type="button" onClick={onClick} className="text-left">
-      <Card className={cn("py-0 transition-colors hover:border-primary/40", active && "border-primary ring-1 ring-primary/30")}>
-        <CardContent className="flex items-center gap-3 p-4">
-          <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", accent ?? "bg-muted text-muted-foreground")}>{icon}</div>
-          <div className="min-w-0">
-            <p className="truncate text-xs text-muted-foreground">{label}</p>
-            <p className="text-lg font-semibold tabular-nums tracking-tight">{value}</p>
-          </div>
-        </CardContent>
-      </Card>
-    </button>
-  );
-}
-
 export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: number }) {
   const CATEGORIES = Array.from(new Set(products.map((p) => p.category).filter(Boolean)));
   const router = useRouter();
@@ -305,30 +289,26 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
         {canWrite && <Button nativeButton={false} render={<Link href="/produk/baru" />}><Plus /> Tambah Produk</Button>}
       </PageHeader>
 
-      {/* Stat row (clickable quick-filters) */}
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={<Package className="size-4" />} label="Total Produk" value={num(counts.all)} active={tab === "all"} onClick={() => setTab("all")} />
-        <StatCard icon={<CheckCircle2 className="size-4" />} label="Produk Aktif" value={num(counts.active)} accent="bg-success/10 text-success" active={tab === "active"} onClick={() => setTab("active")} />
-        <StatCard icon={<AlertTriangle className="size-4" />} label="Stok Menipis" value={num(counts.low)} accent="bg-warning/10 text-warning" active={tab === "low"} onClick={() => setTab("low")} />
-        <StatCard icon={<Tags className="size-4" />} label="Kategori" value={num(new Set(products.map((p) => p.category).filter(Boolean)).size)} />
-      </div>
-
-      {/* Status tabs */}
-      <div className="mb-3 flex items-center gap-1 overflow-x-auto border-b">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={cn(
-              "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors",
-              tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.label}
-            <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", tab === t.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{t.count}</span>
-          </button>
-        ))}
-      </div>
+      {/* UI-REVIEW-1202: the four tinted stat tiles that sat here repeated the tabs' own counts
+          (Semua / Aktif / Stok Menipis) one row lower, each in a coloured icon square. The tabs carry
+          those counts and the filter; the one figure they do not (how many categories) is a caption. */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="mb-3">
+        <TabStrip>
+          <TabsList className="w-max">
+            {TABS.map((t) => (
+              <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                {t.label}
+                <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">
+                  {num(t.count)}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </TabStrip>
+      </Tabs>
+      <p className="mb-3 text-xs text-muted-foreground">
+        {num(new Set(products.map((p) => p.category).filter(Boolean)).size)} kategori
+      </p>
 
       {/* Toolbar */}
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

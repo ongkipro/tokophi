@@ -143,7 +143,7 @@ export type Discount = {
 };
 
 // ---- CMS: pages, blog ----
-export type CmsPage = { id: string; title: string; handle: string; body?: string; published: boolean; updatedDaysAgo: number };
+export type CmsPage = { id: string; title: string; handle: string; body?: string; published: boolean; seoTitle?: string; seoDesc?: string; updatedDaysAgo: number };
 // `body` + `imageUrl` are OPTIONAL only because the list shape omits them. The DB read layer
 // (lib/data/articles.ts) always supplies both to the editor — and must, or the editor writes back an
 // empty body over the merchant's text. See the note on `sel` there.

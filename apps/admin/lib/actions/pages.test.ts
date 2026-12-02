@@ -59,8 +59,8 @@ afterAll(async () => {
 });
 
 const read = async (id: string) => {
-  const [row] = (await db.execute(sql`select title, body from pages where id = ${id}`)) as unknown as {
-    title: string; body: string | null;
+  const [row] = (await db.execute(sql`select title, body, seo_title, seo_desc from pages where id = ${id}`)) as unknown as {
+    title: string; body: string | null; seo_title: string | null; seo_desc: string | null;
   }[];
   return row;
 };
@@ -107,5 +107,20 @@ suite("CMS page bodies survive the round trip (real PostgreSQL)", () => {
     const id = await createPage({ title: "Sekali", handle: `skl-${randomUUID().slice(0, 6)}`, body: "x", published: true });
     expect(await deletePage(id)).toEqual({ ok: true });
     expect((await deletePage(id)).ok, "a second delete must not report success").toBe(false);
+  });
+
+  // 0134: the Halaman editor's SEO card used to save nothing. Whatever is typed must come back, and
+  // a cleared field must go back to NULL (= "use the title"), never to "" that the storefront would
+  // render as an EMPTY <title>.
+  it("SEO title and meta description are saved, trimmed, and a cleared field returns to NULL", async () => {
+    const handle = `seo-${randomUUID().slice(0, 6)}`;
+    const id = await createPage({
+      title: "Tentang Kami", handle, body: "x", published: true,
+      seoTitle: "  Tentang Batik Nusantara  ", seoDesc: "Cerita kami sejak 1998.",
+    });
+    expect(await read(id)).toMatchObject({ seo_title: "Tentang Batik Nusantara", seo_desc: "Cerita kami sejak 1998." });
+
+    expect(await updatePage(id, { title: "Tentang Kami", handle, body: "x", published: true, seoTitle: "   ", seoDesc: "" })).toEqual({ ok: true });
+    expect(await read(id)).toMatchObject({ seo_title: null, seo_desc: null });
   });
 });
