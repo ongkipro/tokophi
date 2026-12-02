@@ -29,7 +29,8 @@ Per **2026-12-01/02**, arsitektur bisnis TokoΦ baru saja melewati pivot besar *
 
 ### 5 Blocker / Keputusan Owner Paling Mendesak
 
-1. **Go-live SOM-4 (AutoLaris BYOK Plugin):** *(direvisi saat review ulang, lihat "Hasil Review — SOM-4")* Plugin sudah di-merge (PR #528, `5076a47b`) dan teruji di kode, tetapi belum ada bukti: deploy ke produksi, satu pembayaran sandbox/nyata per channel dengan kunci toko uji (acceptance `PAYMENT_PLUGIN_SPEC.md` §8), dan jawaban AutoLaris atas §5.3 (1 akun/seller, `callback_url` per transaksi dihormati, fee per akun).
+0. **🔴 BARU (review ulang 2026-12-02): checkout 9 toko aktif tidak bisa menghitung ongkir di produksi.** Sejak SOM-9, Mengantar adalah satu-satunya jalur kirim, tapi akun Mengantar 9 toko itu masih `pending` menunggu persetujuan pemiliknya (`awaiting_consent`). Hanya toko demo yang `connected`. Booking Mengantar nyata di produksi: 0. Solusinya: pemilik toko menekan "Hubungkan Mengantar" sendiri, bukan diubah lewat kode atau SQL. Lihat "Hasil Review — Produksi: booking Mengantar & 9 akun `pending`".
+1. **Go-live SOM-4 (AutoLaris BYOK Plugin):** *(direvisi saat review ulang, lihat "Hasil Review — SOM-4")* Plugin sudah di-merge **dan terdeploy** (PR #528, image `5076a47b` jalan di produksi), tetapi belum ada bukti satu pembayaran sandbox/nyata per channel dengan kunci toko uji (acceptance `PAYMENT_PLUGIN_SPEC.md` §8) dan belum ada jawaban AutoLaris atas §5.3 (1 akun/seller, `callback_url` per transaksi dihormati, fee per akun).
 2. **Mekanisme Partner Share Mengantar & Legal (ADR 0023):** Perlu kepastian tertulis dari Mengantar soal cara pencairan share (rebate periodik vs diskon akun seller) + 1 transaksi nyata SPX & SPX-COD di produksi untuk menutup gerbang SOM-8/SOM-9 secara penuh.
 3. **Alerting Off-Box & Billing Guard (R-20 / BACKUP-OWNER step 3):** Memilih monitor eksternal (UptimeRobot / healthchecks.io) + `BACKUP_HEARTBEAT_URL` + alert saldo Vultr agar insiden outage 70 jam (Sep 2026) tidak terulang.
 4. **Aktivasi Akun TokoΦ (`BUYER-ACCOUNT-ENABLE`) & UU PDP:** Menyetujui teks privasi di `PRIVACY-COMPLIANCE.md`, menetapkan retensi `buyer_sessions`, dan mengisi kredensial Google OAuth di Coolify — atau membangun halaman publik **Cek Resi/Pesanan** untuk pembeli guest terlebih dahulu.
@@ -428,7 +429,7 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 **Dijalankan:** `vitest` untuk `apps/admin/lib/plugins`, `app/api/public/pay/callback`, `provider-label.test.ts`, `no-platform-autolaris-in-orders.test.ts` di DB tes sekali pakai (`ai-testdb`, PG16): **15/15 file, 109/109 tes lulus**. Suite penuh dan browser QA tidak dijalankan ulang; angka di commit PR #528 (295 file / 2.663 tes, 16/16 render) belum diverifikasi ulang.
 
 **Masih terbuka (masuk Gelombang 1):**
-1. **Deploy belum tercatat.** Tidak ada entri BUILD-LOG yang mendeploy `5076a47b` ke produksi. Cek container yang jalan sebelum menganggapnya live.
+1. ~~Deploy belum tercatat.~~ ✅ **Terjawab 2026-12-02:** container `admin` dan `storefront` di produksi menjalankan image `5076a47b` (PR #528). SOM-4 sudah live; yang belum hanya transaksi nyata.
 2. **Belum ada pembayaran nyata/sandbox per channel** dengan kunci toko uji (acceptance spec §8). Commit hanya mencatat QA headless dan tes unit/DB.
 3. **Jawaban AutoLaris §5.3 tidak tercatat:** 1 akun per seller, `callback_url` per transaksi dihormati per akun, dan fee per akun. Kode mengandalkan `callback_url` per transaksi. Kalau AutoLaris ternyata memakai satu callback per akun, desain handle per toko perlu dicek ulang.
 4. **Bayar setelah order dibatalkan** `[INFERENCE, perlu dicek]`: kalau callback `paid` datang untuk order `batal`/`retur`, pembayaran tetap jadi `berhasil` tetapi status order tidak berubah. Antrean refund platform sudah dibekukan (SOM-6a), jadi seller harus mengembalikan dana sendiri. Belum terlihat penanda khusus di `/pesanan/[id]` untuk kasus "lunas setelah batal". Cek tampilannya dan putuskan perlu badge atau tidak.
@@ -491,11 +492,11 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 3. Mekanisme partner share (`mg_*` di `shipment_bookings`) juga belum pernah terisi data nyata.
 
 **Langkah yang disarankan (butuh persetujuan owner, karena uang nyata):**
-1. Cek dulu di produksi: hitung booking Mengantar sejak 2026-12-01 dan status akun Mengantar per toko, untuk memastikan salinan lokal tidak ketinggalan.
+1. ~~Cek dulu di produksi~~ ✅ **Sudah dicek 2026-12-02**, hasilnya sama dengan salinan lokal (lihat "Hasil Review — Produksi: booking Mengantar & 9 akun `pending`").
 2. Toko demo: 1 order SPX prepaid (transfer) → booking → resi terbit lewat `cron-tracking` → cancel atau kirim sungguhan.
 3. Toko demo: 1 order SPX-COD → booking → terkirim → uang COD terlihat di dompet Mengantar seller (kartu `[data-mengantar-invoices]`).
 4. Catat ketiganya di `BUILD-LOG.md`, lalu tandai gerbang SOM-8 selesai.
-5. Selidiki kenapa 9 akun Mengantar masih `pending`: menunggu persetujuan toko, consent owner, atau batas registrasi Partner (q8).
+5. ~~Selidiki kenapa 9 akun Mengantar masih `pending`~~ ✅ **Ketemu:** semuanya `awaiting_consent` (lihat bagian di bawah).
 
 ### Hasil Review — SF-REDESIGN-C (2026-12-02)
 
@@ -515,3 +516,51 @@ Agar agent/engineer berikutnya tidak salah membaca status sistem:
 - Catatan lama dari review #451 yang belum ditutup: baris COD di announcement bar/PDP membaca switch toko ∧ platform, bukan kurir COD toko. Toko tanpa kurir COD aktif bisa menampilkan "COD" yang tidak ditawarkan checkout. Setelah SOM-8, ini perlu dicek ulang terhadap `store_settings.cod_couriers`.
 
 **Koreksi yang dilakukan:** baris `SF-REDESIGN-C` di `specs/docs/TASKS.md` masih bertuliskan "LOCAL ONLY until owner review" dan "Status 2026-11-04". Sudah diperbarui: fase 1–5 live, fase 6–7 terbuka, status tetap `[~]`.
+
+### Hasil Review — Produksi: booking Mengantar & 9 akun `pending` (2026-12-02)
+
+**Cara cek:** SSH ke `tokophi-new-ops`, `psql` ke container `postgres-*` produksi, semua query di dalam `begin read only` … `rollback`, hanya angka agregat (tanpa email, HP, atau nama toko). Image yang sedang jalan di produksi: `5076a47b` (artinya PR #528 / SOM-4 **sudah terdeploy**, sehingga butir "deploy belum tercatat" di Hasil Review SOM-4 terjawab).
+
+**1. Booking Mengantar di produksi: 0.** Sama dengan salinan lokal.
+
+| Data | Produksi |
+|---|---|
+| Order terbaru | 2026-12-01 07:21 UTC (sejak itu tidak ada order baru) |
+| `shipment_bookings` | **0** |
+| Order dengan `mg_order_id` | **0** |
+| Order sejak 2026-12-01 | 1, dengan `shipping_provider = kiriminaja` (masuk sebelum SOM-9 dideploy) |
+| Cron `tracking` | sehat, terakhir jalan 2026-12-02 11:58 UTC, `ok = true` |
+
+Kesimpulan: gerbang SOM-8 **belum terpenuhi** (terkonfirmasi di produksi, bukan hanya salinan lokal).
+
+**2. Kenapa 9 akun masih `pending`: semuanya menunggu persetujuan pemilik toko.**
+
+| Fakta (produksi) | Nilai |
+|---|---|
+| Akun `connected` | 1 (toko demo, consent tercatat sejak 2026-11-12) |
+| Akun `pending` | 9, **semuanya** `last_error_code = awaiting_consent` |
+| `consented_at` pada 9 akun itu | **kosong semua** |
+| `consent_source` | `operator`, `consent_by` kosong |
+| Dibuat | 2026-12-01 13:55:07 UTC, kesembilannya dalam 0,2 detik |
+| `attempts` | 0 (belum pernah satu kali pun memanggil API Mengantar) |
+| `retry_after_at` | 2026-12-31 14:05 UTC (diparkir 30 hari) |
+| Status toko | 9 toko `active` dan sudah disetujui TokoΦ; dibuat 2026-08-06 s/d 2026-09-02 (toko lama, bukan pendaftar baru) |
+| Toko tanpa baris akun Mengantar | 8, semuanya `suspended` |
+
+**Mekanisme (dibaca di kode `packages/db/src/mengantar-account.ts`):**
+- `connectStoreMengantar` mewajibkan **consent pemilik toko** sebelum memanggil API Mengantar. Ini syarat dari dokumen partner Mengantar: pemilik harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi Mengantar di pihak kita (baris 400–415).
+- Consent hanya tercatat kalau ada `actorUserId`, yaitu pemilik yang mendaftar lewat `/daftar` dengan centang consent, atau pemilik yang menekan **"Hubungkan Mengantar"** di Pengaturan → Pengiriman.
+- Baris yang dibuat oleh operator (Super Admin), approval, retry, atau cron **tidak membawa consent**. Akibatnya baris itu diparkir `awaiting_consent` selama 30 hari dan baru diproses lagi kalau pemilik mengklik.
+- Kesembilan toko adalah toko lama (sebelum SOM-7a, yang mewajibkan consent saat daftar). Barisnya dibuat sekaligus oleh jalur operator saat masa go-live 2026-12-01 (sumbernya `enqueueMengantarConnect(…, { source: "operator" })` atau sejenisnya; satu catatan `platform_activity` yang menyebut ini tidak ditemukan).
+- **Ini perilaku yang disengaja, bukan bug.** TokoΦ tidak boleh mendaftarkan email dan HP pemilik ke Mengantar tanpa persetujuannya.
+
+**Dampak nyata:**
+- Sejak SOM-9 (Mengantar satu-satunya jalur kirim), `quoteShipping` → `openStoreMengantar` gagal untuk toko yang akunnya belum `connected`. Akibatnya **checkout 9 toko aktif itu tidak bisa menghitung ongkir, jadi pembeli tidak bisa memesan sama sekali** (COD, transfer, maupun QRIS/VA). Tidak ada order baru di produksi sejak 2026-12-01 07:21 UTC.
+- Seller sudah diberi tahu lewat banner: `mengantar-readiness.ts` menampilkan "Akun Mengantar toko menunggu persetujuan pemilik di Pengaturan → Pengiriman. Sementara itu ongkir checkout belum aktif …" dengan tombol perbaikan `akun`. Pesan itu hanya terlihat kalau pemilik membuka Dashboard Seller.
+- Kesiapan 9 toko itu sendiri: hanya **1** yang sudah mengisi alamat pickup ber-area Mengantar, 5 punya produk, 0 mengaktifkan COD, dan 1 punya order dalam 30 hari terakhir. Jadi sebagian besar memang toko yang belum aktif berjualan.
+
+**Yang bisa dilakukan (keputusan owner):**
+1. **Hubungi 9 pemilik toko** (terutama 1 toko yang alamat pickup-nya sudah lengkap dan masih ada order dalam 30 hari) agar membuka Pengaturan → Pengiriman dan menekan "Hubungkan Mengantar". Tidak perlu perubahan kode.
+2. **Jangan** memaksa consent dari sisi operator atau lewat SQL. Itu melanggar syarat partner Mengantar dan UU PDP (data pemilik dikirim ke pihak ketiga tanpa persetujuan).
+3. Opsional (kode): tampilkan banner yang sama juga di halaman yang pasti dilihat pemilik (misalnya setelah login), dan/atau buat catatan `platform_activity` saat operator membuat baris akun massal, supaya asal-usulnya tercatat.
+4. Setelah minimal 1 toko `connected` dan alamat pickup-nya lengkap, jalankan uji booking SPX dan SPX-COD (langkah 2–3 di atas) di toko demo dulu.

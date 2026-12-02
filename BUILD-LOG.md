@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 13:00 UTC] — AUDIT · REVIEW-1202: production Mengantar bookings + why 9 Mengantar accounts are `pending`
+Executor: Main Session. Read-only production check (`ssh tokophi-new-ops`, `psql` on the `postgres-*` container, every query inside `begin read only` … `rollback`, aggregates only, no PII).
+- **Bookings:** production has **0** `shipment_bookings` and **0** orders with `mg_order_id`. Newest order 2026-12-01 07:21 UTC; one order since 2026-12-01 (`kiriminaja`, pre-SOM-9). SOM-8 gate confirmed NOT met on production. Cron `tracking` healthy (last run 2026-12-02 11:58 UTC, ok).
+- **9 `pending` accounts:** all `last_error_code = awaiting_consent`, `consented_at` NULL, `consent_source = operator`, `attempts = 0`, created together at 2026-12-01 13:55:07 UTC, parked until 2026-12-31. The 9 stores are old (created 2026-08-06 → 2026-09-02), `active` and approved. By design `connectStoreMengantar` makes no partner call without the OWNER's consent (signup checkbox or "Hubungkan Mengantar"); operator/cron-created rows carry none. Not a bug; must not be forced by SQL.
+- **Impact:** since SOM-9 the checkout quotes only through the store's own connected Mengantar account, so these 9 active stores cannot quote shipping and cannot take orders. Only 1 of the 9 has a Mengantar pickup area; 1 had an order in the last 30 days.
+- **Also confirmed:** production `admin`/`storefront` run image `5076a47b` (SOM-4, PR #528 is live).
+- **Files:** `specs/docs/tasks/2026-12-02-tokophi-full-system-review.md`, `BUILD-LOG.md`. Docs only; nothing written to production.
+
 ### [2026-12-02 12:40 UTC] — AUDIT · REVIEW-1202: SOM-8 gate (SPX & SPX-COD) + SF-REDESIGN-C status
 Executor: Main Session.
 - **SOM-8 gate:** NOT met. No real Mengantar booking exists, prepaid or COD. Evidence: no BUILD-LOG entry for one; a read-only query (`begin read only` / `rollback`, aggregates only) on the local production copy (newest order 2026-12-01 07:21 UTC) shows `shipment_bookings` = 0, one Mengantar-marked order (`PHI-555925447U5H`, `batal`, QRIS `gagal`, never booked), and `store_mengantar_accounts` production = 1 `connected` + 9 `pending`.
