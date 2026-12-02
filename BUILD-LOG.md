@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 13:55 UTC] — AUDIT · REVIEW-1202 checklist A closed: full `test:db` + production probe
+Executor: Main Session.
+- **`npm run test:db`:** clean worktree from `origin/main` (`7abfc82a`) + `npm ci` from the lockfile, throwaway `ai-testdb` PG16 database → **296/296 files, 2,667/2,667 tests passed, 0 skipped** (83 s). Worktree and test databases removed afterwards.
+- **Environment note:** the same run in the main checkout `~/Projects/tokophi` failed 10 tests in 4 files (`affiliate-attribution`, `daily-stats`, `refund-obligation`, `packages/db/src/scrub-error`) because its `node_modules/drizzle-orm` is **0.36.4** while the lockfile pins **0.45.4**. Not a code regression; fix is `npm ci` in that checkout (not run: shared with other agents).
+- **Production probe:** `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` → **exit 0** (5 hosts 200/307, `db_ongkir` search 200, ssh OK, disk 37 % / 56 GB free, watchdog heartbeat 6 s).
+- **Extra read-only check:** `POST /api/public/ongkir` `op=rates` → demo store returns 2 Mengantar rates; a store whose Mengantar account awaits owner consent returns `ok:false` ("Akun Mengantar toko belum terhubung…"). The probe's `db_ongkir` only covers area search, so it stays green while rate quoting fails for unconnected stores.
+- **Also checked:** a plugin payment that settles after the order was cancelled is marked `berhasil` while the order stays `batal`; the order page shows "Dibayar" with no refund warning (no `refunds` row since SOM-6a). Recorded for an owner decision.
+- **Files:** this BUILD-LOG entry (public); detailed results in the private review report (`ongkipro/tokophi-internal`). Docs only; nothing written to production.
+
 ### [2026-12-02 13:30 UTC] — OPS DOC · REVIEW-1202: follow-up list for the 9 stores awaiting Mengantar consent (private repo)
 Executor: Main Session.
 - **Added (private `ongkipro/tokophi-internal`):** `ops/2026-12-02-mengantar-pending-consent-stores.md` — the 9 `awaiting_consent` stores with readiness (pickup address, Mengantar area, mobile phone, products, orders), priority order, owner steps (Pengaturan → Alamat → "Simpan alamat"; Pengaturan → Pengiriman → "Hubungkan Mengantar"; expected "Dipakai di checkout"), team steps, a read-only re-check query, and a follow-up table. Linked from the private review report (blocker 0).
