@@ -8,12 +8,20 @@
 
 ## Log History & Execution Entries
 
-### [2026-12-02 12:15 UTC] — SEC + DOCS · Two-tier public/private doc split (`ongkipro/tokophi-internal`) & public-repo hygiene guard (branch `chore/public-docs-split`)
-Executor: Antigravity Execution Pass (worktree `/home/ongki/Projects/tokophi-public-hygiene`, branched from `origin/main` `479b1f30`).
-- **Private companion repo (`ongkipro/tokophi-internal`, verified `PRIVATE`, commit `f62750c`):** Created private repository holding live infrastructure topology (`ops/INFRASTRUCTURE.md`), operational/account-rotation/bootstrap/go-live runbooks, unredacted `DEPLOY`/`SLA-DRP` archives, 19 internal security/system audit reports (incl. `2026-12-02-tokophi-full-system-review.md` & `audit-2026-08-01/`), KiriminAja MitraAPI UAT artifacts + Mengantar commercial readiness, collaborator handovers, and 11 MB `wireframes/` archive (83 files total).
+### [2026-12-02 12:20 UTC] — SEC + DOCS · Two-tier public/private doc split (`ongkipro/tokophi-internal`) & public-repo hygiene guard (branch `chore/public-docs-split`)
+Executor: Antigravity Execution Pass (worktree `/home/ongki/Projects/tokophi-public-hygiene`, synced with `origin/main` `dfc93346`).
+- **Private companion repo (`ongkipro/tokophi-internal`, verified `PRIVATE`, commits `f62750c`..`d697aab`):** Created private repository holding live infrastructure topology (`ops/INFRASTRUCTURE.md`), operational/account-rotation/bootstrap/go-live runbooks, unredacted `DEPLOY`/`SLA-DRP` archives, 19 internal security/system audit reports (incl. latest `2026-12-02-tokophi-full-system-review.md` synced from `dfc93346` & `audit-2026-08-01/`), KiriminAja MitraAPI UAT artifacts + Mengantar commercial readiness, collaborator handovers, and 11 MB `wireframes/` archive (83 files total).
 - **Public repo (`ongkipro/tokophi`) cleanup:** Removed 78 moved private/audit/UAT/wireframe files while preserving all CI/guard-coupled engineering contracts (`specs/openapi/`, `specs/decisions/`, `specs/docs/rules/`, `PAGE_MAP`, `SCHEMA`, `CODE_MAP`, `REQUIREMENTS`, `TASKS`, `STATUS`, `AUDIT-SUMMARY`); redacted live VPS IPv4 (`<production-vps-ip>`) and Coolify app UUID (`<coolify-app-uuid>`) across `BUILD-LOG.md`, `specs/docs/DEPLOY.md`, and `specs/docs/TASKS.md`; updated pointers in `specs/README.md`, `STATUS.md`, `specs/docs/tasks/OPEN.md`, and `specs/docs/TASKS.md`.
 - **Permanent guard (`test/public-repo-hygiene.test.ts`):** Prevents live VPS IPv4, retired private paths (`specs/wireframes`, `specs/docs/uat`, `specs/docs/audit-2026-08-01`, `rotate-exposed-owners`, `AUDIT_SECURITY_PRIVACY`, `2026-12-02-tokophi-full-system-review`), tracked `.env`/`.pem`/`.key` files, and raw PEM/cloud secret tokens from ever entering public `tokophi` (with mutation self-proofs).
 - **Verification:** `npm run verify:guards` (`source-size`, `openapi`, `doc-authority`, `traceability`, `verify-migrations`) all exit 0; `vitest run test/public-repo-hygiene.test.ts` (including mutation proofs) + guard suite passed; hosted CI on PR verified.
+
+### [2026-12-02 13:00 UTC] — AUDIT · REVIEW-1202: production Mengantar bookings + why 9 Mengantar accounts are `pending`
+Executor: Main Session. Read-only production check (`ssh tokophi-new-ops`, `psql` on the `postgres-*` container, every query inside `begin read only` … `rollback`, aggregates only, no PII).
+- **Bookings:** production has **0** `shipment_bookings` and **0** orders with `mg_order_id`. Newest order 2026-12-01 07:21 UTC; one order since 2026-12-01 (`kiriminaja`, pre-SOM-9). SOM-8 gate confirmed NOT met on production. Cron `tracking` healthy (last run 2026-12-02 11:58 UTC, ok).
+- **9 `pending` accounts:** all `last_error_code = awaiting_consent`, `consented_at` NULL, `consent_source = operator`, `attempts = 0`, created together at 2026-12-01 13:55:07 UTC, parked until 2026-12-31. The 9 stores are old (created 2026-08-06 → 2026-09-02), `active` and approved. By design `connectStoreMengantar` makes no partner call without the OWNER's consent (signup checkbox or "Hubungkan Mengantar"); operator/cron-created rows carry none. Not a bug; must not be forced by SQL.
+- **Impact:** since SOM-9 the checkout quotes only through the store's own connected Mengantar account, so these 9 active stores cannot quote shipping and cannot take orders. Only 1 of the 9 has a Mengantar pickup area; 1 had an order in the last 30 days.
+- **Also confirmed:** production `admin`/`storefront` run image `5076a47b` (SOM-4, PR #528 is live).
+- **Files:** `specs/docs/tasks/2026-12-02-tokophi-full-system-review.md`, `BUILD-LOG.md`. Docs only; nothing written to production.
 
 ### [2026-12-02 12:40 UTC] — AUDIT · REVIEW-1202: SOM-8 gate (SPX & SPX-COD) + SF-REDESIGN-C status
 Executor: Main Session.
