@@ -6,8 +6,9 @@ import { rateLimited, readPublicBody, MAX_CART_ITEMS, SHIPPING_QUOTE_UNAVAILABLE
 import { quoteShipping, shippingConfigured, FAST_COURIERS } from "@/lib/shipping-quote";
 
 // Public (no-auth) storefront-facing shipping endpoint. The storefront checkout calls this to
-// (a) search a destination area and (b) get live KiriminAja rates. Shipping is platform-managed
-// (ADR 0004) so the platform key stays here, never in the storefront bundle.
+// (a) search a destination area — answered from OUR database (`kiriminaja_areas` + `kelurahan`, no
+// provider call) — and (b) get live Mengantar rates, quoted with the STORE's own Mengantar account
+// (SOM-9 / ADR 0023). Provider credentials stay server-side, never in the storefront bundle.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -39,8 +40,8 @@ export async function POST(req: Request) {
 async function handle(req: Request) {
   const limited = rateLimited(req, "ongkir", 60, 60_000, CORS);
   if (limited) return limited;
-  // Follows the platform shipping switch (KiriminAja ⇄ Mengantar) — `shippingConfigured()` asks the
-  // provider that would quote right now, not KiriminAja by name.
+  // Mengantar is the only provider (SOM-9). `shippingConfigured()` is false when MENGANTAR_ENV is not
+  // named in this process — then nothing can be quoted, and the checkout says so.
   if (!(await shippingConfigured())) {
     return NextResponse.json({ ok: false, error: "Shipping belum dikonfigurasi." }, { status: 200, headers: CORS });
   }
@@ -102,32 +103,29 @@ async function handle(req: Request) {
     if (!store) return NextResponse.json({ ok: false, error: "Toko tidak ditemukan." }, { headers: CORS });
 
     // TWO-STAGE QUOTE. `all: true` = the shopper opened "Pilih ekspedisi lain"; otherwise quote only
-    // the fast couriers.
+    // the fast couriers (`FAST_COURIERS`) out of the same Mengantar answer.
     //
-    // Measured against the live API (same route, 2026-07-17): every courier **5.50s / 5.45s**, vs
-    // `["spx","jne"]` **0.65s / 0.54s** — ~10x. KiriminAja aggregates per courier and the slowest
-    // carrier sets the pace, so the shopper was waiting ~5.5s for carriers they never asked about.
-    // And they pay it EVERY time: each shopper has a unique destination, so the 10-min rate cache is
-    // always cold for them — the sub-second numbers seen while testing one address are a mirage.
+    // History: under the previous provider (KiriminAja, removed in SOM-9) every-courier quotes took
+    // ~5.5 s vs ~0.6 s for the fast pair, which is why this split exists. Mengantar answers all couriers
+    // in one `GET /order/estimate` call (measured 2026-12-02 via this route: ~3.5 s cold, ~0.2 s from
+    // the 10-min cache in `quoteMengantar`), so the split now narrows the LIST, not the wait.
     //
-    // Nothing is hidden by policy: the full list is one click away and quoted on demand. The client
-    // chooses the SCOPE, never the price, the origin, or which couriers are allowed — platform ∩
-    // store filtering happens inside quoteShipping either way, so `all: true` from a hostile caller
-    // buys them a slower query and nothing else.
+    // Nothing is hidden by policy: the full list is one click away. The client chooses the SCOPE,
+    // never the price, the origin, or which couriers are allowed — platform ∩ store filtering happens
+    // inside quoteShipping either way, so `all: true` from a hostile caller buys them nothing.
     const q = await quoteShipping({
       storeId: store.id,
       storeCity: store.city,
       destinationId: Number(body.destinationId),
       // Optional, and the storefront does not send it today: a NAME, re-matched exactly inside the
-      // district by the Mengantar branch (never an id from the browser). Absent = the district's
-      // representative area. KiriminAja ignores it.
+      // district (never an id from the browser). Absent = the district's representative area.
       kelurahan: typeof body.kelurahan === "string" ? body.kelurahan : null,
       items: body.items ?? [],
       itemValue: body.itemValue || 0,
       couriers: body.all === true ? undefined : [...FAST_COURIERS],
-      // Optional SCOPE hint (like `all`): `cod: true` = the shopper chose COD, which always prices through
-      // the default provider (owner O6) — the same quote `/api/public/order` will re-make. The checkout
-      // sends it when the shopper picks COD on a store whose prepaid quote said `codRequote` (D12).
+      // Optional SCOPE hint (like `all`): `cod: true` = the shopper chose COD, so Mengantar is asked
+      // with a COD amount and returns its per-courier COD capability — the same quote
+      // `/api/public/order` will re-make.
       cod: body.cod === true,
     });
     // ADR 0004 — the aggregator's own words never reach the shopper (see SHIPPING_QUOTE_UNAVAILABLE).
@@ -151,8 +149,8 @@ async function handle(req: Request) {
         billableWeight: q.billableGrams,
         weightFallback: q.weightFallback,
         codEnabled: q.codEnabled,
-        // SOM-8: Mengantar now quotes COD directly with per-courier `cod` flags, so no legacy
-        // KiriminAja re-quote round-trip is needed when the shopper picks COD.
+        // SOM-8: Mengantar quotes COD directly with per-courier `cod` flags; the client never needs a
+        // second COD-specific round-trip. Kept in the response for older checkout bundles.
         codRequote: false,
         origin: q.origin,
         originFrom: q.originFrom,

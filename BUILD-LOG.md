@@ -8,6 +8,21 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 14:45 UTC] — DOCS · KiriminAja DB cleanup: step 1 (comments) done, step 2 (plan) prepared
+Executor: Main Session. Owner: "ya kerjakan langkah 1 dan siapkan langkah 2, lalu commit dan push".
+- **Step 1, comments only (no code/behaviour change; diff verified comment-only):**
+  - `apps/admin/app/api/public/ongkir/route.ts`: header and rates comments described live KiriminAja rates / a KiriminAja⇄Mengantar switch. They now say area search is answered from our DB and rates come from the store's own Mengantar account. The "two-stage quote" note keeps its KiriminAja timing as history and adds the 2026-12-02 Mengantar measurement (~3.5 s cold, ~0.2 s cached).
+  - `packages/lib/src/cache.ts`: what the in-process cache holds now, and why the next step (if ever needed) is Postgres, not the edge.
+  - `packages/lib/src/crypto.ts`: lists the live encrypted columns instead of the retired `shipping_aggregator`.
+  - `packages/db/src/schema.ts`: `kiriminaja_areas` / `kelurahan` marked CORE ADDRESS DATA (do not drop or rename); `ka_kelurahan_id` marked still load-bearing; `shipping_aggregator` marked RETIRED; `shipping_provider_config` no longer claims a KiriminAja fallback.
+- **Step 2, plan:** `specs/docs/tasks/2026-12-02-kiriminaja-db-cleanup.md`, linked from `OPEN.md`.
+  - Step A: migration `0133` to drop `shipping_aggregator` + enum `aggregator_provider`, with the code and guard edits it needs.
+  - Step B: close 77 open pre-Mengantar orders. 76 are on the demo store, including 3 KiriminAja sandbox bookings; 1 belongs to a real merchant and is left to the seller.
+  - Later: retire `ka_kelurahan_id`.
+  - Nothing applied; every step needs the owner's approval.
+- **Measured (read-only, production):** `shipping_aggregator` 1 row, keys empty, `enabled=false`, 0 runtime readers; open pre-Mengantar orders 77 (breakdown in the plan).
+- **Verification:** `tsc -p apps/admin` and `tsc -p packages/db` exit 0; `npm run lint -w @tokophi/admin` 0 errors (12 pre-existing warnings); ongkir route, `public-guard`, `provider-label`, `seed-guard`, `doc-counts`, `public-repo-hygiene` tests 56/56; `verify-doc-authority` ok.
+
 ### [2026-12-02 13:40 UTC] — DEPLOY · `04c7ba71` (paid-after-cancel warning + `ongkir_rates` probe) live on production
 Executor: Main Session. Owner: "ya deploy sekarang, lalu verifikasi di produksi".
 - **Pre-checks:** deploy queue empty; CI on `04c7ba71` `success`; disk 37 %; runtime diff vs the running `5076a47b` = only `order-detail.tsx` + `lib/paid-after-cancel.ts` (no migration, no compose change).

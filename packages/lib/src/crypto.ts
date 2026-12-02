@@ -1,8 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 
 // AES-256-GCM secret-at-rest for integration tokens (Meta CAPI / GA4 MP / TikTok Events API) — ADR 0012
-// §0.6 — and, since Task 8.33, for the platform's own provider keys (KiriminAja / AutoLaris, written
-// by Super Admin into `shipping_aggregator.*_key_enc` / `platform_payment_gateways.credentials_enc`).
+// §0.6 — and, since Task 8.33, for the platform's own provider secrets (written by Super Admin into
+// `shipping_provider_config.*_secret_enc`, `store_mengantar_accounts.api_key_enc`, `store_plugins.secret_enc`
+// and `platform_payment_gateways.credentials_enc`).
 // There is no other at-rest cipher in the repo (only scrypt for passwords + jose for sessions), so
 // this is it. Server-only: the key never reaches a client bundle, exactly like lib/auth.ts's secret.
 //

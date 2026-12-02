@@ -2123,8 +2123,11 @@ export const platformPaymentGateways = pgTable("platform_payment_gateways", {
   testedAt: ts(),
 });
 
-// Platform reference: KiriminAja district (kecamatan) map — `id` = KiriminAja area id used by
-// shipping_price / request_pickup. Lets us resolve area names → id locally (no API rate limit).
+// CORE ADDRESS DATA — the kecamatan (district) list every address in TokoΦ is keyed on: checkout
+// search, `orders.ship_district_id`, the seller's pickup `store_settings.sender_kecamatan_id`, and the
+// bridge to Mengantar (`mengantar_area_id`). The NAME and `id` are historical (KiriminAja's district
+// ids, the first provider); KiriminAja itself is gone since SOM-9 (0132). Do not drop or rename: every
+// stored address points at these ids. Read locally, never from a provider.
 export const kiriminajaAreas = pgTable("kiriminaja_areas", {
   id: integer().primaryKey(),
   districtName: text().notNull(),
@@ -2143,9 +2146,10 @@ export const kiriminajaAreas = pgTable("kiriminaja_areas", {
   mengantarAreaId: text(),
 });
 
-// Kelurahan (village) + its postcode, under a KiriminAja district. Migration 0046 created the
-// table but the Drizzle definition never landed with it, so `schema.kelurahan` did not exist and
-// apps/admin/lib/data/areas.ts could not compile. Reference data, not store-scoped (no RLS).
+// CORE ADDRESS DATA — kelurahan (village) + postcode under a district of `kiriminaja_areas`. Serves the
+// checkout's kelurahan list and kodepos autofill from our own database, and carries the bridge to
+// Mengantar (`mengantar_area_id`). Reference data, not store-scoped (no RLS). Migration 0046 created
+// the table; the Drizzle definition landed later.
 export const kelurahan = pgTable(
   "kelurahan",
   {
@@ -2160,12 +2164,11 @@ export const kelurahan = pgTable(
       .references(() => kiriminajaAreas.id),
     name: text().notNull(),
     postcode: text().notNull(),
-    // KiriminAja's OWN subdistrict id (`POST /api/mitra/kelurahan` → `results[].id`) — a small
-    // integer (31483), nothing like the dotted code above. This is the ONLY value that may ever be
-    // sent as `kelurahan_id` / `destination_kelurahan_id` to `v6.2/request_pickup`; sending the
-    // Kemendagri code there would be a WRONG id, which is worse than an absent one.
-    // NULLABLE on purpose: the vendor has no subdistrict data for part of its own district list,
-    // and a name match can fail. NULL means "we do not know it" and the caller omits the field.
+    // KiriminAja's OWN subdistrict id (historical, the first provider). Still load-bearing after SOM-9:
+    // `store_settings.sender_kelurahan_id` and `orders.ship_kelurahan_id` store THIS id, and the
+    // Mengantar pickup bridge (`mengantar-bridges.ts`) joins on it. Retire it only after those two
+    // columns store a Mengantar area id instead. Never interchangeable with the Kemendagri `id` above.
+    // NULLABLE on purpose: a name match can fail; NULL means "we do not know it".
     kaKelurahanId: integer(),
     // Village centroid from the Kemendagri boundaries dataset, keyed by `id` (0109). The most
     // precise coordinate this product can honestly claim for a shopper's address; the booking
@@ -2199,6 +2202,8 @@ export const productTaxonomy = pgTable(
   (t) => ({ pathIdx: index("product_taxonomy_path_idx").on(t.path) }),
 );
 
+// RETIRED (SOM-9): the KiriminAja provider row. Nothing reads it; 0132 wiped its keys. Kept only until
+// the DROP migration in `specs/docs/tasks/2026-12-02-kiriminaja-db-cleanup.md` is approved.
 export const shippingAggregator = pgTable("shipping_aggregator", {
   id: pk(),
   provider: aggregatorProvider().notNull(),
@@ -2236,10 +2241,9 @@ export const mengantarAreas = pgTable(
   }),
 );
 
-// 0116: the platform shipping switch (one row, id = 1). `activeProvider` decides who QUOTES new
-// checkouts (stores without a connected Mengantar account fall back to KiriminAja); an existing order
-// follows its own `orders.shipping_provider`. The Mengantar PARTNER credential is per environment, the
-// secret AES-GCM at rest (same helper as shipping_aggregator 0111) — swappable (owner O1).
+// 0116: the platform shipping switch (one row, id = 1). Since SOM-9 (0132) `activeProvider` is always
+// `mengantar`; an existing order follows its own `orders.shipping_provider`. The Mengantar PARTNER
+// credential is per environment, the secret AES-GCM at rest — swappable (owner O1).
 export const shippingProviderConfig = pgTable("shipping_provider_config", {
   id: smallint().primaryKey().default(1),
   activeProvider: text().notNull().default("mengantar"),

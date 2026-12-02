@@ -3,9 +3,11 @@ import { emailError } from "./validate";
 import { type Window, bump, decide, mergeShared, onBackendFailure } from "./rate-limit";
 import { backendDegraded, scheduleBump, scheduleClear } from "./rate-limit-store";
 
-// Simple in-process TTL cache. Cuts repeated live calls (e.g. KiriminAja pricing) + latency.
-// PROD SWAP: replace this module with Cloudflare Workers KV (edge) or Redis — same get/set/cached
-// interface — since in-memory doesn't persist across serverless/edge invocations.
+// Simple in-process TTL cache. Cuts repeated live calls (Mengantar rate estimates, the live
+// destination fallback) + latency. Per container and lost on every deploy/restart — acceptable while
+// one admin container serves all quotes. If that stops being true, move the RATE cache to Postgres
+// (same get/set shape; `rate_limit_counters` is the precedent), not to the edge: a quote is a POST
+// priced with each store's own Mengantar key, which an edge cache would have to hold.
 type Entry = { value: unknown; expires: number };
 const store = new Map<string, Entry>();
 

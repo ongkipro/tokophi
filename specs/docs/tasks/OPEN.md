@@ -14,6 +14,8 @@ Full system & needs review (overall, Seller, Super Admin, buyer, affiliate): mov
 
 🔴 **Action (2026-12-02): 9 active stores cannot take orders.** Their Mengantar accounts await the OWNER's consent (`awaiting_consent`), so checkout quotes no shipping. The store list and owner steps live in the private repo `ongkipro/tokophi-internal` (`ops/2026-12-02-mengantar-pending-consent-stores.md`). Never set consent by SQL or from Super Admin.
 
+📝 **Awaiting owner approval (2026-12-02): KiriminAja DB cleanup.** Plan in [`2026-12-02-kiriminaja-db-cleanup.md`](./2026-12-02-kiriminaja-db-cleanup.md): drop `shipping_aggregator` (unused since SOM-9) and close 77 open pre-Mengantar orders (76 demo, 1 real merchant). `kiriminaja_areas` / `kelurahan` are CORE address data and stay.
+
 ## ▶ Resume here — 2026-11-13
 
 Production: dedicated host since 2026-11-01, release `fc843b29` (2026-11-15: #481 FK indexes, migration `0126` — 127 migrations), before it `5efd052b` (2026-11-14: #476 affiliate programme + #477 UI polish + #479 V11 — **affiliate area OPEN**, programme on for the demo store only; #473/#471 buyer account, dormant — BUILD-LOG 2026-11-14 09:15; on top of #469 plugins, #468 pricing, #465 PAY-RETRY, #466 store-level provider), probe green — `STATUS.md`. Deploys are
