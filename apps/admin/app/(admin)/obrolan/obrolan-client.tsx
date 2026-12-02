@@ -12,6 +12,7 @@ import { Composer, Thread } from "@/components/admin/obrolan/thread";
 import { markThreadRead, pollChat } from "@/lib/actions/chat";
 import type { ChatMessage, ChatThread, ChatThreadRow } from "@/lib/data/chat";
 import { sendReply } from "@/lib/actions/chat";
+import { refusalOr } from "@/lib/gate-error";
 
 // Polling: 5s focused / 30s blurred, and it patches state — NO router.refresh(), which would
 // re-render the whole RSC tree every 5 seconds (spec §5b).
@@ -106,24 +107,29 @@ export function ObrolanClient({ threads: initialThreads, thread: initialThread }
     router.push(`/obrolan?id=${id}`, { scroll: false });
   };
 
-  const send = (body: string) => {
-    if (!selectedId) return;
+  const send = async (body: string): Promise<boolean> => {
+    if (!selectedId) return false;
     setPending(true);
-    void sendReply(selectedId, body)
-      .then((r) => {
-        if (!r.ok || !r.message) {
-          toast.error(r.error ?? "Gagal mengirim.");
-          return;
-        }
-        const m = r.message;
-        setMessages((prev) => [...prev, m]);
-        setThreads((prev) =>
-          prev
-            .map((t) => (t.id === selectedId ? { ...t, preview: m.body.slice(0, 140), unread: 0, minutesAgo: 0, lastMessageAt: m.createdAt } : t))
-            .sort((a, b) => (a.lastMessageAt < b.lastMessageAt ? 1 : -1)),
-        );
-      })
-      .finally(() => setPending(false));
+    try {
+      const r = await sendReply(selectedId, body);
+      if (!r.ok || !r.message) {
+        toast.error(r.error ?? "Gagal mengirim.");
+        return false;
+      }
+      const m = r.message;
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      setThreads((prev) =>
+        prev
+          .map((t) => (t.id === selectedId ? { ...t, preview: m.body.slice(0, 140), unread: 0, minutesAgo: 0, lastMessageAt: m.createdAt } : t))
+          .sort((a, b) => (a.lastMessageAt < b.lastMessageAt ? 1 : -1)),
+      );
+      return true;
+    } catch (error) {
+      toast.error(refusalOr(error, "Gagal mengirim."));
+      return false;
+    } finally {
+      setPending(false);
+    }
   };
 
   const totalUnread = threads.reduce((s, t) => s + t.unread, 0);

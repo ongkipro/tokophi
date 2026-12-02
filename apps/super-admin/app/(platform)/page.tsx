@@ -36,6 +36,7 @@ import {
   getRiskQueue,
   getConversion,
   getFinanceStats,
+  getPlatformFinance,
   getPendingApprovals,
   getOpenTicketCount,
 } from "@/lib/data";
@@ -71,7 +72,7 @@ export default async function PlatformDashboard() {
   const gate = await platformRouteGate("/");
   if (!gate.ok) redirect(gate.landing);
 
-  const [platform, stores, subStats, statusDistribution, invoices, activity, revenue, float, risk, conv, fin, pending, openTickets, backup] =
+  const [platform, stores, subStats, statusDistribution, invoices, activity, revenue, float, risk, conv, fin, platformFinance, pending, openTickets, backup] =
     await Promise.all([
       getPlatform(),
       getStores(),
@@ -84,6 +85,7 @@ export default async function PlatformDashboard() {
       getRiskQueue(),
       getConversion(),
       getFinanceStats(),
+      getPlatformFinance(),
       getPendingApprovals(),
       getOpenTicketCount(),
       getBackupHealth(),
@@ -264,7 +266,11 @@ export default async function PlatformDashboard() {
           <CardHeader className="flex-row items-start justify-between">
             <div>
               <CardTitle>Pendapatan Langganan Diterima</CardTitle>
-              <p className="mt-1 text-xs text-muted-foreground">Tagihan berstatus dibayar, per bulan terbit (termasuk PPN 11%).</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {platformFinance.subscriptionPpnEnabled
+                  ? "Tagihan berstatus dibayar, per bulan terbit (tagihan baru termasuk PPN 11%)."
+                  : "Tagihan berstatus dibayar, per bulan terbit (PPN langganan nonaktif — faktur lama tetap sesuai PPN saat terbit)."}
+              </p>
             </div>
             <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{IDR(fin.revenuePaid, { compact: true })} total</span>
           </CardHeader>

@@ -67,6 +67,7 @@ import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { CredentialRevealDialog } from "@/components/credential-reveal-dialog";
 
 type StatusFilter = "semua" | Store["status"];
 type HealthFilter = "semua" | HealthVerdict;
@@ -119,6 +120,8 @@ export function TokoClient({
   const [nsOwner, setNsOwner] = useState("");
   const [nsEmail, setNsEmail] = useState("");
   const [nsCity, setNsCity] = useState("");
+  // O-19: non-backdrop-dismissable reveal dialog before navigating to the newly provisioned store.
+  const [createdCred, setCreatedCred] = useState<{ storeId: string; storeName: string; email: string; password: string } | null>(null);
 
   const verdictOf = (id: string): HealthVerdict => healthById[id] ?? "sehat";
 
@@ -206,20 +209,16 @@ export function TokoClient({
     startTransition(async () => {
       const r = await createStore({ name: nsName, ownerName: nsOwner, email: nsEmail, city: nsCity });
       if (r.ok && r.storeId) {
-        // The owner's password is random and shown ONCE — it is not stored anywhere readable and
-        // there is no "resend" (only a reset, from the store detail). We navigate to the store right
-        // after, so this must NOT be a dialog on this screen: the toast lives in the root layout and
-        // survives the push, and it stays until dismissed. Same hand-over as `invitePlatformAdmin`.
-        toast.success(`Toko “${nsName}” dibuat.`, {
-          description: r.password
-            ? `Login pemilik: ${nsEmail} · password sementara: ${r.password} — salin sekarang, tidak bisa dilihat lagi.`
-            : undefined,
-          duration: Infinity,
-          closeButton: true,
-        });
+        const createdName = nsName;
+        const createdEmail = nsEmail;
         setCreateOpen(false);
         setNsName(""); setNsOwner(""); setNsEmail(""); setNsCity("");
-        router.push(`/toko/${r.storeId}`);
+        toast.success(`Toko “${createdName}” dibuat.`);
+        if (r.password) {
+          setCreatedCred({ storeId: r.storeId, storeName: createdName, email: createdEmail, password: r.password });
+        } else {
+          router.push(`/toko/${r.storeId}`);
+        }
       } else {
         toast.error(r.error ?? "Gagal membuat toko.");
       }
@@ -428,6 +427,20 @@ export function TokoClient({
 
         <div className="border-t px-4 py-3 text-xs text-muted-foreground">{num(filtered.length)} toko</div>
       </Card>
+
+      <CredentialRevealDialog
+        open={!!createdCred}
+        onClose={() => {
+          const id = createdCred?.storeId;
+          setCreatedCred(null);
+          if (id) router.push(`/toko/${id}`);
+        }}
+        title={`Toko “${createdCred?.storeName ?? ""}” dibuat`}
+        email={createdCred?.email ?? ""}
+        password={createdCred?.password ?? ""}
+        description="Berikan kredensial login pemilik toko ini dan minta ia mengganti kata sandinya setelah masuk."
+        closeLabel="Sudah disalin · buka halaman toko"
+      />
     </div>
   );
 }

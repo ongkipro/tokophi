@@ -1,5 +1,6 @@
 import "server-only";
 import { schema } from "@tokophi/db";
+import { parseChatCursor, parseIsoCursorTimestamp } from "@tokophi/lib/chat-cursor";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { withCurrentTenant } from "@/lib/tenant";
 import { getSession } from "@/lib/auth";
@@ -67,6 +68,8 @@ const rowShape = {
   preview: schema.conversations.lastMessageBody,
   unread: schema.conversations.unreadMerchant,
   lastMessageAt: schema.conversations.lastMessageAt,
+  // Preserve full Postgres microsecond precision for the poll cursor (O-25).
+  lastMessageAtIso: sql<string>`to_char(${schema.conversations.lastMessageAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
   productHandle: schema.conversations.productHandle,
   customerId: schema.conversations.customerId,
   visitorName: schema.chatVisitors.name,
@@ -75,7 +78,7 @@ const rowShape = {
 
 const toRow = (r: {
   id: string; status: "open" | "snoozed" | "closed"; preview: string | null; unread: number;
-  lastMessageAt: Date; productHandle: string | null; customerId: string | null;
+  lastMessageAt: Date; lastMessageAtIso: string; productHandle: string | null; customerId: string | null;
   visitorName: string | null; orderNumber: string | null;
 }, now: number): ChatThreadRow => ({
   id: r.id,
@@ -83,7 +86,7 @@ const toRow = (r: {
   status: r.status,
   preview: r.preview,
   unread: r.unread,
-  lastMessageAt: r.lastMessageAt.toISOString(),
+  lastMessageAt: r.lastMessageAtIso,
   minutesAgo: Math.max(0, Math.round((now - r.lastMessageAt.getTime()) / 60_000)),
   productHandle: r.productHandle,
   isCustomer: !!r.customerId,
@@ -93,15 +96,16 @@ const toRow = (r: {
 /** The inbox. `since` (ISO) makes the 5s poll a DELTA, not a full refetch of every thread. */
 export async function getThreads(since?: string): Promise<ChatThreadRow[]> {
   await requireChatRead();
+  const sinceTs = parseIsoCursorTimestamp(since);
   return withCurrentTenant(async (db) => {
     const rows = await db
       .select(rowShape)
       .from(schema.conversations)
       .innerJoin(schema.chatVisitors, eq(schema.chatVisitors.id, schema.conversations.visitorId))
       .leftJoin(schema.orders, eq(schema.orders.id, schema.conversations.orderId))
-      // ISO string + an explicit cast: a bare JS Date bound into a raw `sql` fragment carries no
-      // type for postgres.js and blows up in Buffer.byteLength.
-      .where(since ? sql`${schema.conversations.lastMessageAt} > ${new Date(since).toISOString()}::timestamptz` : undefined)
+      // Microsecond-exact ISO string + explicit cast: keeps the cursor exact so Postgres never
+      // re-fetches the newest thread every 5s due to JS Date millisecond truncation (O-25).
+      .where(sinceTs ? sql`${schema.conversations.lastMessageAt} > ${sinceTs}::timestamptz` : undefined)
       .orderBy(desc(schema.conversations.lastMessageAt))
       .limit(100);
     const now = Date.now();
@@ -156,27 +160,24 @@ export async function getMessagesSince(conversationId: string, since: string | n
 type Db = Parameters<Parameters<typeof withCurrentTenant>[0]>[0];
 
 async function getMessagesTx(db: Db, conversationId: string, since: string | null): Promise<ChatMessage[]> {
-  const [iso, cursorId] = (since ?? "").split(",");
-  const parsed = new Date(iso ?? "");
-  const useCursor = !!cursorId && !Number.isNaN(parsed.getTime());
-  const ts = useCursor ? parsed.toISOString() : "";
+  const cur = parseChatCursor(since);
   const rows = await db
     .select({
       id: schema.conversationMessages.id,
       sender: schema.conversationMessages.sender,
       body: schema.conversationMessages.body,
-      createdAt: schema.conversationMessages.createdAt,
+      createdAtIso: sql<string>`to_char(${schema.conversationMessages.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
     })
     .from(schema.conversationMessages)
     .where(
       and(
         eq(schema.conversationMessages.conversationId, conversationId),
-        useCursor
-          ? sql`(${schema.conversationMessages.createdAt}, ${schema.conversationMessages.id}) > (${ts}::timestamptz, ${cursorId}::uuid)`
+        cur
+          ? sql`(${schema.conversationMessages.createdAt}, ${schema.conversationMessages.id}) > (${cur.ts}::timestamptz, ${cur.id}::uuid)`
           : undefined,
       ),
     )
     .orderBy(asc(schema.conversationMessages.createdAt), asc(schema.conversationMessages.id))
     .limit(200);
-  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+  return rows.map((r) => ({ id: r.id, sender: r.sender, body: r.body, createdAt: r.createdAtIso }));
 }

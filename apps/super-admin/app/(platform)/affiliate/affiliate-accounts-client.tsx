@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, KeyRound, Power, PowerOff } from "lucide-react";
+import { KeyRound, Power, PowerOff } from "lucide-react";
 import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
 import { Card, CardContent } from "@tokophi/ui/card";
@@ -12,6 +12,7 @@ import { resetAffiliateAccountPassword, setAffiliateAccountDisabled } from "@/li
 import type { AffiliateAccountRow } from "@/lib/affiliate-accounts";
 import { refused } from "@/lib/refused";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { CredentialRevealDialog } from "@/components/credential-reveal-dialog";
 
 // The actions are the boundary (rank gate + one transaction + audit line); this screen asks first, then
 // shows what the server WROTE — including the one and only view of a reset password.
@@ -203,40 +204,18 @@ export function AffiliateAccountsClient({ rows, filtered }: { rows: Row[]; filte
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!revealed} onOpenChange={(o) => !o && setRevealed(null)}>
-        <DialogContent className="sm:max-w-md">
-          {revealed && (
-            <>
-              <DialogHeader>
-                <DialogTitle>Kata sandi baru</DialogTitle>
-                <DialogDescription>
-                  Untuk <b>{revealed.email}</b>. Salin sekarang — kata sandi ini tidak bisa dilihat lagi. {revealed.revoked} sesi dicabut.
-                  Kirim hanya ke alamat email akun ini dan minta pemiliknya menggantinya setelah masuk.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 select-all rounded-md bg-muted px-3 py-2 font-mono text-sm">{revealed.password}</code>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  aria-label="Salin kata sandi"
-                  onClick={() =>
-                    navigator.clipboard.writeText(revealed.password).then(
-                      () => toast.success("Kata sandi disalin."),
-                      () => toast.error("Tidak bisa menyalin — pilih teksnya lalu salin manual."),
-                    )
-                  }
-                >
-                  <Copy />
-                </Button>
-              </div>
-              <DialogFooter>
-                <DialogClose render={<Button>Selesai</Button>} />
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <CredentialRevealDialog
+        open={!!revealed}
+        onClose={() => setRevealed(null)}
+        title="Kata sandi baru"
+        email={revealed?.email ?? ""}
+        password={revealed?.password ?? ""}
+        description={
+          revealed
+            ? `${revealed.revoked} sesi dicabut. Kirim hanya ke alamat email akun ini dan minta pemiliknya menggantinya setelah masuk.`
+            : undefined
+        }
+      />
     </>
   );
 }

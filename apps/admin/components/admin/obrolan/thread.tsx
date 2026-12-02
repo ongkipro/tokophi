@@ -78,17 +78,26 @@ export function Composer({
   pending,
   placeholder = "Tulis balasan…",
 }: {
-  onSend: (body: string) => void;
+  /** Return `false` (or resolve to `false`) on failure so the typed reply stays in the composer (O-25). */
+  onSend: (body: string) => boolean | void | Promise<boolean | void>;
   disabled?: boolean;
   pending?: boolean;
   placeholder?: string;
 }) {
   const [body, setBody] = React.useState("");
-  const send = () => {
+  const sendingRef = React.useRef(false);
+  const send = async () => {
     const b = body.trim();
-    if (!b) return;
-    setBody("");
-    onSend(b);
+    if (!b || disabled || pending || sendingRef.current) return;
+    sendingRef.current = true;
+    try {
+      const result = await onSend(b);
+      if (result !== false) setBody("");
+    } catch {
+      // Keep the draft in the composer if the caller throws.
+    } finally {
+      sendingRef.current = false;
+    }
   };
   return (
     <div className="flex items-end gap-2">
@@ -99,7 +108,7 @@ export function Composer({
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            send();
+            void send();
           }
         }}
         placeholder={placeholder}
@@ -107,7 +116,7 @@ export function Composer({
         disabled={disabled}
         className="min-h-11 flex-1"
       />
-      <Button className="gap-1.5" disabled={disabled || pending || !body.trim()} onClick={send}>
+      <Button className="gap-1.5" disabled={disabled || pending || !body.trim()} onClick={() => void send()}>
         <Send className="size-4" /> Kirim
       </Button>
     </div>

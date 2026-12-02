@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql, type SQL } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -76,13 +77,18 @@ suite("resetAffiliatePassword — the one-time hand-over", () => {
   it("two resets mint two different passwords; an unknown or junk id writes nothing and logs nothing", async () => {
     await inTxn(async (tx) => {
       const a = await account(tx);
-      const r1 = await resetAffiliatePassword(tx, a.id, "op@tokophi.test");
-      const r2 = await resetAffiliatePassword(tx, a.id, "op@tokophi.test");
+      const op = `op-${randomUUID().slice(0, 8)}@tokophi.test`;
+      const r1 = await resetAffiliatePassword(tx, a.id, op);
+      const r2 = await resetAffiliatePassword(tx, a.id, op);
       expect(r1.ok && r2.ok && r1.password !== r2.password).toBe(true);
-      const before = (await rows(tx, sql`select count(*)::int as n from platform_activity`))[0].n;
-      expect(await resetAffiliatePassword(tx, "00000000-0000-4000-8000-00000000abcd", "op@tokophi.test")).toEqual({ ok: false, error: "Akun affiliate tidak ditemukan." });
-      expect((await resetAffiliatePassword(tx, "bukan-uuid", "op@tokophi.test")).ok).toBe(false);
-      expect((await rows(tx, sql`select count(*)::int as n from platform_activity`))[0].n).toBe(before);
+      // Scoped to this test's unique operator tag: under READ COMMITTED, parallel test files
+      // insert/delete their own platform_activity rows between the two counts.
+      const mine = () => rows(tx, sql`select count(*)::int as n from platform_activity where text like ${`%${op}%`}`);
+      const before = (await mine())[0].n;
+      expect(before).toBe(2);
+      expect(await resetAffiliatePassword(tx, "00000000-0000-4000-8000-00000000abcd", op)).toEqual({ ok: false, error: "Akun affiliate tidak ditemukan." });
+      expect((await resetAffiliatePassword(tx, "bukan-uuid", op)).ok).toBe(false);
+      expect((await mine())[0].n).toBe(before);
     });
   });
 

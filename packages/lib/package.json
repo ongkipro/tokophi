@@ -51,6 +51,7 @@
     "./pay-callback": "./src/pay-callback.ts",
     "./recovery": "./src/recovery.ts",
     "./crypto": "./src/crypto.ts",
+    "./chat-cursor": "./src/chat-cursor.ts",
     "./provider-config": "./src/provider-config.ts",
     "./env-file": "./src/env-file.mjs"
   },

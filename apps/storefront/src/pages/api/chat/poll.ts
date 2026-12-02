@@ -49,7 +49,7 @@ export const GET: APIRoute = async (ctx) => {
       id: schema.conversationMessages.id,
       sender: schema.conversationMessages.sender,
       body: schema.conversationMessages.body,
-      createdAt: schema.conversationMessages.createdAt,
+      createdAtIso: sql<string>`to_char(${schema.conversationMessages.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
     })
     .from(schema.conversationMessages)
     .where(
@@ -70,7 +70,7 @@ export const GET: APIRoute = async (ctx) => {
     id: r.id,
     sender: r.sender,
     body: r.body,
-    createdAt: r.createdAt.toISOString(),
+    createdAt: r.createdAtIso,
   }));
 
   const delta: ChatDelta = {

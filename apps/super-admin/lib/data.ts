@@ -202,6 +202,42 @@ export async function getSubscriptionStats(): Promise<SubStats> {
   return s;
 }
 
+// O-20 — one store's TRUE MRR contribution, derived from the exact same `subscriptionKpiBucket`
+// rule as `getSubscriptionStats` above so store detail can never disagree with the Dashboard KPI.
+export async function getStoreMrr(storeId: string): Promise<number> {
+  const [r] = (await db.execute(sql`
+    select
+      s.trial_ends_at       as "trialEndsAt",
+      s.current_period_end  as "currentPeriodEnd",
+      s.first_invoice_paid  as "firstInvoicePaid",
+      s.comped,
+      s.suspended_at        as "suspendedAt",
+      s.is_demo             as "isDemo",
+      (select max(coalesce(i.paid_at, i.issued_at)) from invoices i
+        where i.store_id = s.id and i.status = 'dibayar' and coalesce(i.kind, 'subscription') <> 'comp') as "lastPaidAt",
+      (select max(i.issued_at) from invoices i
+        where i.store_id = s.id and i.kind = 'comp') as "lastCompAt"
+    from stores s
+    where s.id = ${storeId}
+    limit 1
+  `)) as unknown as {
+    trialEndsAt: string | Date | null; currentPeriodEnd: string | Date | null; firstInvoicePaid: boolean; comped: boolean;
+    suspendedAt: string | Date | null; isDemo: boolean; lastPaidAt: string | Date | null; lastCompAt: string | Date | null;
+  }[];
+  if (!r) return 0;
+  const at = (v: string | Date | null) => (v ? new Date(v) : null);
+  return subscriptionKpiBucket({
+    trialEndsAt: at(r.trialEndsAt),
+    currentPeriodEnd: at(r.currentPeriodEnd),
+    firstInvoicePaid: r.firstInvoicePaid,
+    comped: r.comped,
+    suspendedAt: at(r.suspendedAt),
+    isDemo: r.isDemo,
+    lastPaidAt: at(r.lastPaidAt),
+    lastCompAt: at(r.lastCompAt),
+  }).mrr;
+}
+
 // Finance rollup for the platform (single-plan model).
 //
 // `revenueFailed` is new and it is the number that actually costs money: an invoice the merchant

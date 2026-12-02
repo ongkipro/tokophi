@@ -19,6 +19,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { createHash } from "node:crypto";
 import type { APIContext } from "astro";
 import { authSecret, authSecretBytes } from "@tokophi/lib/secret";
+import { parseChatCursor } from "@tokophi/lib/chat-cursor";
 // The rate limiter — see the long note further down; these two modules are the shared one.
 import { type Window, bump, decide, mergeShared } from "@tokophi/lib/rate-limit";
 import { scheduleBump } from "@tokophi/lib/rate-limit-store";
@@ -147,16 +148,9 @@ export type ChatDelta = {
 };
 
 /** `(created_at, id)` — `id` breaks the tie so a fast merchant reply inside the same millisecond
- *  can never be skipped. */
-// `ts` is returned as an ISO STRING, not a Date: a bare Date bound into a raw `sql` fragment reaches
-// postgres.js with no type info and dies in Buffer.byteLength. The ::timestamptz cast at the call
-// site is what gives it a type.
+ *  can never be skipped. Preserves Postgres microsecond precision (O-25). */
 export function parseCursor(since: string | null): { ts: string; id: string } | null {
-  if (!since) return null;
-  const [iso, id] = since.split(",");
-  const ts = new Date(iso ?? "");
-  if (!id || Number.isNaN(ts.getTime())) return null;
-  return { ts: ts.toISOString(), id };
+  return parseChatCursor(since);
 }
 
 export function cursorOf(m: WireMessage[]): string | null {
