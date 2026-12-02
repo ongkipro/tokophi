@@ -29,6 +29,14 @@ Executor: Antigravity Execution Pass (worktree `/home/ongki/Projects/tokophi-som
   - `build:admin`, `build:super`, and DB-free `build -w @tokophi/storefront`: all clean.
   - Headless Chrome QA (`light` + `dark`, `390×844` + `1440×900`, UTC TZ, isolated `tokophi_som4_qa` clone dropped cleanly): **16/16 renders PASS** (0 errors, 0 overflow) + interactive verification of masked key `••••7890`, zero secret leak, `role="switch"` channel toggle persisted to SQL, multi-plugin `Hapus koneksi` dialog, order detail Advice & manual confirm controls, Storefront `/checkout` Rp0 fee QRIS/VA with zero `"autolaris"` brand string, and instant QRIS/VA hiding when `broken_at` is set while Transfer Bank remains live.
 
+### [2026-12-02 09:00 UTC] — AUDIT · Comprehensive TokoΦ System & Needs Review (Overall, Seller/Super Admin, Buyer, Affiliate)
+Executor: Main Session (with 4 parallel read-only scouts: SystemArchitectureScout, AdminDashboardsScout, BuyerExperienceScout, AffiliateScout).
+- **Scope:** Full read-only code & architecture review on `main` (`5a3a92e4`) covering overall platform architecture/DB/SOM/security/ops, Seller Dashboard (`apps/admin`), Super Admin (`apps/super-admin`), Buyer journey (`apps/storefront`, `/api/public/*`, `apps/account`), and Affiliate system (`apps/affiliate` + cross-surface attribution).
+- **Deliverable:** Created `specs/docs/tasks/2026-12-02-tokophi-full-system-review.md` containing maturity matrix, verified code-vs-doc findings, prioritized needs (P0–P3) per surface, 4 shared platform enablers, phased roadmap (Wave 0–3), and doc-drift inventory.
+- **Code touched:** Documentation only (`specs/docs/tasks/2026-12-02-tokophi-full-system-review.md`, `BUILD-LOG.md`).
+- **Verification:** Read-only code verification against `main` (`5a3a92e4`), `PAGE_MAP.md`, `schema.ts`, `_journal.json`, `docker-compose.coolify.yml`, and `node scripts/verify-doc-authority.mjs`.
+- **Status:** DRAFT parked for owner re-review (owner 2026-12-02: "catat ke doc md, dan biarkan nanti di review ulang"). Pointer added to `specs/docs/tasks/OPEN.md`; tracked as `REVIEW-1202` `[ ]` in `specs/docs/TASKS.md`. No recommendation is an active task until reviewed.
+
 ### [2026-12-02 07:31 UTC] — FIX · REV-1130 P2 polish (O-17, O-19, O-20, O-24, O-25) + parallel DB test isolation (branch `feat/rev-1130-p2-polish`)
 Executor: Antigravity Execution Pass.
 - **O-17 (Seller order detail action guards & confirmed cancel):** `apps/admin/app/(admin)/pesanan/[id]/order-detail.tsx` gates `"Cek Ongkir"` on `canWrite && !isTerminal`, promotes `"Cek Ongkir"` to primary (`default`) on unbooked `diproses` while relabelling the non-booking status flip to `"Tandai dikirim (manual)"` (`outline` + tooltip), excludes COD and terminal orders (`batal`/`retur`/`selesai`) from `"Buat Tagihan"` (`canBill`), and adds `"Batalkan"` behind `ConfirmDelete` with honest restock/refund/booked-shipment consequences (`apps/admin/lib/p2-polish-guards.test.ts`).
