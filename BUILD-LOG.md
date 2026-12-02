@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 11:38 UTC] — OPS · CI browser speed-up: use pre-installed `/usr/bin/google-chrome` on `ubuntu-latest` (branch `chore/ci-use-system-chrome`)
+Executor: Antigravity Execution Pass (worktree `/home/ongki/Projects/tokophi-ci-chrome`, branched from `main` `5076a47b`).
+- **Change:** Updated `.github/workflows/ci.yml` (`ensure browser for the storefront checks`) to use the pre-installed `/usr/bin/google-chrome` on `ubuntu-latest` (already supported by `launchChromium()` in `apps/storefront/scripts/check-env.mjs`), falling back to `npx playwright install --with-deps chromium` only when `/usr/bin/google-chrome` is absent; updated step/comment count from 6 to 8 registered storefront checks.
+- **Verification:** `actionlint .github/workflows/ci.yml` exit 0 (0 warnings/errors); hosted GitHub Actions CI run on PR proves pre-installed Google Chrome is detected and all 8 storefront checks pass without downloading Playwright Chromium.
+
 ### [2026-12-02 10:05 UTC] — FEAT · SOM-4: AutoLaris Independent Per-Seller Payment Gateway Plugin (branch `feat/som-4-autolaris-plugin`)
 Executor: Antigravity Execution Pass (worktree `/home/ongki/Projects/tokophi-som4`, branched from `main` `5a3a92e4`).
 - **Scope:** Implemented `SOM-4` (`PAYMENT_PLUGIN_SPEC.md` §5, ADR 0021 amendment + ADR 0023) so each merchant can connect their own independent AutoLaris H2H API key to accept QRIS / Virtual Account / e-wallet directly into their own AutoLaris account (Rp0 TokoΦ admin fee, zero TokoΦ ledger entries), keeping shipping & COD strictly on Mengantar, and aligning callback/Advice reconciliation with `autolaris-payment-gateway` (`2d3a937`, `aad4664`), `zvarashop`, and `99ribu-cf`.
