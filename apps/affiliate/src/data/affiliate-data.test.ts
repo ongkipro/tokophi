@@ -96,7 +96,7 @@ async function world(tx: Db) {
     batal: await commission(tx, s1.id, a1, 2_000, "batal"),
   };
   const theirs = await commission(tx, s1.id, b1, 99_000, "siap");
-  return { A, B, a1, a2, b1, mine, theirs };
+  return { A, B, a1, a2, b1, s1: s1.id, mine, theirs };
 }
 
 suite("affiliate accounts — sign-up, sign-in, sessions (ADR 0022)", () => {
@@ -208,7 +208,7 @@ suite("myCommissions — one ledger across MY programmes, nobody else's", () => 
     await inTxn(async (tx) => {
       const w = await world(tx);
       const foreign = await aff.myCommissions(tx, w.A, { store: w.b1 });
-      expect(foreign).toEqual({ rows: [], count: 0, baseIdr: 0, commissionIdr: 0 });
+      expect(foreign).toEqual({ rows: [], count: 0, baseIdr: 0, commissionIdr: 0, page: 1, pages: 1 });
       expect(await aff.myCommissions(tx, w.A, { store: "00000000-0000-4000-8000-000000000000" })).toEqual(foreign);
       expect(await aff.myCommissions(tx, w.A, { store: "not-a-uuid" })).toEqual(foreign);
       const one = await aff.myCommissions(tx, w.A, { store: w.a2 });
@@ -232,6 +232,32 @@ suite("myCommissions — one ledger across MY programmes, nobody else's", () => 
       expect(stores.every((s) => s.holdDays === 5)).toBe(true);
     });
   });
+
+  it("pages through MORE than one page: no row twice, none skipped, totals cover the whole set, junk/stale ?page clamps", async () => {
+    await inTxn(async (tx) => {
+      const w = await world(tx);
+      // 5 rows of mine from world() + LEDGER_LIMIT more = one full page and a partial second.
+      const extra = aff.LEDGER_LIMIT;
+      for (let i = 0; i < extra; i++) await commission(tx, w.s1, w.a1, 1_000, "siap");
+      const total = 5 + extra;
+      const p1 = await aff.myCommissions(tx, w.A);
+      const p2 = await aff.myCommissions(tx, w.A, { page: "2" });
+      expect(p1.pages).toBe(Math.ceil(total / aff.LEDGER_LIMIT));
+      expect([p1.page, p2.page]).toEqual([1, 2]);
+      expect(p1.rows).toHaveLength(aff.LEDGER_LIMIT);
+      expect(p1.count).toBe(total);
+      expect(p2.count).toBe(total);
+      expect(p2.commissionIdr).toBe(p1.commissionIdr);
+      const seen = [...p1.rows, ...p2.rows].map((r) => r.orderNumber);
+      expect(new Set(seen).size).toBe(seen.length);
+      expect(seen).toHaveLength(total);
+      expect(seen).not.toContain(w.theirs);
+      expect((await aff.myCommissions(tx, w.A, { page: "999" })).page).toBe(p1.pages);
+      expect((await aff.myCommissions(tx, w.A, { page: "0" })).page).toBe(1);
+      expect((await aff.myCommissions(tx, w.A, { page: "-2" })).page).toBe(1);
+      expect((await aff.myCommissions(tx, w.A, { page: "1e9" })).page).toBe(1);
+    });
+  });
 });
 
 suite("myAffiliateDetail — masked payout account, no buyer data, 404 for strangers", () => {
@@ -242,9 +268,9 @@ suite("myAffiliateDetail — masked payout account, no buyer data, 404 for stran
       expect(d.payout).toEqual({ bankName: "BCA", account: "•••• 7801", holder: "R*** W***" });
       expect(JSON.stringify(d)).not.toContain("1234567801");
       expect(d.storeWhatsapp).toBe("6281299990000");
-      expect(d.commissionCount).toBe(3);
+      expect(d.ledger.count).toBe(3);
       // A commission row carries the order NUMBER and money only.
-      expect(Object.keys(d.commissions[0]!).sort()).toEqual(
+      expect(Object.keys(d.ledger.rows[0]!).sort()).toEqual(
         ["affiliateId", "baseIdr", "commissionIdr", "eligibleAt", "orderNumber", "paidAt", "placedAt", "rateNote", "state", "storeName"].sort(),
       );
       expect(await aff.myAffiliateDetail(tx, w.B, w.a1)).toBeNull();

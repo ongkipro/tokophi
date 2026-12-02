@@ -30,8 +30,10 @@ export function rawPaletteClasses(text: string): string[] {
   return [...new Set([...text.matchAll(RAW_PALETTE_CLASS)].map((m) => m[0]))];
 }
 
-// Surfaces on the shared token system. Storefront / landing / docs keep their own design language.
-const SCOPES = ["apps/super-admin/", "apps/admin/", "apps/affiliate/", "apps/account/"] as const;
+// Surfaces on the shared token system, and the shared package itself (its `admin/kpi-tile` pill still
+// carried emerald/red after UI-REVIEW-1202 because this list did not include it). Storefront / landing
+// / docs keep their own design language.
+const SCOPES = ["apps/super-admin/", "apps/admin/", "apps/affiliate/", "apps/account/", "packages/ui/"] as const;
 const EXEMPT = ["apps/admin/components/theme/"] as const;
 
 describe("admin-system surfaces use semantic tokens (no raw Tailwind palette classes)", () => {

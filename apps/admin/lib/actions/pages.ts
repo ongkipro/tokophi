@@ -10,6 +10,9 @@ export type PageInput = {
   handle: string;
   body?: string;
   published: boolean;
+  /** `pages.seo_title` / `seo_desc` (0134) — `halaman/[handle].astro` prefers them over the title. */
+  seoTitle?: string;
+  seoDesc?: string;
 };
 
 const fields = (i: PageInput) => ({
@@ -21,6 +24,9 @@ const fields = (i: PageInput) => ({
   // (`page.body.trim() ? <Prose/> : …`); the editor must not disagree with it.
   body: i.body || null,
   status: (i.published ? "terbit" : "draft") as "terbit" | "draft",
+  // Blank = NULL = "not set": the storefront falls back to the title. Same rule as `actions/articles.ts`.
+  seoTitle: i.seoTitle?.trim() || null,
+  seoDesc: i.seoDesc?.trim() || null,
   updatedAt: new Date(),
 });
 

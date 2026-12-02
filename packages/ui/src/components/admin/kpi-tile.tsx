@@ -51,8 +51,8 @@ export function deltaUp(delta: number | null): boolean | null {
  */
 const TONE = {
   neutral: "bg-muted text-muted-foreground",
-  good: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  bad: "bg-red-500/12 text-red-600 dark:text-red-400",
+  good: "bg-success/10 text-success",
+  bad: "bg-destructive/10 text-destructive",
 } as const;
 
 export type PillTone = keyof typeof TONE;

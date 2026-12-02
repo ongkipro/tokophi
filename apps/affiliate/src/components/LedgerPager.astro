@@ -1,0 +1,25 @@
+---
+// Page links for a commission ledger. Plain links that keep every other query parameter (the state
+// filter), so the page is the URL and works without JavaScript. Renders nothing for a single page.
+import ActionLink from "./ActionLink.astro";
+import { num } from "@tokophi/lib/format";
+
+interface Props {
+  page: number;
+  pages: number;
+}
+const { page, pages } = Astro.props;
+const href = (p: number) => {
+  const u = new URL(Astro.url);
+  if (p <= 1) u.searchParams.delete("page");
+  else u.searchParams.set("page", String(p));
+  return u.pathname + u.search;
+};
+---
+{pages > 1 && (
+  <nav class="flex flex-wrap items-center gap-2" aria-label="Halaman riwayat komisi">
+    {page > 1 ? <ActionLink variant="outline" href={href(page - 1)} rel="prev">Sebelumnya</ActionLink> : <span aria-hidden="true" class="min-h-11 px-3 py-2 text-sm text-muted-foreground opacity-50">Sebelumnya</span>}
+    <span class="px-1 text-sm tabular-nums text-muted-foreground" aria-current="page">Halaman {num(page)} dari {num(pages)}</span>
+    {page < pages ? <ActionLink variant="outline" href={href(page + 1)} rel="next">Berikutnya</ActionLink> : <span aria-hidden="true" class="min-h-11 px-3 py-2 text-sm text-muted-foreground opacity-50">Berikutnya</span>}
+  </nav>
+)}

@@ -10,13 +10,14 @@ import { Card, CardContent } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { db } from "@tokophi/db";
 import { num, waLink } from "@tokophi/lib/format";
-import { LEDGER_LIMIT, myAffiliateDetail } from "../../data/affiliate";
+import { myAffiliateDetail } from "../../data/affiliate";
+import LedgerPager from "../../components/LedgerPager.astro";
 import { signInUrl } from "../../lib/nav";
 import { STATUS_LABEL, STATUS_NOTE, ratePct } from "../../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
-const d = await myAffiliateDetail(db, account.id, Astro.params.id ?? "");
+const d = await myAffiliateDetail(db, account.id, Astro.params.id ?? "", Astro.url.searchParams.get("page"));
 if (!d) Astro.response.status = 404;
 const hasMoney = d && (d.readyIdr > 0 || d.heldIdr > 0 || d.paidIdr > 0);
 ---
@@ -66,12 +67,13 @@ const hasMoney = d && (d.readyIdr > 0 || d.heldIdr > 0 || d.paidIdr > 0);
 
       <section class="flex flex-col gap-3" aria-labelledby="hist-h">
         <h2 id="hist-h">Riwayat komisi</h2>
-        {d.commissionCount === 0 ? (
+        {d.ledger.count === 0 ? (
           <p class="text-sm text-muted-foreground">{d.status === "aktif" ? "Belum ada pesanan dari link atau kode Anda. Bagikan link toko untuk mulai." : "Belum ada pesanan dari program ini."}</p>
         ) : (
           <>
-            <p class="text-sm text-muted-foreground tabular-nums">{num(d.commissionCount)} pesanan{d.commissionCount > LEDGER_LIMIT ? " · menampilkan " + LEDGER_LIMIT + " terbaru" : ""}</p>
-            <CommissionLedger rows={d.commissions} caption={"Riwayat komisi di " + d.storeName} />
+            <p class="text-sm text-muted-foreground tabular-nums">{num(d.ledger.count)} pesanan</p>
+            <CommissionLedger rows={d.ledger.rows} caption={"Riwayat komisi di " + d.storeName} />
+            <LedgerPager page={d.ledger.page} pages={d.ledger.pages} />
           </>
         )}
       </section>

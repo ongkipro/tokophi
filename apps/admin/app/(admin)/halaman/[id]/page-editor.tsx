@@ -60,8 +60,8 @@ export function PageEditor({ page }: { page?: CmsPage }) {
   const [handleEdited, setHandleEdited] = React.useState(Boolean(page));
   const [body, setBody] = React.useState(page ? page.body ?? "" : "");
   const [published, setPublished] = React.useState(page?.published ?? true);
-  const [seoTitle, setSeoTitle] = React.useState("");
-  const [metaDesc, setMetaDesc] = React.useState("");
+  const [seoTitle, setSeoTitle] = React.useState(page?.seoTitle ?? "");
+  const [metaDesc, setMetaDesc] = React.useState(page?.seoDesc ?? "");
 
   // Keep handle synced with the title until the user edits it manually.
   const effectiveHandle = handleEdited ? handle : slugify(title);
@@ -79,6 +79,8 @@ export function PageEditor({ page }: { page?: CmsPage }) {
     handle: effectiveHandle,
     body,
     published,
+    seoTitle,
+    seoDesc: metaDesc,
   });
   const handleSave = () => {
     if (!canWrite) {
