@@ -12,10 +12,10 @@ import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 // Platform-facing labels: "open" = a merchant is waiting on us.
-export const TICKET_UI: Record<string, { label: string; cls: string }> = {
-  open: { label: "Perlu dibalas", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-  answered: { label: "Dibalas", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  closed: { label: "Selesai", cls: "bg-muted text-muted-foreground" },
+export const TICKET_UI: Record<string, { label: string; variant: "warning" | "success" | "secondary" }> = {
+  open: { label: "Perlu dibalas", variant: "warning" },
+  answered: { label: "Dibalas", variant: "success" },
+  closed: { label: "Selesai", variant: "secondary" },
 };
 
 const TABS: { key: "semua" | "open" | "answered" | "closed"; label: string }[] = [
@@ -53,7 +53,7 @@ export function TiketClient({ tickets }: { tickets: PTicket[] }) {
               <div className="truncate text-sm font-medium">{t.subject}</div>
               <div className="text-xs text-muted-foreground">{t.storeName} · {timeAgo(t.minutesAgo)}</div>
             </div>
-            <Badge variant="secondary" className={cn("border-transparent", TICKET_UI[t.status]?.cls)}>{TICKET_UI[t.status]?.label ?? t.status}</Badge>
+            <Badge variant={TICKET_UI[t.status]?.variant ?? "secondary"}>{TICKET_UI[t.status]?.label ?? t.status}</Badge>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </Link>
         ))

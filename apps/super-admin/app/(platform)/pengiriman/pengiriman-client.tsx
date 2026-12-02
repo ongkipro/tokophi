@@ -37,11 +37,11 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 // Glyph + word + colour, never colour alone.
-const TONE: Record<MgTone, string> = {
-  ok: "border-transparent bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
-  wait: "border-transparent bg-amber-500/12 text-amber-700 dark:text-amber-400",
-  problem: "border-transparent bg-destructive/10 text-destructive",
-  muted: "border-transparent bg-muted text-muted-foreground",
+const TONE: Record<MgTone, "success" | "warning" | "destructive" | "secondary"> = {
+  ok: "success",
+  wait: "warning",
+  problem: "destructive",
+  muted: "secondary",
 };
 
 type Filter = "semua" | "tindakan" | "terhubung";
@@ -57,7 +57,7 @@ function Readiness({ steps, env }: { steps: MgReadinessStep[]; env: string }) {
     <Card data-mg-readiness={canRegister ? "ready" : "blocked"}>
       <CardHeader>
         <CardTitle>Kesiapan multi-seller ({env})</CardTitle>
-        <p className={cn("text-sm", canRegister ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
+        <p className={cn("text-sm", canRegister ? "text-success" : "text-warning")}>
           {canRegister
             ? "Siap: TokoΦ bisa membuatkan akun Mengantar untuk setiap toko."
             : "Belum siap: akun Mengantar untuk toko baru belum bisa dibuat. Toko yang sudah terhubung tetap berjalan."}
@@ -68,9 +68,9 @@ function Readiness({ steps, env }: { steps: MgReadinessStep[]; env: string }) {
           {steps.map((s, i) => (
             <li key={s.key} data-mg-step={s.key} data-ok={s.ok} className="flex gap-2.5 rounded-lg border p-3">
               {s.ok ? (
-                <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
               ) : (
-                <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
               )}
               <div className="min-w-0">
                 <div className="text-sm font-medium">
@@ -90,7 +90,7 @@ function Readiness({ steps, env }: { steps: MgReadinessStep[]; env: string }) {
 function Stat({ label, value, tone }: { label: string; value: number; tone?: MgTone }) {
   return (
     <div className="rounded-xl border bg-card p-3">
-      <div className={cn("text-2xl leading-none font-bold tabular-nums", value > 0 && tone === "problem" && "text-destructive", value > 0 && tone === "wait" && "text-amber-700 dark:text-amber-400")}>{value}</div>
+      <div className={cn("text-2xl leading-none font-bold tabular-nums", value > 0 && tone === "problem" && "text-destructive", value > 0 && tone === "wait" && "text-warning")}>{value}</div>
       <div className="mt-1 text-xs text-muted-foreground">{label}</div>
     </div>
   );
@@ -202,7 +202,7 @@ export function PengirimanClient({
                       <div className="text-xs text-muted-foreground">{when(r.updatedAt)}</div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className={cn("whitespace-nowrap", TONE[v.tone])}>{v.label}</Badge>
+                      <Badge variant={TONE[v.tone]}>{v.label}</Badge>
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {r.sellerId ?? "—"}
@@ -332,7 +332,7 @@ export function PengirimanClient({
         <CardHeader className="gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Bagi Hasil Partner Mengantar</CardTitle>
-            <Badge className="border-transparent bg-amber-500/12 text-amber-700 dark:text-amber-400">Estimasi</Badge>
+            <Badge variant="warning">Estimasi</Badge>
           </div>
           <p className="text-xs text-muted-foreground">
             Perhitungan estimasi bagian platform dari diskon ongkir partner (basis poin; 100 bps = 1%, dibulatkan ke atas).

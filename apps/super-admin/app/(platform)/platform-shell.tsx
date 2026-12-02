@@ -67,7 +67,7 @@ function NavLinks({ items, isActive, openTickets, onNavigate }: { items: NavItem
         <Icon className="size-4 shrink-0" />
         <span className="flex-1">{item.label}</span>
         {badge > 0 && (
-          <Badge variant="secondary" className="min-w-5 justify-center border-transparent bg-amber-500/15 px-1.5 text-[11px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+          <Badge variant="warning" className="min-w-5 justify-center px-1.5 text-[11px] font-semibold tabular-nums">
             {badge}
           </Badge>
         )}

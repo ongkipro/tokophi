@@ -1,22 +1,14 @@
 "use client";
 
-import { useState, useMemo, type KeyboardEvent } from "react";
+import { useState, useMemo } from "react";
 import { Search, ChevronRight } from "lucide-react";
 import { Input } from "@tokophi/ui/input";
 import { Card } from "@tokophi/ui/card";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@tokophi/ui/pagination";
 import { num } from "@tokophi/lib/format";
 import { DEV_LOGS, type DevLogCategory, type DevLogSurface } from "@/lib/data/dev-logs";
 import { UPDATE_LOG_PAGE_SIZE, filterChanged, pageSlice } from "@/lib/list-page";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { ListPagination } from "@tokophi/ui/admin/list-pagination";
 
 // Labels only — no per-category colours or icons. The category is a word the operator reads, and a
 // tinted badge per kind added noise without adding meaning (2026-11-03 review: "hindari AI slop").
@@ -102,27 +94,6 @@ export function UpdateLogClient() {
   // second half of the guard above — the reset handles the filter changing, the clamp handles every
   // other way `page` and the list can disagree.
   const view = pageSlice(filteredLogs, page, UPDATE_LOG_PAGE_SIZE);
-  const pageNumbers = Array.from({ length: view.pageCount }, (_, index) => index + 1).filter(
-    (item) => item === 1 || item === view.pageCount || Math.abs(item - view.page) <= 1,
-  );
-
-  // ⚠️ THE ANCHOR IS ACTIVATED BY POINTER **AND** BY KEYBOARD, AND THE SECOND HALF IS NOT FREE.
-  // `PaginationLink` spreads its props onto the `<a>` inside Base UI's `render`, so `useButton`
-  // never receives our `onClick` — its own Enter/Space bridge then calls nothing. Measured in a
-  // browser before this helper existed: the link was focusable (`role="button"`, `tabIndex 0`) and
-  // **Enter did nothing**. `apps/admin`'s copy only escapes that because it carries `href="#"`, i.e.
-  // it is a real link the browser activates natively — and then has to cancel the jump with
-  // `preventDefault()` on every path. Handling the two keys here instead means the anchor emits no
-  // `href` at all: it cannot navigate, cannot put a `#` in the URL, and cannot move the scroll
-  // position, and Space works as well as Enter (a `role="button"` should answer to both).
-  const goTo = (target: number) => ({
-    onClick: () => setPage(target),
-    onKeyDown: (event: KeyboardEvent) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      setPage(target);
-    },
-  });
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
@@ -217,48 +188,14 @@ export function UpdateLogClient() {
         </Card>
       )}
 
-      {/* Pagination — `@tokophi/ui/pagination`, first consumer in this app.
-          ⚠️ NO `href` IS EMITTED — not even `"#"`; `goTo()` above says why and what was measured.
-          The disabled Prev/Next spread NOTHING rather than a no-op handler, so "disabled" is a fact
-          about the handlers and not only about `pointer-events-none` in a class string. */}
-      {view.items.length > 0 && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">
-            Menampilkan <span className="font-medium tabular-nums text-foreground">{num(view.start)}–{num(view.end)}</span> dari{" "}
-            <span className="font-medium tabular-nums text-foreground">{num(filteredLogs.length)}</span> catatan
-          </p>
-          {view.pageCount > 1 && (
-            <Pagination className="mx-0 w-auto justify-end">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    text="Sebelumnya"
-                    aria-disabled={view.page === 1}
-                    className={view.page === 1 ? "pointer-events-none opacity-50" : undefined}
-                    {...(view.page > 1 ? goTo(view.page - 1) : {})}
-                  />
-                </PaginationItem>
-                {pageNumbers.map((item, index) => (
-                  <PaginationItem key={item}>
-                    {index > 0 && pageNumbers[index - 1] !== item - 1 && <PaginationEllipsis />}
-                    <PaginationLink isActive={item === view.page} {...goTo(item)}>
-                      {item}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
-                <PaginationItem>
-                  <PaginationNext
-                    text="Berikutnya"
-                    aria-disabled={view.page === view.pageCount}
-                    className={view.page === view.pageCount ? "pointer-events-none opacity-50" : undefined}
-                    {...(view.page < view.pageCount ? goTo(view.page + 1) : {})}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          )}
-        </div>
-      )}
+      <ListPagination
+        page={view.page}
+        total={filteredLogs.length}
+        pageSize={UPDATE_LOG_PAGE_SIZE}
+        unit="catatan"
+        onPageChange={setPage}
+        className="border-t-0 px-0 py-0"
+      />
     </div>
   );
 }

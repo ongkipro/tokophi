@@ -42,7 +42,7 @@ const contrast = (a: number[], b: number[]) => {
   return Math.max(x, y) / Math.min(x, y);
 };
 
-const TONES = ["success", "warning", "info"] as const;
+const TONES = ["success", "warning", "info", "destructive"] as const;
 const THEMES = [
   { block: ":root" as const, alpha: 0.1, surfaces: ["card", "background"] },
   { block: ".dark" as const, alpha: 0.2, surfaces: ["card", "background"] },

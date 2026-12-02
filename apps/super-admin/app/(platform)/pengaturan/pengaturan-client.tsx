@@ -51,7 +51,7 @@ import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
 type Toggle = { key: string; name: string; desc: string; on: boolean };
 
-// KiriminAja's own speed classes, in the words a merchant uses.
+// Courier speed classes, in the words a merchant uses.
 const GROUP_LABEL: Record<string, string> = {
   regular: "Reguler", one_day: "Same Day", next_day: "Next Day", economy: "Hemat", cargo: "Kargo",
 };
@@ -59,7 +59,7 @@ type TeamMember = { id: string; name: string; email: string; role: string };
 
 const ROLE_CLASS: Record<string, string> = {
   owner: "bg-primary/12 text-primary",
-  admin: "bg-chart-3/15 text-chart-3",
+  admin: "bg-info/10 text-info dark:bg-info/20",
   support: "bg-muted text-foreground",
 };
 const roleLabel = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
@@ -204,7 +204,7 @@ export function PengaturanClient({
     startTransition(async () => {
       const codUpdates = couriers.flatMap((c) =>
         c.services
-          .filter((s) => s.cod) // KiriminAja's flag is the ceiling — never send a service it won't COD
+          .filter((s) => s.cod) // Courier capability flag is the ceiling — never send a service that won't COD
           .map((s) => ({
             courier: c.key,
             type: s.type,
@@ -292,10 +292,10 @@ export function PengaturanClient({
               </CardHeader>
               <CardContent className="space-y-0">
                 {/* aggregator banner */}
-                <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                <div className="mb-3 rounded-lg border border-success/30 bg-success/10 p-3 dark:bg-success/20">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-sm">
-                      <CreditCard className="size-4 text-emerald-600 dark:text-emerald-400" />
+                      <CreditCard className="size-4 text-success" />
                       <span>Agregator pembayaran langganan: <span className="font-medium">{autoGateway?.name ?? "AutoLaris"}</span> · <span className="font-medium">{activeChannels}</span>/{channels.length} channel aktif</span>
                     </div>
                     {/* ⚠️ NO "Aktif" BADGE HERE, DELIBERATELY (owner ruling, 2026-08-20). It used to
@@ -315,7 +315,7 @@ export function PengaturanClient({
                     </div>
                   </div>
                   {payPing && (
-                    <p className={`mt-2 text-xs ${payPing.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                    <p className={`mt-2 text-xs ${payPing.ok ? "text-success" : "text-destructive"}`}>
                       {payPing.ok ? "✓ " : "✕ "}{payPing.message}
                     </p>
                   )}
@@ -334,9 +334,7 @@ export function PengaturanClient({
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
                           <Label htmlFor="gw-cod" className="font-medium">{codGateway.name}</Label>
-                          {codGateway.on && (
-                            <Badge variant="secondary" className="border-transparent bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">Aktif</Badge>
-                          )}
+                          {codGateway.on && <Badge variant="success">Aktif</Badge>}
                         </div>
                         <p className="text-xs text-muted-foreground">{codGateway.desc}</p>
                       </div>
@@ -389,9 +387,7 @@ export function PengaturanClient({
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                           <Label htmlFor={`ku-${c.key}`} className="font-medium">{c.name}</Label>
-                          {c.on && (
-                            <Badge variant="secondary" className="border-transparent bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">Aktif</Badge>
-                          )}
+                          {c.on && <Badge variant="success">Aktif</Badge>}
                           <span className="text-xs text-muted-foreground">{c.services.length} layanan</span>
                         </div>
                         <Switch id={`ku-${c.key}`} checked={c.on} onCheckedChange={(v) => toggleCourier(c.key, v)} />
@@ -414,7 +410,7 @@ export function PengaturanClient({
                                   COD
                                 </label>
                               ) : (
-                                // KiriminAja tidak melayani COD di layanan ini — tak ada yang bisa kita nyalakan.
+                                // Kurir tidak melayani COD di layanan ini — tak ada yang bisa kita nyalakan.
                                 <span className="shrink-0 text-[11px] text-muted-foreground">COD tak tersedia</span>
                               )}
                             </div>
@@ -593,7 +589,7 @@ function ChannelGroup({
                   <div className="flex items-center gap-2">
                     <Label htmlFor={`ch-${c.key}`} className="text-sm font-medium">{c.label}</Label>
                     {c.active ? (
-                      <Badge variant="secondary" className="border-transparent bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">Aktif di AutoLaris</Badge>
+                      <Badge variant="success">Aktif di AutoLaris</Badge>
                     ) : (
                       <Badge variant="secondary" className="border-transparent bg-muted text-muted-foreground">Belum aktif · Sync</Badge>
                     )}
@@ -624,10 +620,10 @@ function fmtFee(f: { type: "flat" | "pct" | "unknown"; value: number | null } | 
   if (!f || f.value === null || f.type === "unknown") return "—";
   return f.type === "pct" ? `${(f.value * 100).toLocaleString("id-ID", { maximumFractionDigits: 3 })}%` : `Rp${f.value.toLocaleString("id-ID")}`;
 }
-const VERDICT: Record<FeeComparisonRow["verdict"], { word: string; className: string }> = {
-  match: { word: "Sama", className: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400" },
-  differs: { word: "Beda", className: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  "not-compared": { word: "Tidak dibandingkan", className: "bg-muted text-muted-foreground" },
+const VERDICT: Record<FeeComparisonRow["verdict"], { word: string; variant: "success" | "warning" | "secondary" }> = {
+  match: { word: "Sama", variant: "success" },
+  differs: { word: "Beda", variant: "warning" },
+  "not-compared": { word: "Tidak dibandingkan", variant: "secondary" },
 };
 
 const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
@@ -644,7 +640,7 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
             Dibaca dari AutoLaris {WIB.format(new Date(at))} WIB. Hanya laporan — tidak ada biaya yang diubah otomatis.
           </p>
         </div>
-        <Badge variant="secondary" className={cn("border-transparent", differs ? VERDICT.differs.className : VERDICT.match.className)}>
+        <Badge variant={differs ? VERDICT.differs.variant : VERDICT.match.variant}>
           {differs ? `${differs} beda` : "Semua sama"}
         </Badge>
       </div>
@@ -674,7 +670,7 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
                   </td>
                   <td className="px-3 py-2">
                     {/* WCAG 1.4.1 — the verdict is a WORD, the colour is only the second signal. */}
-                    <Badge variant="secondary" className={cn("border-transparent", v.className)}>{v.word}</Badge>
+                    <Badge variant={v.variant}>{v.word}</Badge>
                     <span className="mt-1 block max-w-[24rem] text-[11px] text-muted-foreground">{r.note}</span>
                   </td>
                 </tr>

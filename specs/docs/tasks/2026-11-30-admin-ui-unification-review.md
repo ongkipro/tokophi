@@ -169,6 +169,10 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 - **Risk:** medium. These are behaviour changes on operator money/access screens.
 
 ### Phase 5 — Status colour onto tokens (M–L; split 5a Super Admin, 5b Seller)
+- **DONE (Phase 5a Super Admin + WCAG AA `--destructive` fix) 2026-12-02 (branch `feat/ui-unify-5a-sa-tones-contrast`):**
+  - Tuned light `--destructive` in `packages/ui/src/styles/globals.css` from `oklch(0.577 0.245 27.325)` (3.97:1 on `/10` fill, failed AA) to `oklch(0.52 0.22 27.325)` (5.01:1 badge contrast, 6.02:1 solid white button) and pinned `"destructive"` alongside `success`/`warning`/`info` in `packages/ui/src/tone-contrast.test.ts` (17/17 pass).
+  - Converted ALL 115 raw Tailwind palette lines across 17 Super Admin source files (`components/bits.tsx`, `lib/health-types.ts`, `platform-shell.tsx`, `(platform)/page.tsx`, `analitik/page.tsx`, `paket/paket-client.tsx`, `pencairan/{page,pencairan-client,refund-queue}.tsx`, `pengaturan/{pengaturan-client,mengantar-panel,provider-keys}.tsx`, `pengiriman/pengiriman-client.tsx`, `tiket/{tiket-client,[id]/thread-client}.tsx`, `toko/{toko-client,[id]/store-detail,[id]/saldo-section}.tsx`, `affiliate/affiliate-accounts-client.tsx`) to semantic status/chart tokens (`success`/`warning`/`info`/`destructive`/`primary`/`secondary`/`chart-*`), `<Badge variant>`, and `<Alert variant>`. Raw palette count in `apps/super-admin`: **115 → 0**, pinned permanently by `test/raw-palette-ratchet.test.ts` (with mutation self-proof).
+  - **Phase 5b (Seller)** remains gated on owner decision **D1** (`order-status.tsx` 6-state tone mapping).
 - **Scope:** every status map becomes `status → { label, tone }` and renders `<Badge variant={tone}>`.
   Super Admin: `bits.tsx:22-119`, `toko/[id]/saldo-section.tsx:27-41`, `pencairan/*`, `tiket-client.tsx:11`,
   `pengiriman-client.tsx:38`, dashboard queue tiles. Seller: `order-status.tsx` (after owner decision D1),
@@ -194,7 +198,9 @@ One PR per phase, each from a fresh `origin/main`. "Both builds" = `npm run buil
 - **Risk:** low–medium, because two shell contract tests are touched.
 
 ### Phase 7 — Formatting and small duplicates (S)
-- **DONE (formatters, `timeAgo`, `RevenueChart`) 2026-12-01 (branch `feat/ui-unify-6-7-cleanup`):** all 7 unpinned `"use client"` Date `toLocale*` sites replaced with WIB-pinned `dateShort`/`dateTimeShort` from `@tokophi/lib/format` and guarded permanently by `test/client-date-timezone.test.ts`; 5 duplicate UI `ago()` helpers replaced with `timeAgo`; `apps/super-admin/app/(platform)/revenue-chart.tsx` converted to `@tokophi/ui/chart` `ChartContainer` + `ChartTooltipContent`. Verified in UTC Chrome with 0 hydration warnings.
+- **DONE 2026-12-01 + 2026-12-02:**
+  - Formatters, `timeAgo`, `RevenueChart` (`feat/ui-unify-6-7-cleanup`, PR #525): all 7 unpinned `"use client"` Date `toLocale*` sites replaced with WIB-pinned `dateShort`/`dateTimeShort` from `@tokophi/lib/format` and guarded permanently by `test/client-date-timezone.test.ts`; 5 duplicate UI `ago()` helpers replaced with `timeAgo`; `apps/super-admin/app/(platform)/revenue-chart.tsx` converted to `@tokophi/ui/chart` `ChartContainer` + `ChartTooltipContent`. Verified in UTC Chrome with 0 hydration warnings.
+  - Shared `ListPagination` (`feat/ui-unify-5a-sa-tones-contrast`, 2026-12-02): extended `@tokophi/ui/admin/list-pagination` to server-safe dual mode (`hrefFor` real links OR `onPageChange` with explicit Enter/Space handling and no `href="#"`, custom `pageSize`, `<PaginationEllipsis />`, `className`) and adopted across Super Admin `toko/[id]/saldo-section.tsx` (removing custom `PageButton`), `log-sistem/page.tsx` (Server Component), and `update-log/update-log-client.tsx` (Client Component). Pinned by `test/pagination-keyboard.test.ts` and `packages/ui/src/ui-library.test.ts`.
 - **Scope:** dates → `dateShort`/`dateTimeShort` (UX-12); `ago` → `timeAgo` (UX-17); a shared `ListPagination`
   with `pageSize` + `hrefFor` (UX-18), replacing `saldo-section.tsx` `PageButton` and `saldo-pager.tsx`;
   `RevenueChart` → `ChartContainer` (UX-19).

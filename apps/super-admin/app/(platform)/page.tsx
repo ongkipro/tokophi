@@ -50,11 +50,11 @@ export const dynamic = "force-dynamic";
 // which has no `StoreStatus` member — was simply missing. The card totalled 6 while the KPI beside
 // it read "Toko aktif 2 / 7", and every share on it was a share of the wrong denominator.
 const STATUS_BAR: Record<StatusSlice, string> = {
-  aktif: "bg-emerald-500",
-  digratiskan: "bg-teal-400", // active on a granted period — open, not paying (8.26)
-  vip: "bg-violet-500",
-  trial: "bg-amber-500",
-  menunggak: "bg-orange-500",
+  aktif: "bg-success",
+  digratiskan: "bg-chart-2", // active on a granted period — open, not paying (8.26)
+  vip: "bg-primary",
+  trial: "bg-warning",
+  menunggak: "bg-chart-5",
   ditangguhkan: "bg-destructive",
   demo: "bg-muted-foreground/40", // the seeded demo store — counted, never money (8.27)
 };
@@ -154,10 +154,10 @@ export default async function PlatformDashboard() {
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2">
-            <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" />
+            <TriangleAlert className="size-4 text-warning" />
             Perlu tindakan
             {risk.length > 0 && (
-              <Badge variant="secondary" className="border-transparent bg-amber-500/12 text-amber-600 dark:text-amber-400">
+              <Badge variant="warning">
                 {num(risk.length)}
               </Badge>
             )}
@@ -178,7 +178,7 @@ export default async function PlatformDashboard() {
           <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {QUEUE.map((q) => {
               const box = `flex h-full flex-col gap-0.5 rounded-xl border px-3 py-2.5 ${
-                q.alert ? (q.tone === "danger" ? "border-destructive/40 bg-destructive/5" : "border-amber-500/40 bg-amber-500/5") : "border-border"
+                q.alert ? (q.tone === "danger" ? "border-destructive/40 bg-destructive/5" : "border-warning/40 bg-warning/5") : "border-border"
               }`;
               const body = (
                 <>
@@ -186,7 +186,7 @@ export default async function PlatformDashboard() {
                     {q.key === "backup" && <DatabaseBackup className="size-3.5" aria-hidden="true" />}
                     {q.label}
                   </span>
-                  <span className={`text-lg font-bold tabular-nums ${q.alert ? (q.tone === "danger" ? "text-destructive" : "text-amber-700 dark:text-amber-400") : ""}`}>{q.value}</span>
+                  <span className={`text-lg font-bold tabular-nums ${q.alert ? (q.tone === "danger" ? "text-destructive" : "text-warning") : ""}`}>{q.value}</span>
                   <span className="text-[11px] leading-snug text-muted-foreground">{q.sub}</span>
                 </>
               );
@@ -205,17 +205,17 @@ export default async function PlatformDashboard() {
               stops being read. Oldest first, and the wait is stated in hours, because "3 jam" and
               "31 jam" are the same word ("menunggu") until you write the number. */}
           {pending.length > 0 && (
-            <ul className="mb-3 divide-y rounded-xl border border-amber-500/40 bg-amber-500/5">
+            <ul className="mb-3 divide-y rounded-xl border border-warning/40 bg-warning/5">
               {pending.slice(0, 5).map((p) => (
                 <li key={p.id}>
-                  <Link href={`/toko/${p.id}`} className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-amber-500/10">
-                    <Clock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <Link href={`/toko/${p.id}`} className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-warning/10">
+                    <Clock className="size-4 shrink-0 text-warning" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{p.name}</div>
                       {/* The email is the thing being judged — nobody has proved they own it. */}
                       <div className="truncate text-xs text-muted-foreground">{p.email || "—"}</div>
                     </div>
-                    <span className="shrink-0 text-xs tabular-nums text-amber-700 dark:text-amber-400">
+                    <span className="shrink-0 text-xs tabular-nums text-warning">
                       menunggu {p.hoursWaiting < 1 ? "<1" : num(p.hoursWaiting)} jam
                     </span>
                     <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
@@ -289,11 +289,11 @@ export default async function PlatformDashboard() {
               <p className="text-[11px] text-muted-foreground">{BILLING.TRIAL_DAYS} hari trial → {IDR(BILLING.MONTHLY_IDR)}/bln · tahunan {IDR(BILLING.ANNUAL_IDR)} (hemat {BILLING.ANNUAL_DISCOUNT_PCT}%)</p>
             </div>
             {[
-              { label: "Pelanggan berbayar", value: `${num(subStats.active)} · ${IDR(subStats.mrr, { compact: true })} MRR`, cls: "text-emerald-600 dark:text-emerald-400" },
-              { label: "Digratiskan (comp)", value: num(subStats.comped), cls: "text-teal-600 dark:text-teal-400" },
-              { label: "VIP (gratis)", value: num(subStats.vip), cls: "text-violet-600 dark:text-violet-400" },
-              { label: "Uji coba", value: `${num(subStats.trial)}${subStats.trialEndingSoon ? ` · ${num(subStats.trialEndingSoon)} berakhir ≤1h` : ""}`, cls: "text-amber-600 dark:text-amber-400" },
-              { label: "Menunggak", value: num(subStats.pastDue), cls: "text-orange-600 dark:text-orange-400" },
+              { label: "Pelanggan berbayar", value: `${num(subStats.active)} · ${IDR(subStats.mrr, { compact: true })} MRR`, cls: "text-success" },
+              { label: "Digratiskan (comp)", value: num(subStats.comped), cls: "text-info" },
+              { label: "VIP (gratis)", value: num(subStats.vip), cls: "text-primary" },
+              { label: "Uji coba", value: `${num(subStats.trial)}${subStats.trialEndingSoon ? ` · ${num(subStats.trialEndingSoon)} berakhir ≤1h` : ""}`, cls: "text-warning" },
+              { label: "Menunggak", value: num(subStats.pastDue), cls: "text-destructive" },
               { label: "Ditangguhkan", value: num(subStats.suspended), cls: "text-destructive" },
             ].map((r) => (
               <div key={r.label} className="flex items-center justify-between border-b pb-2 text-sm last:border-0 last:pb-0">
@@ -343,18 +343,18 @@ export default async function PlatformDashboard() {
               <div className="mt-1 text-xl font-bold tabular-nums">{IDR(float.pending)}</div>
               <p className="mt-1 text-[11px] text-muted-foreground">Cair saat pesanan selesai.</p>
             </div>
-            <div className={`rounded-xl border p-4 ${float.payoutPendingCount ? "border-amber-300 bg-amber-50/60 dark:border-amber-900/50 dark:bg-amber-950/20" : ""}`}>
+            <div className={`rounded-xl border p-4 ${float.payoutPendingCount ? "border-warning/40 bg-warning/5" : ""}`}>
               <div className="text-xs text-muted-foreground">Wajib ditransfer</div>
-              <div className={`mt-1 text-xl font-bold tabular-nums ${float.payoutPendingCount ? "text-amber-700 dark:text-amber-400" : ""}`}>
+              <div className={`mt-1 text-xl font-bold tabular-nums ${float.payoutPendingCount ? "text-warning" : ""}`}>
                 {IDR(float.payoutObligation)}
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">{num(float.payoutPendingCount)} permintaan pencairan menunggu kami.</p>
             </div>
             {/* Task 8.31 — the BUYERS' side of the counter: prepaid orders cancelled after payment.
                 Kept apart from the payout tile, which is money owed to MERCHANTS out of the ledger. */}
-            <div className={`rounded-xl border p-4 sm:col-span-3 ${float.refundPendingCount ? "border-rose-300 bg-rose-50/60 dark:border-rose-900/50 dark:bg-rose-950/20" : ""}`}>
+            <div className={`rounded-xl border p-4 sm:col-span-3 ${float.refundPendingCount ? "border-destructive/40 bg-destructive/5" : ""}`}>
               <div className="text-xs text-muted-foreground">Refund ke pembeli</div>
-              <div className={`mt-1 text-xl font-bold tabular-nums ${float.refundPendingCount ? "text-rose-700 dark:text-rose-400" : ""}`}>
+              <div className={`mt-1 text-xl font-bold tabular-nums ${float.refundPendingCount ? "text-destructive" : ""}`}>
                 {IDR(float.refundObligation)}
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">
@@ -431,7 +431,7 @@ export default async function PlatformDashboard() {
             </div>
             <div className="flex items-center justify-between border-t px-6 py-3 text-sm">
               <span className="text-muted-foreground">Belum dibayar ({num(fin.invoicesPending)}) · gagal ({num(fin.invoicesFailed)})</span>
-              <span className="font-semibold tabular-nums text-amber-600 dark:text-amber-400">{IDR(fin.revenuePending + fin.revenueFailed)}</span>
+              <span className="font-semibold tabular-nums text-warning">{IDR(fin.revenuePending + fin.revenueFailed)}</span>
             </div>
           </CardContent>
         </Card>

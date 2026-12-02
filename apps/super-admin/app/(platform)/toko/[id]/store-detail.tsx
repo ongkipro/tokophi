@@ -37,7 +37,7 @@ import { IDR, num } from "@tokophi/lib/format";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
-const BAR_TONE: Record<StoreHealth["verdict"], string> = { sehat: "bg-emerald-500", perhatian: "bg-amber-500", bermasalah: "bg-destructive" };
+const BAR_TONE: Record<StoreHealth["verdict"], string> = { sehat: "bg-success", perhatian: "bg-warning", bermasalah: "bg-destructive" };
 // Every `store_users.role`. Two were missing, so "Tambah pengguna" rendered two blank role buttons
 // and the role menu two blank items (advertiser / cs arrived 2026-08-24, this map did not follow).
 const ROLE_LABEL: Record<string, string> = { owner: "Owner", admin: "Admin", staff: "Staf", gudang: "Gudang", advertiser: "Advertiser", cs: "Customer Service" };
@@ -52,7 +52,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   invoices: StoreInvoiceRow[]; users: StoreUserRow[]; activity: PActivity[];
   comp: { comped: boolean; reason: string | null };
   balance: StoreBalance;
-  movements: { rows: StoreMovement[]; total: number; page: number; pages: number };
+  movements: { rows: StoreMovement[]; total: number; page: number; pages: number; perPage: number };
   payouts: StorePayout[];
   signals: StoreMoneySignals;
   /** What billing reads if VIP is revoked now (null when the store is not VIP) — for the confirm copy. */
@@ -250,13 +250,13 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
         </div>
       )}
 
-      {/* The signup queue, for the one store this screen is about. Amber, not red: nothing is wrong
-          here — a person signed up and is waiting on us. The email is the thing an operator is
+      {/* The signup queue, for the one store this screen is about. Warning, not destructive: nothing is
+          wrong here — a person signed up and is waiting on us. The email is the thing an operator is
           actually judging (nobody has proved they own it), so it is repeated in the sentence. */}
       {pendingApproval && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          <span className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-            <Clock className="size-4" />
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm dark:bg-warning/20">
+          <span className="flex items-center gap-2 text-warning">
+            <Clock className="size-4 shrink-0" />
             <span>
               <b>Menunggu persetujuan</b> — pendaftaran mandiri {store.createdDaysAgo === 0 ? "hari ini" : `${store.createdDaysAgo} hari lalu`} oleh{" "}
               <b>{store.email || "—"}</b>. Panel Seller-nya baca-saja sampai disetujui; email ini belum terverifikasi.
@@ -268,8 +268,8 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
 
       {/* VIP / recommendation banner */}
       {comp.comped && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm dark:border-violet-900/50 dark:bg-violet-950/30">
-          <span className="flex items-center gap-2 text-violet-700 dark:text-violet-300"><Crown className="size-4" /> <b>VIP</b> — langganan dibebaskan{comp.reason ? ` · ${comp.reason}` : ""}. Tidak ada tagihan bulanan.</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm dark:bg-primary/20">
+          <span className="flex items-center gap-2 text-primary"><Crown className="size-4 shrink-0" /> <b>VIP</b> — langganan dibebaskan{comp.reason ? ` · ${comp.reason}` : ""}. Tidak ada tagihan bulanan.</span>
           <Button size="sm" variant="outline" disabled={pending} onClick={askRevertVip}>Cabut VIP</Button>
         </div>
       )}
@@ -484,7 +484,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
               {comp.comped ? (
                 <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={askRevertVip}><Crown className="size-4" /> Cabut VIP (kembali berbayar)</Button>
               ) : (
-                <Button variant="outline" className="w-full justify-start gap-2 text-violet-600 hover:text-violet-600 dark:text-violet-400" disabled={pending} onClick={() => setVipOpen(true)}><Crown className="size-4" /> Jadikan VIP (hapus langganan)</Button>
+                <Button variant="outline" className="w-full justify-start gap-2 text-primary hover:text-primary" disabled={pending} onClick={() => setVipOpen(true)}><Crown className="size-4" /> Jadikan VIP (hapus langganan)</Button>
               )}
               {suspended ? (
                 <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={liftSuspend}><Play className="size-4" /> Cabut penangguhan</Button>

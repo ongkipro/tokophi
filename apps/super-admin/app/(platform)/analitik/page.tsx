@@ -44,10 +44,10 @@ export default async function AnalitikPage() {
   // subscription states, and that is what it is now called. (The one real conversion the data
   // supports — trial → bayar — is stated separately, from paid invoices.)
   const lifecycle = [
-    { label: "Uji coba", count: sub.trial, cls: "bg-amber-500" },
-    { label: "Berbayar", count: sub.active, cls: "bg-emerald-500" },
-    { label: "VIP (gratis)", count: sub.vip, cls: "bg-violet-500" },
-    { label: "Menunggak", count: sub.pastDue, cls: "bg-orange-500" },
+    { label: "Uji coba", count: sub.trial, cls: "bg-warning" },
+    { label: "Berbayar", count: sub.active, cls: "bg-success" },
+    { label: "VIP (gratis)", count: sub.vip, cls: "bg-primary" },
+    { label: "Menunggak", count: sub.pastDue, cls: "bg-chart-5" },
     { label: "Ditangguhkan", count: sub.suspended, cls: "bg-destructive" },
   ];
   const maxLifecycle = Math.max(...lifecycle.map((f) => f.count), 1);
@@ -85,10 +85,10 @@ export default async function AnalitikPage() {
             <Row label="Menunggu pembayaran" value={`${IDR(fin.revenuePending)} · ${num(fin.invoicesPending)}`} warn />
             <Row label="Gagal dibayar" value={`${IDR(fin.revenueFailed)} · ${num(fin.invoicesFailed)}`} warn />
             <Row label="Konversi trial → bayar" value={conv.trialsEnded ? `${num(conv.converted)} dari ${num(conv.trialsEnded)}` : "—"} />
-            <div className="mt-1 rounded-lg border bg-sky-500/5 p-3">
+            <div className="mt-1 rounded-lg border border-info/25 bg-info/5 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Saldo merchant yang kami pegang</span>
-                <span className="font-semibold tabular-nums text-sky-700 dark:text-sky-400">{IDR(float.available + float.pending)}</span>
+                <span className="font-semibold tabular-nums text-info">{IDR(float.available + float.pending)}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {IDR(float.available)} siap ditarik · {IDR(float.pending)} belum settle · {IDR(float.payoutObligation)} wajib ditransfer. <b>Kewajiban, bukan pendapatan.</b>
@@ -101,7 +101,7 @@ export default async function AnalitikPage() {
             <div className="border-t pt-3">
               <div className="flex items-baseline justify-between text-sm">
                 <span className="text-muted-foreground">Ongkir COD yang kami tanggung</span>
-                <span className="font-semibold tabular-nums text-rose-700 dark:text-rose-400">{IDR(courier.codIdr)}</span>
+                <span className="font-semibold tabular-nums text-destructive">{IDR(courier.codIdr)}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {num(courier.codOrders)} pesanan COD selesai · ADR 0014: merchant tetap dikredit penuh
@@ -170,7 +170,7 @@ export default async function AnalitikPage() {
                   <p className="truncate text-sm font-medium">{i.label}</p>
                   <p className="text-xs text-muted-foreground">{i.note}</p>
                 </div>
-                {i.ok ? <CircleCheck className="size-4 shrink-0 text-emerald-600" /> : <CircleAlert className="size-4 shrink-0 text-destructive" />}
+                {i.ok ? <CircleCheck className="size-4 shrink-0 text-success" /> : <CircleAlert className="size-4 shrink-0 text-destructive" />}
               </div>
             ))}
 
@@ -200,7 +200,7 @@ export default async function AnalitikPage() {
                       {c.when} · {c.note}
                     </p>
                   </div>
-                  <Icon className={`size-4 shrink-0 ${bad ? "text-destructive" : c.state === "ok" ? "text-emerald-600" : "text-muted-foreground"}`} />
+                  <Icon className={`size-4 shrink-0 ${bad ? "text-destructive" : c.state === "ok" ? "text-success" : "text-muted-foreground"}`} />
                   <span className="sr-only">{bad ? (c.state === "late" ? "terlambat" : "gagal") : c.state === "ok" ? "normal" : "belum diketahui"}</span>
                 </div>
               );
@@ -238,7 +238,7 @@ export default async function AnalitikPage() {
 }
 
 function Metric({ icon, label, value, sub, pct }: { icon: import("react").ReactNode; label: string; value: string; sub: string; pct?: number }) {
-  const tone = pct === undefined ? "bg-primary/70" : pct >= 85 ? "bg-destructive" : pct >= 60 ? "bg-amber-500" : "bg-emerald-500";
+  const tone = pct === undefined ? "bg-primary/70" : pct >= 85 ? "bg-destructive" : pct >= 60 ? "bg-warning" : "bg-success";
   return (
     <div className="rounded-lg border p-3">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">{icon}{label}</div>
@@ -255,7 +255,7 @@ function Row({ label, value, accent, warn }: { label: string; value: string; acc
   return (
     <div className="flex items-center justify-between">
       <span className="text-muted-foreground">{label}</span>
-      <span className={`font-medium tabular-nums ${accent ? "text-emerald-600 dark:text-emerald-400" : warn ? "text-orange-600 dark:text-orange-400" : ""}`}>{value}</span>
+      <span className={`font-medium tabular-nums ${accent ? "text-success" : warn ? "text-warning" : ""}`}>{value}</span>
     </div>
   );
 }

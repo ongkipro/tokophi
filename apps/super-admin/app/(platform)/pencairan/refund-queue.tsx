@@ -29,11 +29,11 @@ import { EmptyState } from "@tokophi/ui/admin/empty-state";
 // a payout is a merchant's ledger balance leaving; a refund is money that never entered any ledger.
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-const STATUS_UI: Record<RefundStatus, { label: string; cls: string }> = {
-  menunggu: { label: "Menunggu", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-  diproses: { label: "Diproses", cls: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
-  selesai: { label: "Selesai", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  gagal: { label: "Ditolak", cls: "bg-destructive/12 text-destructive" },
+const STATUS_UI: Record<RefundStatus, { label: string; variant: "warning" | "info" | "success" | "destructive" }> = {
+  menunggu: { label: "Menunggu", variant: "warning" },
+  diproses: { label: "Diproses", variant: "info" },
+  selesai: { label: "Selesai", variant: "success" },
+  gagal: { label: "Ditolak", variant: "destructive" },
 };
 
 const METHOD_LABEL: Record<string, string> = {
@@ -102,10 +102,10 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className={cn(owedCount && "border-rose-300 dark:border-rose-900/50")}>
+        <Card className={cn(owedCount && "border-destructive/40")}>
           <CardContent className="pt-5">
             <div className="text-xs text-muted-foreground">Wajib dikembalikan</div>
-            <div className={cn("mt-1 text-2xl font-bold tabular-nums", owedCount && "text-rose-700 dark:text-rose-400")}>{IDR(owed)}</div>
+            <div className={cn("mt-1 text-2xl font-bold tabular-nums", owedCount && "text-destructive")}>{IDR(owed)}</div>
             <p className="mt-1 text-[11px] text-muted-foreground">{num(owedCount)} refund terbuka (menunggu + diproses).</p>
           </CardContent>
         </Card>
@@ -184,11 +184,11 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                       {timeAgo(r.minutesAgo)}
                       {r.paidAt && (
-                        <div className="text-xs text-emerald-600 dark:text-emerald-400">Selesai {dateShort(new Date(r.paidAt).getTime())}</div>
+                        <div className="text-xs text-success">Selesai {dateShort(new Date(r.paidAt).getTime())}</div>
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className={cn("border-transparent", STATUS_UI[r.status].cls)}>
+                      <Badge variant={STATUS_UI[r.status].variant}>
                         {STATUS_UI[r.status].label}
                       </Badge>
                     </TableCell>

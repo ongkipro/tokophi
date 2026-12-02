@@ -31,11 +31,11 @@ import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
-const STATUS_UI: Record<PayoutStatus, { label: string; cls: string }> = {
-  menunggu: { label: "Menunggu", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-  diproses: { label: "Diproses", cls: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
-  selesai: { label: "Selesai", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  gagal: { label: "Ditolak", cls: "bg-destructive/12 text-destructive" },
+const STATUS_UI: Record<PayoutStatus, { label: string; variant: "warning" | "info" | "success" | "destructive" }> = {
+  menunggu: { label: "Menunggu", variant: "warning" },
+  diproses: { label: "Diproses", variant: "info" },
+  selesai: { label: "Selesai", variant: "success" },
+  gagal: { label: "Ditolak", variant: "destructive" },
 };
 
 const TABS: { key: "antrian" | PayoutStatus | "semua"; label: string }[] = [
@@ -127,28 +127,28 @@ export function PencairanClient({
       value: IDR(summary.pendingAmount),
       hint: `${num(summary.pendingCount)} permintaan`,
       icon: Clock,
-      tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+      tint: "bg-warning/10 text-warning dark:bg-warning/20",
     },
     {
       label: "Sedang diproses",
       value: IDR(summary.processingAmount),
       hint: `${num(summary.processingCount)} transfer berjalan`,
       icon: Send,
-      tint: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+      tint: "bg-info/10 text-info dark:bg-info/20",
     },
     {
       label: "Total dicairkan",
       value: IDR(summary.paidAmount),
       hint: `${num(summary.paidCount)} pencairan lunas`,
       icon: CircleCheck,
-      tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+      tint: "bg-success/10 text-success dark:bg-success/20",
     },
     {
       label: "Kebijakan platform",
       value: policy.releaseOn === "selesai" ? "Rilis: Selesai" : "Rilis: Dikirim",
       hint: `Min. tarik ${IDR(policy.minPayoutIdr)}`,
       icon: Wallet,
-      tint: policy.releaseOn === "selesai" ? "bg-primary/10 text-primary" : "bg-destructive/12 text-destructive",
+      tint: policy.releaseOn === "selesai" ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive dark:bg-destructive/20",
     },
   ];
 
@@ -204,7 +204,7 @@ export function PencairanClient({
               </TableHeader>
               <TableBody>
                 {rows.map((p) => (
-                  <TableRow key={p.id} className={cn(p.status === "menunggu" && "bg-amber-500/[0.04]")}>
+                  <TableRow key={p.id} className={cn(p.status === "menunggu" && "bg-warning/5")}>
                     <TableCell>
                       <Link href={`/toko/${p.storeId}`} className="font-medium hover:text-primary hover:underline">
                         {p.storeName}
@@ -235,13 +235,13 @@ export function PencairanClient({
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                       {timeAgo(p.minutesAgo)}
                       {p.paidAt && (
-                        <div className="text-xs text-emerald-600 dark:text-emerald-400">
+                        <div className="text-xs text-success">
                           Lunas {dateShort(new Date(p.paidAt).getTime())}
                         </div>
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className={cn("border-transparent", STATUS_UI[p.status].cls)}>
+                      <Badge variant={STATUS_UI[p.status].variant}>
                         {STATUS_UI[p.status].label}
                       </Badge>
                     </TableCell>

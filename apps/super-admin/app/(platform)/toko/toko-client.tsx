@@ -353,7 +353,7 @@ export function TokoClient({
                         list of many shops that badge is the only thing an operator reads. Naming it
                         is what makes the queue visible without inventing a tab or a second filter. */}
                     {s.pendingApproval
-                      ? <Badge variant="secondary" className="border-transparent bg-amber-500/12 text-amber-600 dark:text-amber-400">Menunggu persetujuan</Badge>
+                      ? <Badge variant="warning">Menunggu persetujuan</Badge>
                       : <StatusBadge status={s.status} />}
                     {/* 8.27 — the seeded demo store is a real row and a fake business: it stays on
                         the list (operators test against it) and is excluded from every money KPI. */}
@@ -369,7 +369,7 @@ export function TokoClient({
                     {s.lastOrderDays == null ? (
                       <span className="text-xs text-muted-foreground">Belum pernah</span>
                     ) : (
-                      <span className={cn("inline-flex items-center gap-1 text-xs tabular-nums", s.lastOrderDays >= 30 ? "text-orange-600 dark:text-orange-400" : "text-muted-foreground")}>
+                      <span className={cn("inline-flex items-center gap-1 text-xs tabular-nums", s.lastOrderDays >= 30 ? "text-warning" : "text-muted-foreground")}>
                         <Clock className="size-3.5" />{s.lastOrderDays} hari lalu
                       </span>
                     )}

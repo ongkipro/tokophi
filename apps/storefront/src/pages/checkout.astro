@@ -1553,7 +1553,7 @@ const RECOVER = recovered && {
       });
     })();
 
-    // ---- Live KiriminAja ongkir (via platform proxy on the admin) ----
+    // ---- Live courier ongkir (via platform proxy on the admin) ----
     // ONGKIR_API injected via define:vars (env-driven). The ORIGIN is NOT a client concern and is
     // never sent: /api/public/ongkir prices from the SELLER's pickup district and ignores any
     // origin in the body — an untrusted client string must never decide a price (AGENTS.md).
@@ -1740,7 +1740,7 @@ const RECOVER = recovered && {
     }
 
     // ── THE KODEPOS FILLS ITSELF WHENEVER IT HONESTLY CAN ────────────────────────────────────────
-    // Measured on the real table (78.764 kelurahan across 6.735 of KiriminAja's 7.030 districts):
+    // Measured on the real table (78.764 kelurahan across 6.735 of the 7.030 districts):
     //   · 5.520 districts (82,0%) have exactly ONE postcode across every kelurahan in them. For those
     //     the kelurahan choice cannot change the answer — so the kodepos is filled the moment the
     //     district is picked, and the kelurahan row is not shown at all. Zero extra interaction.
@@ -2784,7 +2784,7 @@ const RECOVER = recovered && {
           // shape we store means the two can never quietly disagree.
           customer: { name: order.shippingAddress.nama, phone: normalizePhone(order.shippingAddress.whatsapp) || order.shippingAddress.whatsapp, email: order.contact.email },
           // kota/provinsi ride along for the abandoned-cart snapshot only — the API DERIVES both from
-          // destId (kiriminaja_areas) and ignores what is sent here. A typed province is a claim.
+          // destId (destination area table) and ignores what is sent here. A typed province is a claim.
           address: { alamat: order.shippingAddress.alamat, kota: order.shippingAddress.kota, provinsi: order.shippingAddress.provinsi, kodepos: order.shippingAddress.kodepos, kelurahan: order.shippingAddress.kelurahan },
           // service/serviceType identify WHICH service the shopper picked (a label cannot). There is
           // deliberately NO `cost` here any more: the order API RE-QUOTES the ongkir server-side and
@@ -2794,7 +2794,7 @@ const RECOVER = recovered && {
             label: order.shipping.label,
             service: shipEl ? shipEl.getAttribute("data-svc-code") || undefined : undefined,
             serviceType: shipEl ? shipEl.getAttribute("data-svc-type") || undefined : undefined,
-            // The KiriminAja district this quote was issued for. The order API resolves the province
+            // The destination district id this quote was issued for. The order API resolves the province
             // from THIS, not from the province the buyer typed — that field is a claim (a client can
             // put "DKI Jakarta" and ship to Papua, walking through allowed_provinces). The district
             // is what the parcel is actually booked against, so it cannot lie about the destination.

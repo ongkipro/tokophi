@@ -68,9 +68,9 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
   ];
 
   const statusBreakdown = [
-    { key: "active", label: "Aktif", count: sub.active, cls: "bg-emerald-500" },
-    { key: "trial", label: "Uji coba", count: sub.trial, cls: "bg-amber-500" },
-    { key: "past_due", label: "Menunggak", count: sub.pastDue, cls: "bg-orange-500" },
+    { key: "active", label: "Aktif", count: sub.active, cls: "bg-success" },
+    { key: "trial", label: "Uji coba", count: sub.trial, cls: "bg-warning" },
+    { key: "past_due", label: "Menunggak", count: sub.pastDue, cls: "bg-chart-5" },
     { key: "suspended", label: "Ditangguhkan", count: sub.suspended, cls: "bg-destructive" },
   ];
   const maxCount = Math.max(...statusBreakdown.map((s) => s.count), 1);
@@ -101,7 +101,7 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               {BILLING.TRIAL_DAYS} hari uji coba gratis → {IDR(BILLING.MONTHLY_IDR)}/bulan sejak tagihan pertama (tanpa promo bulan pertama).
-              <br />Tahunan (hemat {BILLING.ANNUAL_DISCOUNT_PCT}%): <span className="font-medium text-emerald-600 dark:text-emerald-400">{IDR(BILLING.ANNUAL_MONTHLY_IDR)}/bln</span> ({IDR(BILLING.ANNUAL_IDR)}/thn) · langsung dari trial dapat 13 bulan.
+              <br />Tahunan (hemat {BILLING.ANNUAL_DISCOUNT_PCT}%): <span className="font-medium text-success">{IDR(BILLING.ANNUAL_MONTHLY_IDR)}/bln</span> ({IDR(BILLING.ANNUAL_IDR)}/thn) · langsung dari trial dapat 13 bulan.
               <br />Kode daftar dengan potongan: dipotong sekali dari tagihan langganan pertama (atur di Kode Daftar).
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -173,8 +173,8 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
                           Pembukuan saja — tidak mengubah masa aktif toko.
                         </p>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem disabled={inv.status === "dibayar"} onClick={() => mark(inv, "dibayar")}><CircleCheck className="size-4 text-emerald-600" /> Tandai dibayar</DropdownMenuItem>
-                        <DropdownMenuItem disabled={inv.status === "menunggu"} onClick={() => mark(inv, "menunggu")}><Clock className="size-4 text-amber-600" /> Tandai menunggu</DropdownMenuItem>
+                        <DropdownMenuItem disabled={inv.status === "dibayar"} onClick={() => mark(inv, "dibayar")}><CircleCheck className="size-4 text-success" /> Tandai dibayar</DropdownMenuItem>
+                        <DropdownMenuItem disabled={inv.status === "menunggu"} onClick={() => mark(inv, "menunggu")}><Clock className="size-4 text-warning" /> Tandai menunggu</DropdownMenuItem>
                         <DropdownMenuItem disabled={inv.status === "gagal"} onClick={() => mark(inv, "gagal")}><CircleX className="size-4 text-destructive" /> Tandai gagal</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

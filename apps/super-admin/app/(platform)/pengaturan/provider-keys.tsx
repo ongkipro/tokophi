@@ -75,7 +75,7 @@ function AutolarisKeySlot({
       </div>
       <p className="mt-1 text-xs text-muted-foreground">{sourceLine(status)}</p>
       {result && (
-        <p className={cn("mt-1 text-xs", result.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
+        <p className={cn("mt-1 text-xs", result.ok ? "text-success" : "text-destructive")}>
           {result.ok ? "✓ " : "✕ "}{result.message}
         </p>
       )}
