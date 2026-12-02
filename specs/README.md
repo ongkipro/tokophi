@@ -53,9 +53,9 @@ gate that would activate it, as the suite requires.
 | Design system / white-label (`10`) | [`docs/PATTERN_UIUX.md`](docs/PATTERN_UIUX.md) · [`docs/IMPROVEMENT_UIUX.md`](docs/IMPROVEMENT_UIUX.md) · tokens in `packages/ui/styles.css` · brand boundary ADR 0004 + `@tokophi/lib/provider-label` | `admin-dashboard` / `design-taste` owners |
 | Billing & payments (`11`) | **[`docs/FINANCE.md`](docs/FINANCE.md)** (the one money map) · [`docs/PRICING.md`](docs/PRICING.md) · provider contract via skill `autolaris-h2h` | `DEC-001/005/010/011/012` |
 | Shipping, courier, COD (`17` + fulfilment owner) | `AGENTS.md` "Shipping & COD" · [`docs/KIRIMINAJA.md`](docs/KIRIMINAJA.md) (vendor contract as measured) · [`docs/FLOWS.md`](docs/FLOWS.md) §5 | |
-| Security architecture (`12`) | [`docs/SECURITY.md`](docs/SECURITY.md) · audits under `docs/AUDIT_*.md` | `application-security` owner |
+| Security architecture (`12`) | [`docs/SECURITY.md`](docs/SECURITY.md) · detailed security/system audits live in private repo `ongkipro/tokophi-internal` (`audits/`) | `application-security` owner |
 | Privacy & compliance (`13`) | [`docs/PRIVACY-COMPLIANCE.md`](docs/PRIVACY-COMPLIANCE.md) — **stub**; ADR 0016 (buyer account, accepted 2026-11-14) makes it a production-enablement gate for `apps/account` | `Unknown` until written — not `Not applicable` |
-| SLA / DRP (`14`) | [`docs/SLA-DRP.md`](docs/SLA-DRP.md) | offsite backup still uncredentialed (Task 8.4) |
+| SLA / DRP (`14`) | [`docs/SLA-DRP.md`](docs/SLA-DRP.md) · live host IPs/UUIDs & rotation runbooks in private repo `ongkipro/tokophi-internal` (`ops/`) | offsite backup live (R2) |
 | CI/CD & migrations (`15`) | [`docs/DEPLOY.md`](docs/DEPLOY.md) · `.github/workflows/` · `npm run verify-migrations -w @tokophi/db` · ADR 0017 | migrations are hand-written |
 | Observability & rate limits (`16`) | root [`OBSERVABILITY.md`](../OBSERVABILITY.md) (probes) · [`docs/SECURITY.md`](docs/SECURITY.md) (every rate limit with its value) · cron liveness on Super Admin → Analitik → Sistem | |
 | UX flows & screen contracts (`17`) | [`docs/FLOWS.md`](docs/FLOWS.md) · [`docs/UI_INVENTORY.md`](docs/UI_INVENTORY.md) · generated [`docs/PAGE_MAP.md`](docs/PAGE_MAP.md) · storefront checkout rules in `AGENTS.md` "Checkout input" | `admin-product-ux` / `storefront-ux` owners |

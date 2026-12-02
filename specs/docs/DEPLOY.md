@@ -13,14 +13,15 @@
 ## ✅ Current server — the DEDICATED host (production since 2026-11-01 18:53 UTC)
 
 > Re-verified **2026-11-02 13:30 UTC** after three deploys (#439 `afdb1882`, #440 `b71c3752`, #441 `faa06c4e`)
-> and a disk cleanup. Host identifiers + SSH details are device-local (owner workstation: SSH alias
-> `tokophi-new-ops`, Coolify API wrapper `tokophi-coolify`), not in this repo. Bootstrap history:
-> `specs/docs/tasks/2026-11-01-dedicated-vps-bootstrap.md`. **The `volumdev` section below is the PREVIOUS
-> host — kept for its incident history; its IP, plan and "LIVE on volumdev" claims no longer describe production.**
+> and a disk cleanup. Host identifiers + SSH details + live VPS IPv4 + Coolify app UUID (`<coolify-app-uuid>`) live in
+> private repo `ongkipro/tokophi-internal` (`ops/INFRASTRUCTURE.md`, `ops/2026-11-01-dedicated-vps-bootstrap.md`) and
+> device-local workstation config (SSH alias `tokophi-new-ops`, Coolify API wrapper `tokophi-coolify`), not in this public
+> repo. **The `volumdev` section below is the PREVIOUS host — kept for its incident history; its IP, plan and "LIVE on
+> volumdev" claims no longer describe production.**
 
 **Shape:** Vultr `sgp`, `vhp-2c-4gb-amd` (**2 vCPU / 4 GB** + 8 GB swap, 94 GB disk), Ubuntu 24.04, Coolify
 4.5.3, Traefik 3.7, Docker 29 (root `/var/lib/docker`). ONE Coolify application (id 1, uuid
-`qbd85i0yfaugxctv8pb15djw`, build pack `dockercompose`). Containers are named `<svc>-qbd85i0yfaugxctv8pb15djw`
+`<coolify-app-uuid>`, build pack `dockercompose`). Containers are named `<svc>-<coolify-app-uuid>`
 (no per-deploy hash suffix). Coolify dashboard + API sit behind Cloudflare Access / an SSH tunnel.
 
 ### Deploy checklist on this host — do every step, in order
@@ -29,7 +30,7 @@
    (nothing in flight — merges are serialised) · disk under ~70 % (`ssh tokophi-new-ops 'df -h /'`).
 2. **Merge, then TRIGGER the deploy by hand.** A merge to `main` deploys NOTHING here: GitHub's webhook
    cannot reach Coolify through Cloudflare Access.
-   `tokophi-coolify "/api/v1/deploy?uuid=qbd85i0yfaugxctv8pb15djw" -X POST` → note the `deployment_uuid`.
+   `tokophi-coolify "/api/v1/deploy?uuid=<coolify-app-uuid>" -X POST` → note the `deployment_uuid`.
 3. **Watch the deployment, not the site:** poll `tokophi-coolify "/api/v1/deployments/<deployment_uuid>"`
    until `status` is `finished` (or `failed`). Measured 2026-11-02: **~18–20 min** per deploy. During the
    build the 2-vCPU box sits at **load ≈ 10** — the old containers keep serving 200 the whole time; do not
@@ -37,7 +38,7 @@
 4. **Verify it landed (the sha must CHANGE):** `ssh tokophi-new-ops 'sudo docker ps --format "{{.Names}} {{.Image}} {{.Status}}"'`
    → admin, super-admin, storefront, landing, docs all on the new `…:<full merge sha>` AND `(healthy)`;
    `migrate`/`seed` `Exited (0)`. Then `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh`
-   (5 hosts + `db_ongkir` + disk) and one `docker logs --since 10m cron-tracking-qbd85i0yfaugxctv8pb15djw`
+   (5 hosts + `db_ongkir` + disk) and one `docker logs --since 10m cron-tracking-<coolify-app-uuid>`
    line reading `ok:true … errors:0`.
 5. **Downtime to expect:** only the container swap at the END of the build (compose = stop old → start new,
    no rolling update). Measured **7–8 s per surface on the previous host** (ADR 0017); **not yet re-measured
@@ -58,14 +59,14 @@
   sudo docker volume ls -qf dangling=true                  # anonymous ones only; check each is empty (du) before rm
   sudo apt-get clean
   ```
-  🔴 **Never** remove `qbd85i0yfaugxctv8pb15djw_tokophi-{pgdata,uploads,backups,offsite-state}`, `coolify-db`,
+  🔴 **Never** remove `<coolify-app-uuid>_tokophi-{pgdata,uploads,backups,offsite-state}`, `coolify-db`,
   `coolify-redis`, and never `docker volume prune` (it would take any of them whose container is down).
 
 ### Self-healing + disk safety-net on this host (installed 2026-11-02 13:32 UTC)
 
 - **L1 watchdog — LIVE.** `ops/tokophi-watchdog.sh` → `/usr/local/bin/tokophi-watchdog.sh` (sha256 matches the
   repo file), every minute from `/etc/cron.d/tokophi-watchdog`. Adapted for this host: uuid
-  `qbd85i0yfaugxctv8pb15djw`, names `<svc>-<uuid>` (old `<svc>-<uuid>-<hash>` still matched), **`docs` added**
+  `<coolify-app-uuid>`, names `<svc>-<uuid>` (old `<svc>-<uuid>-<hash>` still matched), **`docs` added**
   (5 services), and it **skips while a `coolify-helper` container is up** (a deploy is replacing containers
   on purpose). Proven from cron: `docker stop docs-…` at 13:32:23 → `HEAL docs: was 'exited' -> started` at
   13:33:05 → `(healthy)`, `panduan.tokophi.com` 200. Logic covered by a stub-docker run (heal, deploy guard,

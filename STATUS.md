@@ -32,9 +32,9 @@ Use `BLOCKED` only as an interruption state. Record the blocker and exact state 
 
 **The product is LIVE and has been since 2026-07-13** (`tokophi.com` landing · `app.` Seller panel ·
 `rich.` Super Admin · `<slug>.tokophi.id` storefronts). **Since 2026-11-01 18:53 UTC production runs on
-a dedicated Vultr host** (Singapore, 2 vCPU / 4 GB, Ubuntu 24.04, Coolify 4.5.3) — runbook
-`specs/docs/DEPLOY.md`, bootstrap history `specs/docs/tasks/2026-11-01-dedicated-vps-bootstrap.md`;
-host identifiers are device-local (SSH alias `tokophi-new-ops`). The old box `volumdev` is retired.
+a dedicated Vultr host** (Singapore, 2 vCPU / 4 GB, Ubuntu 24.04, Coolify 4.5.3) — public runbook
+`specs/docs/DEPLOY.md`; live host IPv4, Coolify UUID, bootstrap history, and internal audits live in
+private repo `ongkipro/tokophi-internal` (`ops/INFRASTRUCTURE.md`, `audits/`); SSH alias `tokophi-new-ops` is device-local. The old box `volumdev` is retired.
 Postgres 16 with **127 migrations (`0000`–`0126`)**, equal on the repo journal and production
 (BUILD-LOG 2026-11-15); the table count is guarded by `packages/db/src/doc-counts.test.ts`.
 ⚠️ A merge to `main` deploys nothing on this host — the deploy is triggered by hand (`DEPLOY.md` step 2).
