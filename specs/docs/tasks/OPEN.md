@@ -7,6 +7,35 @@ blockers" had been false since 2026-08-22, and it dropped the N36–N43 disambig
 
 This file is a navigation handoff. It is not a second task board.
 
+## ⏸ Checkpoint — 2026-12-02 20:15 UTC (owner: "checkpoint dulu")
+
+**State:** `main` = `0e608869`, clean, in sync with `origin`. **Production = `15958885`** (PR #532), 7/7 containers healthy, **135 migrations** (`0000`–`0134`), `ops/tokophi-probe.sh` exit 0, disk 59 % / 36 GB free. No open PR from this session, no worktree, no dev server running.
+
+**Shipped 2026-12-02 (each verified on production, evidence in `BUILD-LOG.md`):**
+
+| Release | What |
+|---|---|
+| `c3ca6501` | migration `0133` dropped `shipping_aggregator` + `aggregator_provider` (KiriminAja provider row, unused since SOM-9). Area tables kept. Demo orders kept: owner rule — enrich the demo by ADDING data, never delete it. |
+| `cfeca9ab` (PR #531) | UI-REVIEW-1202: D1–D4 decided and built, Seller/Super Admin/Affiliate/Akun TokoΦ on `@tokophi/ui` + shadcn, raw palette → 0, dead controls removed, phone cards on every SA table. |
+| `0a77d586` (ops, on the VPS) | `tokophi-docker-cleanup.sh` turns aggressive at **65 %** (= probe line; was 70 %). Old script kept as `.bak-20261202`. |
+| `15958885` (PR #532) | migration `0134_page_seo`: Halaman SEO fields finally save; Produk tiles → tabs; affiliate ledger paged at 50. |
+
+**Next, in order (each needs the owner first):**
+1. 🔴 The 9 stores waiting on Mengantar consent (block above) — owner action, not code.
+2. Review the DRAFT full-system review in `tokophi-internal` (block above) and move approved items into root `TASKS.md`.
+3. Remaining UI findings needing a product decision (`2026-12-02-ui-review.md`): Akun TokoΦ public order tracking + proof-of-transfer upload; Affiliate store directory, status notifications, self-service password reset. Plus UI-REVIEW-1116 O-05 and P2 O-13…O-16 (`TASKS.md`).
+4. Known pre-existing red test: `apps/admin/lib/plugins/kelola/sync.test.ts` "the cron: a broken store is skipped…" fails identically on `main` — not investigated yet.
+
+**Traps hit today (so the next session does not repeat them):**
+- The workstation's npm config sets `omit=dev`: a fresh worktree needs `npm ci --include=dev`, or `drizzle-kit`, `vitest` and `dotenv` are missing.
+- `drizzle-kit migrate` reads `DATABASE_URL` from the **process env**; running it from the wrong directory silently used `.env` instead of the throwaway DB. Run it inside `packages/db` with the env exported, then check `select count(*) from drizzle.__drizzle_migrations` on the TARGET.
+- `astro dev` (Astro 7) **detaches** by default and inherits the shell's `NODE_ENV=production` (affiliate then answers 503 "belum dibuka" in dev). Start it with `NODE_ENV=development node …/astro.mjs dev --ignore-lock`, kill only your own PID.
+- Storefront dev resolves the tenant from `Host`: use `batiknusantara.127.0.0.1.sslip.io:<port>` (`.tokophi.id` is not in `allowedHosts`).
+- Two same-day full rebuilds produce ~31 GB of build cache; the 65 % cleanup line now handles it, but check `df` after a heavy deploy day.
+- The `gh` CLI prints a "hint … stop waiting" block on `pr merge`/`pr view`: a watcher grepping for `stop` will fire on it.
+
+**Leftovers deliberately kept:** VPS `/tmp/pre-cfeca9ab-…dump`, `/tmp/pre-15958885-…dump`, `/tmp/pre0133-shipping_aggregator.dump` (pre-deploy safety copies, mode 600; delete after a few days of green probes). Local DBs `tokophi_pre_sync_*` belong to `tokophi-sync-prod`'s own retention, `*_test` to the test harness — not touched.
+
 ## 📝 Pending owner re-review — 2026-12-02
 
 Full system & needs review (overall, Seller, Super Admin, buyer, affiliate): moved to private repo `ongkipro/tokophi-internal` (`audits/2026-12-02-tokophi-full-system-review.md`).
