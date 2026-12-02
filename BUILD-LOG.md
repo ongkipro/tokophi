@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 15:57 UTC] — DEPLOY · `c3ca6501` (migration `0133_drop_shipping_aggregator`) live on production
+Executor: Main Session. Owner: "ya commit dan push, lalu deploy dan verifikasi di produksi".
+- **Pre-checks:** CI `success` on `c3ca6501`; deploy queue empty; latest full backup `tokophi-20261202-143730.dump` (14:37 UTC) plus a table-level dump taken right before the deploy (`/tmp/pre0133-shipping_aggregator.dump` on the VPS, `pg_dump -t shipping_aggregator -Fc`, 5.3 KB).
+- **Deploy:** Coolify `leih9ijpungnmkd3qwtjjwbi`, 15:33 → 15:55 UTC (~22 min, image builds). All 7 web containers on `c3ca6501` and `(healthy)`; `migrate` and `seed` `Exited (0)`.
+- **Verified on production (read-only):** `to_regclass('shipping_aggregator')` NULL; enum `aggregator_provider` absent; `__drizzle_migrations` 134 rows, newest stamp `1787600012000`; `kiriminaja_areas` 7,030 and `kelurahan` 78,764 rows intact. `ops/tokophi-probe.sh` exit 0 (incl. `ongkir_rates` 2 rates; disk 55%, 40 GB free).
+- **Rollback path (unused):** restore the one-row table from the table dump above.
+
 ### [2026-12-02 15:30 UTC] — DB · KiriminAja cleanup step A: migration `0133_drop_shipping_aggregator` (step B declined)
 Executor: Main Session. Owner: "ya jalankan langkah A, untuk langkah B biarkan dulu demo tetap ramai" + "untuk demo pesanan bukan di hilangkan jika perlu tambahkan untuk view demo lebih komplex".
 - **Migration `0133`** (hand-written, idempotent `drop table if exists` / `drop type if exists`, journal stamp `1787600012000` > head): drops `shipping_aggregator` (1 row, keys wiped by `0132`, 0 readers, no FK in) and enum `aggregator_provider` (no other column used it, checked on production). KEPT: `kiriminaja_areas`, `kelurahan` (+ `ka_kelurahan_id`), `orders.ka_order_id`, `orders.ka_payment_status`.
