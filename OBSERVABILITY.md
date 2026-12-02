@@ -24,12 +24,11 @@ Probe: admin|https://app.tokophi.com/|307|TBD|2000
 Probe: super-admin|https://rich.tokophi.com/|307|TBD|2000
 Probe: storefront-demo|https://toko.tokophi.com/|200|TBD|2000
 
-Two checks that decide whether the shop can SELL are POSTs and do not fit the one-line format; they
-are run by `ops/tokophi-probe.sh` (search) and by hand / Super Admin → Pengaturan → "Tes koneksi
-KiriminAja" (rates) and count as configured probes all the same:
+Two checks that decide whether the shop can SELL are POSTs and do not fit the one-line format; both are
+run by `ops/tokophi-probe.sh` and count as configured probes all the same:
 
-- `ongkir-search` — `POST https://app.tokophi.com/api/public/ongkir` body `{"op":"search","q":"Semarang"}` → 200 containing `Semarang` (proves Postgres).
-- `ongkir-rates` — `POST …/api/public/ongkir` body `{"op":"rates","storeSlug":"<slug>","destinationId":<id>,"items":[{"handle","variant","qty"}],"itemValue":<idr>}` for a seeded route → 200 with a non-empty `rates` list, never `SHIPPING_QUOTE_UNAVAILABLE` (proves the courier API accepts our IP). Was red 2026-09-07 (allow-list); **green 2026-09-09 and again 2026-09-11** (4 rates cod=2 originFrom=pickup sample=jne:REG23 Rp16000). ⚠️ Green here proves the SANDBOX endpoint answers; production runs `KIRIMINAJA_ENV=sandbox` (Task 8.9).
+- `ongkir-search` (`db_ongkir`) — `POST https://app.tokophi.com/api/public/ongkir` body `{"op":"search","q":"Semarang"}` → 200 containing area rows (proves Postgres).
+- `ongkir-rates` (`ongkir_rates`, in the probe since 2026-12-02) — `POST …/api/public/ongkir` body `{"op":"rates","storeSlug":"batiknusantara","destinationId":<first id from the search answer>,"items":[{"handle":<first product on the demo shop's /produk>,"qty":1}]}` → `ok:true` with at least one rate (`"cost":`). Proves the demo store's Mengantar account is connected and the partner API answers. Read-only: a quote creates no order and no booking. Override with `TOKOPHI_PROBE_RATES_STORE` / `TOKOPHI_PROBE_RATES_SHOP`; skip with `TOKOPHI_PROBE_RATES=0`. ⚠️ It watches the DEMO store only: a merchant whose own Mengantar account is not connected stays invisible to it (measured 2026-12-02: search and this probe green while 9 stores awaiting owner consent quoted nothing).
 
 ## What actually exists (all of it verified by reading the file named)
 
@@ -37,7 +36,7 @@ KiriminAja" (rates) and count as configured probes all the same:
 |---|---|---|---|
 | L1 | `ops/tokophi-watchdog.sh` — `docker start` for app containers left in `created`/`exited`; heartbeat to `/var/log/tokophi-watchdog.log` | **on the VPS**, cron every minute | 2026-07-14 shape: Coolify built but never started the containers |
 | L1b | `ops/tokophi-docker-cleanup.sh` — disk broom | on the VPS, hourly | 2026-07-18 shape: disk 100 % → Postgres crash-loop |
-| L2 | **`ops/tokophi-probe.sh`** — the four checks: 5 public hosts, `POST /api/public/ongkir {op:"search"}`, disk % + free GB over ssh, L1 heartbeat freshness; pages a human after 3 consecutive failures | **must run OFF the box** (laptop / second VPS / CI), `*/5` cron | a container that is `running` and unhealthy — L1 structurally cannot see it |
+| L2 | **`ops/tokophi-probe.sh`** — the checks: 5 public hosts, `POST /api/public/ongkir {op:"search"}`, `{op:"rates"}` for the demo store, disk % + free GB over ssh, L1 heartbeat freshness; pages a human after 3 consecutive failures | **must run OFF the box** (laptop / second VPS / CI), `*/5` cron | a container that is `running` and unhealthy — L1 structurally cannot see it; a shop that cannot price shipping |
 | T-11 | `ops/check-deploy-currency.sh` — Coolify's own `application_deployment_queues` vs the running image tag | on the VPS | a wedged serial deploy queue: all hosts green on OLD code (2026-08-06) |
 | env | `GET /api/health/env` (`apps/admin/app/api/health/env/route.ts`) — names + presence of every required env var, **never a value**; gated on the `x-cron-secret` header (`lib/cron-auth.ts`), fails closed | one request after every deploy | a value saved in Coolify that never reached the container |
 | cron | `cron_runs` (migration `0091`) — one upserted row per sidecar with its self-reported `interval_sec`; rendered at Super Admin → Analitik → Sistem (`app/(platform)/analitik/cron-liveness.ts`) in red once overdue | in-app | `cron-tracking` silent for a week while `awbFilled` sat at 0 |

@@ -15,6 +15,9 @@
 # THE FOUR CHECKS, each aimed at an observed failure shape:
 #   1. HTTP on the 5 public surfaces          → shapes #1, #2 (site down / stale-failed deploy)
 #   2. POST /api/public/ongkir {op:"search"}  → shapes #3, #4 (a 200 from a container whose DB is gone)
+#   2b. POST /api/public/ongkir {op:"rates"} for the demo store → the store can actually PRICE a
+#       parcel (Mengantar account connected, partner API reachable). Search can be green while this
+#       is red — measured 2026-12-02: every store without a connected Mengantar account quoted nothing.
 #   3. Disk % + free GB over ssh              → shape #4, BEFORE it becomes an outage
 #   4. L1 watchdog heartbeat freshness        → "who watches the watchdog"
 #
@@ -88,6 +91,15 @@ SURFACES=(
 # in recovery — that is precisely what 503'd the storefront for two hours.
 DB_PROBE_URL="${TOKOPHI_PROBE_DB_URL:-https://app.tokophi.com/api/public/ongkir}"
 DB_PROBE_BODY='{"op":"search","q":"Semarang"}'
+
+# The SELL-ABILITY probe (2b). Search proves Postgres; it says nothing about whether a shop can quote
+# shipping — and with Mengantar the only carrier (SOM-9), no quote = no order. Uses the DEMO store
+# (owner-attached Mengantar account) so the check is about the platform path, not about one merchant's
+# setup. Read-only: a quote creates no order and no booking.
+# The destination comes from the search answer above and the product handle from the demo shop's own
+# catalogue, so nothing here goes stale when the catalogue changes. Set TOKOPHI_PROBE_RATES=0 to skip.
+RATES_STORE_SLUG="${TOKOPHI_PROBE_RATES_STORE:-batiknusantara}"
+RATES_SHOP_URL="${TOKOPHI_PROBE_RATES_SHOP:-https://batiknusantara.tokophi.id/produk}"
 
 # ---------------------------------------------------------------------------- plumbing
 mkdir -p "$STATE_DIR" 2>/dev/null || true
@@ -212,6 +224,29 @@ elif printf '%s' "$db_body" | grep -q 'belum dikonfigurasi'; then
   record db_ongkir fail "shipping not configured (MENGANTAR_ENV unset) — the DB was never reached, so this proves NOTHING about Postgres"
 else
   record db_ongkir fail "POST /api/public/ongkir op=search → 200 but no rows: $(printf '%s' "$db_body" | head -c 200)"
+fi
+
+# ---------------------------------------------------------------------------- 2b. can the shop quote?
+# Judged on the BODY: `{"ok":true,"rates":[…≥1…]}`. Anything else is a red shop even when every host
+# answers 200 — exactly the 2026-09-07 shape (courier API refused us) and the 2026-12-02 shape (store
+# not connected to Mengantar). A prerequisite we could not resolve (no destination, no product) is
+# reported as its own failure so it is never mistaken for "the courier is down".
+if [ "${TOKOPHI_PROBE_RATES:-1}" != "0" ]; then
+  dest_id="$(printf '%s' "$db_body" | grep -oE '"id":[0-9]+' | head -1 | cut -d: -f2)"
+  handle="$(curl -sS --max-time "$CURL_TIMEOUT" "$RATES_SHOP_URL" 2>/dev/null \
+    | grep -oE '/produk/[a-z0-9-]+' | grep -v '^/produk/$' | head -1 | cut -d/ -f3)"
+  if [ -z "$dest_id" ] || [ -z "$handle" ]; then
+    record ongkir_rates fail "could not build a quote request (destination='${dest_id:-none}' product='${handle:-none}') — search or the demo catalogue gave nothing to quote"
+  else
+    rates_body="$(curl -sS --max-time "$CURL_TIMEOUT" -X POST "$DB_PROBE_URL" -H 'Content-Type: application/json' \
+      -d "{\"op\":\"rates\",\"storeSlug\":\"$RATES_STORE_SLUG\",\"destinationId\":$dest_id,\"items\":[{\"handle\":\"$handle\",\"qty\":1}]}" 2>/dev/null || true)"
+    if printf '%s' "$rates_body" | grep -q '"ok":true' && printf '%s' "$rates_body" | grep -q '"cost":'; then
+      n_rates="$(printf '%s' "$rates_body" | grep -oE '"cost":' | wc -l | tr -d ' ')"
+      record ongkir_rates ok "POST /api/public/ongkir op=rates ($RATES_STORE_SLUG → area $dest_id) → $n_rates rate(s)"
+    else
+      record ongkir_rates fail "POST /api/public/ongkir op=rates ($RATES_STORE_SLUG → area $dest_id) → no rates: $(printf '%s' "$rates_body" | head -c 200) — check the store's Mengantar account (Super Admin → Pengiriman) and the partner API"
+    fi
+  fi
 fi
 
 # ---------------------------------------------------------------------------- 3+4. disk + heartbeat

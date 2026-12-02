@@ -8,6 +8,17 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 14:20 UTC] — FIX + OPS · paid-after-cancel warning on the order page, `ongkir_rates` probe, `npm ci` on the main checkout (REVIEW-1202 follow-up)
+Executor: Main Session. Owner: "ya jalankan npm ci di checkout utama, tambah badge lunas setelah batal dan cek tarif di probe, lalu commit dan push".
+- **Paid-after-cancel warning (Seller):** new pure rule `apps/admin/lib/paid-after-cancel.ts` (+ `paid-after-cancel.test.ts`, 7 tests: plugin payment on `batal`, `retur` title, transfer wording, silent on live/completed, unpaid, COD, and when a `refunds` row exists). `pesanan/[id]/order-detail.tsx` renders it in the payment card as `role="alert"` (`data-paid-after-cancel`). Since SOM-6a nothing else told the seller that a buyer's money that landed after the cancel must be returned from the store's own bank / gateway account. No data, schema or action change.
+- **Probe:** `ops/tokophi-probe.sh` check 2b `ongkir_rates` — `POST /api/public/ongkir {op:"rates"}` for the demo store, destination taken from the search answer, product from the demo `/produk` page; green = `ok:true` with ≥1 rate. Env: `TOKOPHI_PROBE_RATES_STORE`, `TOKOPHI_PROBE_RATES_SHOP`, `TOKOPHI_PROBE_RATES=0`. `OBSERVABILITY.md` and the `uptime.yml` step name updated.
+- **Main checkout:** `npm ci` in `~/Projects/tokophi` (no dev server or test was running there; only MCP servers from the npx cache had it as cwd): `drizzle-orm` 0.36.4 → **0.45.4**, matching the lockfile.
+- **Verification:**
+  - `paid-after-cancel.test.ts` 7/7; with `p2-polish-guards`, `provider-label`, `no-silent-delete` 62/62.
+  - `tsc -p apps/admin --noEmit` exit 0 (a stale `apps/admin/.next/dev/types` for the deleted KiriminAja webhook was moved aside for the run and restored; it is gitignored dev output). `npm run lint -w @tokophi/admin` 0 errors (12 pre-existing warnings). `verify-source-size` ok.
+  - Probe against production: exit 0 with `ongkir_rates … batiknusantara → area 5498 → 2 rate(s)`. Red path: `TOKOPHI_PROBE_RATES_STORE` = a store awaiting Mengantar consent → `FAIL ongkir_rates` with the store's refusal, exit 1. `TOKOPHI_PROBE_RATES=0` skips the check.
+  - Browser (production build of `apps/admin` on a throwaway `ai-testdb` database, migrated + seeded; one cancelled order's payment set to `qris`/`berhasil`/`autolaris`; owner password set on that throwaway DB only): the warning shows on the cancelled+paid order, not on a paid live order nor on a cancelled unpaid order; 1440 and 390 px, no horizontal overflow, 0 console and page errors. Server stopped, database dropped, temp files removed.
+
 ### [2026-12-02 13:55 UTC] — AUDIT · REVIEW-1202 checklist A closed: full `test:db` + production probe
 Executor: Main Session.
 - **`npm run test:db`:** clean worktree from `origin/main` (`7abfc82a`) + `npm ci` from the lockfile, throwaway `ai-testdb` PG16 database → **296/296 files, 2,667/2,667 tests passed, 0 skipped** (83 s). Worktree and test databases removed afterwards.

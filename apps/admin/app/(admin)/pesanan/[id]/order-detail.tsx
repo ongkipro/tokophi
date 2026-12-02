@@ -47,6 +47,7 @@ import {
 } from "@/components/admin/pesanan/shipping-label";
 import { createOrderPayment } from "@/lib/actions/payments";
 import { markTransferPaid } from "@/lib/actions/transfer-payment";
+import { paidAfterCancel } from "@/lib/paid-after-cancel";
 import {
   checkAutolarisOrderPayment,
   confirmAutolarisPaymentManual,
@@ -228,6 +229,14 @@ export function OrderDetail({
   const cancelled = order.status === "batal";
   const returned = order.status === "retur";
   const isTerminal = cancelled || returned || order.status === "selesai";
+  // The buyer paid (a gateway callback/Advice that landed after the cancel, or a transfer marked paid)
+  // on an order that is now terminal. Since SOM-6a nothing else on this page says the money must go
+  // back — `lib/paid-after-cancel.ts` decides; the payment card renders it.
+  const refundWarning = paidAfterCancel({
+    orderStatus: order.status,
+    payment: payment ? { status: payment.status, method: payment.method, provider: payment.provider } : null,
+    hasRefundRecord: refund != null,
+  });
 
   // Two DIFFERENT facts, deliberately not collapsed into one:
   //   booked   — the courier aggregator accepted the pickup request (orders.ka_order_id).
@@ -1441,6 +1450,19 @@ export function OrderDetail({
                   >
                     {PAY_STATUS[payment.expired ? "kedaluwarsa" : payment.status].label}
                   </span>
+                </div>
+              )}
+              {refundWarning && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs"
+                  data-paid-after-cancel
+                >
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
+                  <div className="space-y-0.5">
+                    <div className="font-medium text-amber-700 dark:text-amber-400">{refundWarning.title}</div>
+                    <div className="text-muted-foreground">{refundWarning.body}</div>
+                  </div>
                 </div>
               )}
               {payment?.status === "menunggu" && !payment.expired && payment.expiresAtLabel && (

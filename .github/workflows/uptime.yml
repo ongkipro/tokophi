@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Probe production (HTTP surfaces + Postgres via ongkir search)
+      - name: Probe production (HTTP surfaces + Postgres via ongkir search + demo-store ongkir rates)
         env:
           TOKOPHI_PROBE_SKIP_SSH: "1"
           TOKOPHI_PROBE_FAIL_THRESHOLD: "1"
