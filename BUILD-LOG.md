@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 13:30 UTC] — OPS DOC · REVIEW-1202: follow-up list for the 9 stores awaiting Mengantar consent (private repo)
+Executor: Main Session.
+- **Added (private `ongkipro/tokophi-internal`):** `ops/2026-12-02-mengantar-pending-consent-stores.md` — the 9 `awaiting_consent` stores with readiness (pickup address, Mengantar area, mobile phone, products, orders), priority order, owner steps (Pengaturan → Alamat → "Simpan alamat"; Pengaturan → Pengiriman → "Hubungkan Mengantar"; expected "Dipakai di checkout"), team steps, a read-only re-check query, and a follow-up table. Linked from the private review report (blocker 0).
+- **Public repo:** pointer only in `specs/docs/tasks/OPEN.md`; no store names, owner names, emails or phone numbers (repo is PUBLIC; PR #530 boundary).
+- **Source:** read-only production query on 2026-12-02 (aggregates per store, no PII). UI labels checked against `mengantar-card.tsx`, `sender-address-card.tsx`, `jasa-kirim-card.tsx`, `mengantar-account.ts`; `connectMengantar` refuses under impersonation (`apps/admin/lib/actions/mengantar.ts:147`). Docs only; nothing written to production.
+
 ### [2026-12-02 12:20 UTC] — SEC + DOCS · Two-tier public/private doc split (`ongkipro/tokophi-internal`) & public-repo hygiene guard (branch `chore/public-docs-split`)
 Executor: Antigravity Execution Pass (worktree `/home/ongki/Projects/tokophi-public-hygiene`, synced with `origin/main` `dfc93346`).
 - **Private companion repo (`ongkipro/tokophi-internal`, verified `PRIVATE`, commits `f62750c`..`d697aab`):** Created private repository holding live infrastructure topology (`ops/INFRASTRUCTURE.md`), operational/account-rotation/bootstrap/go-live runbooks, unredacted `DEPLOY`/`SLA-DRP` archives, 19 internal security/system audit reports (incl. latest `2026-12-02-tokophi-full-system-review.md` synced from `dfc93346` & `audit-2026-08-01/`), KiriminAja MitraAPI UAT artifacts + Mengantar commercial readiness, collaborator handovers, and 11 MB `wireframes/` archive (83 files total).

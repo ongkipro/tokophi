@@ -12,6 +12,8 @@ This file is a navigation handoff. It is not a second task board.
 Full system & needs review (overall, Seller, Super Admin, buyer, affiliate): moved to private repo `ongkipro/tokophi-internal` (`audits/2026-12-02-tokophi-full-system-review.md`).
 **DRAFT, not yet reviewed by the owner** — none of its recommendations are active tasks. Review it first (checklist at its end), then move approved items into root `TASKS.md`.
 
+🔴 **Action (2026-12-02): 9 active stores cannot take orders.** Their Mengantar accounts await the OWNER's consent (`awaiting_consent`), so checkout quotes no shipping. The store list and owner steps live in the private repo `ongkipro/tokophi-internal` (`ops/2026-12-02-mengantar-pending-consent-stores.md`). Never set consent by SQL or from Super Admin.
+
 ## ▶ Resume here — 2026-11-13
 
 Production: dedicated host since 2026-11-01, release `fc843b29` (2026-11-15: #481 FK indexes, migration `0126` — 127 migrations), before it `5efd052b` (2026-11-14: #476 affiliate programme + #477 UI polish + #479 V11 — **affiliate area OPEN**, programme on for the demo store only; #473/#471 buyer account, dormant — BUILD-LOG 2026-11-14 09:15; on top of #469 plugins, #468 pricing, #465 PAY-RETRY, #466 store-level provider), probe green — `STATUS.md`. Deploys are
