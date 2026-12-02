@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Download, MoreHorizontal, PackageCheck, Eye, XCircle, CheckCircle2, Info, AlertTriangle, Handshake } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { useCan } from "@/components/admin/permissions";
 import { ReturnSummary, type CourierReturnRow } from "@/components/admin/pesanan/return-summary";
@@ -208,8 +209,9 @@ export function PesananClient({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-[34%] pl-4">Produk</TableHead>
                   <TableHead>Pembeli</TableHead>
-                  <TableHead className="text-right">Dibayar Pembeli</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Total Pesanan</TableHead>
+                  <TableHead>Pembayaran</TableHead>
+                  <TableHead>Status Pesanan</TableHead>
                   <TableHead>Jasa Kirim</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
@@ -217,8 +219,8 @@ export function PesananClient({
               <TableBody>
                 {rows.length === 0 && (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={6} className="h-40 whitespace-normal text-center text-muted-foreground">
-                      <EmptyState tab={tab} filtered={Boolean(filters.q || filters.courier || filters.method)} />
+                    <TableCell colSpan={7} className="whitespace-normal">
+                      <OrderEmptyState tab={tab} hasOrders={counts.semua > 0} filtered={Boolean(filters.q || filters.courier || filters.method)} />
                     </TableCell>
                   </TableRow>
                 )}
@@ -244,14 +246,13 @@ export function PesananClient({
 
                     <TableCell className="py-3 text-right">
                       <div className="text-sm font-medium tabular-nums">{IDR(o.total)}</div>
-                      <div className="text-xs text-muted-foreground">
+                    </TableCell>
+
+                    <TableCell className="py-3">
+                      <PaymentBadge paid={o.paid} />
+                      <div className="mt-1 text-xs text-muted-foreground">
                         {o.paymentMethod ? (PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod) : "Tanpa pembayaran"}
                       </div>
-                      {!o.paid && (
-                        <Badge variant="secondary" className="mt-1 border-0 bg-amber-500/15 font-medium text-amber-700 dark:text-amber-400">
-                          Belum dibayar
-                        </Badge>
-                      )}
                     </TableCell>
 
                     <TableCell className="py-3">
@@ -309,26 +310,18 @@ export function PesananClient({
             }
             cards={
               rows.length === 0 ? (
-                <div className="px-4 py-12 text-center text-sm text-muted-foreground">
-                  <EmptyState tab={tab} filtered={Boolean(filters.q || filters.courier || filters.method)} />
-                </div>
+                <OrderEmptyState tab={tab} hasOrders={counts.semua > 0} filtered={Boolean(filters.q || filters.courier || filters.method)} />
               ) : (
                 rows.map((o) => (
                   <DataCard
                     key={o.id}
                     href={`/pesanan/${o.number}`}
-                    // The card's `href` is meant to make the whole row tappable, but the link is only as
-                    // tall as what it wraps — measured at 390px it was a 186×20 strip, i.e. the order
-                    // number's own line height. `min-h-11` gives the anchor the 44px it was promising.
                     title={
-                      <span className="flex min-h-11 items-center">
-                        <span className="truncate font-mono text-sm font-medium">{o.id}</span>
+                      <span className="flex min-h-11 flex-col justify-center gap-0.5">
+                        <span className="font-mono text-sm font-medium">{o.id}</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{timeAgo(o.minutesAgo)}</span>
                       </span>
                     }
-                    meta={timeAgo(o.minutesAgo)}
-                    badge={<OrderStatusBadge status={o.status} />}
-                    // `h-11` only here: this branch renders below `md`, so the desktop table's rows
-                    // keep their compact 28px buttons.
                     actions={<RowAction o={o} canWrite={canWrite} pending={pending} onAdvance={request} className="h-11 px-4" />}
                     media={<OrderProductCell lines={o.lines} lineCount={o.lineCount} />}
                   >
@@ -336,17 +329,14 @@ export function PesananClient({
                       {o.buyer}
                       {o.city ? <span className="text-muted-foreground"> · {o.city}</span> : null}
                     </DataRow>
-                    <DataRow label="Dibayar" strong>
-                      {IDR(o.total)}
+                    <DataRow label="Total" strong>{IDR(o.total)}</DataRow>
+                    <DataRow label="Pembayaran">
+                      <PaymentBadge paid={o.paid} />
                       <div className="text-xs font-normal text-muted-foreground">
                         {o.paymentMethod ? (PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod) : "Tanpa pembayaran"}
                       </div>
-                      {!o.paid && (
-                        <Badge variant="secondary" className="mt-1 border-0 bg-amber-500/15 font-medium text-amber-700 dark:text-amber-400">
-                          Belum dibayar
-                        </Badge>
-                      )}
                     </DataRow>
+                    <DataRow label="Status pesanan"><OrderStatusBadge status={o.status} /></DataRow>
                     <DataRow label="Jasa Kirim">
                       {o.courier ? (
                         <>
@@ -425,6 +415,10 @@ export function PesananClient({
   );
 }
 
+function PaymentBadge({ paid }: { paid: boolean }) {
+  return <Badge variant={paid ? "success" : "warning"}>{paid ? "Dibayar" : "Belum dibayar"}</Badge>;
+}
+
 // "Kurir melaporkan kendala" — the tracking poller's `problem` outcome, made visible.
 //
 // It sits in the Jasa Kirim column rather than the Status column because it is NOT a status: the
@@ -439,8 +433,8 @@ function ProblemBadge({ o }: { o: OrderListRow }) {
   if (!o.problem) return null;
   return (
     <Badge
-      variant="secondary"
-      className="mt-1 border-0 bg-red-500/15 font-medium text-red-700 dark:text-red-400"
+      variant="destructive"
+      className="mt-1"
       title={o.problemNote ?? "Kurir melaporkan kendala pengiriman."}
     >
       <AlertTriangle className="size-3" /> Kendala
@@ -536,15 +530,8 @@ function cancelCopy(o: OrderListRow | undefined): string {
   return parts.join(" ");
 }
 
-function EmptyState({ tab, filtered }: { tab: OrderTab; filtered: boolean }) {
-  if (filtered) return <>Tidak ada pesanan yang cocok dengan pencarian/filter ini.</>;
-  if (tab === "belum_bayar") {
-    return (
-      <span className="mx-auto block max-w-md text-sm leading-relaxed">
-        Tidak ada pesanan yang menunggu pembayaran. Semua pesanan yang masih berjalan sudah lunas —
-        yang gagal bayar berakhir di tab Pengembalian/Pembatalan.
-      </span>
-    );
-  }
-  return <>Belum ada pesanan di tab ini.</>;
+function OrderEmptyState({ tab, hasOrders, filtered }: { tab: OrderTab; hasOrders: boolean; filtered: boolean }) {
+  if (filtered) return <EmptyState kind="filter" title="Tidak ada pesanan yang cocok" desc="Ubah pencarian atau filter untuk melihat hasil lain." />;
+  if (!hasOrders) return <EmptyState kind="kosong" title="Belum ada pesanan" desc="Pesanan dari toko Anda akan muncul di sini." />;
+  return <EmptyState kind="filter" title={tab === "belum_bayar" ? "Tidak ada pesanan menunggu pembayaran" : "Tidak ada pesanan di tab ini"} />;
 }

@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, Loader2, PauseCircle, Plug, ShieldAlert } 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
+import { Alert, AlertDescription } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Switch } from "@tokophi/ui/switch";
@@ -201,22 +202,24 @@ export function PluginCard() {
           </CardHeader>
           <CardContent className="space-y-5">
             {k.brokenAt && (
-              <div role="alert" className="flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
+              <Alert variant="destructive">
+                <AlertTriangle aria-hidden />
+                <AlertDescription>
                   Kelola menolak kredensial toko ini sejak {fmt(k.brokenAt)}. Pengiriman dihentikan. Tempel ulang URL & secret
                   dari Kelola lalu simpan — pesanan yang tertunda akan dikirim otomatis.
-                </span>
-              </div>
+                </AlertDescription>
+              </Alert>
             )}
             {!k.encryptionReady && (
-              <p role="alert" className="text-sm text-red-700">Server belum siap menyimpan kredensial terenkripsi. Hubungi tim TokoΦ.</p>
+              <Alert variant="destructive">
+                <AlertDescription>Server belum siap menyimpan kredensial terenkripsi. Hubungi tim TokoΦ.</AlertDescription>
+              </Alert>
             )}
 
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {k.configured ? (
                 <>
-                  <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
+                  <CheckCircle2 className="size-4 text-success" aria-hidden />
                   <span>Terhubung ke</span>
                   <code className="break-all rounded bg-muted px-1.5 py-0.5 text-xs">{k.maskedUrl}</code>
                   <span className="text-muted-foreground">sejak {fmt(k.connectedAt)}</span>

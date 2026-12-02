@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Clock, CheckCircle2 } from "lucide-react";
 import { Card } from "@tokophi/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { Button } from "@tokophi/ui/button";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { getFinanceSummary, getEarnings, getChannelMix, type Period } from "@/lib/data/finance";
@@ -48,12 +49,10 @@ export default async function PenghasilanPage({
 
       <PeriodTabs days={days} />
       {mismatches.length > 0 && (
-        <Card className="border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
-          <p className="flex items-center gap-2 text-sm font-medium">
-            <AlertTriangle className="size-4 text-amber-600" />
-            {num(mismatches.length)} pesanan perlu direkonsiliasi
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+        <Alert variant="warning" role="note" className="p-4">
+          <AlertTriangle aria-hidden />
+          <AlertTitle>{num(mismatches.length)} pesanan perlu direkonsiliasi</AlertTitle>
+          <AlertDescription>
             Periksa alokasi checkout, biaya admin yang kita tagihkan, dan ledger pada{" "}
             {mismatches.slice(0, 3).map((row, index) => (
               <span key={row.orderNumber}>
@@ -64,8 +63,8 @@ export default async function PenghasilanPage({
               </span>
             ))}
             {mismatches.length > 3 && `, serta ${num(mismatches.length - 3)} lainnya`}.
-          </p>
-        </Card>
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* The split that gives this page its reason to exist. Same two figures as Keuangan's header,
@@ -73,7 +72,7 @@ export default async function PenghasilanPage({
       <div className="grid gap-3 sm:grid-cols-2">
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="size-4 text-emerald-600" /> Sudah dilepas
+            <CheckCircle2 className="size-4 text-success" /> Sudah dilepas
           </p>
           <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.balance.available)}</p>
           <p className="mt-1 text-xs text-muted-foreground">Pesanan selesai — dananya sudah jadi saldo.</p>
@@ -83,7 +82,7 @@ export default async function PenghasilanPage({
         </Card>
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="size-4 text-amber-600" /> Belum dilepas
+            <Clock className="size-4 text-warning" /> Belum dilepas
           </p>
           <p className="mt-1 text-3xl font-bold tabular-nums text-muted-foreground">{IDR(f.balance.pending)}</p>
           <p className="mt-1 text-xs text-muted-foreground tabular-nums">

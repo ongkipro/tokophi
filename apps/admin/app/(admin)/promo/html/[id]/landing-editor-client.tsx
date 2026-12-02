@@ -109,7 +109,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
             </div>
             <div className="flex shrink-0 gap-2">
               <Button variant="outline" size="sm" onClick={copyLink}>
-                {copied ? <Check className="mr-1.5 h-4 w-4 text-emerald-600" /> : <Copy className="mr-1.5 h-4 w-4" />}
+                {copied ? <Check className="mr-1.5 h-4 w-4 text-success" /> : <Copy className="mr-1.5 h-4 w-4" />}
                 Salin
               </Button>
               <Button variant="outline" size="sm" nativeButton={false} render={<a href={editor.shareUrl} target="_blank" rel="noreferrer" />}>
@@ -199,7 +199,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
           <p className="text-xs text-muted-foreground">
             Tempel isi HTML (bagian body). Form order + tombol &ldquo;Pesan Sekarang&rdquo; ditambahkan otomatis di
             bawah.{" "}
-            <strong className="text-amber-700 dark:text-amber-500">
+            <strong className="text-warning">
               HTML ini dijalankan apa adanya di halaman toko Anda, termasuk tag &lt;script&gt;.
             </strong>{" "}
             Jangan tempel kode dari sumber yang tidak Anda percaya — halaman ini memuat form pesanan
@@ -218,7 +218,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
 
       <div className="flex items-center justify-between gap-2">
         {editor.id ? (
-          <Button variant="outline" onClick={() => setConfirmOpen(true)} disabled={!canWrite || deleting} className="text-rose-600 hover:text-rose-700">
+          <Button variant="outline" onClick={() => setConfirmOpen(true)} disabled={!canWrite || deleting} className="text-destructive hover:text-destructive">
             <Trash2 className="mr-1.5 h-4 w-4" /> Hapus
           </Button>
         ) : (

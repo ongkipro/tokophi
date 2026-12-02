@@ -10,7 +10,6 @@ export type PageInput = {
   handle: string;
   body?: string;
   published: boolean;
-  template?: string;
 };
 
 const fields = (i: PageInput) => ({
@@ -22,7 +21,6 @@ const fields = (i: PageInput) => ({
   // (`page.body.trim() ? <Prose/> : …`); the editor must not disagree with it.
   body: i.body || null,
   status: (i.published ? "terbit" : "draft") as "terbit" | "draft",
-  template: i.template || "page",
   updatedAt: new Date(),
 });
 

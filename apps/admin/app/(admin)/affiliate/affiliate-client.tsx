@@ -48,11 +48,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 
 type Commission = AffiliateProgram["commissions"][number];
 
-const AFF_STATUS: Record<AffiliateRow["status"], { label: string; className: string }> = {
-  menunggu: { label: "Menunggu persetujuan", className: "bg-amber-500/10 text-amber-800 dark:text-amber-400" },
-  aktif: { label: "Aktif", className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
-  ditolak: { label: "Ditolak", className: "bg-muted text-muted-foreground" },
-  nonaktif: { label: "Nonaktif", className: "bg-muted text-muted-foreground" },
+const AFF_STATUS: Record<AffiliateRow["status"], { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
+  menunggu: { label: "Menunggu persetujuan", variant: "warning" },
+  aktif: { label: "Aktif", variant: "success" },
+  ditolak: { label: "Ditolak", variant: "secondary" },
+  nonaktif: { label: "Nonaktif", variant: "secondary" },
 };
 // Applicants first (they need a decision), then the ones earning, then the closed ones.
 const STATUS_ORDER: Record<AffiliateRow["status"], number> = { menunggu: 0, aktif: 1, nonaktif: 2, ditolak: 3 };
@@ -116,7 +116,7 @@ export function AffiliateClient({ program }: { program: AffiliateProgram }) {
 }
 
 function Banner({ tone, title, action, children }: { tone: "amber" | "indigo"; title: string; action: React.ReactNode; children: React.ReactNode }) {
-  const cls = tone === "amber" ? "border-amber-500/40 bg-amber-500/5" : "border-primary/30 bg-primary/5";
+  const cls = tone === "amber" ? "border-warning/40 bg-warning/5" : "border-primary/30 bg-primary/5";
   return (
     <div role="status" className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${cls}`}>
       <div className="min-w-0 text-sm">
@@ -474,14 +474,14 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
       <ul className="grid gap-3 md:hidden" aria-label="Daftar affiliate">
         {rows.map((a) => (
           <li key={a.id}>
-            <Card className={`gap-3 py-4 ${a.status === "menunggu" ? "ring-amber-500/40" : ""}`}>
+            <Card className={`gap-3 py-4 ${a.status === "menunggu" ? "ring-warning/40" : ""}`}>
               <CardContent className="grid gap-3 px-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">{a.name}</p>
                     <p className="wrap-anywhere text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</p>
                   </div>
-                  <Badge className={AFF_STATUS[a.status].className}>{AFF_STATUS[a.status].label}</Badge>
+                  <Badge variant={AFF_STATUS[a.status].variant}>{AFF_STATUS[a.status].label}</Badge>
                 </div>
                 {a.note && <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs italic text-muted-foreground">“{a.note}”</p>}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -548,7 +548,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
           </TableHeader>
           <TableBody>
             {rows.map((a) => (
-              <TableRow key={a.id} className={a.status === "menunggu" ? "bg-amber-500/5" : undefined}>
+              <TableRow key={a.id} className={a.status === "menunggu" ? "bg-warning/5" : undefined}>
                 <TableCell className="pl-4">
                   <div className="font-medium">{a.name}</div>
                   <div className="text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</div>
@@ -571,7 +571,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                   {a.heldIdr > 0 && <div className="text-xs text-muted-foreground">+{IDR(a.heldIdr)} ditahan</div>}
                 </TableCell>
                 <TableCell>
-                  <Badge className={AFF_STATUS[a.status].className}>{AFF_STATUS[a.status].label}</Badge>
+                  <Badge variant={AFF_STATUS[a.status].variant}>{AFF_STATUS[a.status].label}</Badge>
                   {a.linked && <div className="mt-1 text-xs text-muted-foreground">Terhubung ke akun affiliate</div>}
                 </TableCell>
                 <TableCell className="pr-4 text-right">

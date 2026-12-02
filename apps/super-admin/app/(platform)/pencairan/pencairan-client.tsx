@@ -21,6 +21,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@tokophi/ui/dialog";
 import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, dateShort, num, timeAgo } from "@tokophi/lib/format";
@@ -28,7 +29,6 @@ import { IDR, dateShort, num, timeAgo } from "@tokophi/lib/format";
 import type { PayoutRow, PayoutStatus, PayoutSummary, PayoutPolicy } from "@/lib/data";
 import { processPayout, markPayoutPaid, rejectPayout } from "@/lib/actions";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
-import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 const STATUS_UI: Record<PayoutStatus, { label: string; variant: "warning" | "info" | "success" | "destructive" }> = {
@@ -121,6 +121,47 @@ export function PencairanClient({
     });
   }
 
+  const rowActions = (p: PayoutRow) => (
+      <div className="flex flex-wrap justify-end gap-1.5">
+        {p.status === "menunggu" && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="max-md:min-h-11 gap-1.5"
+            disabled={pending}
+            onClick={() => run(() => processPayout(p.id), `Pencairan ${p.storeName} diproses.`)}
+          >
+            <Send className="size-3.5" /> Proses
+          </Button>
+        )}
+        {p.status === "diproses" && (
+          <Button
+            size="sm"
+            className="max-md:min-h-11 gap-1.5"
+            disabled={pending}
+            onClick={() => {
+              setPaying(p);
+              setPayRef("");
+            }}
+          >
+            <CircleCheck className="size-3.5" /> Tandai lunas
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="max-md:min-h-11 gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={pending}
+          onClick={() => {
+            setRejecting(p);
+            setReason("");
+          }}
+        >
+          <Ban className="size-3.5" /> Tolak
+        </Button>
+      </div>
+  );
+
   const stats = [
     {
       label: "Menunggu diproses",
@@ -175,22 +216,48 @@ export function PencairanClient({
       {/* QUEUE */}
       <Card className="gap-0 py-0">
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="border-b p-2">
-          <TabStrip>
-            <TabsList className="w-max">
+            <TabsList className="w-max max-md:w-full max-md:flex-wrap max-md:justify-start max-md:group-data-horizontal/tabs:h-auto">
               {TABS.map((t) => (
-                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5 max-md:min-h-11 max-md:flex-none">
                   {t.label}
                   <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{count(t.key)}</span>
                 </TabsTrigger>
               ))}
             </TabsList>
-          </TabStrip>
         </Tabs>
 
         {rows.length === 0 ? (
-          <EmptyState icon={Banknote} title="Tidak ada permintaan pencairan di tab ini" />
+          <EmptyState
+            icon={Banknote}
+            kind={payouts.length ? "filter" : "kosong"}
+            title={payouts.length ? "Tidak ada pencairan di tab ini" : "Belum ada permintaan pencairan"}
+          />
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable
+            cards={rows.map((p) => (
+              <div key={p.id}>
+                <DataCard
+                  href={`/toko/${p.storeId}`}
+                  className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
+                  title={<span className="wrap-anywhere text-sm font-medium">{p.storeName}</span>}
+                  badge={<Badge variant={STATUS_UI[p.status].variant}>{STATUS_UI[p.status].label}</Badge>}
+                >
+                  <DataRow label="Jumlah" strong>{IDR(p.amount)}</DataRow>
+                  <DataRow label="Rekening tujuan">
+                    <span className="block wrap-anywhere tabular-nums">{p.bankName ?? "—"} · {p.bankAccount ?? "—"}</span>
+                    {p.bankHolder && <span className="block wrap-anywhere text-xs text-muted-foreground">{p.bankHolder}</span>}
+                  </DataRow>
+                  <DataRow label={p.paidAt ? "Selesai" : "Diminta"}>
+                    {p.paidAt ? dateShort(new Date(p.paidAt).getTime()) : timeAgo(p.minutesAgo)}
+                  </DataRow>
+                  {p.note && (p.status === "gagal" || p.status === "selesai") && (
+                    <DataRow label={p.status === "gagal" ? "Alasan penolakan" : "Referensi"}><span className="wrap-anywhere">{p.note}</span></DataRow>
+                  )}
+                </DataCard>
+                {open(p) && <div className="px-4 pb-3">{rowActions(p)}</div>}
+              </div>
+            ))}
+            table={
             <Table>
               <TableHeader>
                 <TableRow>
@@ -247,44 +314,7 @@ export function PencairanClient({
                     </TableCell>
                     <TableCell className="text-right">
                       {open(p) ? (
-                        <div className="flex justify-end gap-1.5">
-                          {p.status === "menunggu" && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="gap-1.5"
-                              disabled={pending}
-                              onClick={() => run(() => processPayout(p.id), `Pencairan ${p.storeName} diproses.`)}
-                            >
-                              <Send className="size-3.5" /> Proses
-                            </Button>
-                          )}
-                          {p.status === "diproses" && (
-                            <Button
-                              size="sm"
-                              className="gap-1.5"
-                              disabled={pending}
-                              onClick={() => {
-                                setPaying(p);
-                                setPayRef("");
-                              }}
-                            >
-                              <CircleCheck className="size-3.5" /> Tandai lunas
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            disabled={pending}
-                            onClick={() => {
-                              setRejecting(p);
-                              setReason("");
-                            }}
-                          >
-                            <Ban className="size-3.5" /> Tolak
-                          </Button>
-                        </div>
+                        rowActions(p)
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
@@ -293,7 +323,8 @@ export function PencairanClient({
                 ))}
               </TableBody>
             </Table>
-          </div>
+            }
+          />
         )}
       </Card>
 

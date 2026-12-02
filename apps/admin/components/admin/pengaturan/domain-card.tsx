@@ -21,21 +21,14 @@ const isLocked = (domain: StoreDomainRow) =>
 // final `active` transition are real. The seller can only promote a domain after the provider reports
 // both hostname and certificate active.
 
-type StatusMeta = { label: string; tone: "muted" | "amber" | "green" | "red"; hint: string };
+type StatusMeta = { label: string; variant: "secondary" | "warning" | "success" | "destructive"; hint: string };
 const STATUS: Record<StoreDomainRow["status"], StatusMeta> = {
-  pending: { label: "Belum diverifikasi", tone: "muted", hint: "Tambahkan record DNS di bawah, lalu klik Verifikasi." },
-  verifying: { label: "Menunggu DNS", tone: "amber", hint: "Record belum terbaca. DNS bisa perlu waktu hingga beberapa jam." },
-  provisioning: { label: "Menunggu aktivasi", tone: "amber", hint: "Kepemilikan terverifikasi. Sertifikat keamanan sedang diterbitkan otomatis." },
-  active: { label: "Aktif", tone: "green", hint: "Domain melayani tokomu." },
-  error: { label: "Bermasalah", tone: "red", hint: "" },
-  disabled: { label: "Nonaktif", tone: "muted", hint: "" },
-};
-
-const toneClass: Record<StatusMeta["tone"], string> = {
-  muted: "bg-muted text-muted-foreground",
-  amber: "bg-amber-100 text-amber-800",
-  green: "bg-emerald-100 text-emerald-800",
-  red: "bg-red-100 text-red-700",
+  pending: { label: "Belum diverifikasi", variant: "secondary", hint: "Tambahkan record DNS di bawah, lalu klik Verifikasi." },
+  verifying: { label: "Menunggu DNS", variant: "warning", hint: "Record belum terbaca. DNS bisa perlu waktu hingga beberapa jam." },
+  provisioning: { label: "Menunggu aktivasi", variant: "warning", hint: "Kepemilikan terverifikasi. Sertifikat keamanan sedang diterbitkan otomatis." },
+  active: { label: "Aktif", variant: "success", hint: "Domain melayani tokomu." },
+  error: { label: "Bermasalah", variant: "destructive", hint: "" },
+  disabled: { label: "Nonaktif", variant: "secondary", hint: "" },
 };
 
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -58,7 +51,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
         title="Salin"
       >
         <span className="truncate">{value}</span>
-        {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+        {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-success" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
       </button>
     </div>
   );
@@ -139,7 +132,7 @@ function DomainRowActions({
           <LifeBuoy className="mr-1 h-3.5 w-3.5" /> Ajukan perubahan
         </Button>
       ) : (
-        <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-red-600" disabled={rowBusy} title="Hapus domain" onClick={() => setConfirmOpen(true)}>
+        <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" disabled={rowBusy} title="Hapus domain" onClick={() => setConfirmOpen(true)}>
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       )}
@@ -222,7 +215,7 @@ export function DomainCard() {
           </p>
           <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/30 p-4">
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
+              <ShieldCheck className="h-5 w-5 shrink-0 text-success" />
               <div className="min-w-0">
                 <p className="truncate font-mono text-sm font-medium">
                   {systemDomain || <span className="text-muted-foreground">memuat…</span>}
@@ -233,7 +226,7 @@ export function DomainCard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Badge className="bg-emerald-100 text-emerald-800">Aktif</Badge>
+              <Badge variant="success">Aktif</Badge>
               {systemDomain && (
                 <Button
                   size="sm"
@@ -311,13 +304,13 @@ export function DomainCard() {
                           <Star className="h-3 w-3" /> Utama
                         </Badge>
                       )}
-                      <Badge className={toneClass[meta.tone]}>{meta.label}</Badge>
+                      <Badge variant={meta.variant}>{meta.label}</Badge>
                     </div>
                     {canWrite && <DomainRowActions d={d} rowBusy={rowBusy} run={run} />}
                   </div>
 
                   <p className="mt-1.5 flex items-start gap-1.5 text-xs text-muted-foreground">
-                    {meta.tone === "amber" && <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />}
+                    {meta.variant === "warning" && <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />}
                     {d.status === "error" && d.lastError
                       ? d.lastError
                       : d.status === "active"

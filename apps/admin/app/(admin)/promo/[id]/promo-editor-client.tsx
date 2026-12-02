@@ -102,7 +102,7 @@ export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; 
           </div>
           <div className="flex shrink-0 gap-2">
             <Button variant="outline" size="sm" onClick={copyLink}>
-              {copied ? <Check className="mr-1.5 h-4 w-4 text-emerald-600" /> : <Copy className="mr-1.5 h-4 w-4" />}
+              {copied ? <Check className="mr-1.5 h-4 w-4 text-success" /> : <Copy className="mr-1.5 h-4 w-4" />}
               Salin
             </Button>
             <Button variant="outline" size="sm" nativeButton={false} render={<a href={editor.shareUrl} target="_blank" rel="noreferrer" />}>

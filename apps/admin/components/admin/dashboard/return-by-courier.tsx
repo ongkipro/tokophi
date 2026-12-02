@@ -11,7 +11,7 @@ import type { ReturnSummary } from "@/lib/data/dashboard";
  * ── N55: THE VERDICT MAY NOT BE CARRIED BY COLOUR ALONE (WCAG 1.4.1) ─────────────────────────────
  *
  * Each row's judgement — is this courier's return rate a problem? — was the bar's colour and nothing
- * else: `rate > 5 ? bg-destructive : bg-emerald-500/70`, beside a neutral "x,x%" that reads the same
+ * else: `rate > 5 ? bg-destructive : bg-success/70`, beside a neutral "x,x%" that reads the same
  * either way. Nothing in the row's TEXT said which side of the line it fell on, so a red/green
  * colour-blind merchant, a screen-reader user, and anyone printing the dashboard in greyscale all
  * got the number without the finding. This is the third site of the class; the money strip's sales
@@ -62,7 +62,7 @@ export function ReturnByCourier({ returns: r }: { returns: ReturnSummary }) {
                 <span className="w-24 shrink-0 truncate text-sm font-medium">{c.courier}</span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                   <div
-                    className={cn("h-full rounded-full", bad ? "bg-destructive" : "bg-emerald-500/70")}
+                    className={cn("h-full rounded-full", bad ? "bg-destructive" : "bg-success/70")}
                     style={{ width: `${Math.min(100, Math.max(rate, c.returned ? 4 : 0))}%` }}
                   />
                 </div>
@@ -71,7 +71,7 @@ export function ReturnByCourier({ returns: r }: { returns: ReturnSummary }) {
                     keeps a screen reader from announcing it twice. */}
                 {bad
                   ? <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-destructive" />
-                  : <ShieldCheck aria-hidden className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+                  : <ShieldCheck aria-hidden className="size-3.5 shrink-0 text-success" />}
                 {/* `share()`, not `rate.toFixed(1) + "%"`. This rendered "0.0%" — an ASCII decimal
                     POINT — on an id-ID panel where the money tile directly above it says "0,0%",
                     measured in a browser 2026-08-06. It is a part of a whole, so it is not `pct()`

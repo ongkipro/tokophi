@@ -10,7 +10,7 @@ import { createPage, updatePage, deletePage, type PageInput } from "@/lib/action
 import { useCan } from "@/components/admin/permissions";
 import { useStoreHost } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
-import { ArrowLeft, ChevronDown, Check, Globe, Trash2 } from "lucide-react";
+import { ArrowLeft, Globe, Trash2 } from "lucide-react";
 
 import {
   Card,
@@ -23,12 +23,6 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
 import { RichTextEditor } from "@tokophi/ui/rich-text-editor";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@tokophi/ui/dropdown-menu";
 import { type CmsPage } from "@/lib/types/domain";
 
 // ---- helpers ----
@@ -40,12 +34,6 @@ function slugify(s: string): string {
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
 }
-
-const TEMPLATE_OPTIONS: { value: string; label: string }[] = [
-  { value: "page", label: "page" },
-  { value: "page.contact", label: "page.contact" },
-  { value: "page.full-width", label: "page.full-width" },
-];
 
 // REMOVED (Task 5.16): `seedBody(title)`, which manufactured "Selamat datang di halaman <judul>…"
 // from the page title. It was already unreachable — the editor initialises from `page.body ?? ""`
@@ -60,7 +48,7 @@ const META_LIMIT = 160; // hard cap; 120–155 is the ideal window (see metaTone
 
 // Char-counter colour for the plain title fields: muted, amber near the cap, red at it.
 const counterClass = (len: number, max: number) =>
-  len >= max ? "text-red-500" : len >= max * 0.9 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground";
+  len >= max ? "text-destructive" : len >= max * 0.9 ? "text-warning" : "text-muted-foreground";
 
 export function PageEditor({ page }: { page?: CmsPage }) {
   const isEdit = Boolean(page);
@@ -72,7 +60,6 @@ export function PageEditor({ page }: { page?: CmsPage }) {
   const [handleEdited, setHandleEdited] = React.useState(Boolean(page));
   const [body, setBody] = React.useState(page ? page.body ?? "" : "");
   const [published, setPublished] = React.useState(page?.published ?? true);
-  const [template, setTemplate] = React.useState(page?.template ?? "page");
   const [seoTitle, setSeoTitle] = React.useState("");
   const [metaDesc, setMetaDesc] = React.useState("");
 
@@ -92,7 +79,6 @@ export function PageEditor({ page }: { page?: CmsPage }) {
     handle: effectiveHandle,
     body,
     published,
-    template,
   });
   const handleSave = () => {
     if (!canWrite) {
@@ -154,9 +140,9 @@ export function PageEditor({ page }: { page?: CmsPage }) {
     metaLen === 0
       ? "text-muted-foreground"
       : metaLen < 120
-        ? "text-amber-600 dark:text-amber-400"
+        ? "text-warning"
         : metaLen <= 155
-          ? "text-emerald-600 dark:text-emerald-400"
+          ? "text-success"
           : "text-destructive";
 
   const topBarTitle = isEdit ? title || "Tanpa judul" : "Tambah halaman";
@@ -248,11 +234,11 @@ export function PageEditor({ page }: { page?: CmsPage }) {
               <div className="max-w-2xl rounded-md border border-border bg-background p-3">
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Globe className="size-3" />
-                  <span className="truncate text-emerald-700 dark:text-emerald-500">
+                  <span className="truncate text-success">
                     {storeHost} › halaman › {previewHandle}
                   </span>
                 </div>
-                <p className="mt-1 truncate text-base font-medium text-blue-700 dark:text-blue-400">
+                <p className="mt-1 truncate text-base font-medium text-info">
                   {previewTitle}
                 </p>
                 <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
@@ -357,45 +343,6 @@ export function PageEditor({ page }: { page?: CmsPage }) {
               </p>
             </CardContent>
           </Card>
-
-          {/* Template tema */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Template tema</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      className="w-full justify-between font-mono text-xs font-normal"
-                    >
-                      {template}
-                      <ChevronDown className="text-muted-foreground" />
-                    </Button>
-                  }
-                />
-                <DropdownMenuContent className="w-(--anchor-width)">
-                  {TEMPLATE_OPTIONS.map((o) => (
-                    <DropdownMenuItem
-                      key={o.value}
-                      onClick={() => setTemplate(o.value)}
-                      className="font-mono text-xs"
-                    >
-                      {o.value === template ? (
-                        <Check className="text-emerald-500" />
-                      ) : (
-                        <span className="size-4" />
-                      )}
-                      {o.label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardContent>
-          </Card>
-
         </div>
       </div>
     </div>

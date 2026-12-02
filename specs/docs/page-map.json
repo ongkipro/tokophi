@@ -3264,9 +3264,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/account/src/pages/belum-dibuka.astro",
-          "layout": [
-            "Layout"
-          ],
+          "layout": [],
           "data": [],
           "lib": [
             "availability"
@@ -3372,9 +3370,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/account/src/pages/masuk.astro",
-          "layout": [
-            "Layout"
-          ],
+          "layout": [],
           "data": [],
           "lib": [
             "dev-signin",
@@ -3383,7 +3379,7 @@
           "locals": true,
           "db": false,
           "gate": [],
-          "setHtml": true,
+          "setHtml": false,
           "tests": [
             "apps/account/src/lib/availability.test.ts"
           ],
@@ -3530,7 +3526,7 @@
           ],
           "data": [],
           "lib": [],
-          "locals": true,
+          "locals": false,
           "db": false,
           "gate": [],
           "setHtml": false,
@@ -3549,8 +3545,7 @@
             "auth"
           ],
           "lib": [
-            "nav",
-            "view"
+            "nav"
           ],
           "locals": true,
           "db": true,
@@ -3764,8 +3759,7 @@
             "affiliate"
           ],
           "lib": [
-            "nav",
-            "view"
+            "nav"
           ],
           "locals": true,
           "db": true,

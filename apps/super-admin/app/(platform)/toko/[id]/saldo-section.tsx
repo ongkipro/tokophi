@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from "@tokophi/ui/alert";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, dateShort as fmtDateShort, dateTimeShort, num } from "@tokophi/lib/format";
 
@@ -229,7 +230,25 @@ export function SaldoSection({
             <EmptyState title="Belum ada transaksi" />
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <ResponsiveTable
+                cards={rows.map((m) => {
+                  const k = KIND_UI[m.kind] ?? { label: m.kind, variant: "secondary" as const };
+                  const st = LEDGER_STATUS_UI[m.status] ?? { label: m.status, variant: "secondary" as const };
+                  return (
+                    <DataCard key={m.id} title={<span className="wrap-anywhere text-sm font-medium">{k.label}</span>} badge={<Badge variant={st.variant}>{st.label}</Badge>}>
+                      <DataRow label="Jumlah" strong>
+                        <span className={m.amount < 0 ? "text-destructive" : "text-success"}>{m.amount < 0 ? "−" : "+"}{IDR(Math.abs(m.amount))}</span>
+                      </DataRow>
+                      <DataRow label="Tanggal">{dateTime(m.createdAt)}</DataRow>
+                      {m.orderNumber ? (
+                        <DataRow label="Pesanan"><span className="wrap-anywhere font-mono text-xs">{m.orderNumber}</span></DataRow>
+                      ) : m.note && (
+                        <DataRow label="Catatan"><span className="wrap-anywhere">{m.note}</span></DataRow>
+                      )}
+                    </DataCard>
+                  );
+                })}
+                table={
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -275,7 +294,8 @@ export function SaldoSection({
                     })}
                   </TableBody>
                 </Table>
-              </div>
+                }
+              />
               <ListPagination page={page} total={total} pageSize={perPage} unit="entri" hrefFor={href} />
             </>
           )}

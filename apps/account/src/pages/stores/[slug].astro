@@ -3,12 +3,16 @@
 // external handoff ("Kunjungi toko"), and unlink (ACC-8) behind a confirmation. A store I am not
 // actively linked to — unknown, another buyer's, or one I unlinked — is the same 404.
 import Layout from "../../layouts/Layout.astro";
-import ProductThumb from "../../components/ProductThumb.astro";
+import InitialsAvatar from "../../components/InitialsAvatar";
+import ButtonLink from "../../components/ButtonLink";
+import ConfirmAction from "../../components/ConfirmAction";
+import OrderRow from "../../components/OrderRow.astro";
+import Panel from "../../components/Panel.astro";
 import { db } from "@tokophi/db";
-import { IDR, waLink } from "@tokophi/lib/format";
+import { waLink } from "@tokophi/lib/format";
 import { myOrders, myStore, unlinkStore } from "../../data/orders";
 import { signInUrl } from "../../lib/nav";
-import { initials, statusOf, whenLong } from "../../lib/order-view";
+import { initials, whenLong } from "../../lib/order-view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
@@ -22,75 +26,31 @@ if (Astro.request.method === "POST") {
 const orders = await myOrders(db, account.id, { toko: store.slug }, 5);
 const wa = store.whatsapp ? waLink(store.whatsapp) : null;
 ---
-<Layout title={store.name} active="toko" back={{ href: "/stores", label: "Kembali ke Toko" }}>
-  <div class="store-profile-hero">
-    <span class="store-mark" aria-hidden="true">{initials(store.name)}</span>
-    <div class="store-profile-hero-text">
-      <h1>{store.name}</h1>
-      <span>Terhubung sejak {whenLong(store.linkedAt)}</span>
+<Layout title={store.name} active="toko" back={{ href: "/stores", label: "Kembali ke toko" }}>
+  <header class="flex flex-wrap items-center gap-3">
+    <InitialsAvatar initials={initials(store.name)} size="lg" />
+    <div class="min-w-0 grow wrap-anywhere">
+      <h1 class="text-2xl font-bold tracking-tight">{store.name}</h1>
+      <p class="text-sm text-muted-foreground">Terhubung sejak {whenLong(store.linkedAt)}</p>
     </div>
-    <a href={store.origin} rel="noopener noreferrer" class="button primary">Kunjungi toko</a>
-  </div>
-
-  <div class="detail-grid buyer-grid">
-    <section class="store-orders-section" aria-labelledby="orders-h">
-      <h2 class="store-orders-heading" id="orders-h">Pesanan Anda di sini</h2>
-      {orders.length === 0 ? (
-        <p>Belum ada pesanan tersimpan dari toko ini.</p>
-      ) : (
-        <div class="store-order-list">
-          {orders.map((o) => {
-            const s = statusOf(o);
-            return (
-              <a href={`/orders/${encodeURIComponent(o.number)}`} class="store-order-row-link">
-                <article class="store-order-row">
-                  <div class="store-order-row-header">
-                    <div class="store-order-row-meta">
-                      <strong>{whenLong(o.placedAt)}</strong>
-                      <span class="num">{o.number}</span>
-                    </div>
-                    <span class={`badge ${s.badge}`}>{s.label}</span>
-                  </div>
-                  <div class="store-order-row-body">
-                    <ProductThumb src={o.thumb} large />
-                    <div class="store-order-row-summary">
-                      <strong class="store-order-row-title">{o.firstLine ?? "Pesanan"}</strong>
-                      <span class="store-order-row-qty">{o.items} barang</span>
-                      {o.lineCount > 1 && <span class="store-order-row-more">+ {o.lineCount - 1} produk lainnya</span>}
-                    </div>
-                    <div class="store-order-row-total">
-                      <span>Total belanja</span>
-                      <strong class="num">{IDR(o.totalIdr)}</strong>
-                    </div>
-                  </div>
-                </article>
-              </a>
-            );
-          })}
-        </div>
-      )}
-      {store.orders > orders.length && <a class="link-button" href={`/orders?toko=${encodeURIComponent(store.slug)}`}>Semua {store.orders} pesanan dari toko ini →</a>}
+    <ButtonLink href={store.origin} rel="noopener noreferrer" className="min-h-11">Kunjungi toko</ButtonLink>
+  </header>
+  <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <section aria-labelledby="store-orders" class="flex min-w-0 flex-col gap-3">
+      <h2 id="store-orders" class="font-semibold">Pesanan Anda di toko ini</h2>
+      {orders.length === 0 ? <p class="text-sm text-muted-foreground">Belum ada pesanan tersimpan dari toko ini.</p> :
+        <ul class="divide-y border-y" role="list">{orders.map((order) => <OrderRow order={order} showStore={false} />)}</ul>}
+      {store.orders > orders.length && <ButtonLink variant="outline" className="min-h-11 self-start" href={`/orders?toko=${encodeURIComponent(store.slug)}`}>Semua {store.orders} pesanan</ButtonLink>}
     </section>
-
-    <div class="stack">
-      <section class="section-card" aria-labelledby="rel-h">
-        <h2 id="rel-h">Riwayat dengan toko ini</h2>
-        <dl class="transaction-refs refs-plain">
-          <div><dt>Pesanan tersimpan</dt><dd>{store.orders}</dd></div>
-          {store.firstOrderAt && <div><dt>Pesanan pertama</dt><dd>{whenLong(store.firstOrderAt)}</dd></div>}
-          {store.lastOrderAt && <div><dt>Pesanan terakhir</dt><dd>{whenLong(store.lastOrderAt)}</dd></div>}
-        </dl>
-        {wa && <a class="button secondary" href={wa} rel="noopener noreferrer" target="_blank">WhatsApp {store.name}</a>}
-        <p class="store-privacy">{store.name} hanya melihat pesanan yang Anda buat di tokonya, dan bahwa pesanan itu tersimpan di akun. Isi akun ini dan pesanan dari toko lain tidak dibagikan.</p>
-      </section>
-
-      <details class="confirm-details unlink-row">
-        <summary class="link-danger">Putuskan {store.name}</summary>
-        <form method="post" class="confirm-body">
-          <p>Pesanan dari {store.name} tidak lagi tampil di akun ini; data di toko tidak berubah. Menyimpan pesanan berikutnya menghubungkannya lagi. Yakin memutus <strong>{store.name}</strong>? {store.orders} pesanan akan hilang dari akun ini.</p>
-          <button class="button danger" type="submit">Ya, putuskan</button>
-        </form>
-      </details>
-    </div>
+    <Panel title="Hubungan dengan toko">
+      <dl class="flex flex-col gap-2">
+        <div class="flex justify-between gap-3"><dt>Pesanan tersimpan</dt><dd class="text-right tabular-nums">{store.orders}</dd></div>
+        {store.firstOrderAt && <div class="flex justify-between gap-3"><dt>Pesanan pertama</dt><dd class="text-right">{whenLong(store.firstOrderAt)}</dd></div>}
+        {store.lastOrderAt && <div class="flex justify-between gap-3"><dt>Pesanan terakhir</dt><dd class="text-right">{whenLong(store.lastOrderAt)}</dd></div>}
+      </dl>
+      {wa && <ButtonLink className="h-auto min-h-11 self-start whitespace-normal" variant="outline" href={wa} rel="noopener noreferrer" target="_blank">Hubungi toko via WhatsApp</ButtonLink>}
+      <p class="border-t pt-3 text-muted-foreground">Toko ini dapat melihat bahwa pesanannya tersimpan, tetapi tidak dapat melihat isi akun atau pesanan Anda di toko lain.</p>
+      <ConfirmAction client:load title="Putuskan toko" submit="Ya, putuskan toko" description={`Pesanan dari ${store.name} tidak lagi tampil di akun ini. Data di toko tidak berubah. Anda bisa terhubung lagi dengan menyimpan pesanan dari toko ini dan memberi persetujuan baru.`} />
+    </Panel>
   </div>
 </Layout>

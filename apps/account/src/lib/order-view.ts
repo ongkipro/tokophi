@@ -1,23 +1,24 @@
-// Buyer-facing words for order facts (the hub, the detail page, the receipt). Plain Indonesian, never
-// the Seller's internal vocabulary. Badge classes are the prototype's (`prototype.css` .badge.*).
+// Buyer-facing order words and shared status tones (hub, detail, and receipt).
 import { waLink } from "@tokophi/lib/format";
 import { complaintLine } from "@tokophi/lib/complaint-service";
 import { returnWindowLine } from "@tokophi/lib/return-window";
 import { STATUS_TABS, isUnpaid, type OrderFilter, type StatusTab } from "../data/orders";
 
-export const ORDER_STATUS: Record<string, { label: string; badge: string }> = {
-  baru: { label: "Pesanan baru", badge: "warning" },
-  diproses: { label: "Sedang diproses", badge: "processing" },
-  dikirim: { label: "Dalam pengiriman", badge: "shipped" },
-  selesai: { label: "Pesanan selesai", badge: "done" },
-  batal: { label: "Pesanan dibatalkan", badge: "guest" },
-  retur: { label: "Pengembalian barang diproses", badge: "processing" },
+type StatusBadge = "info" | "warning" | "success" | "destructive" | "secondary";
+
+export const ORDER_STATUS: Record<string, { label: string; badge: StatusBadge }> = {
+  baru: { label: "Pesanan baru", badge: "info" },
+  diproses: { label: "Sedang diproses", badge: "warning" },
+  dikirim: { label: "Dalam pengiriman", badge: "info" },
+  selesai: { label: "Pesanan selesai", badge: "success" },
+  batal: { label: "Pesanan dibatalkan", badge: "destructive" },
+  retur: { label: "Retur", badge: "warning" },
 };
-const UNPAID = { label: "Menunggu pembayaran", badge: "warning" };
+const UNPAID = { label: "Menunggu pembayaran", badge: "warning" } as const;
 
 /** The one status a buyer reads first: an owed prepaid payment outranks the fulfilment state. */
 export const statusOf = (x: { status: string; payment: { method: string; status: string } | null }) =>
-  isUnpaid(x) ? UNPAID : (ORDER_STATUS[x.status] ?? { label: x.status, badge: "guest" });
+  isUnpaid(x) ? UNPAID : (ORDER_STATUS[x.status] ?? { label: x.status, badge: "secondary" as const });
 
 export const PAYMENT_METHOD: Record<string, string> = {
   transfer: "Transfer bank",
@@ -59,15 +60,6 @@ export const complaintPeriodFor = (o: { status: string; complaintResolutionDays:
   isOnItsWay(o.status) ? complaintLine(o.complaintResolutionDays) : null;
 
 export const courierName = (c: string | null) => (c ? (COURIER[c.toLowerCase()] ?? c.toUpperCase()) : null);
-
-/** The order's next fact, as the hub card's link label and where it leads. */
-export function nextStep(x: { number: string; status: string; courier: string | null; awb: string | null; payment: { method: string; status: string } | null }) {
-  const base = `/orders/${encodeURIComponent(x.number)}`;
-  if (isUnpaid(x)) return { label: "Selesaikan pembayaran", href: `${base}#pembayaran` };
-  if (x.status === "dikirim" && x.awb) return { label: "Lacak paket", href: `${base}#pengiriman` };
-  if (x.status === "baru" || x.status === "diproses" || x.status === "dikirim") return { label: "Lihat perkembangan", href: `${base}#pengiriman` };
-  return { label: "Lihat rincian pesanan", href: base };
-}
 
 /** `?q=&toko=&status=` → a filter the data layer can trust (unknown status = `semua`). */
 export function parseOrderFilter(params: URLSearchParams): Required<OrderFilter> {

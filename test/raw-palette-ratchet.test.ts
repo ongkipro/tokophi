@@ -10,11 +10,15 @@ import {
   trackedSources,
 } from "./source-code";
 
-// UI-UNIFY Phase 5a — Super Admin uses semantic status/chart tokens (`success`, `warning`, `info`,
+// UI-UNIFY Phase 5a (Super Admin) + UI-REVIEW-1202 (Seller, Affiliate, Akun TokoΦ) — every surface
+// built on `@tokophi/ui` uses semantic status/chart tokens (`success`, `warning`, `info`,
 // `destructive`, `primary`, `secondary`, `muted`, `chart-1..5`), never raw Tailwind palette utility
 // classes (`bg-amber-500/12`, `text-emerald-600`, `border-rose-300`, …). Measured contrast for every
-// status token is pinned in `packages/ui/src/tone-contrast.test.ts`; this ratchet prevents raw
-// palette classes from creeping back into `apps/super-admin`.
+// status token is pinned in `packages/ui/src/tone-contrast.test.ts`; this ratchet keeps raw palette
+// classes out of those apps.
+//
+// The ONE exception, named: `apps/admin/components/theme/` renders STOREFRONT previews inside the
+// Store Builder, in the storefront's own palette (`apps/admin/app/globals.css` preview `@theme`).
 //
 // Uses `textWithoutComments` (not `codeOnly`) DELIBERATELY: Tailwind classes live inside JSX
 // attribute literals and string maps that are emitted to the browser as CSS classes. Stripping
@@ -26,7 +30,11 @@ export function rawPaletteClasses(text: string): string[] {
   return [...new Set([...text.matchAll(RAW_PALETTE_CLASS)].map((m) => m[0]))];
 }
 
-describe("super-admin uses semantic tokens (no raw Tailwind palette classes)", () => {
+// Surfaces on the shared token system. Storefront / landing / docs keep their own design language.
+const SCOPES = ["apps/super-admin/", "apps/admin/", "apps/affiliate/", "apps/account/"] as const;
+const EXEMPT = ["apps/admin/components/theme/"] as const;
+
+describe("admin-system surfaces use semantic tokens (no raw Tailwind palette classes)", () => {
   it("the detector itself catches raw palette strings, ignores comments, and allows semantic tokens", () => {
     const orig = readFileSync(path.join(REPO_ROOT, "apps/super-admin/components/bits.tsx"), "utf8");
     const mutated = orig.replace('variant: "warning"', 'variant: "warning", cls: "bg-amber-500/12 text-amber-700"');
@@ -38,11 +46,11 @@ describe("super-admin uses semantic tokens (no raw Tailwind palette classes)", (
   });
 
   it(
-    "zero non-test source files in apps/super-admin emit raw Tailwind palette classes",
+    "zero non-test source files in Super Admin, Seller, Affiliate and Akun TokoΦ emit raw Tailwind palette classes",
     () => {
       const offenders: string[] = [];
       for (const rel of trackedSources()) {
-        if (!rel.startsWith("apps/super-admin/") || isTestFile(rel)) continue;
+        if (!SCOPES.some((s) => rel.startsWith(s)) || EXEMPT.some((e) => rel.startsWith(e)) || isTestFile(rel)) continue;
         const hits = rawPaletteClasses(textOfFile(rel));
         if (hits.length > 0) offenders.push(`${rel}: ${hits.join(", ")}`);
       }

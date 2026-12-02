@@ -1,8 +1,10 @@
 ---
-// Komisi: one ledger across every programme of this account, filterable by state. The chosen state's
-// meaning is spelled out under the filter; each empty case says what would make rows appear.
+// One ledger across the signed-in affiliate's programmes, filterable by state.
 import Layout from "../layouts/Layout.astro";
-import Ledger from "../components/Ledger.astro";
+import CommissionLedger from "../components/CommissionLedger";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Badge } from "@tokophi/ui/badge";
+import ActionLink from "../components/ActionLink.astro";
 import { db } from "@tokophi/db";
 import { IDR, num } from "@tokophi/lib/format";
 import { COMMISSION_STATES, LEDGER_LIMIT, myCommissions, type CommissionState } from "../data/affiliate";
@@ -16,42 +18,27 @@ const state = (COMMISSION_STATES as readonly string[]).includes(raw ?? "") ? (ra
 const ledger = await myCommissions(db, account.id, { state });
 ---
 <Layout title="Komisi" active="komisi">
-  <div class="stack">
-    <header class="page-head">
-      <h1>Komisi</h1>
-      <p class="lead">Setiap pesanan yang memakai kode atau link Anda, dari semua toko. Data pembeli tidak ditampilkan.</p>
-    </header>
-    <nav class="filters" aria-label="Saring status komisi">
-      <a href="/komisi" aria-current={state === null ? "true" : undefined}>Semua</a>
-      {COMMISSION_STATES.map((s) => <a href={`/komisi?state=${s}`} aria-current={state === s ? "true" : undefined}>{STATE_LABEL[s].text}</a>)}
+  <div class="flex flex-col gap-5">
+    <h1>Komisi</h1>
+    <nav class="flex flex-wrap gap-2" aria-label="Saring status komisi">
+      <ActionLink variant={state === null ? "default" : "outline"} href="/komisi" aria-current={state === null ? "page" : undefined}>Semua</ActionLink>
+      {COMMISSION_STATES.map((s) => <ActionLink variant={state === s ? "default" : "outline"} href={"/komisi?state=" + s} aria-current={state === s ? "page" : undefined}>{STATE_LABEL[s].text}</ActionLink>)}
     </nav>
-    <script>
-      // Phones scroll the chip row sideways: bring the selected chip into view (no page scroll).
-      const row = document.querySelector<HTMLElement>(".filters");
-      const cur = row?.querySelector<HTMLElement>('[aria-current="true"]');
-      if (row && cur) row.scrollLeft = cur.offsetLeft - row.offsetLeft - 16;
-    </script>
-    {state && <p class="filter-note"><span class={`badge ${STATE_LABEL[state].tone}`}>{STATE_LABEL[state].text}</span> {STATE_MEANING[state]}</p>}
+    {state && <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Badge variant={STATE_LABEL[state].tone}>{STATE_LABEL[state].text}</Badge> <span>{STATE_MEANING[state]}</span></p>}
     {ledger.count === 0 ? (
-      <section class="card">
-        {state ? (
-          <>
-            <h2>Belum ada komisi berstatus "{STATE_LABEL[state].text}"</h2>
-            <p class="muted">Komisi berpindah status sendiri mengikuti pesanannya.</p>
-            <a class="button secondary" href="/komisi">Lihat semua komisi</a>
-          </>
-        ) : (
-          <>
-            <h2>Belum ada komisi</h2>
-            <p class="muted">Komisi muncul di sini begitu ada pembeli yang memesan lewat link atau kode Anda. Bagikan link toko Anda dari Ringkasan.</p>
-            <a class="button primary" href="/">Ke Ringkasan</a>
-          </>
-        )}
-      </section>
+      <Card>
+        <CardContent>
+          <div class="flex flex-col items-start gap-3">
+            <h2>{state ? "Belum ada komisi dengan status ini" : "Belum ada komisi"}</h2>
+            <p class="text-sm text-muted-foreground">{state ? "Pilih Semua untuk melihat komisi berstatus lain." : "Komisi muncul saat ada pesanan lewat link atau kode affiliate Anda."}</p>
+            {state ? <ActionLink variant="outline" href="/komisi">Lihat semua komisi</ActionLink> : <ActionLink href="/">Ke Ringkasan</ActionLink>}
+          </div>
+        </CardContent>
+      </Card>
     ) : (
       <>
-        <p class="small muted num"><strong>{num(ledger.count)} pesanan</strong> · total komisi <strong>{IDR(ledger.commissionIdr)}</strong>{ledger.count > LEDGER_LIMIT ? ` · menampilkan ${LEDGER_LIMIT} terbaru` : ""}</p>
-        <Ledger rows={ledger.rows} showStore caption={state ? `Komisi berstatus ${STATE_LABEL[state].text}` : "Riwayat komisi semua toko"} />
+        <p class="text-sm text-muted-foreground tabular-nums"><strong>{num(ledger.count)} pesanan</strong>{state !== "batal" && <> · Total tercatat <strong>{IDR(ledger.commissionIdr)}</strong>{state === null && " (termasuk komisi batal)"}</>}{ledger.count > LEDGER_LIMIT ? " · menampilkan " + LEDGER_LIMIT + " terbaru" : ""}</p>
+        <CommissionLedger rows={ledger.rows} showStore caption={state ? "Komisi berstatus " + STATE_LABEL[state].text : "Riwayat komisi semua toko"} />
       </>
     )}
   </div>

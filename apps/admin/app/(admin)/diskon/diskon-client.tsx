@@ -33,6 +33,7 @@ import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
 import { Progress } from "@tokophi/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@tokophi/ui/tabs";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,28 +51,26 @@ const TYPE_META: Record<DiscountType, { label: string; icon: React.ElementType }
   ongkir: { label: "Gratis Ongkir", icon: Truck },
 };
 
-const STATUS_META: Record<StatusKey, { label: string; className: string }> = {
+const STATUS_META: Record<StatusKey, { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
   aktif: {
     label: "Aktif",
-    className:
-      "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
+    variant: "success",
   },
   terjadwal: {
     label: "Terjadwal",
-    className:
-      "bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400",
+    variant: "info",
   },
   habis: {
     label: "Kuota habis",
-    className: "bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+    variant: "warning",
   },
   nonaktif: {
     label: "Nonaktif",
-    className: "bg-ink/10 text-muted-foreground",
+    variant: "secondary",
   },
   kadaluarsa: {
     label: "Kadaluarsa",
-    className: "bg-muted text-muted-foreground",
+    variant: "secondary",
   },
 };
 
@@ -109,7 +108,7 @@ function CopyButton({ code }: { code: string }) {
       variant="ghost"
       size="icon-xs"
       aria-label={`Salin kode ${code}`}
-      className="text-muted-foreground hover:text-foreground"
+      className="min-h-11 min-w-11 text-muted-foreground hover:text-foreground md:min-h-0 md:min-w-0"
       onClick={(e) => {
         e.stopPropagation();
         try {
@@ -121,7 +120,7 @@ function CopyButton({ code }: { code: string }) {
         setTimeout(() => setCopied(false), 1200);
       }}
     >
-      {copied ? <Check className="text-emerald-500" /> : <Copy />}
+      {copied ? <Check className="text-success" /> : <Copy />}
     </Button>
   );
 }
@@ -159,7 +158,7 @@ function TypeBadge({ type }: { type: DiscountType }) {
 
 function StatusBadge({ status }: { status: StatusKey }) {
   const meta = STATUS_META[status];
-  return <Badge className={meta.className}>{meta.label}</Badge>;
+  return <Badge variant={meta.variant}>{meta.label}</Badge>;
 }
 
 function UsageCell({ used, limit }: { used: number; limit: number }) {
@@ -196,7 +195,7 @@ function RowActions({ id }: { id: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon-sm" aria-label="Aksi diskon">
+          <Button variant="ghost" size="icon-sm" aria-label="Aksi diskon" className="min-h-11 min-w-11 md:min-h-0 md:min-w-0">
             <MoreHorizontal />
           </Button>
         }
@@ -269,6 +268,25 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
     [filter, discounts],
   );
 
+  const empty = rows.length === 0 && (
+        <div className="flex flex-col items-center gap-2 py-10 text-center">
+          <Ticket className="size-6 text-muted-foreground" />
+          {/* "pada kategori ini" points at a tab. A store with zero discounts is not
+              on the wrong tab — it has never made one. */}
+          {discounts.length === 0 ? (
+            <>
+              <p className="text-sm font-medium">Belum ada diskon</p>
+              <p className="text-sm text-muted-foreground">
+                Buat kode promo pertama untuk mendorong pembeli menyelesaikan checkout.
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Tidak ada diskon pada kategori ini.
+            </p>
+          )}
+        </div>
+  );
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Diskon" desc="Kelola kode promo dan diskon otomatis.">
@@ -315,92 +333,93 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
         </div>
 
         <TabsContent value={filter}>
-          <Card className="py-0">
-            <CardContent className="px-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="pl-4">Kode</TableHead>
-                    <TableHead>Tipe</TableHead>
-                    <TableHead>Nilai</TableHead>
-                    <TableHead>Penggunaan</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Berakhir</TableHead>
-                    <TableHead className="w-10 pr-4" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((d) => {
-                    const ends = endsLabel(d.endsInDays);
-                    return (
-                      <TableRow
-                        key={d.id}
-                        className="cursor-pointer"
-                        onClick={() => router.push(`/diskon/${d.id}`)}
-                      >
-                        <TableCell className="pl-4">
-                          <div className="flex items-center gap-1">
-                            <span className="font-mono text-sm font-bold">{d.code}</span>
-                            <CopyButton code={d.code} />
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <TypeBadge type={d.type} />
-                        </TableCell>
-                        <TableCell className="font-medium tabular-nums">
-                          {discountValueLabel(d)}
-                        </TableCell>
-                        <TableCell>
-                          <UsageCell used={d.used} limit={d.limit} />
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={d.status} />
-                        </TableCell>
-                        <TableCell
-                          className={
-                            ends.muted
-                              ? "text-sm text-muted-foreground"
-                              : "text-sm tabular-nums"
-                          }
-                        >
-                          {ends.text}
-                        </TableCell>
-                        <TableCell
-                          className="pr-4 text-right"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <RowActions id={d.id} />
-                        </TableCell>
+          <ResponsiveTable
+            table={
+              <Card className="py-0">
+                <CardContent className="px-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="pl-4">Kode</TableHead>
+                        <TableHead>Tipe</TableHead>
+                        <TableHead>Nilai</TableHead>
+                        <TableHead>Penggunaan</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Berakhir</TableHead>
+                        <TableHead className="w-10 pr-4" />
                       </TableRow>
-                    );
-                  })}
-                  {rows.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={7}>
-                        <div className="flex flex-col items-center gap-2 py-10 text-center">
-                          <Ticket className="size-6 text-muted-foreground" />
-                          {/* "pada kategori ini" points at a tab. A store with zero discounts is not
-                              on the wrong tab — it has never made one. */}
-                          {discounts.length === 0 ? (
-                            <>
-                              <p className="text-sm font-medium">Belum ada diskon</p>
-                              <p className="text-sm text-muted-foreground">
-                                Buat kode promo pertama untuk mendorong pembeli menyelesaikan checkout.
-                              </p>
-                            </>
-                          ) : (
-                            <p className="text-sm text-muted-foreground">
-                              Tidak ada diskon pada kategori ini.
-                            </p>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((d) => {
+                        const ends = endsLabel(d.endsInDays);
+                        return (
+                          <TableRow
+                            key={d.id}
+                            className="cursor-pointer"
+                            onClick={() => router.push(`/diskon/${d.id}`)}
+                          >
+                            <TableCell className="pl-4">
+                              <div className="flex items-center gap-1">
+                                <span className="font-mono text-sm font-bold">{d.code}</span>
+                                <CopyButton code={d.code} />
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <TypeBadge type={d.type} />
+                            </TableCell>
+                            <TableCell className="font-medium tabular-nums">
+                              {discountValueLabel(d)}
+                            </TableCell>
+                            <TableCell>
+                              <UsageCell used={d.used} limit={d.limit} />
+                            </TableCell>
+                            <TableCell>
+                              <StatusBadge status={d.status} />
+                            </TableCell>
+                            <TableCell
+                              className={
+                                ends.muted
+                                  ? "text-sm text-muted-foreground"
+                                  : "text-sm tabular-nums"
+                              }
+                            >
+                              {ends.text}
+                            </TableCell>
+                            <TableCell
+                              className="pr-4 text-right"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <RowActions id={d.id} />
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                      {rows.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={7}>
+                            {empty}
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            }
+            cards={rows.length ? rows.map((d) => (
+              <DataCard
+                key={d.id}
+                title={<Link href={`/diskon/${d.id}`} className="block min-h-11 content-center font-mono font-semibold wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-ring">{d.code}</Link>}
+                badge={<StatusBadge status={d.status} />}
+                actions={<><CopyButton code={d.code} /><RowActions id={d.id} /></>}
+              >
+                <DataRow label="Tipe"><TypeBadge type={d.type} /></DataRow>
+                <DataRow label="Nilai" strong>{discountValueLabel(d)}</DataRow>
+                <DataRow label="Penggunaan">{num(d.used)} / {num(d.limit)}</DataRow>
+                <DataRow label="Berakhir">{endsLabel(d.endsInDays).text}</DataRow>
+              </DataCard>
+            )) : empty}
+          />
         </TabsContent>
       </Tabs>
     </div>

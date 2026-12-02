@@ -75,9 +75,9 @@ const LOW_STOCK = 20;
 // maxLength stop is signalled instead of the input silently refusing more keystrokes.
 const counterClass = (len: number, max: number) =>
   len >= max
-    ? "text-red-500"
+    ? "text-destructive"
     : len >= max * 0.9
-      ? "text-amber-600 dark:text-amber-400"
+      ? "text-warning"
       : "text-muted-foreground";
 
 // Parse a numeric string to a number (strip non-digits).
@@ -601,7 +601,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
 
         <div className="flex flex-wrap items-center gap-2">
           {status === "active" ? (
-            <Badge className="border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-400">
+            <Badge className="border-success/30 bg-success/10 text-success">
               Aktif
             </Badge>
           ) : (
@@ -950,7 +950,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   title={useVariantRows ? "Diatur per varian di kartu Varian" : undefined}
                 />
                 {!useVariantRows && qtyN > 0 && qtyN < LOW_STOCK && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                  <p className="text-xs text-warning">
                     Stok menipis
                   </p>
                 )}
@@ -1097,7 +1097,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               <div className="space-y-4">
                 {/* Berat — prioritas untuk ongkir */}
                 <div className="grid gap-2 sm:max-w-[50%]">
-                  <Label htmlFor="p-berat">Berat (gram) <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="p-berat">Berat (gram) <span className="text-destructive">*</span></Label>
                   <Input
                     id="p-berat"
                     inputMode="numeric"
@@ -1190,7 +1190,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               </div>
 
               <div className="max-w-2xl rounded-lg border bg-muted/30 p-3">
-                <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">
+                <p className="truncate text-xs text-success">
                   {seoUrl}
                 </p>
                 <p className="mt-0.5 truncate text-sm text-primary">

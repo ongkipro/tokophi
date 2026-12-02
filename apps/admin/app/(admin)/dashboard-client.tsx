@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Download, Truck, Landmark, ArrowRight } from "lucide-react";
+import { Alert } from "@tokophi/ui/alert";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { DateRangeSwitcher } from "@/components/admin/date-range-switcher";
@@ -112,13 +113,9 @@ export function DashboardClient({
       {/* 0 — shipping setup the platform now depends on (Mengantar). Server-decided: only when this
           viewer can fix it. Glyph + words; the link opens the exact Pengaturan section. */}
       {mengantarNotice && (
-        <div
-          role="status"
-          data-mengantar-notice
-          className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
-        >
+        <Alert variant="warning" role="status" data-mengantar-notice className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <Truck className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+            <Truck className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
             <div className="min-w-0">
               <p className="text-sm font-semibold">{mengantarNotice.title}</p>
               <p className="text-sm text-muted-foreground">{mengantarNotice.body}</p>
@@ -127,17 +124,13 @@ export function DashboardClient({
           <Button nativeButton={false} variant="outline" className="shrink-0 gap-1.5" render={<Link href={mengantarNotice.href} />}>
             {mengantarNotice.cta} <ArrowRight className="size-4" aria-hidden />
           </Button>
-        </div>
+        </Alert>
       )}
 
       {bankTransferNotice && (
-        <div
-          role="status"
-          data-bank-transfer-notice
-          className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
-        >
+        <Alert variant="warning" role="status" data-bank-transfer-notice className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <Landmark className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+            <Landmark className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
             <div className="min-w-0">
               <p className="text-sm font-semibold">{bankTransferNotice.title}</p>
               <p className="text-sm text-muted-foreground">{bankTransferNotice.body}</p>
@@ -146,7 +139,7 @@ export function DashboardClient({
           <Button nativeButton={false} variant="outline" className="shrink-0 gap-1.5" render={<Link href={bankTransferNotice.href} />}>
             {bankTransferNotice.cta} <ArrowRight className="size-4" aria-hidden />
           </Button>
-        </div>
+        </Alert>
       )}
 
       {/* 1 — what do I have to do right now? */}

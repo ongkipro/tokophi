@@ -32,7 +32,6 @@ import {
   TableRow,
 } from "@tokophi/ui/table";
 import { Button } from "@tokophi/ui/button";
-import { Checkbox } from "@tokophi/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,7 +79,7 @@ function RowActions({ id }: { id: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon-sm" aria-label="Aksi halaman">
+          <Button variant="ghost" size="icon-sm" aria-label="Aksi halaman" className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0">
             <MoreHorizontal />
           </Button>
         }
@@ -185,18 +184,13 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
 
       <Card className="py-0">
         <CardContent className="px-0">
-          <Table>
+          <Table className="table-fixed sm:table-auto">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-10 pl-4">
-                  <Checkbox aria-label="Pilih semua" />
-                </TableHead>
-                <TableHead className="w-[34%]">Judul</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Template</TableHead>
-                <TableHead className="text-right">Dilihat</TableHead>
-                <TableHead>Terakhir diubah</TableHead>
-                <TableHead className="w-10 pr-4" />
+                <TableHead className="pl-4 sm:w-[34%]">Judul</TableHead>
+                <TableHead className="w-20 sm:w-auto">Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Terakhir diubah</TableHead>
+                <TableHead className="w-14 sm:w-10"><span className="sr-only">Aksi</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -206,13 +200,7 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
                   className="group cursor-pointer"
                   onClick={() => router.push(`/halaman/${p.id}`)}
                 >
-                  <TableCell
-                    className="pl-4"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Checkbox aria-label={`Pilih ${p.title}`} />
-                  </TableCell>
-                  <TableCell className="max-w-sm">
+                  <TableCell className="max-w-sm pl-4">
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <Link
                         href={`/halaman/${p.id}`}
@@ -225,24 +213,17 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
                       <span className="truncate text-xs text-muted-foreground">
                         /halaman/{p.handle}
                       </span>
+                      <span className="text-xs text-muted-foreground sm:hidden">{daysAgoLabel(p.updatedDaysAgo)}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <PageStatusBadge published={p.published} />
                   </TableCell>
-                  <TableCell>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {p.template}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {num(p.views)}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">
                     {daysAgoLabel(p.updatedDaysAgo)}
                   </TableCell>
                   <TableCell
-                    className="pr-4 text-right"
+                    className="px-1.5 text-right sm:pr-4"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <RowActions id={p.id} />
@@ -251,7 +232,7 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
               ))}
               {rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7}>
+                  <TableCell colSpan={4}>
                     <div className="flex flex-col items-center gap-2 py-12 text-center">
                       <FileText className="size-6 text-muted-foreground" />
                       {/* "cocok" implies a filter. A store with no pages at all never set one. */}

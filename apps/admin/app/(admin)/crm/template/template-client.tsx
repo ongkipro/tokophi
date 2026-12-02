@@ -40,44 +40,44 @@ const typeMeta: Record<TemplType, { label: string; icon: React.ComponentType<{ c
   keranjang: {
     label: "Keranjang",
     icon: ShoppingCart,
-    badge: "border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-400",
-    dot: "bg-amber-500",
+    badge: "border-warning/30 bg-warning/10 text-warning",
+    dot: "bg-warning",
   },
   pembayaran: {
     label: "Pembayaran",
     icon: CreditCard,
-    badge: "border-red-200 bg-red-100 text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-400",
-    dot: "bg-red-500",
+    badge: "border-destructive/30 bg-destructive/10 text-destructive",
+    dot: "bg-destructive",
   },
   konfirmasi: {
     label: "Konfirmasi",
     icon: PackageCheck,
-    badge: "border-blue-200 bg-blue-100 text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/50 dark:text-blue-400",
-    dot: "bg-blue-500",
+    badge: "border-info/30 bg-info/10 text-info",
+    dot: "bg-info",
   },
   pascabeli: {
     label: "Pasca-beli",
     icon: MessageSquare,
-    badge: "border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-400",
-    dot: "bg-emerald-500",
+    badge: "border-success/30 bg-success/10 text-success",
+    dot: "bg-success",
   },
   ulasan: {
     label: "Ulasan",
     icon: Star,
-    badge: "border-yellow-200 bg-yellow-100 text-yellow-700 dark:border-yellow-900/50 dark:bg-yellow-950/50 dark:text-yellow-400",
-    dot: "bg-yellow-500",
+    badge: "border-warning/30 bg-warning/10 text-warning",
+    dot: "bg-warning",
   },
   repeat: {
     label: "Repeat",
     icon: Repeat,
-    badge: "border-violet-200 bg-violet-100 text-violet-700 dark:border-violet-900/50 dark:bg-violet-950/50 dark:text-violet-400",
-    dot: "bg-violet-500",
+    badge: "border-primary/30 bg-primary/10 text-primary",
+    dot: "bg-primary",
   },
   broadcast: {
     label: "Broadcast",
     icon: Megaphone,
-    badge: "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300",
-    dot: "bg-slate-500",
+    badge: "border-border bg-muted text-muted-foreground",
+    dot: "bg-muted-foreground",
   },
 };
 
@@ -203,9 +203,9 @@ function TemplateCard({ t }: { t: WaTemplate }) {
 
       {/* WhatsApp-style chat preview */}
       <div className="bg-muted/30 p-4">
-        <div className="relative max-w-[92%] rounded-2xl rounded-tl-sm bg-emerald-50 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground shadow-sm dark:bg-emerald-950/30">
+        <div className="relative max-w-[92%] rounded-2xl rounded-tl-sm bg-success/10 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground shadow-sm">
           {/* bubble tail */}
-          <span className="absolute -left-1 top-0 size-3 rotate-45 rounded-sm bg-emerald-50 dark:bg-emerald-950/30" aria-hidden />
+          <span className="absolute -left-1 top-0 size-3 rotate-45 rounded-sm bg-success/10" aria-hidden />
           {renderBody(filled)}
         </div>
       </div>

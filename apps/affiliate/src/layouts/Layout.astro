@@ -25,24 +25,26 @@ const NAV: { key: Section; href: string; label: string; icon: IconName }[] = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='white'%3E%CE%A6%3C/text%3E%3C/svg%3E" />
+    <script is:inline>
+      const theme = matchMedia("(prefers-color-scheme: dark)");
+      document.documentElement.classList.toggle("dark", theme.matches);
+      theme.addEventListener("change", (event) => document.documentElement.classList.toggle("dark", event.matches));
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='26' font-family='Arial,sans-serif' font-size='30' font-weight='700' text-anchor='middle'%3E%CE%A6%3C/text%3E%3C/svg%3E" />
     <link rel="preload" href="/assets/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>{`${title} · Affiliate TokoΦ`}</title>
   </head>
-  <body class={account ? "has-nav" : undefined}>
-    <a class="skip-link" href="#content">Langsung ke isi</a>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="brand" href="/" aria-label="Affiliate TokoΦ — ke Ringkasan">
-          <span class="brand-word">Toko<b>Φ</b></span><span class="brand-tag">Affiliate</span>
+  <body>
+    <a class="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-card focus:p-3" href="#content">Langsung ke isi</a>
+    <header class="border-b bg-card">
+      <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+        <a class="inline-flex min-h-11 items-center gap-2 rounded-md font-bold tracking-tight" href="/">
+          TokoΦ <span class="text-sm font-medium text-muted-foreground">Affiliate</span>
         </a>
         {account && (
-          <nav class="nav" aria-label="Menu affiliate">
+          <nav class="affiliate-nav fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 gap-1 border-t bg-card px-2 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:border-0 sm:p-0" aria-label="Menu affiliate">
             {NAV.map((n) => (
-              <a href={n.href} aria-current={active === n.key ? "page" : undefined}>
+              <a href={n.href} aria-current={active === n.key ? "page" : undefined} class="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground aria-[current=page]:font-semibold sm:min-h-10 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm">
                 <Icon name={n.icon} />
                 <span>{n.label}</span>
               </a>
@@ -51,7 +53,7 @@ const NAV: { key: Section; href: string; label: string; icon: IconName }[] = [
         )}
       </div>
     </header>
-    <main id="content">
+    <main id="content" tabindex="-1" class:list={["mx-auto w-full max-w-5xl px-4 pt-6 pb-12 sm:px-6 sm:pt-8", account && "max-sm:pb-[calc(6rem+env(safe-area-inset-bottom))]"]}>
       <slot />
     </main>
   </body>

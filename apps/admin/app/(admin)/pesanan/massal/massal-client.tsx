@@ -347,8 +347,8 @@ const IsiCell = ({ r }: { r: BulkOrderRow }) =>
   r.isBundle ? <Badge variant="secondary">Bundling · {r.itemCount}</Badge> : <Badge variant="outline" className="text-muted-foreground">Bijian</Badge>;
 
 function ResiCell({ r }: { r: BulkOrderRow }) {
-  if (r.awb) return <Badge className="bg-emerald-100 font-mono text-emerald-800">{r.awb}</Badge>;
-  if (r.kaOrderId) return <Badge className="bg-amber-100 text-amber-800">Menunggu resi</Badge>;
+  if (r.awb) return <Badge className="bg-success/10 font-mono text-success">{r.awb}</Badge>;
+  if (r.kaOrderId) return <Badge className="bg-warning/10 text-warning">Menunggu resi</Badge>;
   return <Badge variant="outline" className="text-muted-foreground">Belum dibooking</Badge>;
 }
 const CetakCell = ({ r }: { r: BulkOrderRow }) =>

@@ -1,13 +1,15 @@
 ---
 // Akun: who is signed in, change password (revokes every other session), sign out.
 import Layout from "../layouts/Layout.astro";
-import Icon from "../components/Icon.astro";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Button } from "@tokophi/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
+import { Separator } from "@tokophi/ui/separator";
 import PasswordField from "../components/PasswordField.astro";
 import ForgotPassword from "../components/ForgotPassword.astro";
 import { db } from "@tokophi/db";
 import { changePassword, PASSWORD_MIN } from "../data/auth";
 import { signInUrl } from "../lib/nav";
-import { initials } from "../lib/view";
 
 const account = Astro.locals.account;
 const sessionId = Astro.locals.sessionId;
@@ -22,36 +24,44 @@ if (Astro.request.method === "POST") {
 }
 ---
 <Layout title="Akun" active="akun">
-  <div class="stack narrow">
-    <header class="page-head"><h1>Akun</h1></header>
-    <section class="card stack" aria-label="Profil">
-      <div class="title-row">
-        <span class="mark" aria-hidden="true">{initials(account.name)}</span>
-        <div><span class="prog-name">{account.name}</span><span class="prog-sub">{account.email}</span></div>
-      </div>
-      <p class="help">WhatsApp <span class="num">{account.phone}</span> — dikirim ke seller setiap kali Anda mendaftar ke toko baru.</p>
-    </section>
-    <section class="card" aria-labelledby="pw-h">
-      <h2 id="pw-h">Ganti kata sandi</h2>
-      {done !== null && (
-        <p class="notice" role="status"><Icon name="circle-check" /><span>Kata sandi diganti.{done > 0 ? ` ${done} perangkat lain dikeluarkan.` : ""}</span></p>
-      )}
-      <form method="post" novalidate>
-        <input type="text" name="username" value={account.email} autocomplete="username" hidden readonly />
-        <div class="field">
-          <PasswordField id="current" name="current" label="Kata sandi saat ini" autocomplete="current-password" error={error?.field === "current" ? error.text : null} autofocus={error?.field === "current"} />
+  <div class="mx-auto flex max-w-md flex-col gap-5">
+    <h1>Akun</h1>
+    <Card role="region" aria-labelledby="profile-h">
+      <CardContent>
+        <div class="flex flex-col gap-2">
+          <h2 id="profile-h">Profil</h2>
+          <p class="font-medium wrap-anywhere">{account.name}</p>
+          <dl class="flex flex-col gap-2 text-sm">
+            <div><dt class="text-muted-foreground">Email</dt><dd class="wrap-anywhere">{account.email}</dd></div>
+            <div><dt class="text-muted-foreground">WhatsApp</dt><dd class="tabular-nums">{account.phone}</dd></div>
+          </dl>
         </div>
-        <div class="field">
-          <PasswordField id="next" name="next" label="Kata sandi baru" autocomplete="new-password" minlength={PASSWORD_MIN} error={error?.field === "next" ? error.text : null} describedBy="next-help" autofocus={error?.field === "next"}>
-            <p class="help" id="next-help">Minimal {PASSWORD_MIN} karakter. Perangkat lain yang sedang masuk akan dikeluarkan.</p>
-          </PasswordField>
+      </CardContent>
+    </Card>
+    <Card role="region" aria-labelledby="pw-h">
+      <CardContent>
+        <div class="flex flex-col gap-4">
+          <h2 id="pw-h">Ganti kata sandi</h2>
+          {done !== null && <Alert variant="success" role="status"><AlertTitle>Kata sandi diganti.</AlertTitle>{done > 0 && <AlertDescription>{done} perangkat lain dikeluarkan.</AlertDescription>}</Alert>}
+          <form method="post" novalidate class="flex flex-col gap-4">
+            <input type="text" name="username" value={account.email} autocomplete="username" hidden readonly />
+            <div class="flex min-w-0 flex-col gap-2">
+              <PasswordField id="current" name="current" label="Kata sandi saat ini" autocomplete="current-password" error={error?.field === "current" ? error.text : null} autofocus={error?.field === "current"} />
+            </div>
+            <div class="flex min-w-0 flex-col gap-2">
+              <PasswordField id="next" name="next" label="Kata sandi baru" autocomplete="new-password" minlength={PASSWORD_MIN} error={error?.field === "next" ? error.text : null} describedBy="next-help" autofocus={error?.field === "next"}>
+                <p class="text-sm text-muted-foreground" id="next-help">Minimal {PASSWORD_MIN} karakter. Perangkat lain yang sedang masuk akan dikeluarkan.</p>
+              </PasswordField>
+            </div>
+            <Button type="submit" className="min-h-11 self-start">Simpan kata sandi</Button>
+          </form>
+          <Separator />
+          <ForgotPassword />
         </div>
-        <button class="button primary block" type="submit">Simpan kata sandi</button>
-      </form>
-      <ForgotPassword />
-    </section>
+      </CardContent>
+    </Card>
     <form method="post" action="/keluar">
-      <button class="button secondary block" type="submit">Keluar dari akun</button>
+      <Button type="submit" variant="outline" className="min-h-11">Keluar dari akun</Button>
     </form>
   </div>
 </Layout>

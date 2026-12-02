@@ -2,6 +2,11 @@
 // Sign up (ADR 0022): name, email, WhatsApp, password → an affiliate account, signed in. Applying to a
 // store is a separate, explicit step (`/gabung`), and the seller still approves it.
 import Layout from "../layouts/Layout.astro";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Button } from "@tokophi/ui/button";
+import { Alert, AlertTitle } from "@tokophi/ui/alert";
+import { Input } from "@tokophi/ui/input";
+import { Label } from "@tokophi/ui/label";
 import PasswordField from "../components/PasswordField.astro";
 import { db } from "@tokophi/db";
 import { PASSWORD_MIN } from "../data/auth";
@@ -34,42 +39,42 @@ const firstInvalid = (["name", "email", "phone", "password"] as const).find((k) 
 const signinHref = next === "/" ? "/masuk" : `/masuk?next=${encodeURIComponent(next)}`;
 ---
 <Layout title="Daftar">
-  <div class="narrow stack">
-    <header class="page-head">
+  <div class="mx-auto flex max-w-md flex-col gap-5">
+    <header class="flex flex-col gap-2">
       <h1>Daftar jadi affiliate</h1>
-      <p class="lead">Satu akun untuk mempromosikan toko-toko TokoΦ dan mendapat komisi dari setiap pesanan. Komisi dibayar langsung oleh masing-masing toko.</p>
+      <p class="text-sm text-muted-foreground">Setelah membuat akun, pilih toko yang ingin Anda promosikan dan ajukan pendaftaran.</p>
     </header>
-    <section class="card">
-      <form method="post" novalidate>
-        {errors.form && <p class="alert" role="alert">{errors.form}</p>}
-        {firstInvalid && !errors.form && <p class="alert" role="alert">Periksa lagi isian yang ditandai di bawah.</p>}
-        <input type="hidden" name="next" value={next} />
-        <div class="field">
-          <label for="name">Nama lengkap</label>
-          <input id="name" name="name" autocomplete="name" autocapitalize="words" required maxlength="80" value={values.name} autofocus={firstInvalid === "name"} aria-invalid={errors.name ? "true" : undefined} aria-describedby={err("name")} />
-          {errors.name && <p class="error" id="name-err">{errors.name}</p>}
-        </div>
-        <div class="field">
-          <label for="email">Email</label>
-          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" required value={values.email} autofocus={firstInvalid === "email"} aria-invalid={errors.email ? "true" : undefined} aria-describedby={desc(err("email"), "email-help")} />
-          {errors.email && <p class="error" id="email-err">{errors.email}</p>}
-          <p class="help" id="email-help">Dipakai untuk masuk ke akun ini.</p>
-        </div>
-        <div class="field">
-          <label for="phone">Nomor WhatsApp</label>
-          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="0812 3456 7890" value={values.phone} autofocus={firstInvalid === "phone"} aria-invalid={errors.phone ? "true" : undefined} aria-describedby={desc(err("phone"), "phone-help")} />
-          {errors.phone && <p class="error" id="phone-err">{errors.phone}</p>}
-          <p class="help" id="phone-help">Dikirim ke seller saat Anda mendaftar ke tokonya, supaya seller bisa menghubungi Anda.</p>
-        </div>
-        <div class="field">
-          <PasswordField id="password" name="password" label="Kata sandi" autocomplete="new-password" minlength={PASSWORD_MIN} error={errors.password} describedBy="pw-help" autofocus={firstInvalid === "password"}>
-            <p class="help" id="pw-help">Minimal {PASSWORD_MIN} karakter. Simpan baik-baik — reset lewat email belum tersedia.</p>
-          </PasswordField>
-        </div>
-        <button class="button primary block" type="submit">Buat akun</button>
-        <p class="help center">Akun affiliate terpisah dari akun belanja TokoΦ.</p>
-      </form>
-    </section>
-    <p class="auth-foot">Sudah punya akun? <a href={signinHref}>Masuk</a></p>
+    <Card>
+      <CardContent>
+        <form method="post" novalidate class="flex flex-col gap-4">
+          {errors.form && <Alert variant="destructive"><AlertTitle>{errors.form}</AlertTitle></Alert>}
+          {firstInvalid && !errors.form && <Alert variant="destructive"><AlertTitle>Periksa lagi isian yang ditandai di bawah.</AlertTitle></Alert>}
+          <input type="hidden" name="next" value={next} />
+          <div class="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="name">Nama lengkap</Label>
+            <Input id="name" name="name" autoComplete="name" autoCapitalize="words" required maxLength={80} defaultValue={values.name} autoFocus={firstInvalid === "name"} className="h-11" aria-invalid={!!errors.name} aria-describedby={err("name")} />
+            {errors.name && <p class="text-sm text-destructive" id="name-err">{errors.name}</p>}
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required defaultValue={values.email} autoFocus={firstInvalid === "email"} className="h-11" aria-invalid={!!errors.email} aria-describedby={err("email")} />
+            {errors.email && <p class="text-sm text-destructive" id="email-err">{errors.email}</p>}
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="phone">Nomor WhatsApp</Label>
+            <Input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder="0812 3456 7890" defaultValue={values.phone} autoFocus={firstInvalid === "phone"} className="h-11" aria-invalid={!!errors.phone} aria-describedby={desc(err("phone"), "phone-help")} />
+            {errors.phone && <p class="text-sm text-destructive" id="phone-err">{errors.phone}</p>}
+            <p class="text-sm text-muted-foreground" id="phone-help">Seller menerima nomor ini saat Anda mendaftar ke tokonya.</p>
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <PasswordField id="password" name="password" label="Kata sandi" autocomplete="new-password" minlength={PASSWORD_MIN} error={errors.password} describedBy="pw-help" autofocus={firstInvalid === "password"}>
+              <p class="text-sm text-muted-foreground" id="pw-help">Minimal {PASSWORD_MIN} karakter.</p>
+            </PasswordField>
+          </div>
+          <Button type="submit" className="min-h-11">Buat akun</Button>
+        </form>
+      </CardContent>
+    </Card>
+    <p class="text-center text-sm text-muted-foreground">Sudah punya akun? <a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href={signinHref}>Masuk</a></p>
   </div>
 </Layout>

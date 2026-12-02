@@ -56,19 +56,19 @@ const SEGMENT_META: Record<
 > = {
   vip: {
     label: "VIP",
-    cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+    cls: "bg-warning/15 text-warning",
   },
   loyal: {
     label: "Loyal",
-    cls: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+    cls: "bg-primary/12 text-primary",
   },
   reguler: {
     label: "Reguler",
-    cls: "bg-blue-500/12 text-blue-600 dark:text-blue-400",
+    cls: "bg-info/12 text-info",
   },
   baru: {
     label: "Baru",
-    cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+    cls: "bg-success/12 text-success",
   },
 };
 
@@ -200,7 +200,7 @@ export function CustomerDetail({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/80"
             nativeButton={false}
             render={
               <a
@@ -266,7 +266,7 @@ export function CustomerDetail({
                       <TableCell className="pl-5 font-mono text-sm font-medium">
                         {o.id}
                         {o.savedToAccount && (
-                          <span className="ml-2 font-sans text-xs font-normal text-indigo-600 dark:text-indigo-400">
+                          <span className="ml-2 font-sans text-xs font-normal text-primary">
                             Tersimpan di Akun TokoΦ
                           </span>
                         )}
@@ -348,7 +348,7 @@ export function CustomerDetail({
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+                  className="text-xs font-medium text-success hover:underline"
                 >
                   WhatsApp
                 </a>

@@ -3,6 +3,11 @@
 // Derived only from claimed orders — never a phone match or a browsing event. Unlink lives on the
 // store's profile, behind a confirmation.
 import Layout from "../../layouts/Layout.astro";
+import { Alert, AlertDescription } from "@tokophi/ui/alert";
+import InitialsAvatar from "../../components/InitialsAvatar";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
+import ButtonLink from "../../components/ButtonLink";
+import Panel from "../../components/Panel.astro";
 import { db } from "@tokophi/db";
 import { myOrders, myStores } from "../../data/orders";
 import { signInUrl } from "../../lib/nav";
@@ -17,43 +22,30 @@ for (const o of orders) if (!latest.has(o.storeSlug)) latest.set(o.storeSlug, o)
 const unlinked = Astro.url.searchParams.has("diputus");
 ---
 <Layout title="Toko" active="toko">
-  <header class="page-header">
-    <div>
-      <h1>Toko tempat Anda berbelanja</h1>
-      <p class="lead">Temukan kembali toko dari pesanan yang Anda simpan.</p>
-    </div>
-  </header>
-  {unlinked && <p class="privacy-note notice-ok" role="status">Toko diputus. Pesanannya tidak lagi tampil di akun ini; data di toko tidak berubah.</p>}
-
+  <h1 class="text-2xl font-bold tracking-tight">Toko tempat Anda berbelanja</h1>
+  {unlinked && <Alert variant="success" role="status"><AlertDescription>Toko diputus. Pesanannya tidak lagi tampil di akun ini; data di toko tidak berubah.</AlertDescription></Alert>}
   {stores.length === 0 ? (
-    <section class="state-card" role="status">
-      <h2>Belum ada toko terhubung</h2>
-      <p>Toko muncul di sini saat Anda menyimpan pesanan pertama darinya lewat tautan di halaman sukses checkout.</p>
-    </section>
+    <Panel title="Belum ada toko terhubung"><p>Toko akan muncul setelah Anda menyimpan pesanan pertamanya lewat halaman sukses checkout.</p></Panel>
   ) : (
-    <div class="store-history-grid">
+    <ul class="grid gap-4 sm:grid-cols-2" role="list">
       {stores.map((s) => {
         const o = latest.get(s.slug);
         return (
-          <article class="store-history-card">
-            <div class="store-history-heading">
-              <span class="store-mark store-history-mark" aria-hidden="true">{initials(s.name)}</span>
-              <div>
-                <h2>{s.name}</h2>
-                <span>{s.orders} pesanan tersimpan</span>
-              </div>
-            </div>
-            {o && (
-              <div class="store-order-context">
-                <strong>Pesanan terakhir · {when(o.placedAt)}</strong>
-                <p>{o.firstLine ?? "Pesanan"}{o.lineCount > 1 && ` dan ${o.lineCount - 1} lainnya`}</p>
-                <p class="store-order-reference num">{o.number}</p>
-              </div>
-            )}
-            <a href={`/stores/${encodeURIComponent(s.slug)}`} class="button secondary full-width store-return-link">Lihat toko<span class="sr-only"> {s.name}</span></a>
-          </article>
+          <li>
+            <Card className="h-full">
+              <CardHeader className="flex items-center gap-3">
+                <InitialsAvatar initials={initials(s.name)} size="lg" />
+                <div class="min-w-0">
+                  <CardTitle className="wrap-anywhere">{s.name}</CardTitle>
+                  <p class="text-muted-foreground">{s.orders} pesanan tersimpan</p>
+                </div>
+              </CardHeader>
+              {o && <CardContent className="wrap-anywhere"><p class="font-medium">Pesanan terakhir · {when(o.placedAt)}</p><p class="text-muted-foreground">{o.firstLine ?? "Pesanan"} · {o.number}</p></CardContent>}
+              <CardFooter className="mt-auto"><ButtonLink href={`/stores/${encodeURIComponent(s.slug)}`} variant="outline" className="min-h-11">Lihat toko<span class="sr-only"> {s.name}</span></ButtonLink></CardFooter>
+            </Card>
+          </li>
         );
       })}
-    </div>
+    </ul>
   )}
 </Layout>

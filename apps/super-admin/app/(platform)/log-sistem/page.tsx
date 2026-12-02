@@ -9,6 +9,7 @@ import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { dateTimeShort, num, timeAgo } from "@tokophi/lib/format";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -33,7 +34,7 @@ export const dynamic = "force-dynamic";
  * `select` styling mirrors `Input` (same tokens) so the row reads as one control group.
  */
 const SELECT =
-  "h-9 rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-11 md:h-9 rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default async function LogSistemPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // SEC-9: the rank floor for this route group, BEFORE a single privileged read.
@@ -76,10 +77,10 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
         </label>
         <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
           Cari teks
-          <Input name="q" defaultValue={query.q} placeholder="mis. password, ditangguhkan, kurir…" maxLength={120} />
+          <Input className="max-md:min-h-11" name="q" defaultValue={query.q} placeholder="mis. password, ditangguhkan, kurir…" maxLength={120} />
         </label>
-        <Button type="submit" variant="outline"><Search data-icon="inline-start" /> Saring</Button>
-        {filtered ? <Button nativeButton={false} variant="ghost" render={<a href="/log-sistem">Hapus filter</a>} /> : null}
+        <Button type="submit" className="max-md:min-h-11" variant="outline"><Search data-icon="inline-start" /> Saring</Button>
+        {filtered ? <Button nativeButton={false} className="max-md:min-h-11" variant="ghost" render={<a href="/log-sistem">Hapus filter</a>} /> : null}
       </form>
 
       <Card>
@@ -91,7 +92,20 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
               <EmptyState title="Belum ada aktivitas tercatat" />
             )
           ) : (
-            <div className="overflow-x-auto">
+            <ResponsiveTable
+              cards={rows.map((r) => (
+                <DataCard
+                  key={r.id}
+                  title={<span className="wrap-anywhere text-xs font-medium text-muted-foreground">{r.storeName ?? (r.storeId ? "Toko terhapus" : "Platform")}</span>}
+                  badge={<Badge variant="outline">{ACTIVITY_KIND_LABEL[r.kind]}</Badge>}
+                  href={r.storeId ? `/toko/${r.storeId}` : undefined}
+                  className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
+                  media={<p className="wrap-anywhere text-sm">{r.text}</p>}
+                >
+                  <DataRow label="Waktu (WIB)"><time dateTime={new Date(r.ts).toISOString()}>{dateTimeShort(r.ts)}</time></DataRow>
+                </DataCard>
+              ))}
+              table={
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -124,7 +138,8 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
                   ))}
                 </TableBody>
               </Table>
-            </div>
+              }
+            />
           )}
         </CardContent>
       </Card>

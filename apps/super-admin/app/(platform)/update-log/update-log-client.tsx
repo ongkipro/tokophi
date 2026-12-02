@@ -9,6 +9,7 @@ import { DEV_LOGS, type DevLogCategory, type DevLogSurface } from "@/lib/data/de
 import { UPDATE_LOG_PAGE_SIZE, filterChanged, pageSlice } from "@/lib/list-page";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ListPagination } from "@tokophi/ui/admin/list-pagination";
+import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
 // Labels only — no per-category colours or icons. The category is a word the operator reads, and a
 // tinted badge per kind added noise without adding meaning (2026-11-03 review: "hindari AI slop").
@@ -21,7 +22,6 @@ const CATEGORY_LABEL: Record<DevLogCategory, string> = {
   logistics_payment: "Logistik & pembayaran",
 };
 
-// On phones each chip row scrolls sideways instead of wrapping into six rows above the first entry.
 // Filter chips list only surfaces that occur in the data, in first-seen order, so a new surface
 // appears by being used and an unused one never offers an empty filter.
 const SURFACES: DevLogSurface[] = [...new Set(DEV_LOGS.flatMap((log) => log.surfaces))];
@@ -42,7 +42,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+      className={`max-md:min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
         active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
       }`}
     >
@@ -113,10 +113,10 @@ export function UpdateLogClient() {
             placeholder="Cari versi atau kata kunci"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="pl-9 max-md:min-h-11"
           />
         </div>
-        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filter kategori">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter kategori">
           <span className="w-16 shrink-0 text-xs text-muted-foreground">Kategori</span>
           <Chip active={selectedCategory === "all"} onClick={() => setSelectedCategory("all")}>Semua</Chip>
           {CATEGORIES.map((c) => (
@@ -125,7 +125,7 @@ export function UpdateLogClient() {
             </Chip>
           ))}
         </div>
-        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filter bagian">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter bagian">
           <span className="w-16 shrink-0 text-xs text-muted-foreground">Bagian</span>
           <Chip active={selectedSurface === "all"} onClick={() => setSelectedSurface("all")}>Semua</Chip>
           {SURFACES.map((surface) => (
@@ -137,9 +137,7 @@ export function UpdateLogClient() {
       </div>
 
       {view.items.length === 0 ? (
-        <Card className="p-8 text-center">
-          <p className="text-sm text-muted-foreground">Tidak ada catatan yang cocok dengan pencarian atau filter ini.</p>
-        </Card>
+        <EmptyState kind="filter" title="Tidak ada catatan yang cocok" desc="Ubah pencarian, kategori, atau bagian." card />
       ) : (
         <Card className="p-0">
           <ol aria-label="Catatan perubahan">
@@ -162,7 +160,7 @@ export function UpdateLogClient() {
                   {/* Native <details>: keyboard-operable, announced as a disclosure, works without JS,
                       no dependency. The default marker is hidden and replaced by a rotating chevron. */}
                   <details className="group">
-                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md py-1 max-md:min-h-11 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
                       <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
                       Detail teknis
                     </summary>

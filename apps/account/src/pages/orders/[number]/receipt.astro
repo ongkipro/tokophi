@@ -3,6 +3,9 @@
 // own `PHI-…` number — never an `INV-…` (that namespace is the platform's subscription billing).
 // Same allowlisted projection and the same 404 as the detail page; `@media print` drops the shell.
 import Layout from "../../../layouts/Layout.astro";
+import { Badge } from "@tokophi/ui/badge";
+import { Button } from "@tokophi/ui/button";
+import ReceiptItems from "../../../components/ReceiptItems";
 import { db } from "@tokophi/db";
 import { IDR } from "@tokophi/lib/format";
 import { myOrder } from "../../../data/orders";
@@ -22,69 +25,42 @@ const courier = courierName(order.courier);
 const printedAt = whenTime(new Date());
 ---
 <Layout title={`Bukti pesanan ${order.number}`} active="pesanan" back={{ href: base, label: "Kembali ke pesanan" }}>
-  <header class="page-header">
-    <div>
-      <h1>Bukti pesanan</h1>
-    </div>
-    <button class="button secondary receipt-print" type="button" id="print" hidden>Cetak atau simpan PDF</button>
-  </header>
-
-  <article class="section-card receipt-view" aria-label={`Bukti pesanan ${order.number}`}>
-    <div class="receipt-head">
-      <div>
-        <strong class="receipt-store">{order.storeName}</strong>
-        <span>Bukti pesanan · Akun TokoΦ</span>
-      </div>
-      <strong class="receipt-number num">{order.number}</strong>
-    </div>
-
-    <dl class="transaction-refs refs-plain">
-      <div><dt>Nomor pesanan</dt><dd>{order.number}</dd></div>
-      <div><dt>Tanggal pesanan</dt><dd>{whenTime(order.placedAt)}</dd></div>
-      <div><dt>Status pesanan</dt><dd>{ORDER_STATUS[order.status]?.label ?? order.status}</dd></div>
-      {pay && <div><dt>Metode pembayaran</dt><dd>{PAYMENT_METHOD[pay.method] ?? pay.method}{pay.channel && !cod ? ` · ${pay.channel.toUpperCase()}` : ""}</dd></div>}
-      {pay && <div><dt>Status pembayaran</dt><dd>{cod && pay.status === "menunggu" ? "Dibayar ke kurir saat paket tiba" : (PAYMENT_STATUS[pay.status] ?? pay.status)}</dd></div>}
-      {courier && <div><dt>Pengiriman</dt><dd>{courier}{order.serviceType && !/^\d+$/.test(order.serviceType) ? ` ${order.serviceType}` : ""}{order.awb ? ` · ${order.awb}` : ""}</dd></div>}
+  <article class="receipt-view flex min-w-0 max-w-2xl flex-col gap-5 text-sm wrap-anywhere" aria-label={`Bukti pesanan ${order.number}`}>
+    <header class="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+      <div><h1 class="text-2xl font-bold tracking-tight">Bukti pesanan</h1><p class="text-muted-foreground">{order.storeName} · {order.number}</p></div>
+      <Button variant="outline" className="min-h-11 print:hidden" type="button" id="print" hidden>Cetak atau simpan PDF</Button>
+    </header>
+    <dl class="grid gap-3 sm:grid-cols-2">
+      <div><dt class="text-muted-foreground">Tanggal pesanan</dt><dd>{whenTime(order.placedAt)}</dd></div>
+      <div><dt class="text-muted-foreground">Status pesanan</dt><dd><Badge variant={ORDER_STATUS[order.status]?.badge}>{ORDER_STATUS[order.status]?.label ?? order.status}</Badge></dd></div>
+      {pay && <div><dt class="text-muted-foreground">Metode pembayaran</dt><dd>{PAYMENT_METHOD[pay.method] ?? pay.method}{pay.channel && !cod ? ` · ${pay.channel.toUpperCase()}` : ""}</dd></div>}
+      {pay && <div><dt class="text-muted-foreground">Status pembayaran</dt><dd>{cod && pay.status === "menunggu" ? "Dibayar ke kurir saat paket tiba" : (PAYMENT_STATUS[pay.status] ?? pay.status)}</dd></div>}
+      {courier && <div><dt class="text-muted-foreground">Kurir</dt><dd>{courier}{order.serviceType && !/^\d+$/.test(order.serviceType) ? ` · ${order.serviceType}` : ""}</dd></div>}
+      {order.awb && <div><dt class="text-muted-foreground">Nomor resi</dt><dd class="tabular-nums">{order.awb}</dd></div>}
     </dl>
-
-    <h2>Produk</h2>
-    {order.lines.map((l) => (
-      <div class="line-item">
-        <div><strong>{l.title}</strong><small class="num">{l.qty} × {IDR(l.priceIdr)}</small></div>
-        <strong class="num">{IDR(l.totalIdr)}</strong>
-      </div>
-    ))}
-
-    <div class="receipt-totals">
-      <div class="summary-row"><span>Subtotal</span><strong class="num">{IDR(order.subtotalIdr)}</strong></div>
-      {order.discountIdr > 0 && <div class="summary-row"><span>Diskon</span><strong class="num">−{IDR(order.discountIdr)}</strong></div>}
-      <div class="summary-row"><span>Ongkir{courier ? ` (${courier})` : ""}</span><strong class="num">{IDR(order.shippingIdr)}</strong></div>
-      {order.taxIdr > 0 && <div class="summary-row"><span>Pajak</span><strong class="num">{IDR(order.taxIdr)}</strong></div>}
-      {otherFeesIdr > 0 && <div class="summary-row"><span>{cod ? "Biaya COD" : "Biaya pembayaran"}</span><strong class="num">{IDR(otherFeesIdr)}</strong></div>}
-      <div class="summary-row total"><span>Total</span><strong class="num">{IDR(order.totalIdr)}</strong></div>
-    </div>
-
+    <ReceiptItems lines={order.lines} />
+    <dl class="flex flex-col gap-2 border-t pt-3 tabular-nums">
+      <div class="flex justify-between gap-3"><dt>Subtotal</dt><dd>{IDR(order.subtotalIdr)}</dd></div>
+      {order.discountIdr > 0 && <div class="flex justify-between gap-3"><dt>Diskon</dt><dd>−{IDR(order.discountIdr)}</dd></div>}
+      <div class="flex justify-between gap-3"><dt>Ongkir</dt><dd>{IDR(order.shippingIdr)}</dd></div>
+      {order.taxIdr > 0 && <div class="flex justify-between gap-3"><dt>Pajak</dt><dd>{IDR(order.taxIdr)}</dd></div>}
+      {otherFeesIdr > 0 && <div class="flex justify-between gap-3"><dt>{cod ? "Biaya COD" : "Biaya pembayaran"}</dt><dd>{IDR(otherFeesIdr)}</dd></div>}
+      <div class="flex justify-between gap-3 border-t pt-2 font-semibold"><dt>Total</dt><dd>{IDR(order.totalIdr)}</dd></div>
+    </dl>
     {(order.ship.recipient || shipLine) && (
-      <>
-        <h2>Dikirim ke</h2>
-        <p>
-          <strong>{order.ship.recipient}</strong>{order.ship.phone && <> · <span class="num">{phone(order.ship.phone)}</span></>}
-          <br />{shipLine}
-        </p>
-      </>
+      <section>
+        <h2 class="font-semibold">Dikirim ke</h2>
+        <p>{order.ship.recipient}{order.ship.phone && ` · ${phone(order.ship.phone)}`}<br />{shipLine}</p>
+      </section>
     )}
-
-    <p class="field-help receipt-foot">
-      Dicetak {printedAt} dari Akun TokoΦ. Bukti ini merangkum pesanan yang tercatat di {order.storeName}; bukan faktur pajak.
-    </p>
+    <p class="border-t pt-3 text-muted-foreground">Dibuat {printedAt} dari Akun TokoΦ. Bukti pesanan ini bukan faktur pajak.</p>
   </article>
 </Layout>
-
 <script>
-  // Printing needs script; without it the browser's own Print menu does the same job.
-  const b = document.getElementById("print") as HTMLButtonElement | null;
-  if (b) {
-    b.hidden = false;
-    b.addEventListener("click", () => window.print());
+  // Without JavaScript the browser’s own Print menu is still available.
+  const button = document.querySelector<HTMLButtonElement>("#print");
+  if (button) {
+    button.hidden = false;
+    button.addEventListener("click", () => window.print());
   }
 </script>

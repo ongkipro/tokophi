@@ -22,7 +22,7 @@ function FeedRow({ label, url, copied, onCopy }: { label: string; url: string; c
       <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
       <code className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={url}>{url}</code>
       <Button type="button" variant="ghost" size="sm" onClick={onCopy}>
-        {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />} Salin
+        {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />} Salin
       </Button>
       <Button type="button" variant="ghost" size="icon-sm" nativeButton={false} render={<a href={url} target="_blank" rel="noopener noreferrer" />} aria-label={`Buka feed ${label}`}>
         <ExternalLink className="size-4" />
@@ -66,7 +66,7 @@ function CatalogIdSection({ scheme, published }: { scheme: string; published: nu
     });
 
   return (
-    <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+    <div className="rounded-lg border border-warning/30 bg-warning/5 p-3">
       <p className="text-xs font-medium">Sebaiknya pindah ke ID produk tetap</p>
       <p className="mt-1 text-xs text-muted-foreground">
         ID produk di feed ini masih diambil dari nama handle, jadi <span className="font-medium text-foreground">ikut berubah</span>{" "}
@@ -172,12 +172,12 @@ export function FeedCard({ feed }: { feed: FeedStatus }) {
             </Link>
           )}
           {feed.notPublishedNoImage > 0 && (
-            <Link href="/produk" className="inline-flex items-center gap-1.5 text-amber-600 hover:underline dark:text-amber-400">
+            <Link href="/produk" className="inline-flex items-center gap-1.5 text-warning hover:underline text-warning">
               <TriangleAlert className="size-3.5" /> {num(feed.notPublishedNoImage)} tanpa foto
             </Link>
           )}
           {unclassified > 0 && (
-            <Link href="/produk" className="inline-flex items-center gap-1.5 text-amber-600 hover:underline dark:text-amber-400">
+            <Link href="/produk" className="inline-flex items-center gap-1.5 text-warning hover:underline text-warning">
               <TriangleAlert className="size-3.5" /> {num(unclassified)} perlu kategori Google
             </Link>
           )}
@@ -189,7 +189,7 @@ export function FeedCard({ feed }: { feed: FeedStatus }) {
             </span>
           )}
           {missing === 0 && unclassified === 0 && feed.total > 0 && (
-            <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 text-success">
               <Sparkles className="size-3.5" /> seluruh katalog siap
             </span>
           )}

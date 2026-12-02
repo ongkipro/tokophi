@@ -19,6 +19,7 @@ import { OrderStatusBadge } from "@/components/admin/order-status";
 import type { OrderStatus } from "@/lib/types/domain";
 import { Dialog, DialogContent, DialogTitle } from "@tokophi/ui/dialog";
 import { Button } from "@tokophi/ui/button";
+import { Badge } from "@tokophi/ui/badge";
 import { cn } from "@tokophi/ui/lib/utils";
 
 // Same rule as `HIT` in topbar.tsx (not imported — topbar imports this file, and a constant is not
@@ -78,7 +79,7 @@ function Meta({ r }: { r: Row }) {
   if (m.kind === "produk")
     return (
       <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs tabular-nums text-muted-foreground">
-        {m.draft && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">Draf</span>}
+        {m.draft && <Badge variant="secondary">Draf</Badge>}
         {m.priceIdr > 0 && <span>{IDR(m.priceIdr)}</span>}
       </span>
     );
@@ -250,7 +251,7 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
           finalFocus={openerRef}
           className="top-[5%] max-h-[90dvh] max-w-[calc(100%-1rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:top-[12%] sm:max-w-xl"
         >
-          <DialogTitle className="sr-only">Pencarian admin</DialogTitle>
+          <DialogTitle className="sr-only">Pencarian Seller</DialogTitle>
           <div className="flex items-center gap-2.5 border-b pl-3.5 pr-1 sm:pr-3.5">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input

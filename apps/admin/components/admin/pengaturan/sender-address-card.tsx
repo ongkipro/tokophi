@@ -128,10 +128,10 @@ export function SenderAddressCard() {
         <div className="space-y-1.5">
           <Label>Kecamatan (area pengiriman)</Label>
           {kecName && (
-            <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900/50 dark:bg-emerald-950/30">
-              <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div className="flex items-center gap-2 rounded-md border border-success/30 bg-success/10 px-3 text-sm">
+              <Check className="size-4 shrink-0 text-success" aria-hidden />
               <span className="truncate">{kecName}</span>
-              <button type="button" className="ml-auto text-xs text-muted-foreground hover:text-foreground" onClick={() => { setKecId(null); setKecName(""); }}>ubah</button>
+              <Button type="button" variant="ghost" className="ml-auto min-h-11" disabled={!canWrite} onClick={() => { setKecId(null); setKecName(""); }}>Ubah</Button>
             </div>
           )}
           {!kecName && (

@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-02 23:20 UTC] — UI · UI-REVIEW-1202: Seller, Super Admin, Affiliate, Akun TokoΦ on shared tokens + shadcn (branch `feat/ui-review-1202`, not merged)
+Executor: Main Session + 6 sub-agents (SellerOpsTones, SellerRestTones, ShellAlign, SuperAdminTables, AffiliateShadcn, AccountShadcn); integration and final checks by Main Session. Owner: "review ui ux dan sempurnakan … pakai shadcn … hindari ai slop … keseluruhan"; decisions D1–D4 + Astro React islands on 2026-12-02.
+- **Scope + findings:** `specs/docs/tasks/2026-12-02-ui-review.md`.
+- **Deps:** `@astrojs/react`, `react`, `react-dom`, `@tokophi/ui`, `@tailwindcss/vite`, `tailwindcss`, `@types/react*` added to `@tokophi/affiliate` and `@tokophi/account` (lockfile +107 packages, all React/Tailwind integration).
+- **Verification (branch DB `tokophi_ui1202`):** `tsc` admin + super-admin exit 0; lint admin 0 errors (12 pre-existing warnings), super-admin clean; `astro check` affiliate + account 0/0/0; `npm run build` affiliate + account pass. Vitest over `test/`, `apps/admin/lib`, `apps/super-admin/lib`, `packages/ui/src`, `apps/affiliate/src`, `apps/account/src`: **1449/1450** — the one failure, `apps/admin/lib/plugins/kelola/sync.test.ts` "the cron: a broken store is skipped…", fails identically on `main` (pre-existing, not touched here). Raw-palette ratchet extended to 4 apps, proved red on a mutated copy. `PAGE_MAP.md` regenerated.
+- **Browser (Chrome, 390 + 1440, light + dark):** Seller ops 32 screens, Seller rest 40 + 8 (Promo/Diskon cards), shells 22 (drawer keyboard open/close), Super Admin 44 (8,440 elements measured at 390, none scrolling sideways), Affiliate 56 (sign-up, sign-in, join, invite without JS, replay refused), Akun TokoΦ 16 routes/states + the repo's `check-ui.mjs` sweep; final integration pass 16 Seller screens after the last edits. 0 page overflow, 0 application console errors; the only console lines were dev-only CSP report-only messages (see the task file).
+
 ### [2026-12-02 15:57 UTC] — DEPLOY · `c3ca6501` (migration `0133_drop_shipping_aggregator`) live on production
 Executor: Main Session. Owner: "ya commit dan push, lalu deploy dan verifikasi di produksi".
 - **Pre-checks:** CI `success` on `c3ca6501`; deploy queue empty; latest full backup `tokophi-20261202-143730.dump` (14:37 UTC) plus a table-level dump taken right before the deploy (`/tmp/pre0133-shipping_aggregator.dump` on the VPS, `pg_dump -t shipping_aggregator -Fc`, 5.3 KB).

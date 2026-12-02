@@ -4,6 +4,8 @@
 // is never shared with a storefront, the buyer account, or the Seller panel.
 import { defineConfig } from "astro/config";
 import node from "@astrojs/node";
+import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
 import { loadEnv } from "vite";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +19,7 @@ for (const key of ["DATABASE_URL", "AFFILIATE_APP_URL", "STOREFRONT_BASE_DOMAIN"
 export default defineConfig({
   output: "server",
   adapter: node({ mode: "standalone" }),
+  integrations: [react()],
   // Form POSTs are the whole write surface; Astro refuses a cross-origin POST (default, stated).
   // `allowedDomains`: behind Traefik the node adapter trusts no Host / X-Forwarded-* header unless it is
   // listed, so a form POST from a browser that sends no `Sec-Fetch-Site` would fail the origin check
@@ -25,6 +28,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // `server-only` → empty module: see src/server-only.ts (the shared login limiter imports it).
   vite: {
+    plugins: [tailwindcss()],
     ssr: { external: ["postgres"] },
     resolve: { alias: { "server-only": fileURLToPath(new URL("./src/server-only.ts", import.meta.url)) } },
   },

@@ -23,6 +23,7 @@ import { Checkbox } from "@tokophi/ui/checkbox";
 import { Label } from "@tokophi/ui/label";
 import { Input } from "@tokophi/ui/input";
 import { Separator } from "@tokophi/ui/separator";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
 import {
   Dialog,
@@ -582,8 +583,9 @@ function ChannelGroup({
     <div className="overflow-hidden rounded-lg border">
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
+        className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">{group.icon}</span>
         <span className="min-w-0 flex-1">
@@ -600,9 +602,9 @@ function ChannelGroup({
           {rows.map((c, i) => (
             <div key={c.key}>
               {i > 0 && <Separator />}
-              <div className={cn("flex items-center justify-between py-2.5", c.active ? "" : "opacity-60")}>
+              <div className={cn("flex items-center justify-between py-2.5 max-md:gap-4 max-md:pr-3", c.active ? "" : "opacity-60")}>
                 <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Label htmlFor={`ch-${c.key}`} className="text-sm font-medium">{c.label}</Label>
                     {c.active ? (
                       <Badge variant="success">Aktif di AutoLaris</Badge>
@@ -647,6 +649,7 @@ const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "
 function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number }) {
   if (rows.length === 0) return null;
   const differs = rows.filter((r) => r.verdict === "differs").length;
+  const allMatch = rows.every((r) => r.verdict === "match");
   return (
     <div className="mt-4 overflow-hidden rounded-lg border">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2.5">
@@ -656,17 +659,30 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
             Dibaca dari AutoLaris {WIB.format(new Date(at))} WIB. Hanya laporan — tidak ada biaya yang diubah otomatis.
           </p>
         </div>
-        <Badge variant={differs ? VERDICT.differs.variant : VERDICT.match.variant}>
-          {differs ? `${differs} beda` : "Semua sama"}
+        <Badge variant={differs ? "warning" : allMatch ? "success" : "secondary"}>
+          {differs ? `${differs} beda` : allMatch ? "Semua sama" : "Belum lengkap dibandingkan"}
         </Badge>
       </div>
-      <div className="overflow-x-auto">
+      <ResponsiveTable
+        cards={rows.map((r) => (
+          <DataCard
+            key={r.code}
+            title={<span className="block wrap-anywhere text-sm font-medium">{r.label}<span className="block text-xs uppercase text-muted-foreground">{r.code}</span></span>}
+            badge={<Badge variant={VERDICT[r.verdict].variant}>{VERDICT[r.verdict].word}</Badge>}
+          >
+            <DataRow label="Jadwal kami" strong>{fmtFee(r.ours)}</DataRow>
+            <DataRow label="Provider" strong>{fmtFee(r.theirs)}</DataRow>
+            {r.note && <DataRow label="Catatan"><span className="wrap-anywhere">{r.note}</span></DataRow>}
+          </DataCard>
+        ))}
+        table={
+          <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
               <th className="px-3 py-2 font-medium">Channel</th>
-              <th className="px-3 py-2 font-medium tabular-nums">Jadwal kami</th>
-              <th className="px-3 py-2 font-medium tabular-nums">Provider</th>
+              <th className="px-3 py-2 text-right font-medium">Jadwal kami</th>
+              <th className="px-3 py-2 text-right font-medium">Provider</th>
               <th className="px-3 py-2 font-medium">Status</th>
             </tr>
           </thead>
@@ -679,8 +695,8 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
                     <span className="font-medium">{r.label}</span>
                     <span className="block text-[11px] uppercase text-muted-foreground">{r.code}</span>
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{fmtFee(r.ours)}</td>
-                  <td className="px-3 py-2 tabular-nums">
+                  <td className="px-3 py-2 text-right tabular-nums">{fmtFee(r.ours)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
                     {fmtFee(r.theirs)}
                     <span className="block text-[11px] text-muted-foreground">{r.theirs.raw}</span>
                   </td>
@@ -694,7 +710,9 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
             })}
           </tbody>
         </table>
-      </div>
+          </div>
+        }
+      />
     </div>
   );
 }

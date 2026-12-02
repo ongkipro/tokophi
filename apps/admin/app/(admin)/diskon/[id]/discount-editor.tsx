@@ -45,28 +45,27 @@ type EditableStatus = "aktif" | "terjadwal" | "nonaktif";
 
 const STATUS_META: Record<
   Discount["status"],
-  { label: string; className: string }
+  { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }
 > = {
   aktif: {
     label: "Aktif",
-    className:
-      "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
+    variant: "success",
   },
   terjadwal: {
     label: "Terjadwal",
-    className: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400",
+    variant: "info",
   },
   habis: {
     label: "Kuota habis",
-    className: "bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+    variant: "warning",
   },
   nonaktif: {
     label: "Nonaktif",
-    className: "bg-ink/10 text-muted-foreground",
+    variant: "secondary",
   },
   kadaluarsa: {
     label: "Kadaluarsa",
-    className: "bg-muted text-muted-foreground",
+    variant: "secondary",
   },
 };
 
@@ -188,7 +187,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
             <h1 className="font-mono text-lg font-semibold tracking-tight">
               {topBarTitle}
             </h1>
-            <Badge className={statusMeta.className}>{statusMeta.label}</Badge>
+            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
           </div>
         </div>
         <div className="flex items-center gap-2">

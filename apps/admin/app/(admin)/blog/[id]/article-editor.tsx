@@ -23,7 +23,6 @@ import {
   CardTitle,
 } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -44,9 +43,9 @@ const SEO_TITLE_LIMIT = 70;
 // maxLength stop is signalled instead of the input silently refusing more keystrokes.
 const counterClass = (len: number, max: number) =>
   len >= max
-    ? "text-red-500"
+    ? "text-destructive"
     : len >= max * 0.9
-      ? "text-amber-600 dark:text-amber-400"
+      ? "text-warning"
       : "text-muted-foreground";
 
 
@@ -106,8 +105,6 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
       setImgBusy(false);
     }
   };
-
-  const exampleTags = ["promo", "tips", "fashion"];
 
   const topBarTitle = isEdit
     ? title || "Tanpa judul"
@@ -268,7 +265,7 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
                 <p className="truncate text-xs text-muted-foreground">
                   {storeHost} › blog › {handle || slugFallback || "judul-artikel"}
                 </p>
-                <p className="mt-0.5 truncate text-sm font-medium text-[#1a0dab] dark:text-blue-400">
+                <p className="mt-0.5 truncate text-sm font-medium text-info">
                   {seoTitle || title || "Judul artikel Anda"} — {storeName}
                 </p>
                 <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
@@ -391,18 +388,6 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
                   value={author}
                   onChange={(e) => setAuthor(e.target.value)}
                 />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="tag">Tag</Label>
-                <Input id="tag" placeholder="Pisahkan dengan koma" />
-                <div className="flex flex-wrap gap-1.5">
-                  {exampleTags.map((t) => (
-                    <Badge key={t} variant="secondary">
-                      {t}
-                    </Badge>
-                  ))}
-                </div>
               </div>
             </CardContent>
           </Card>

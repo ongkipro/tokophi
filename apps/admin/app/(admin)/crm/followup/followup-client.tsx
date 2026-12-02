@@ -76,42 +76,42 @@ function typeMeta(type: FollowupType): TypeMeta {
         label: "Keranjang",
         Icon: ShoppingCart,
         badgeClass:
-          "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+          "bg-warning/10 text-warning",
       };
     case "pembayaran":
       return {
         label: "Pembayaran",
         Icon: CreditCard,
         badgeClass:
-          "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400",
+          "bg-destructive/10 text-destructive",
       };
     case "konfirmasi":
       return {
         label: "Konfirmasi",
         Icon: PackageCheck,
         badgeClass:
-          "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+          "bg-info/10 text-info",
       };
     case "pascabeli":
       return {
         label: "Pasca-beli",
         Icon: MessageCircle,
         badgeClass:
-          "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+          "bg-success/10 text-success",
       };
     case "repeat":
       return {
         label: "Repeat order",
         Icon: Repeat,
         badgeClass:
-          "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400",
+          "bg-primary/10 text-primary",
       };
     case "ulasan":
       return {
         label: "Ulasan",
         Icon: Star,
         badgeClass:
-          "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-400",
+          "bg-warning/10 text-warning",
       };
   }
 }
@@ -120,17 +120,17 @@ const STATUS_META: Record<FollowupStatus, { label: string; badgeClass: string }>
   menunggu: {
     label: "Menunggu",
     badgeClass:
-      "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+      "bg-warning/10 text-warning",
   },
   terkirim: {
     label: "Terkirim",
     badgeClass:
-      "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+      "bg-info/10 text-info",
   },
   dibalas: {
     label: "Dibalas",
     badgeClass:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+      "bg-success/10 text-success",
   },
   selesai: {
     label: "Selesai",
@@ -221,29 +221,29 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
         label: "Menunggu",
         value: menunggu,
         icon: Clock,
-        tint: "bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
+        tint: "bg-warning/10 text-warning",
         valueClass: "",
       },
       {
         label: "Telat",
         value: telat,
         icon: AlertTriangle,
-        tint: "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400",
-        valueClass: "text-red-600 dark:text-red-400",
+        tint: "bg-destructive/10 text-destructive",
+        valueClass: "text-destructive",
       },
       {
         label: "Terkirim",
         value: terkirim,
         icon: Send,
-        tint: "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400",
+        tint: "bg-info/10 text-info",
         valueClass: "",
       },
       {
         label: "Dibalas",
         value: dibalas,
         icon: MessageCircle,
-        tint: "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
-        valueClass: "text-emerald-600 dark:text-emerald-400",
+        tint: "bg-success/10 text-success",
+        valueClass: "text-success",
       },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -482,7 +482,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                         <Button
                           size="sm"
                           nativeButton={false}
-                          className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                          className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/80"
                           render={
                             <a
                               href={primaryLink}
@@ -590,13 +590,13 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
 function DueLabel({ dueDays }: { dueDays: number }) {
   if (dueDays === 0)
     return (
-      <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
+      <span className="text-sm font-medium text-warning">
         Hari ini
       </span>
     );
   if (dueDays < 0)
     return (
-      <span className="text-sm font-medium text-red-600 dark:text-red-400">
+      <span className="text-sm font-medium text-destructive">
         Telat {Math.abs(dueDays)} hari
       </span>
     );

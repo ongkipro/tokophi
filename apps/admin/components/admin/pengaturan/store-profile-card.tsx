@@ -181,7 +181,7 @@ export function StoreProfileCard() {
                     storefront footer showed "…masing-masing da". The cap stays 160 (this doubles as the
                     SEO meta description, which Google truncates near there anyway); the fix is that the
                     limit is now SEEN. Turns amber as it approaches so the cut is never a surprise. */}
-                <span className={`text-xs tabular-nums ${tagline.length >= 160 ? "text-amber-600" : tagline.length >= 140 ? "text-amber-500" : "text-muted-foreground"}`}>
+                <span className={`text-xs tabular-nums ${tagline.length >= 160 ? "text-warning" : tagline.length >= 140 ? "text-warning" : "text-muted-foreground"}`}>
                   {tagline.length}/160
                 </span>
               </div>
@@ -290,7 +290,7 @@ export function StoreProfileCard() {
                       <Label htmlFor={`sp-social-${p}`} className="text-sm font-normal text-muted-foreground">
                         {meta.label}
                       </Label>
-                      <div className="flex h-8 items-center rounded-lg border border-input bg-transparent pl-2.5 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-disabled:bg-input/50 has-disabled:opacity-50 dark:bg-input/30">
+                      <div className="flex h-8 items-center rounded-lg border border-input bg-transparent pl-2.5 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-disabled:bg-input/50 has-disabled:opacity-50">
                         <span className="shrink-0 select-none text-sm text-muted-foreground">{meta.prefix}</span>
                         <Input
                           id={`sp-social-${p}`}
@@ -300,7 +300,7 @@ export function StoreProfileCard() {
                           autoComplete="off"
                           spellCheck={false}
                           disabled={!canWrite}
-                          className="h-7 rounded-none border-0 bg-transparent pl-0 focus-visible:border-0 focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100 dark:bg-transparent dark:disabled:bg-transparent"
+                          className="h-7 rounded-none border-0 bg-transparent pl-0 focus-visible:border-0 focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100"
                         />
                       </div>
                     </div>

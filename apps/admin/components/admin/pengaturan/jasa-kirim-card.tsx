@@ -290,7 +290,7 @@ export function JasaKirimCard() {
                                 {courierName(s.courier)}
                               </Badge>
                               {s.codAllowed && (
-                                <Badge className="h-5 bg-emerald-600 px-1.5 text-[10px] hover:bg-emerald-600">COD</Badge>
+                                <Badge variant="success" className="h-5 px-1.5 text-[10px]">COD</Badge>
                               )}
                             </label>
                             <div className="mt-0.5 text-xs text-muted-foreground">

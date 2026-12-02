@@ -21,11 +21,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { DateTimeCell } from "@/components/admin/date-time-cell";
 
 function StatusBadge({ row }: { row: FlashSaleRow }) {
-  if (row.isLive) return <Badge className="gap-1 bg-emerald-500/10 text-emerald-600"><span className="inline-block size-1.5 animate-pulse rounded-full bg-emerald-500" />Berlangsung</Badge>;
+  if (row.isLive) return <Badge variant="success"><span className="inline-block size-1.5 animate-pulse rounded-full bg-success" />Berlangsung</Badge>;
   if (row.status === "nonaktif") return <Badge className="bg-muted text-muted-foreground">Nonaktif</Badge>;
   // Server-derived (`lib/data/flash.ts`), NOT `Date.now()` — the price is decided by this server's
   // clock, so the badge has to be too.
-  if (row.isUpcoming) return <Badge className="bg-blue-500/10 text-blue-600">Terjadwal</Badge>;
+  if (row.isUpcoming) return <Badge variant="info">Terjadwal</Badge>;
   return <Badge className="bg-muted text-muted-foreground">Berakhir</Badge>;
 }
 

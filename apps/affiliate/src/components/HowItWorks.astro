@@ -1,24 +1,15 @@
 ---
-// "Kapan komisi bisa dicairkan?" — the commission lifecycle in four plain steps, each naming the status
-// word the affiliate sees in the ledger. A native disclosure; open by default until money has been paid.
-import type { MyStore } from "../data/affiliate";
-
-interface Props {
-  stores: Pick<MyStore, "holdDays">[];
-  open?: boolean;
-}
-const { stores, open = false } = Astro.props;
-const days = [...new Set(stores.map((s) => s.holdDays))];
-const hold = days.length === 1 ? `${days[0]} hari` : "beberapa hari (tergantung toko)";
+// The ledger status language, without implying a payout date or in-app withdrawal.
+interface Props { holdDays: number | null }
+const { holdDays } = Astro.props;
+const hold = holdDays === null ? "sesuai aturan tiap toko" : holdDays + " hari";
 ---
-<details class="explain" open={open}>
-  <summary>Kapan komisi bisa dicairkan?</summary>
-  <div class="explain-body">
-    <ol class="steps">
-      <li><div><strong>Pembeli memesan lewat link atau kode Anda</strong><span>Komisi langsung tercatat sebagai "Pesanan belum selesai".</span></div></li>
-      <li><div><strong>Pesanan selesai, lalu masa tahan {hold}</strong><span>Status "Ditahan" — waktu untuk pembeli mengajukan retur.</span></div></li>
-      <li><div><strong>Lewat masa tahan: "Siap dibayar"</strong><span>Toko mentransfer komisi langsung ke rekening Anda, di luar TokoΦ.</span></div></li>
-      <li><div><strong>Toko menandai lunas: "Sudah dibayar"</strong><span>Pesanan yang batal atau diretur tidak menghasilkan komisi.</span></div></li>
-    </ol>
-  </div>
+<details class="border-t">
+  <summary class="w-fit cursor-pointer rounded-sm py-3 text-sm font-medium">Kapan komisi dibayar?</summary>
+  <ol class="flex list-decimal flex-col gap-2 pb-2 pl-5 text-sm text-muted-foreground">
+    <li>Pesanan lewat link atau kode Anda dicatat sebagai <strong>Pesanan belum selesai</strong>.</li>
+    <li>Setelah pesanan selesai, komisi <strong>Ditahan</strong> selama masa tahan {hold}.</li>
+    <li>Setelah masa tahan, komisi <strong>Siap dibayar</strong>. Toko mentransfer komisi di luar TokoΦ.</li>
+    <li>Status menjadi <strong>Sudah dibayar</strong> saat toko menandai komisi lunas. Komisi yang belum dibayar batal jika pesanan dibatalkan atau diretur.</li>
+  </ol>
 </details>

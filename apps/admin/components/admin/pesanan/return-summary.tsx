@@ -39,7 +39,7 @@ export function ReturnSummary({ rows, unattributed }: { rows: CourierReturnRow[]
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Undo2 className="size-4 text-orange-500" /> Retur
+          <Undo2 className="size-4 text-warning" /> Retur
         </CardTitle>
       </CardHeader>
       <CardContent>

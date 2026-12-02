@@ -46,6 +46,7 @@ import {
   TableHead,
   TableCell,
 } from "@tokophi/ui/table";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -225,6 +226,48 @@ export function TokoClient({
     });
   }
 
+  const storeActions = (s: Store) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="max-md:size-11" aria-label={`Aksi ${s.name}`} />}>
+          <MoreHorizontal className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem render={<Link href={`/toko/${s.id}`} />}>
+            <Eye className="size-4" /> Lihat & kontrol
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={pending} onClick={() => openAdmin(s)}>
+            <ExternalLink className="size-4" /> Buka Dashboard Seller
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={pending} onClick={() => toggleVip(s)}>
+            <Crown className="size-4" /> {s.comped ? "Cabut VIP" : "Jadikan VIP (gratis)"}
+          </DropdownMenuItem>
+          {s.pendingApproval ? (
+            // The signup queue's exit. Offered instead of "Cabut penangguhan" because
+            // that verb undoes a penalty nobody imposed — and `approveStore` is what
+            // stamps `approved_at`, i.e. what takes the store OUT of the queue for good.
+            <DropdownMenuItem disabled={pending} onClick={() => approve(s)}>
+              <CircleCheck className="size-4" /> Setujui pendaftaran
+            </DropdownMenuItem>
+          ) : s.operatorSuspended ? (
+            <DropdownMenuItem disabled={pending} onClick={() => liftSuspend(s)}>
+              <Play className="size-4" /> Cabut penangguhan
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem variant="destructive" render={<Link href={`/toko/${s.id}`} />}>
+              <Ban className="size-4" /> Tangguhkan…
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+  );
+
+  const empty = stores.length === 0 ? (
+    <EmptyState title="Belum ada toko" desc="Toko baru muncul di sini setelah mendaftar atau dibuat lewat Tambah toko." />
+  ) : (
+    <EmptyState kind="filter" title="Tidak ada toko yang cocok" desc="Ubah tab, saringan kesehatan/status, atau kata kunci pencarian." />
+  );
+
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
       <PageHeader title="Toko">
@@ -270,14 +313,14 @@ export function TokoClient({
         ))}
       </div>
 
-      <Card className="gap-0 py-0">
+      <Card className="min-w-0 gap-0 py-0">
         {/* segment tabs (the 4 sessions) */}
         {/* Real tabs (role=tablist/tab, aria-selected, arrow keys) — were plain buttons (UI-UNIFY 4b). */}
         <Tabs value={segment} onValueChange={(v) => setSegment(v as SegmentTab)} className="border-b p-2">
-          <TabStrip>
-            <TabsList className="w-max">
+          <TabStrip className="max-md:mx-0 max-md:overflow-visible max-md:px-0">
+            <TabsList className="w-max max-md:w-full max-md:flex-wrap max-md:justify-start max-md:group-data-horizontal/tabs:h-auto">
               {SEGMENT_TABS.map((t) => (
-                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5 max-md:min-h-11 max-md:flex-none">
                   {t.key === "vip" && <Crown className="size-3.5" />}
                   {t.label}
                   <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{num(segmentCount(t.key))}</span>
@@ -291,11 +334,11 @@ export function TokoClient({
         <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-xs">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama, owner, atau email…" className="pl-8" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari toko" placeholder="Cari nama, owner, atau email…" className="pl-8 max-md:min-h-11" />
           </div>
           <div className="flex flex-wrap gap-2">
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" className="gap-1.5">{healthLabel}<ChevronDown className="size-4 text-muted-foreground" /></Button>} />
+              <DropdownMenuTrigger render={<Button variant="outline" className="gap-1.5 max-md:min-h-11">{healthLabel}<ChevronDown className="size-4 text-muted-foreground" /></Button>} />
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Filter kesehatan</DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -305,7 +348,7 @@ export function TokoClient({
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" className="gap-1.5">{statusLabel}<ChevronDown className="size-4 text-muted-foreground" /></Button>} />
+              <DropdownMenuTrigger render={<Button variant="outline" className="gap-1.5 max-md:min-h-11">{statusLabel}<ChevronDown className="size-4 text-muted-foreground" /></Button>} />
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Filter status</DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -317,7 +360,30 @@ export function TokoClient({
           </div>
         </div>
 
-        <div className="overflow-x-auto border-t">
+        <ResponsiveTable
+          cards={filtered.length === 0 ? empty : filtered.map((s) => (
+            <DataCard
+              key={s.id}
+              href={`/toko/${s.id}`}
+              className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
+              title={<span className="block wrap-anywhere text-sm font-medium">{s.name}<span className="block text-xs font-normal text-muted-foreground">{s.owner} · {s.city}</span></span>}
+              actions={storeActions(s)}
+              media={
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {s.pendingApproval ? <Badge variant="warning">Menunggu persetujuan</Badge> : <StatusBadge status={s.status} />}
+                  <HealthBadge verdict={verdictOf(s.id)} />
+                  {s.isDemo && <Badge variant="outline" className="border-dashed text-muted-foreground">Demo</Badge>}
+                </div>
+              }
+            >
+              <DataRow label="Tahap"><SegmentBadge segment={s.segment} /></DataRow>
+              <DataRow label="GMV" strong>{IDR(s.gmv)}</DataRow>
+              <DataRow label="Pesanan (30 hari)"><span className="tabular-nums">{num(s.orders30d)}</span></DataRow>
+              <DataRow label="Order terakhir">{s.lastOrderDays == null ? "Belum pernah" : `${s.lastOrderDays} hari lalu`}</DataRow>
+            </DataCard>
+          ))}
+          table={
+            <div className="border-t">
           <Table>
             <TableHeader>
               <TableRow>
@@ -341,7 +407,7 @@ export function TokoClient({
                         <AvatarFallback className="bg-primary/12 text-xs font-semibold text-primary">{initials(s.name)}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
-                        <div className="truncate font-medium">{s.name}</div>
+                        <Link href={`/toko/${s.id}`} className="block truncate font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{s.name}</Link>
                         <div className="truncate text-xs text-muted-foreground">{s.owner} · {s.city}</div>
                       </div>
                     </div>
@@ -374,56 +440,22 @@ export function TokoClient({
                     )}
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()} className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Aksi ${s.name}`} />}>
-                        <MoreHorizontal className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem render={<Link href={`/toko/${s.id}`} />}>
-                          <Eye className="size-4" /> Lihat & kontrol
-                        </DropdownMenuItem>
-                        <DropdownMenuItem disabled={pending} onClick={() => openAdmin(s)}>
-                          <ExternalLink className="size-4" /> Buka Dashboard Seller
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem disabled={pending} onClick={() => toggleVip(s)}>
-                          <Crown className="size-4" /> {s.comped ? "Cabut VIP" : "Jadikan VIP (gratis)"}
-                        </DropdownMenuItem>
-                        {s.pendingApproval ? (
-                          // The signup queue's exit. Offered instead of "Cabut penangguhan" because
-                          // that verb undoes a penalty nobody imposed — and `approveStore` is what
-                          // stamps `approved_at`, i.e. what takes the store OUT of the queue for good.
-                          <DropdownMenuItem disabled={pending} onClick={() => approve(s)}>
-                            <CircleCheck className="size-4" /> Setujui pendaftaran
-                          </DropdownMenuItem>
-                        ) : s.operatorSuspended ? (
-                          <DropdownMenuItem disabled={pending} onClick={() => liftSuspend(s)}>
-                            <Play className="size-4" /> Cabut penangguhan
-                          </DropdownMenuItem>
-                        ) : (
-                          <DropdownMenuItem variant="destructive" render={<Link href={`/toko/${s.id}`} />}>
-                            <Ban className="size-4" /> Tangguhkan…
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {storeActions(s)}
                   </TableCell>
                 </TableRow>
               ))}
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={9} className="p-0">
-                    {stores.length === 0 ? (
-                      <EmptyState title="Belum ada toko" desc="Toko baru muncul di sini setelah mendaftar atau dibuat lewat Tambah toko." />
-                    ) : (
-                      <EmptyState kind="filter" title="Tidak ada toko yang cocok" desc="Ubah tab, saringan kesehatan/status, atau kata kunci pencarian." />
-                    )}
+                    {empty}
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
-        </div>
+            </div>
+          }
+        />
 
         <div className="border-t px-4 py-3 text-xs text-muted-foreground">{num(filtered.length)} toko</div>
       </Card>

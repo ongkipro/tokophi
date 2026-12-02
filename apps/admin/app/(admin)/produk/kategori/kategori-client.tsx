@@ -43,7 +43,7 @@ function TypeBadge({ type }: { type: Collection["type"] }) {
 
 function StatusBadge({ published }: { published: boolean }) {
   return published ? (
-    <Badge className="border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-400">
+    <Badge className="border-success/30 bg-success/10 text-success">
       Terbit
     </Badge>
   ) : (

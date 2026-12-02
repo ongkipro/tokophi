@@ -83,7 +83,7 @@ export function SecurityClient({ email, twoFactor }: { email: string; twoFactor:
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-muted-foreground" /> Autentikasi 2 Langkah
-            {enabled && <Badge variant="secondary" className="border-transparent bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">Aktif</Badge>}
+            {enabled && <Badge variant="success">Aktif</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">

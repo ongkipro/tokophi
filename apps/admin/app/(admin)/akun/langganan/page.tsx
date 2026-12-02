@@ -12,11 +12,11 @@ import { PaySubscription } from "@/components/admin/pengaturan/pay-subscription"
 
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<string, { label: string; cls: string }> = {
-  trial: { label: "Masa uji coba", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-  active: { label: "Aktif", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  past_due: { label: "Menunggu pembayaran", cls: "bg-orange-500/12 text-orange-600 dark:text-orange-400" },
-  suspended: { label: "Ditangguhkan", cls: "bg-destructive/12 text-destructive" },
+const STATUS: Record<string, { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
+  trial: { label: "Masa uji coba", variant: "warning" },
+  active: { label: "Aktif", variant: "success" },
+  past_due: { label: "Menunggu pembayaran", variant: "warning" },
+  suspended: { label: "Ditangguhkan", variant: "destructive" },
 };
 
 export default async function LanggananPage() {
@@ -40,12 +40,12 @@ export default async function LanggananPage() {
   // `computeBilling`'s own `label`): a store under review read "Ditangguhkan" in red here while the
   // sidebar beside it said "Menunggu review".
   const st = bill && lockedByUs
-    ? { label: bill.label, cls: bill.pendingApproval ? STATUS.trial.cls : STATUS.suspended.cls }
+    ? { label: bill.label, variant: bill.pendingApproval ? STATUS.trial.variant : STATUS.suspended.variant }
     : st0;
-  const INV_STATUS: Record<string, { label: string; cls: string }> = {
-    dibayar: { label: "Lunas", cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-    menunggu: { label: "Menunggu", cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-    gagal: { label: "Gagal", cls: "bg-destructive/12 text-destructive" },
+  const INV_STATUS: Record<string, { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
+    dibayar: { label: "Lunas", variant: "success" },
+    menunggu: { label: "Menunggu", variant: "warning" },
+    gagal: { label: "Gagal", variant: "destructive" },
   };
   // A comp (Task 8.26, migration 0113) is a Rp0 invoice already `dibayar` — the STATUS badge says
   // "Lunas" truthfully (nothing is owed) but the kind is a gift, not a payment, so the Jenis column
@@ -60,7 +60,7 @@ export default async function LanggananPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Paket {BILLING.PLAN_NAME}</CardTitle>
-            <Badge variant="secondary" className={`border-transparent ${st.cls}`}>{bill ? st.label : "—"}</Badge>
+            <Badge variant={bill ? st.variant : "secondary"}>{bill ? st.label : "—"}</Badge>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">Satu paket, <span className="font-medium text-foreground">semua fitur terbuka</span> — tanpa batasan tingkat.</p>
@@ -78,7 +78,7 @@ export default async function LanggananPage() {
                   <p className="text-xs text-muted-foreground">Tagihan berikutnya</p>
                   <p className="mt-0.5 font-medium tabular-nums">{IDR(subscriptionCharge(bill.nextAmount, ppnOn).total)}</p>
                   {bill.codeDiscountIdr > 0 && (
-                    <p className="text-[11px] text-emerald-600 tabular-nums dark:text-emerald-400">Potongan kode {owed.code} −{IDR(bill.codeDiscountIdr)} (tagihan pertama)</p>
+                    <p className="text-[11px] text-success tabular-nums text-success">Potongan kode {owed.code} −{IDR(bill.codeDiscountIdr)} (tagihan pertama)</p>
                   )}
                   {/* The line that shows the arithmetic behind the total above it: two amounts,
                       59,66px of ink movement at 1440px, under a total that was already tabular. */}
@@ -127,7 +127,7 @@ export default async function LanggananPage() {
             )}
             <div className="border-t pt-3 space-y-1.5 text-xs text-muted-foreground">
               {["Semua fitur (produk, order, diskon, CRM, analitik, dll)", "Kurir & pembayaran terintegrasi", "Storefront + custom domain"].map((f) => (
-                <p key={f} className="flex items-start gap-1.5"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />{f}</p>
+                <p key={f} className="flex items-start gap-1.5"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" />{f}</p>
               ))}
             </div>
           </CardContent>
@@ -154,7 +154,7 @@ export default async function LanggananPage() {
                   <span className="font-mono text-xs">{inv.number}</span>
                   <span className="text-right text-muted-foreground sm:text-left">{jenis(inv)}</span>
                   <span className="text-right tabular-nums">{IDR(inv.amount)}</span>
-                  <span><Badge variant="secondary" className={`border-transparent ${INV_STATUS[inv.status].cls}`}>{INV_STATUS[inv.status].label}</Badge></span>
+                  <span><Badge variant={INV_STATUS[inv.status].variant}>{INV_STATUS[inv.status].label}</Badge></span>
                   {/* A COLUMN of dates: 14,64–17,77px apart row to row, so the issue dates never
                       lined up under each other. */}
                   <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{new Date(inv.issuedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
@@ -184,7 +184,7 @@ function Row({ label, value, accent }: { label: string; value: string; accent?: 
   return (
     <div className="flex items-center justify-between">
       <span className="text-muted-foreground">{label}</span>
-      <span className={`font-medium tabular-nums ${accent ? "text-emerald-600 dark:text-emerald-400" : ""}`}>{value}</span>
+      <span className={`font-medium tabular-nums ${accent ? "text-success" : ""}`}>{value}</span>
     </div>
   );
 }
