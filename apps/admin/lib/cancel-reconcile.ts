@@ -4,7 +4,10 @@ import type { ShipmentOutcome } from "./shipment-tracking-sync";
 // ─────────────────────────────────────────────────────────────────────────────
 // Shipment-cancellation RECONCILIATION — the decision, and only the decision (Task 5.1 / F-S12).
 //
-// `cancelShipment` asks KiriminAja to void a shipment and records `shipment_bookings.status =
+// (Written for KiriminAja; since SOM-9 the caller is Mengantar's `cancelMengantar` + `cron/tracking`.
+// The decision table below is provider-neutral and still live via `shipment-tracking-sync.ts`.)
+//
+// `cancelShipment` asks the provider to void a shipment and records `shipment_bookings.status =
 // 'cancellation_requested'`. The vendor's `status: true` means "accepted for cancellation", not
 // "cancelled" — a non-COD void is QUEUED for up to 48 h (their doc; see `kaCancelShipment`). Nothing
 // used to read that row back, so the merchant saw "diminta" forever and the order could never be

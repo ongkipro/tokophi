@@ -12,7 +12,6 @@ import type { ProviderKeyStatus } from "@/lib/data";
 import { saveProviderCredentials, testProviderKey } from "@/lib/actions";
 
 // Task 8.33 / SOM-9 — AutoLaris (TokoΦ platform subscription billing) key slot.
-// KiriminAja key slots and env switcher were removed in SOM-9.
 
 const WHEN = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 const fmtWhen = (iso: string | null) => (iso ? WHEN.format(new Date(iso)) : null);

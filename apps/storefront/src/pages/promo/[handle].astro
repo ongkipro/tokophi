@@ -3,7 +3,7 @@
 // form → ringkasan → 1 tombol), modelled on the petanisejahtera.com/produk/* style the merchant asked
 // for. This is NOT a second checkout engine: it POSTs the SAME two proven endpoints the cart checkout
 // uses —
-//   · /api/public/ongkir  (op:"search" area autocomplete, op:"rates" live KiriminAja rates)
+//   · /api/public/ongkir  (op:"search" area autocomplete, op:"rates" live Mengantar rates)
 //   · /api/public/order   (creates the real order; RE-PRICES goods/ongkir/PPN server-side, re-validates
 //                          every field, and enforces the COD chain — the browser decides nothing).
 // So the money/validation traps documented in CLAUDE.md live in the boundary, not here. The client

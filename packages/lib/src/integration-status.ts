@@ -15,5 +15,5 @@ export const AUTOLARIS_RC_OK = "00";
 export const channelActiveFromRc = (rc: string | null | undefined): boolean => rc === AUTOLARIS_RC_OK;
 
 // An integration counts as "configured/connected" when its credential is a non-empty string.
-// (Both KiriminAja and AutoLaris gate on a Bearer key present in env.)
+// (AutoLaris gates on a Bearer key present in env.)
 export const isConfigured = (key: string | null | undefined): boolean => !!key && key.trim().length > 0;

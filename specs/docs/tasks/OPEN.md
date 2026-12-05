@@ -24,7 +24,7 @@ This file is a navigation handoff. It is not a second task board.
 1. 🔴 The 9 stores waiting on Mengantar consent (block above) — owner action, not code.
 2. Review the DRAFT full-system review in `tokophi-internal` (block above) and move approved items into root `TASKS.md`.
 3. Remaining UI findings needing a product decision (`2026-12-02-ui-review.md`): Akun TokoΦ public order tracking + proof-of-transfer upload; Affiliate store directory, status notifications, self-service password reset. Plus UI-REVIEW-1116 O-05 and P2 O-13…O-16 (`TASKS.md`).
-4. Known pre-existing red test: `apps/admin/lib/plugins/kelola/sync.test.ts` "the cron: a broken store is skipped…" fails identically on `main` — not investigated yet.
+4. ~~Known pre-existing red test `kelola/sync.test.ts`~~ — resolved 2026-12-03: the local `tokophi_test` was half-migrated (journal 128, `signup_codes` missing); dropped and recreated, full `test:db` 2,676/2,676 green. If DB suites SKIP with a migration error, drop `tokophi_test` first.
 
 **Traps hit today (so the next session does not repeat them):**
 - The workstation's npm config sets `omit=dev`: a fresh worktree needs `npm ci --include=dev`, or `drizzle-kit`, `vitest` and `dotenv` are missing.

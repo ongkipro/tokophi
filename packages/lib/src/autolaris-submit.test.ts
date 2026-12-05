@@ -6,7 +6,7 @@ import { codeOnly } from "../../../test/source-code";
 // re-read 2026-09-11 on the owner's instruction "pastikan create order dan courir id = 1").
 //
 // `courir_id: 1` is the merchant-account agreement that marks an order DIGITAL — no AWB, no pickup,
-// no dispatch — and AutoLaris then acts as a payment gateway only (all shipping is KiriminAja).
+// no dispatch — and AutoLaris then acts as a payment gateway only (shipping is never booked through AutoLaris).
 // `cod_value: "0"` is the companion the reference requires for that profile. Neither is a global
 // Postman contract; both are what THIS account agreed, so a "cleanup" that drops or renames them
 // would silently turn every prepaid checkout into a physical-shipment order at the provider.

@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Download, MoreHorizontal, PackageCheck, Eye, XCircle, CheckCircle2, Info, AlertTriangle, Handshake } from "lucide-react";
+import { Download, MoreHorizontal, PackageCheck, Eye, XCircle, CheckCircle2, AlertTriangle, Handshake } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -17,6 +17,7 @@ import { OrderProductCell } from "@/components/admin/pesanan/order-product-cell"
 import { setOrderStatus } from "@/lib/actions/orders";
 import { orderStatusRefusalMessage } from "@/lib/order-status-refusal";
 import { IDR, num, timeAgo } from "@tokophi/lib/format";
+import { courierName } from "@tokophi/lib/couriers";
 import { COMMISSION_STATE } from "@/lib/commission-state";
 import { cn } from "@tokophi/ui/lib/utils";
 import { exportCsv } from "@/lib/csv";
@@ -139,7 +140,7 @@ export function PesananClient({
         onConfirm={() => confirm && advance(confirm.o, confirm.to, confirm.to === "selesai" ? "diselesaikan" : "dibatalkan")}
         pending={pending}
       />
-      <PageHeader title="Pesanan Saya" desc="Kelola pesanan yang masuk dan status pengirimannya.">
+      <PageHeader title="Pesanan Saya">
         <Button
           variant="outline"
           className="gap-2"
@@ -207,19 +208,18 @@ export function PesananClient({
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[34%] pl-4">Produk</TableHead>
+                  <TableHead className="w-[32%] pl-4">Pesanan</TableHead>
                   <TableHead>Pembeli</TableHead>
-                  <TableHead className="text-right">Total Pesanan</TableHead>
-                  <TableHead>Pembayaran</TableHead>
-                  <TableHead>Status Pesanan</TableHead>
-                  <TableHead>Jasa Kirim</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Pengiriman</TableHead>
+                  <TableHead className="pr-4 text-right"><span className="sr-only">Aksi</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.length === 0 && (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={7} className="whitespace-normal">
+                    <TableCell colSpan={6} className="whitespace-normal">
                       <OrderEmptyState tab={tab} hasOrders={counts.semua > 0} filtered={Boolean(filters.q || filters.courier || filters.method)} />
                     </TableCell>
                   </TableRow>
@@ -227,7 +227,7 @@ export function PesananClient({
                 {rows.map((o) => (
                   <TableRow key={o.id} className="align-top">
                     <TableCell className="py-3 pl-4">
-                      <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                      <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
                         <Link href={`/pesanan/${o.number}`} className="font-mono font-medium text-foreground hover:underline">
                           {o.id}
                         </Link>
@@ -244,35 +244,26 @@ export function PesananClient({
                       </div>
                     </TableCell>
 
+                    {/* Total + HOW it is paid: the method decides the next step (COD ships now,
+                        transfer waits), so it sits under the amount it qualifies. */}
                     <TableCell className="py-3 text-right">
-                      <div className="text-sm font-medium tabular-nums">{IDR(o.total)}</div>
+                      <div className="text-sm font-semibold tabular-nums">{IDR(o.total)}</div>
+                      <div className="text-xs text-muted-foreground">{methodLabel(o)}</div>
                     </TableCell>
 
+                    {/* Two axes, two badges, one cell: is it paid, and where is it in the flow. */}
                     <TableCell className="py-3">
-                      <PaymentBadge paid={o.paid} />
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {o.paymentMethod ? (PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod) : "Tanpa pembayaran"}
+                      <div className="flex flex-col items-start gap-1">
+                        <OrderStatusBadge status={o.status} />
+                        <PaymentBadge o={o} />
                       </div>
                     </TableCell>
 
                     <TableCell className="py-3">
-                      <OrderStatusBadge status={o.status} />
+                      <ShippingCell o={o} />
                     </TableCell>
 
-                    <TableCell className="py-3">
-                      {o.courier ? (
-                        <div className="leading-tight">
-                          <div className="text-sm">{o.courier}</div>
-                          {o.awb && <div className="font-mono text-xs text-muted-foreground">{o.awb}</div>}
-                        </div>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">Belum diatur</span>
-                      )}
-                      <ProblemBadge o={o} />
-                      <AffiliateBadge o={o} />
-                    </TableCell>
-
-                    <TableCell className="py-3">
+                    <TableCell className="py-3 pr-4">
                       <div className="flex items-center justify-end gap-1">
                         <RowAction o={o} canWrite={canWrite} pending={pending} onAdvance={request} />
                         <DropdownMenu>
@@ -329,26 +320,16 @@ export function PesananClient({
                       {o.buyer}
                       {o.city ? <span className="text-muted-foreground"> · {o.city}</span> : null}
                     </DataRow>
-                    <DataRow label="Total" strong>{IDR(o.total)}</DataRow>
-                    <DataRow label="Pembayaran">
-                      <PaymentBadge paid={o.paid} />
-                      <div className="text-xs font-normal text-muted-foreground">
-                        {o.paymentMethod ? (PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod) : "Tanpa pembayaran"}
-                      </div>
+                    <DataRow label="Total" strong>
+                      {IDR(o.total)} <span className="font-normal text-muted-foreground">· {methodLabel(o)}</span>
                     </DataRow>
-                    <DataRow label="Status pesanan"><OrderStatusBadge status={o.status} /></DataRow>
-                    <DataRow label="Jasa Kirim">
-                      {o.courier ? (
-                        <>
-                          {o.courier}
-                          {o.awb && <div className="font-mono text-xs text-muted-foreground">{o.awb}</div>}
-                        </>
-                      ) : (
-                        <span className="text-muted-foreground">Belum diatur</span>
-                      )}
-                      <ProblemBadge o={o} />
-                      <AffiliateBadge o={o} />
+                    <DataRow label="Status">
+                      <span className="inline-flex flex-wrap justify-end gap-1">
+                        <OrderStatusBadge status={o.status} />
+                        <PaymentBadge o={o} />
+                      </span>
                     </DataRow>
+                    <DataRow label="Pengiriman"><ShippingCell o={o} align="end" /></DataRow>
                   </DataCard>
                 ))
               )
@@ -398,16 +379,6 @@ export function PesananClient({
         </div>
       </Card>
 
-      {/* The one thing Shopee shows that we deliberately do NOT. */}
-      <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-        <Info className="mt-px size-3.5 shrink-0" />
-        <span>
-          <span className="font-medium text-foreground">Batas Waktu Pengiriman belum ada.</span> TokoΦ belum
-          menyimpan tenggat kirim untuk sebuah pesanan, jadi kolom hitung-mundur itu sengaja tidak
-          ditampilkan — daripada memajang angka yang kami karang sendiri.
-        </span>
-      </p>
-
       {/* Retur — real numbers from the orders that actually shipped (lib/data/returns.ts).
           Shown on the tab where it is the question being asked. */}
       {tab === "pengembalian" && <ReturnSummary rows={returns} unattributed={unattributedReturns} />}
@@ -415,8 +386,32 @@ export function PesananClient({
   );
 }
 
-function PaymentBadge({ paid }: { paid: boolean }) {
-  return <Badge variant={paid ? "success" : "warning"}>{paid ? "Dibayar" : "Belum dibayar"}</Badge>;
+const methodLabel = (o: OrderListRow) =>
+  o.paymentMethod ? (PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod) : "Tanpa pembayaran";
+
+// Courier by its NAME ("Shopee Express (SPX)"), not the stored code ("spx"); resi under it.
+function ShippingCell({ o, align = "start" }: { o: OrderListRow; align?: "start" | "end" }) {
+  return (
+    <div className={cn("flex flex-col gap-1 leading-tight", align === "end" ? "items-end" : "items-start")}>
+      {o.courier ? (
+        <>
+          <span className="text-sm">{courierName(o.courier)}</span>
+          {o.awb ? <span className="font-mono text-xs text-muted-foreground">{o.awb}</span> : <span className="text-xs text-muted-foreground">Belum ada resi</span>}
+        </>
+      ) : (
+        <span className="text-sm text-muted-foreground">Belum diatur</span>
+      )}
+      <ProblemBadge o={o} />
+      <AffiliateBadge o={o} />
+    </div>
+  );
+}
+
+// A cancelled order that was never paid has nothing left to collect: a yellow "Belum dibayar" beside
+// "Batal" read as a task. Paid-then-cancelled keeps its badge (a refund question may follow).
+function PaymentBadge({ o }: { o: OrderListRow }) {
+  if (o.status === "batal" && !o.paid) return null;
+  return <Badge variant={o.paid ? "success" : "warning"}>{o.paid ? "Dibayar" : "Belum dibayar"}</Badge>;
 }
 
 // "Kurir melaporkan kendala" — the tracking poller's `problem` outcome, made visible.
@@ -434,7 +429,6 @@ function ProblemBadge({ o }: { o: OrderListRow }) {
   return (
     <Badge
       variant="destructive"
-      className="mt-1"
       title={o.problemNote ?? "Kurir melaporkan kendala pengiriman."}
     >
       <AlertTriangle className="size-3" /> Kendala
@@ -451,7 +445,7 @@ function AffiliateBadge({ o }: { o: OrderListRow }) {
   return (
     <Badge
       variant="secondary"
-      className={`mt-1 border-0 font-medium ${st.className}`}
+      className={`border-0 font-medium ${st.className}`}
       title={`Affiliate ${a.name} (${a.code}) — komisi ${IDR(a.commissionIdr)}, ${st.label.toLowerCase()}. Dibayar seller langsung; tidak memotong saldo.`}
     >
       <Handshake className="size-3" /> {a.code} · {IDR(a.commissionIdr)}
