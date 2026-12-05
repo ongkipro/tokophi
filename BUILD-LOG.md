@@ -8,6 +8,25 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-05 10:20 UTC] — LANDING · AI-VIS-1205: tokophi.com open to AI, /harga FAQ + FAQPage, IndexNow (branch `feat/ai-visibility-1205`)
+Executor: Main Session. Owner: "aku butuh di index ai … ketika orang cari seo ai dan kebutuhan lainnya" → "ya lanjutkan juga rekomendasimu dan sempurnakan".
+- **Policy change (owner):** AI training is now WELCOME on tokophi.com + panduan (was: opt-out). Landing robots.txt = `User-agent: * / Allow: /`
+  + Sitemap; the shared `__usage_ai-training` opt-out added this morning is removed. AGENTS.md, `CLOUDFLARE-PERF.md` §3,
+  `rules/storefront-perf.md`, `storefront/pages/robots.txt.ts` rewritten so the old "keep the opt-out" rule is not re-applied.
+  The Cloudflare zone switch (AI Crawl Control + Managed robots.txt) stays an owner action — Perplexity 403 is there.
+- **/harga FAQ:** 8 pre-purchase questions in native `<details>` + FAQPage JSON-LD generated from the same `lib/faq.ts` array; every
+  figure from `lib/offer.ts` (price, trial, COD provinces/cap from `platform_cod`, courier list). Built page: JSON-LD 8 = visible 8,
+  all identical (checked on the HTML); seo `check-page.mjs` 0 fail 0 warn; ui-audit /harga 0 FAIL; browser 1440 + 390 clean.
+- **IndexNow:** key `ed114c74…` served from `apps/landing/public` + `apps/docs/public` (public by protocol design);
+  `scripts/indexnow.mjs` reads both live sitemaps and POSTs to api.indexnow.org; refuses until the key is live (dry run before deploy:
+  "does not serve the key yet", as expected).
+- **Guard:** `apps/landing/src/ai-visibility.test.ts` (no Disallow in our robots + Sitemap line, key file well-formed on both hosts,
+  FAQ JSON-LD = FAQ, answers self-contained). Proved red: appended `User-agent: GPTBot / Disallow: /` → robots test failed; restored.
+  First run also caught my own regex (`NaN` matched inside "pesanan") — fixed with word boundaries.
+- **Gates:** test:db 2681 tests (one red = PAGE_MAP stale after the new `lib/faq.ts`; regenerated, then green), check:landing, build landing + docs, verify-doc-authority.
+- **Plan + owner actions:** `specs/docs/tasks/2026-12-05-ai-visibility.md`; TASKS.md `AI-VIS-1205` [~].
+
+
 ### [2026-12-05 08:40 UTC] — DEPLOY · `02d82dba` (PR #533 UI-1204) then `b80ccf56` (PR #534 landing) live on production
 Executor: Main Session. Owner: "sudah comit push deploy", "ya lanjut deploy".
 - **Access:** workstation IP changed to `118.99.113.0`; Vultr firewall group `5e35bcaa…` rule #13 added (tcp/22 from that /32, owner-

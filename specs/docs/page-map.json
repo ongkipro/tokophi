@@ -3071,6 +3071,7 @@
           ],
           "data": [],
           "lib": [
+            "faq",
             "offer"
           ],
           "locals": false,

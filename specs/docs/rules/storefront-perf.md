@@ -122,12 +122,12 @@ Measured with Lighthouse against production, 2026-07-31. Numbers, not intuition.
   serves them before middleware runs. Verified against a real build and reverted; long cache TTL is a
   Cloudflare Cache Rule (BACKLOG), not code. Do not re-write that middleware.
 - **`robots-txt` scoring 0 is the AUDIT being wrong, not the file** — see the long note in
-  `pages/robots.txt.ts`. Chasing it means switching off Cloudflare Managed robots.txt, which deletes an
-  AI-training opt-out asserted as a right under EU Directive 2019/790.
+  `pages/robots.txt.ts`. Do not touch Managed robots.txt for a score: whether AI may read/train on our
+  hosts is an OWNER decision (2026-12-05: tokophi.com + panduan open to AI — `CLOUDFLARE-PERF.md` §3).
 - ⚠️ **Cloudflare Email Obfuscation injects `email-decode.min.js` as a RENDER-BLOCKING script** —
   measured **1.621 ms**, the single largest blocker on the page. It is triggered by our own `mailto:`
   links, and it is a zone setting, not code. Procedure + verification: **`specs/docs/CLOUDFLARE-PERF.md`**
-  (also covers the static-asset Cache Rules, and why Managed robots.txt is left on deliberately).
+  (also covers the static-asset Cache Rules and the owner's 2026-12-05 AI-crawler decision).
 - ⚠️ **`unused-javascript` and `legacy-javascript` are `fbevents.js`. There is no bundle of ours to
   fix, and the build target is NOT the cause** (measured 2026-08-01, closing N6). Astro hard-codes
   `build.target: "esnext"` for the client build (`core/build/static-build.js`), `astro.config.mjs`
