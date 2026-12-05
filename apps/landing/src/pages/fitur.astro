@@ -9,7 +9,7 @@ import { COD, COURIER_COUNT, COURIER_NAMES, FEES, PRICE, VA_BANKS } from "../lib
 // list stays off this page even where code for it exists behind a switch.
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
 const title = "Fitur Toko Online: Store Builder, Transfer Bank, COD, 10 Kurir - TokoΦ";
-const description = "Rincian fitur TokoΦ: Store Builder, checkout tanpa akun, Transfer Bank langsung ke rekening, plugin QRIS/VA, COD lintas kurir, 10 kurir, pixel iklan, dan tim. Semua dalam satu paket.";
+const description = "Fitur TokoΦ: Store Builder, checkout tanpa akun, Transfer Bank ke rekening Anda, plugin QRIS/VA, COD, 10 kurir, pixel iklan, dan tim. Satu paket.";
 
 const groups = [
   {
@@ -32,7 +32,7 @@ const groups = [
     nav: "Penjualan",
     title: "Checkout dan pembayaran langsung ke rekening Anda.",
     lede: "Bawaan toko memakai Transfer Bank langsung ke rekening Anda tanpa biaya admin. QRIS & Virtual Account tersedia lewat plugin payment gateway akun Anda sendiri.",
-    screen: { name: "storefront-checkout-qris", kind: "phone" as const, frames: ["storefront-checkout-kecamatan", "storefront-checkout-qris", "storefront-checkout-va", "storefront-checkout-cod"] as const, alt: "Checkout toko demo di ponsel, berganti otomatis: kecamatan dipilih, lalu bayar dengan QRIS, Virtual Account (Permata, BCA, BNI, BRI, Mandiri), atau COD" },
+    screen: { name: "storefront-checkout-qris", kind: "phone" as const, frames: ["storefront-checkout-kecamatan", "storefront-checkout-qris", "storefront-checkout-va", "storefront-checkout-cod"] as const, alt: "Checkout toko demo di ponsel: pilih kecamatan, lalu bayar dengan QRIS, Virtual Account, atau COD" },
     items: [
       { title: "Checkout tanpa akun", body: "Pembeli tidak perlu membuat akun. Begitu kecamatan tujuan dipilih, ongkir langsung tampil, dan harga selalu dihitung ulang di server." },
       { title: "Transfer bank langsung ke rekening Anda", body: "Isi rekening bank di Pengaturan → Rekening. Pembeli melihat nomor rekening dan nominal tepat di halaman pesanan, lalu Anda menandai lunas satu klik." },

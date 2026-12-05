@@ -54,7 +54,23 @@ const set = (n: ScreenName) => { const [s, l] = FILES[n]; return `/screens/${n}-
       style={`--seq-i:${i}`}
     />
   ))}
+  {frames.length > 0 && (
+    /* WCAG 2.2.2: a loop longer than 5 s needs a way to stop it. Reduced motion never starts it. */
+    <button type="button" class="seq-toggle" data-seq-toggle aria-pressed="false">
+      <span class="seq-pause">Jeda animasi</span><span class="seq-play">Putar animasi</span>
+    </button>
+  )}
 </figure>
+
+<script>
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-seq-toggle]")) {
+    btn.addEventListener("click", () => {
+      const fig = btn.closest(".screen-seq");
+      const paused = fig?.classList.toggle("is-paused") ?? false;
+      btn.setAttribute("aria-pressed", String(paused));
+    });
+  }
+</script>
 
 <style>
   .screen {
@@ -84,12 +100,47 @@ const set = (n: ScreenName) => { const [s, l] = FILES[n]; return `/screens/${n}-
       animation: seq calc(var(--seq-n) * 2.8s) linear infinite;
       animation-delay: calc(var(--seq-i) * 2.8s);
     }
+    /* The FIRST frame alone starts shown instead of fading in from 0: above the fold it competes for
+       LCP, and a hidden-start entrance makes LCP wait (ui-audit lcp-entrance). `seq-first` is `seq`
+       rotated to begin on its plateau, delayed by the 4 % fade it skips, so every later cycle lines up
+       with the other frames exactly as before. */
+    .seq-frame:first-of-type {
+      animation-name: seq-first;
+      animation-delay: calc(var(--seq-n) * 0.04 * 2.8s);
+      animation-fill-mode: backwards;
+    }
   }
+  .screen-seq.is-paused .seq-frame { animation-play-state: paused; }
+  .seq-toggle {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .seq-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .seq-toggle .seq-play, .screen-seq.is-paused .seq-toggle .seq-pause { display: none; }
+  .screen-seq.is-paused .seq-toggle .seq-play { display: inline; }
+  @media (prefers-reduced-motion: reduce) { .seq-toggle { display: none; } }
   @keyframes seq {
     0% { opacity: 0; }
     4% { opacity: 1; }
     27% { opacity: 1; }
     31% { opacity: 0; }
     100% { opacity: 0; }
+  }
+  @keyframes seq-first {
+    0% { opacity: 1; }
+    23% { opacity: 1; }
+    27% { opacity: 0; }
+    96% { opacity: 0; }
+    100% { opacity: 1; }
   }
 </style>

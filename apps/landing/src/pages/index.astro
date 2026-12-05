@@ -15,12 +15,12 @@ import { BILLING } from "@tokophi/lib/billing";
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
 const demoUrl = import.meta.env.PUBLIC_DEMO_URL || "https://batiknusantara.tokophi.id";
 const title = "TokoΦ: Toko Online dengan Transfer Langsung, COD & 10 Kurir";
-const description = "Buka toko online di alamat sendiri, terima Transfer Bank langsung ke rekening Anda, COD, dan plugin QRIS/Virtual Account, kirim lewat 10 kurir dari satu Dashboard Seller. Coba gratis 3 hari.";
+const description = "Toko online di alamat sendiri: Transfer Bank langsung ke rekening Anda, COD, plugin QRIS/VA, dan 10 kurir dari satu Dashboard Seller. Coba gratis 3 hari.";
 const url = "https://tokophi.com/";
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": `${url}#organization`, name: "TokoΦ", alternateName: "Tokophi", url, logo: `${url}og.png`, areaServed: { "@type": "Country", name: "Indonesia" } },
+    { "@type": "Organization", "@id": `${url}#organization`, name: "TokoΦ", alternateName: "Tokophi", url, logo: `${url}logo.png`, areaServed: { "@type": "Country", name: "Indonesia" } },
     { "@type": "WebSite", "@id": `${url}#website`, url, name: "TokoΦ", inLanguage: "id-ID", publisher: { "@id": `${url}#organization` } },
     {
       "@type": "SoftwareApplication",

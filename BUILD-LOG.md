@@ -8,6 +8,36 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-05 06:15 UTC] — LANDING · tokophi.com review + fixes: ui-audit 15 FAIL → 0, one URL per page, robots/sitemap/logo (branch `feat/landing-seo-1204`)
+Executor: Main Session. Owner: "gunakan dotfiles kamu review landingpage dan multi page tokophi.com kemudian sempurnakan. xml dan robots txt".
+- **Review (production, read-only):** 8 pages 200, `/faq` 301 → `/harga/`, 404 real; titles 56–70 ch, one h1 each, canonical on every page,
+  og/twitter complete; `ui-audit check --surface public` = **15 FAIL** (header blur 12 px on every page; loop-pause ×3; lcp-entrance on
+  /pembayaran-pengiriman; contact-count/placement on /kontak + /privasi) and slop WARNs. SEO: `/fitur` AND `/fitur/` both 200 (duplicate
+  URL held together only by canonical); Organization `logo` = the 1200×630 share card; robots.txt repeated `User-agent: * / Allow: /`
+  after Cloudflare's managed block; home + fitur descriptions 190/182 ch; checkout alt 151 ch.
+- **Fixed:** `trailingSlash: "always"` (`/fitur` → 301 `/fitur/`, query kept); `public/logo.png` 512×512 from `favicon.svg`, used as
+  Organization logo; robots.txt = Sitemap line + why (Cloudflare managed block stays, AGENTS.md); header blur 12 → 8 px; `Screen.astro`
+  loop gets a "Jeda animasi / Putar animasi" button (WCAG 2.2.2, aria-pressed, hidden under reduced motion) and its first frame starts
+  shown (`seq-first`, same timing) so the above-fold image is not a hidden-start LCP; WhatsApp number on /kontak + /privasi is plain text
+  (email stays the one link); descriptions 145/143 ch; checkout alt shortened (3 places); /kontak missing spaces ("seller.Masuk",
+  "Lihat<a> Kebijakan") — `compressHTML` drops newline whitespace, now explicit `{" "}`.
+- **Tried and reverted:** BreadcrumbList on sub-pages — the seo skill's `check-page.mjs` flags markup without a VISIBLE breadcrumb
+  (Google requirement); the site has none, so no breadcrumb markup.
+- **Not changed (WARN, owner taste or DESIGN.md decisions):** two primaries in the first viewport, body copy 15 px, 60+ words above the
+  fold, nav label "Bayar dan kirim", display tracking −0.025em, hero height, image reuse.
+- **AI indexing (owner: "pastikan juga terindex ai"):** `ai-bots.mjs` (ai-traffic-os skill) on live robots.txt — every search/answer
+  bot allowed (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, Applebot, Amzn-SearchBot, DuckDuckBot), every
+  training bot blocked by Cloudflare's managed block. robots.txt now also states the shared IETF training opt-out
+  `User-agent: __usage_ai-training` / `Disallow: /` (re-run on the combined file: search allowed, training blocked, shared signal
+  "against"). Live UA probe: OAI-SearchBot, Claude-SearchBot, Googlebot, Bingbot, Applebot, Amzn, DuckDuckBot → 200; **PerplexityBot
+  and Perplexity-User → 403 from Cloudflare** ("Your request was blocked") on tokophi.com, panduan and a storefront — a zone bot/WAF
+  setting the available read-only token cannot read; owner action in the Cloudflare dashboard. Exa index already lists all 8 pages
+  (with stale pre-SOM copy, refreshed on recrawl).
+- **Verified:** `astro check` 0/0/0; local `astro build` + `node dist/server/entry.mjs` :4590 — redirects as above, `/tidak-ada/` 404,
+  sitemap 8 URLs with trailing slash, `logo.png` 200; **ui-audit on all 8 pages: 0 FAIL**; `check-page.mjs` (seo skill) 0 fail on
+  home/fitur/harga; browser: pause button toggles `aria-pressed` + `animation-play-state: paused`, /kontak 390 renders, 0 console
+  errors; vitest landing guards (som-public-copy, astro-cookie-dep, raw-palette) 11/11.
+
 ### [2026-12-04 12:30 UTC] — UI · UI-1204 Dashboard + Pesanan list tightened (branch `feat/ui-dashboard-pesanan-1204`)
 Executor: Main Session. Owner: "ui ux dashboard tokophi, pesanan list ui ux. ini masih banyak berantakan, kau sempurnakan pakai shadcn".
 - **Dashboard** (`dashboard-client.tsx`, `dashboard/action-queue.tsx`, `dashboard/money-strip.tsx`, `dashboard/return-by-courier.tsx`):
@@ -64,6 +94,7 @@ Executor: Main Session. Owner: "lanjut kan project".
 - **Fix:** dropped the throwaway `tokophi_test` (no connections; harness DB, recreated by `test/db-setup.ts`). No code change.
 - **Verified:** the file alone **16/16** incl. "the cron: a broken store is skipped…"; `npm run test:db` **297/297 files · 2,676/2,676 tests, 0 skipped**, exit 0.
 - **Files:** `BUILD-LOG.md`, `specs/docs/tasks/OPEN.md`.
+||||||| parent of 9bce49a5 (feat(landing): tokophi.com review fixes - ui-audit 15 FAIL -> 0, one URL per page, logo, robots + AI training signal)
 
 ### [2026-12-02 20:08 UTC] — DEPLOY · `15958885` (PR #532, migration `0134_page_seo`) live on production
 Executor: Main Session. Owner: "ya lanjutkan".
