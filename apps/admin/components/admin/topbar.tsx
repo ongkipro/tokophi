@@ -169,7 +169,10 @@ export function Topbar({
         </SheetContent>
       </Sheet>
 
-      {/* store switcher */}
+      {/* store switcher — only for a user with MORE THAN ONE store. With one store it was a menu with one
+          row (the store already named in the sidebar) plus "Kunjungi storefront", which the "Lihat toko"
+          button beside it already is. Phones lose nothing: "Lihat toko" is in the account menu too. */}
+      {storeList.length > 1 && (
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -215,6 +218,7 @@ export function Topbar({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
 
       {/* The seller's most frequent side-trip — "how does my shop look now?" — was two clicks deep in
           the switcher menu. sm+ gets a direct button (icon until lg, labelled from lg); phones keep the
@@ -303,6 +307,12 @@ export function Topbar({
             <DropdownMenuItem className="gap-2" render={<Link href="/akun/profil" />}><User className="size-4" /> Profil</DropdownMenuItem>
             <DropdownMenuItem className="gap-2" render={<Link href="/akun/keamanan" />}><ShieldCheck className="size-4" /> Keamanan</DropdownMenuItem>
             <DropdownMenuItem className="gap-2" render={<Link href="/akun/langganan" />}><CreditCard className="size-4" /> Langganan</DropdownMenuItem>
+            {/* Phones: the "Lihat toko" button is sm+ only, and the store menu is gone for one-store sellers. */}
+            {storefrontHost && (
+              <DropdownMenuItem className="gap-2 sm:hidden" render={<a href={`https://${storefrontHost}`} target="_blank" rel="noopener noreferrer" />}>
+                <ExternalLink className="size-4" /> Lihat toko
+              </DropdownMenuItem>
+            )}
             {/* Phones only — sm+ has the icon in the bar (ThemeToggle). */}
             <DropdownMenuItem className="gap-2 sm:hidden" onClick={theme.toggle}>
               {theme.dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {theme.dark ? "Tema terang" : "Tema gelap"}

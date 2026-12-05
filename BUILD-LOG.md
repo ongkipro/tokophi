@@ -8,6 +8,63 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-04 12:30 UTC] — UI · UI-1204 Dashboard + Pesanan list tightened (branch `feat/ui-dashboard-pesanan-1204`)
+Executor: Main Session. Owner: "ui ux dashboard tokophi, pesanan list ui ux. ini masih banyak berantakan, kau sempurnakan pakai shadcn".
+- **Dashboard** (`dashboard-client.tsx`, `dashboard/action-queue.tsx`, `dashboard/money-strip.tsx`, `dashboard/return-by-courier.tsx`):
+  Antrian Kerja tiles (icon square + 24 px figure + "Beres", 5-col grid leaving 1 orphan of 6) → compact rows in a 1/2/3-col grid,
+  open items first, finished rows sink with a "✓ Beres" word; sales tiles drop the 4-line repeated caption ("termasuk ongkir…") — said
+  once under the strip; card headers use shadcn `CardAction` instead of hand-rolled flex rows; "Lihat semua →"; greeting without emoji;
+  Retur per Kurir shows courier NAMES. Section: 2 397 → 2 145 px tall at 1440.
+- **Pesanan list** (`pesanan-client.tsx`, `pesanan/order-product-cell.tsx`): 7 columns → 6 (Pesanan · Pembeli · Total+metode ·
+  Status [order + payment badges] · Pengiriman [courier name + resi/"Belum ada resi"] · actions); product cell = first item, one line,
+  "+N produk lain" (was 2 stacked items ≈170 px/row); "Belum dibayar" hidden on unpaid cancelled orders (nothing left to collect);
+  page description and the developer note "Batas Waktu Pengiriman belum ada" removed. Page: 2 155 → 1 272 px at 1440, 4 093 → 2 985 at 390.
+- **Unchanged:** data layer, actions, RBAC, confirm dialogs, URL-driven filters/pagination, the `setOrderStatus` result handling (guard test).
+- **Verified:** `tsc` admin clean (except the stale gitignored `.next/dev/types`), eslint admin 0 errors (12 pre-existing warnings); vitest
+  11 files / 105 tests (components, action-queue, seller-entity-links, orders guard, h1 floor, raw-palette ratchet, page-map fresh).
+  Browser (admin `next dev` :3517, local prod-copy DB, temp signed demo-owner session, no DB write; server killed by its PID):
+  `/` and `/pesanan` at 1440 and 390 — 0 horizontal overflow, 0 console errors; before/after screenshots compared.
+
+### [2026-12-04 12:10 UTC] — UI + CLEANUP · subscription badge, one-store switcher, stale KiriminAja copy; feed format research
+Executor: Main Session (+ 2 read-only subagents: researcher, scout). Owner: "rapikan badge langganan icon itu ai slop", store switcher
+"hapus aja karena kan cuman 1 toko", "rapikan dan bersihkan code … masa lalu", "format google, meta, tiktok xml catalog ini beda? jika sama jadikan 1".
+- **Sidebar:** Sparkles icon removed from the Langganan badge (`apps/admin/components/admin/sidebar.tsx`).
+- **Topbar:** store switcher renders only when the user has >1 store (local DB: 0 users with >1 store). "Lihat toko" added to the
+  account menu on phones (the sm+ button was its only other door) (`apps/admin/components/admin/topbar.tsx`).
+- **Stale KiriminAja copy/config removed** (scout list, comment/config only, no runtime change): `.env.coolify.example` KIRIMINAJA_* block;
+  comments in `packages/lib/src/{autolaris,integration-status}.ts`, `autolaris-submit.test.ts`, `apps/admin/lib/{order-status-refusal,cancel-reconcile}.ts`,
+  `super-admin …/provider-keys.tsx`, `storefront …/promo/[handle].astro`. Kept on purpose: area tables + `ka_*` historic columns,
+  `couriers.ts` instant guard (still imported), Jasa Kirim GROUPS (still the live `platform_couriers.services[].group` values — reshaping it
+  belongs to SHIP-CONFIG-1204), `no-kiriminaja-runtime` / `provider-label` guards, data-build scripts (area provenance).
+- **Feed research (official docs: Google additional_image_link, Meta catalog fields, TikTok catalog parameters):** one URL cannot serve all
+  three without degrading one — TikTok requires `sku_id`, caps `google_product_category` at 3 levels (Google/Meta want the most specific),
+  documents comma-separated additional images vs Google's repeated elements, and uses its own availability words. Current split (Google+Meta,
+  TikTok) is already the minimum; **no feed change made**. Open gaps (undocumented): TikTok XML availability values and `.webp` images — check
+  in TikTok Catalog Manager diagnostics.
+- **Verified:** eslint on both components clean; vitest 6 topbar/sidebar files 109/109, 5 guard files touched by the comment edits 37/37.
+  Browser (admin `next dev` :3517 on the local prod-copy DB, temp signed session for the demo owner, no DB write; server killed by its PID):
+  1440 — no store switcher, "Lihat toko" + badge without icon; 390 — account menu = Profil, Keamanan, Langganan, **Lihat toko**, Tema gelap,
+  Keluar; 0 horizontal overflow; 0 console errors except dev HMR websocket noise.
+  `tsc` admin reports only the stale gitignored `.next/dev/types/validator.ts` (deleted KiriminAja webhook route) — build output, not source.
+
+### [2026-12-04 11:22 UTC] — SCAN · SHIP-CONFIG-1204 shipping & COD configuration (proposal only)
+Executor: Main Session. Owner: "konsep pengiriman … jangan sampai ada duplicate konfigurasi dan rapikan. scan. dan mudahkan".
+- Source scan on `main` `25b959f0` of every Seller and Super Admin place that configures shipping/COD (no DB, no browser):
+  7 Seller places, 9 Super Admin places, 8 findings (F1–F8): COD on 4 switches over 3 screens (platform COD kill-switch
+  sits in *Pembayaran langganan*), Mengantar platform setup split between Pengaturan → Kurir and Pengiriman, Kode Daftar
+  still asks for a provider with one option, COD cap/provinces without UI, Jasa Kirim still grouped by KiriminAja classes.
+- Proposal: Seller → one Pengiriman page in 3 steps (Alamat gudang, Layanan, COD + Akun pengiriman) with a status strip;
+  Super Admin → one Pengiriman menu with tabs (Kurir & COD, Mengantar, Akun toko, Perlu tindakan). No data-model change.
+- Files: `specs/docs/tasks/2026-12-04-shipping-config-consolidation.md` (new), `specs/docs/TASKS.md` (entry, open).
+  Nothing built; awaiting owner approval.
+
+### [2026-12-03 11:09 UTC] — TEST · checkpoint item 4 closed: the "red" Kelola cron test was a corrupt local `tokophi_test`, not code
+Executor: Main Session. Owner: "lanjut kan project".
+- **Symptom:** `apps/admin/lib/plugins/kelola/sync.test.ts` reported as failing on `main` (OPEN.md checkpoint item 4). Re-run: the whole DB-coupled set SKIPPED because migrating `tokophi_test` failed on `0126` (`create index … on "signup_codes"`): the journal recorded 128 migrations while `signup_codes` did not exist (half-migrated throwaway DB).
+- **Fix:** dropped the throwaway `tokophi_test` (no connections; harness DB, recreated by `test/db-setup.ts`). No code change.
+- **Verified:** the file alone **16/16** incl. "the cron: a broken store is skipped…"; `npm run test:db` **297/297 files · 2,676/2,676 tests, 0 skipped**, exit 0.
+- **Files:** `BUILD-LOG.md`, `specs/docs/tasks/OPEN.md`.
+
 ### [2026-12-02 20:08 UTC] — DEPLOY · `15958885` (PR #532, migration `0134_page_seo`) live on production
 Executor: Main Session. Owner: "ya lanjutkan".
 - **PR #532** merged (`15958885`, head `496a0291`) after 7/7 PR checks; CI on `main` green before the deploy. Full safety dump before deploy: `/tmp/pre-15958885-20261202T1943.dump` on the VPS (4.0 MB).

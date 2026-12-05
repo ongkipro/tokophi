@@ -9,7 +9,7 @@ import { getProviderConfig, providerConfigSync, type AutolarisConfig } from "./p
 // Admin's encrypted row first, `AUTOLARIS_API_KEY` / `AUTOLARIS_BASE` as the fallback, cached 60 s —
 // not read into module constants at import time (which made a key rotation a redeploy).
 
-/** Synchronous on purpose (render paths, route guards) — see `kiriminajaConfigured` for the caveat. */
+/** Synchronous on purpose (render paths, route guards) — the key is read from `providerConfigSync()` on each call. */
 export const autolarisConfigured = () => isConfigured(providerConfigSync().autolaris.key);
 
 const NO_KEY = "API key belum diisi (Super Admin → Pengaturan → Pembayaran, atau AUTOLARIS_API_KEY).";

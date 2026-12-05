@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Download, Truck, Landmark, ArrowRight } from "lucide-react";
 import { Alert } from "@tokophi/ui/alert";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@tokophi/ui/card";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardAction } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { DateRangeSwitcher } from "@/components/admin/date-range-switcher";
 import { SalesChart } from "@/components/admin/sales-chart";
@@ -95,7 +95,7 @@ export function DashboardClient({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            Halo{ownerName ? ` ${ownerName.split(" ")[0]}` : ""} 👋 — ini yang perlu Anda kerjakan di <span className="font-medium text-foreground">{storeName ?? "toko Anda"}</span> hari ini.
+            Halo{ownerName ? ` ${ownerName.split(" ")[0]}` : ""}, ini yang perlu dikerjakan di <span className="font-medium text-foreground">{storeName ?? "toko Anda"}</span> hari ini.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -151,7 +151,7 @@ export function DashboardClient({
       {/* chart + live activity — these follow the range switcher */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardHeader>
             <div>
               <CardTitle>Grafik Penjualan · {rangeLabel(range)}</CardTitle>
               {/* ⚠️ EVERY FIGURE ON THIS LINE IS REWRITTEN BY THE RANGE SWITCHER, and it was the
@@ -168,10 +168,10 @@ export function DashboardClient({
                 {conversion ? ` · konversi ${share(conversion.value)}` : ""}
               </CardDescription>
             </div>
-            <div className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
+            <CardAction className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
               <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[var(--chart-1)]" /> Periode ini</span>
               <span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t-2 border-dashed border-muted-foreground" /> Periode lalu</span>
-            </div>
+            </CardAction>
           </CardHeader>
           <CardContent><SalesChart points={points} /></CardContent>
         </Card>
@@ -185,9 +185,13 @@ export function DashboardClient({
       {/* orders + top products */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <div><CardTitle>Pesanan Terbaru</CardTitle><CardDescription>Pesanan yang masuk baru-baru ini</CardDescription></div>
-            <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/pesanan" />}>Lihat semua</Button>
+          <CardHeader>
+            <CardTitle>Pesanan Terbaru</CardTitle>
+            <CardAction>
+              <Button variant="ghost" size="sm" className="gap-1" nativeButton={false} render={<Link href="/pesanan" />}>
+                Lihat semua <ArrowRight aria-hidden className="size-4" />
+              </Button>
+            </CardAction>
           </CardHeader>
           <CardContent className="px-2"><RecentOrders orders={getRecentOrders(orders, 6)} /></CardContent>
         </Card>
@@ -205,7 +209,7 @@ export function DashboardClient({
       {/* channels + status + returns */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
-          <CardHeader><CardTitle>Sumber Penjualan</CardTitle><CardDescription>Channel yang tercatat di tiap pesanan</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Sumber Penjualan</CardTitle><CardDescription>{rangeLabel(range)}</CardDescription></CardHeader>
           <CardContent>
             {channelSlices.length
               ? <ChannelChart data={channelSlices} />

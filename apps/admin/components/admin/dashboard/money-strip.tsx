@@ -25,10 +25,15 @@ import type { MoneyTile, ReturnSummary } from "@/lib/data/dashboard";
  */
 export function MoneyStrip({ tiles, returns }: { tiles: MoneyTile[]; returns: ReturnSummary }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {tiles.map((t) => <SalesTile key={t.key} tile={t} />)}
-      <ReturnRateTile returns={returns} />
-    </div>
+    <section aria-label="Penjualan" className="space-y-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {tiles.map((t) => <SalesTile key={t.key} tile={t} />)}
+        <ReturnRateTile returns={returns} />
+      </div>
+      {/* What the sales figure sums, said ONCE for the three tiles (UI-1204). It sat in every caption,
+          wrapping each tile to four lines of the same sentence. */}
+      {tiles[0] && <p className="text-xs text-muted-foreground">Penjualan = {tiles[0].note}.</p>}
+    </section>
   );
 }
 
@@ -41,7 +46,7 @@ function SalesTile({ tile }: { tile: MoneyTile }) {
       value={IDR(tile.value, { compact: true })}
       // No previous period means there is no "vs" to name. Saying one anyway puts the claim the em
       // dash just refused back on the line underneath the figure — see `kpi-card.tsx`.
-      caption={`${tile.delta === null ? "belum ada pembanding" : `vs ${tile.compareLabel}`} · ${tile.note}`}
+      caption={tile.delta === null ? "belum ada pembanding" : `vs ${tile.compareLabel}`}
       aside={<Sparkline data={tile.spark} up={deltaUp(tile.delta)} />}
     />
   );

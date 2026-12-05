@@ -1,3 +1,4 @@
+import { courierName } from "@tokophi/lib/couriers";
 import { ShieldCheck, TriangleAlert } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@tokophi/ui/card";
 import { cn } from "@tokophi/ui/lib/utils";
@@ -59,7 +60,7 @@ export function ReturnByCourier({ returns: r }: { returns: ReturnSummary }) {
             const bad = rate > 5;
             return (
               <div key={c.courier} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 truncate text-sm font-medium">{c.courier}</span>
+                <span className="w-24 shrink-0 truncate text-sm font-medium" title={courierName(c.courier)}>{courierName(c.courier)}</span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                   <div
                     className={cn("h-full rounded-full", bad ? "bg-destructive" : "bg-success/70")}

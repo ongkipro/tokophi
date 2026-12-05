@@ -6,7 +6,7 @@
 // Splitting the vocabulary out is what lets the button and the state machine agree on one wording.
 //
 // ⚠️ WHY THIS EXISTS AT ALL: `applyOrderStatusChange` has always returned `{applied, reason}`, and
-// the two BACKGROUND callers (the KiriminAja tracking poller, the order-expiry cron) have always
+// the two BACKGROUND callers (the Mengantar tracking cron, the order-expiry cron) have always
 // read it. The merchant's own path threw it away — `setOrderStatus` was `Promise<void>` — so all
 // three screens reported success unconditionally. The expensive one is the return dialog:
 // "Pesanan ditandai retur — stok dikembalikan." over an UPDATE that matched nothing. The order can

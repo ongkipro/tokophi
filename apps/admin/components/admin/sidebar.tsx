@@ -2,7 +2,6 @@ import Link from "next/link";
 import { NavLinks, type NavCounts } from "./nav-links";
 import { Brand } from "./brand";
 import { PanduanCard } from "./panduan-card";
-import { Sparkles } from "lucide-react";
 import { getBilling } from "@/lib/data/billing";
 
 // Status → semantic tone (UI-REVIEW-1202). The word carries the state; the dot only repeats it.
@@ -39,7 +38,7 @@ export async function Sidebar({ navCounts }: { navCounts?: NavCounts }) {
           href="/akun/langganan"
           className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors hover:bg-muted/50 ${vip ? "border-primary/30 bg-primary/5" : pending ? "border-warning/40 bg-warning/5" : ui.accent}`}
         >
-          <span className="flex items-center gap-1.5 font-medium"><Sparkles className="size-3.5 text-primary" /> Langganan</span>
+          <span className="font-medium">Langganan</span>
           <span className="flex items-center gap-1.5">
             <span className={`size-1.5 rounded-full ${vip ? "bg-primary" : pending ? "bg-warning" : ui.dot}`} />
             <span className="text-muted-foreground">{label}{days ? ` · ${days}` : ""}</span>

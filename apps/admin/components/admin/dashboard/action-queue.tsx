@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Truck, ShoppingBag, PackageX, Star, LifeBuoy, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Truck, ShoppingBag, PackageX, Star, LifeBuoy, Wallet, Landmark, type LucideIcon } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@tokophi/ui/card";
 import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, num } from "@tokophi/lib/format";
@@ -7,101 +7,82 @@ import type { QueueItem, QueueTone, StuckMoney } from "@/lib/data/dashboard";
 
 const ICON: Record<string, LucideIcon> = {
   dikirim: Truck,
+  transfer: Landmark,
   baru: Wallet,
   stok: PackageX,
   ulasan: Star,
   tiket: LifeBuoy,
 };
 
+// The tone colours the ICON only; the count stays foreground. The word in the row ("Perlu dikirim")
+// carries the meaning, so the colour is never the only signal.
 const TONE: Record<QueueTone, string> = {
-  urgent: "bg-destructive/10 text-destructive",
-  warn: "bg-warning/12 text-warning",
-  info: "bg-primary/12 text-primary",
+  urgent: "text-destructive",
+  warn: "text-warning",
+  info: "text-primary",
 };
 
-function Tile({ item }: { item: QueueItem }) {
+/**
+ * One queue row: icon · label + hint · count · chevron. Rows, not tiles (UI-1204): the old 2×-tall
+ * tiles with an icon square, a 24px "Beres" and an arrow made six facts fill half the screen, and six
+ * tiles in a 5-column grid left one orphan on its own row. Rows in a 1/2/3-column grid divide 6 evenly.
+ */
+function Row({ item }: { item: QueueItem }) {
   const Icon = ICON[item.key] ?? ShoppingBag;
   const clear = item.count === 0;
   return (
     <Link
       href={item.href}
-      className={cn(
-        "group flex flex-col gap-3 rounded-xl border p-4 transition-colors",
-        clear ? "bg-muted/30 hover:bg-muted/60" : "hover:border-primary/40 hover:bg-accent/40",
-      )}
+      className="group flex min-h-14 items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <div className="flex items-center justify-between">
-        <span
-          className={cn(
-            "grid size-8 place-items-center rounded-lg",
-            clear ? "bg-success/12 text-success" : TONE[item.tone],
-          )}
-        >
-          {clear ? <Check className="size-4" /> : <Icon className="size-4" />}
+      <Icon aria-hidden className={cn("size-4 shrink-0", clear ? "text-muted-foreground/60" : TONE[item.tone])} />
+      <div className="min-w-0 flex-1">
+        <div className={cn("truncate text-sm font-medium", clear && "text-muted-foreground")}>{item.label}</div>
+        {/* The hint carries figures ("sisa < 20 unit"), so it is tabular like the count beside it. */}
+        <div className="truncate text-xs text-muted-foreground tabular-nums">{clear ? item.done : item.hint}</div>
+      </div>
+      {clear ? (
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-success">
+          <Check aria-hidden className="size-3.5" /> Beres
         </span>
-        <ArrowRight className="size-4 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
-      </div>
-      <div>
-        {/* Same figure group as `kpi-tile.tsx`: leading-none on the number, then 4px to the lines
-            that name it. It was 2px twice — a micro-step that exists nowhere else on the dashboard,
-            so five tiles that sit directly above the KPI cards were keeping a different rhythm from
-            them. 4px is the scale's "inside a group" step; the three type sizes (24/14/12) are what
-            separate the roles, not a spacing value nothing else uses. */}
-        <div className={cn("text-2xl leading-none font-bold tabular-nums", clear && "text-muted-foreground")}>
-          {clear ? "Beres" : num(item.count)}
-        </div>
-        {/* line-clamp-2, NOT truncate: in the 2-column mobile grid a single line is ~18 characters, so
-            `truncate` cut the tiles down to "pesanan siap dipros…" and "Ulasan perlu diti…" — a label
-            you cannot finish reading is not a label. Two lines fit every current string; the clamp is
-            still there so a future long one degrades instead of shoving the tile. */}
-        <div className="mt-1 line-clamp-2 text-sm font-medium">{item.label}</div>
-        {/* The hint carries figures ("sisa < 20 unit", amounts) under a count that is already
-            tabular; without this the two lines of one tile disagreed. */}
-        <div className="mt-1 line-clamp-2 text-xs text-muted-foreground/75 tabular-nums">{clear ? item.done : item.hint}</div>
-      </div>
+      ) : (
+        <span className="shrink-0 text-xl font-semibold tabular-nums">{num(item.count)}</span>
+      )}
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" />
     </Link>
   );
 }
 
 export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: StuckMoney }) {
-  // `waiting` rows (Belum bayar) are the buyer's move — visible, but not the seller's to-do count.
   const total = items.reduce((a, i) => a + (i.waiting ? 0 : i.count), 0);
+  // What needs a hand first; finished rows sink. Stable within each half, so the order is predictable.
+  const sorted = [...items.filter((i) => i.count > 0), ...items.filter((i) => i.count === 0)];
   return (
     <Card>
       <CardHeader>
         <CardTitle>Antrian Kerja</CardTitle>
-        {/* tabular-nums: the total drops as the seller works through the queue, and this line sits
-            directly above the counts it sums. Measured 1440px, 2026-08-06: the sentence re-flowed by
-            10,4px between an all-1 and an all-8 total, so the words after the number walked. */}
+        {/* tabular-nums: the total drops as the seller works through the queue. */}
         <CardDescription className="tabular-nums">
           {total === 0
             ? "Semua beres — tidak ada yang perlu dikerjakan sekarang."
             : `${num(total)} hal perlu ditindaklanjuti sekarang.`}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {/* 5 tiles in 2 mobile columns = 2+2+1, and the orphan left a dead half-row. If the last tile
-            lands in an odd slot it spans the row instead — the grid ends flush. Only bites on the
-            2-col breakpoint; md/xl divide evenly. */}
-        <div className="grid grid-cols-2 gap-3 [&>a:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 md:[&>a:last-child:nth-child(odd)]:col-span-1 xl:grid-cols-5">
-          {items.map((i) => <Tile key={i.key} item={i} />)}
+      <CardContent className="space-y-3">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {sorted.map((i) => <Row key={i.key} item={i} />)}
         </div>
 
         {stuck.orders > 0 && (
           <Link
             href="/pesanan?tab=perlu_dikirim"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm tabular-nums transition-colors hover:bg-warning/[0.12]"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2.5 text-sm tabular-nums transition-colors hover:bg-warning/[0.12] focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <span className="font-semibold text-warning">
-              {IDR(stuck.value)}
-            </span>
-            {/* The rupiah figure was already tabular; the order COUNT beside it was not, and it moves
-                on the same events. Measured 1440px, 2026-08-06: 10,4px of re-flow in this sentence.
-                The class is on the row now, so a number added to either half inherits it. */}
+            <span className="font-semibold text-warning">{IDR(stuck.value)}</span>
             <span className="text-muted-foreground">
               tertahan di {num(stuck.orders)} pesanan yang belum dikirim — kirim untuk mencairkannya.
             </span>
-            <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            <ArrowRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />
           </Link>
         )}
       </CardContent>
