@@ -8,6 +8,18 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-05 10:55 UTC] — DEPLOY · `03c14c74` (PR #536 AI-VIS-1205) live; IndexNow submitted
+Executor: Main Session. Owner: "ya lanjutkan juga rekomendasimu dan sempurnakan".
+- CI 7/7; safety dump `/tmp/pre-aivis-20261205T1028.dump`; Coolify `1hye5teklf4jhtf08duvfe9o` finished 10:52 UTC; all 7 web containers on
+  the sha and healthy, `migrate`/`seed` Exited (0); probe exit 0; disk 44 %.
+- **Live:** our robots.txt part = `User-agent: * / Allow: / / Sitemap`; /harga/ serves the FAQ (8 `<summary>`) + `FAQPage` JSON-LD;
+  IndexNow key served on both hosts. **`node scripts/indexnow.mjs`: tokophi.com 8 URLs → 202, panduan.tokophi.com 42 URLs → 202**
+  (202 = accepted, key validation pending).
+- **Still blocked at the Cloudflare zone (owner action):** `ai-bots.mjs --url https://tokophi.com` — search/answer bots allowed, the
+  8 training bots (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, Meta-ExternalAgent, Amazonbot, CCBot, Bytespider) still
+  BLOCKED by the prepended Managed robots.txt; PerplexityBot 403 by the zone. Re-run the checker after the owner flips them.
+
+
 ### [2026-12-05 10:20 UTC] — LANDING · AI-VIS-1205: tokophi.com open to AI, /harga FAQ + FAQPage, IndexNow (branch `feat/ai-visibility-1205`)
 Executor: Main Session. Owner: "aku butuh di index ai … ketika orang cari seo ai dan kebutuhan lainnya" → "ya lanjutkan juga rekomendasimu dan sempurnakan".
 - **Policy change (owner):** AI training is now WELCOME on tokophi.com + panduan (was: opt-out). Landing robots.txt = `User-agent: * / Allow: /`
