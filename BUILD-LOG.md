@@ -8,6 +8,26 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-05 08:40 UTC] — DEPLOY · `02d82dba` (PR #533 UI-1204) then `b80ccf56` (PR #534 landing) live on production
+Executor: Main Session. Owner: "sudah comit push deploy", "ya lanjut deploy".
+- **Access:** workstation IP changed to `118.99.113.0`; Vultr firewall group `5e35bcaa…` rule #13 added (tcp/22 from that /32, owner-
+  approved, ~1 min to apply). Old rule #12 `182.253.122.67/32` left in place pending the owner.
+- **#533 → `02d82dba`:** CI 7/7; safety dump `/tmp/pre-ui1204-20261205T0747.dump` (4.0 MB, 600); Coolify `tyiaoupzgfwacrfqvfldz9o6`
+  finished 08:13 UTC (~20 min). 7 web containers on the sha and healthy, `migrate`/`seed` Exited (0); probe exit 0; cron-tracking
+  `ok:true … errors:0`; Panduan `pesanan/tab-dan-status` serves the new copy.
+- **#534 → `b80ccf56`:** first CI run red — a leftover diff3 `|||||||` marker in BUILD-LOG.md from the rebase, caught by
+  `test/no-conflict-markers.test.ts`; fixed in `1f6d7af1` (BUILD-LOG diff vs main then 0 removed lines), CI 7/7. Safety dump
+  `/tmp/pre-landing1204-20261205T0815.dump`; Coolify `txqsevrxq4wdw1fnca2astvi` finished 08:39 UTC; all 7 on the sha, healthy,
+  `migrate`/`seed` 0; probe exit 0.
+- **Verified on tokophi.com:** `/fitur` `/harga` `/faq` → 301 to the slash URL (`/faq/` → `/harga/`), `/tidak-ada/` 404, sitemap +
+  robots + `logo.png` 200, Organization logo = `logo.png`, "Jeda animasi" button present; `ai-bots.mjs --url` — search bots allowed,
+  training blocked, shared `__usage_ai-training` signal "against". Disk 41 % after two builds (cleanup line 65 %).
+  **ui-audit on production, all 8 pages: 0 FAIL** (was 15 FAIL on 2026-12-05 06:00 UTC); WARNs unchanged (owner-taste items).
+- **Open (owner):** PerplexityBot / Perplexity-User 403 at the Cloudflare zone; Google-Extended keep-or-allow; old firewall rule #12;
+  the doc-structure proposal (keep contracts in this repo, move history to `tokophi-internal`). VPS `/tmp/pre-*.dump` files: delete
+  after a few days of green probes.
+
+
 ### [2026-12-05 06:15 UTC] — LANDING · tokophi.com review + fixes: ui-audit 15 FAIL → 0, one URL per page, robots/sitemap/logo (branch `feat/landing-seo-1204`)
 Executor: Main Session. Owner: "gunakan dotfiles kamu review landingpage dan multi page tokophi.com kemudian sempurnakan. xml dan robots txt".
 - **Review (production, read-only):** 8 pages 200, `/faq` 301 → `/harga/`, 404 real; titles 56–70 ch, one h1 each, canonical on every page,
