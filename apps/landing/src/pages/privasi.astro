@@ -260,7 +260,9 @@ const description =
               <>
                 <dt>WhatsApp</dt>
                 <dd>
-                  <a href={`https://wa.me/${IDENTITY.whatsapp}`}>{whatsappDisplay(IDENTITY.whatsapp)}</a>
+                  {/* Plain text, not a link: one contact link per page (ui-audit contact-count). Email
+                      is the formal channel on this page; the number stays here to copy. */}
+                  <span class="select-all">{whatsappDisplay(IDENTITY.whatsapp)}</span>
                 </dd>
               </>
             )}

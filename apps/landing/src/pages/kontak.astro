@@ -84,7 +84,9 @@ const description =
               <>
                 <dt>WhatsApp</dt>
                 <dd>
-                  <a href={`https://wa.me/${IDENTITY.whatsapp}`}>{whatsappDisplay(IDENTITY.whatsapp)}</a>
+                  {/* Plain text, not a link: one contact link per page (ui-audit contact-count). Email
+                      is the formal channel on this page; the number stays here to copy. */}
+                  <span class="select-all">{whatsappDisplay(IDENTITY.whatsapp)}</span>
                 </dd>
               </>
             )}
@@ -102,14 +104,14 @@ const description =
         Pertanyaan tentang pesanan, pengiriman, atau pengembalian barang ditangani oleh
         <strong> pemilik toko tempat Anda berbelanja</strong>, bukan oleh kami. Setiap toko
         mencantumkan kanal kontaknya sendiri di halaman Kontak toko tersebut, dan nomor pesanan Anda
-        adalah rujukan tercepat. Kami memproses data pesanan atas nama toko. Lihat
-        <a href="/privasi/"> Kebijakan Privasi</a>.
+        adalah rujukan tercepat. Kami memproses data pesanan atas nama toko. Lihat{" "}
+        <a href="/privasi/">Kebijakan Privasi</a>.
       </p>
 
       <h2>Anda pemilik toko?</h2>
       <p>
         Pengaturan toko, langganan, pengiriman, dan pesanan diatur langsung dari Dashboard Seller.
-        Langkah demi langkahnya ada di <a href={PANDUAN_URL}>Panduan seller</a>.
+        Langkah demi langkahnya ada di <a href={PANDUAN_URL}>Panduan seller</a>.{" "}
         <a href={loginUrl}>Masuk ke Dashboard Seller</a>.
       </p>
     </main>

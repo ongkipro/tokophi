@@ -1,4 +1,12 @@
-User-agent: *
-Allow: /
+# tokophi.com — the apex marketing site. Everything here is public, for search AND for AI answer
+# engines (OAI-SearchBot, Claude-SearchBot, PerplexityBot, Applebot, Bingbot, Googlebot): they fall
+# under the `User-agent: *` Allow in Cloudflare's managed block, which Cloudflare prepends ABOVE this
+# file together with the AI-TRAINING opt-outs (GPTBot, ClaudeBot, Google-Extended, …).
+# Do not switch the managed block off to tidy this file (AGENTS.md, storefront-perf rules).
+
+# Same training opt-out, in the shared IETF draft token (Google, Microsoft, OpenAI, Anthropic
+# announced support 2026-10-30). A policy token, not a crawler: `*` never applies to it.
+User-agent: __usage_ai-training
+Disallow: /
 
 Sitemap: https://tokophi.com/sitemap.xml
