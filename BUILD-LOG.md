@@ -94,7 +94,6 @@ Executor: Main Session. Owner: "lanjut kan project".
 - **Fix:** dropped the throwaway `tokophi_test` (no connections; harness DB, recreated by `test/db-setup.ts`). No code change.
 - **Verified:** the file alone **16/16** incl. "the cron: a broken store is skipped…"; `npm run test:db` **297/297 files · 2,676/2,676 tests, 0 skipped**, exit 0.
 - **Files:** `BUILD-LOG.md`, `specs/docs/tasks/OPEN.md`.
-||||||| parent of 9bce49a5 (feat(landing): tokophi.com review fixes - ui-audit 15 FAIL -> 0, one URL per page, logo, robots + AI training signal)
 
 ### [2026-12-02 20:08 UTC] — DEPLOY · `15958885` (PR #532, migration `0134_page_seo`) live on production
 Executor: Main Session. Owner: "ya lanjutkan".
