@@ -6,6 +6,7 @@ import FeeTable from "../components/FeeTable.astro";
 import Closing from "../components/home/Closing.astro";
 import { BILLING } from "@tokophi/lib/billing";
 import { PRICE } from "../lib/offer";
+import { FAQ, faqJsonLd } from "../lib/faq";
 
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
 // Read from BILLING, like every other number on this site (lib/offer.ts) — this title and description
@@ -26,6 +27,7 @@ const jsonLd = {
         { "@type": "Offer", name: "Tahunan", price: BILLING.ANNUAL_IDR, priceCurrency: "IDR", url },
       ],
     },
+    faqJsonLd(),
   ],
 };
 ---
@@ -40,9 +42,43 @@ const jsonLd = {
     <p class="lede">Biaya pembayaran dan ongkir ditanggung pembeli dan tampil jelas di checkout. Langganan adalah satu-satunya biaya Anda.</p>
     <div class="fees-wrap"><FeeTable /></div>
   </section>
+  {/* Pre-purchase questions (the retired /faq/ redirects here). Native <details>: every answer is in
+      the HTML, readable by people, crawlers and answer engines without JavaScript. Same array feeds
+      the FAQPage JSON-LD above. */}
+  <section class="section faq" aria-labelledby="faq-title">
+    <h2 id="faq-title" class="h2">Pertanyaan yang sering ditanyakan.</h2>
+    <div class="faq-list">
+      {FAQ.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
   <Closing {signupUrl} secondary={{ href: "/#demo", label: "Lihat toko demo" }} tight />
 </MarketingLayout>
 
 <style>
   .fees-wrap { margin-top: clamp(2rem, 4vw, 2.75rem); }
+  .faq { padding-top: 0; }
+  .faq-list { margin-top: clamp(1.5rem, 3vw, 2.25rem); max-width: 52rem; border-top: 1px solid var(--color-line); }
+  .faq details { border-bottom: 1px solid var(--color-line); }
+  .faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.25rem;
+    padding-block: 0.9rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-ink);
+    list-style: none;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; flex-shrink: 0; font-size: 1.25rem; line-height: 1; color: var(--color-muted); }
+  .faq details[open] summary::after { content: "−"; }
+  .faq summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .faq details p { padding-bottom: 1.1rem; max-width: 46rem; color: var(--color-muted); line-height: 1.65; }
 </style>

@@ -111,7 +111,20 @@ request confirms the rule is being applied rather than merely configured.
 
 ---
 
-## 3. Managed robots.txt — deliberately LEFT ON
+## 3. Managed robots.txt — owner decision 2026-12-05: AI crawlers WELCOME on tokophi.com + panduan
+
+> **Superseded reasoning below.** The owner reversed the AI-training opt-out on 2026-12-05 ("aku butuh di
+> index ai"): tokophi.com and panduan.tokophi.com should be readable by search engines, AI answer engines
+> AND model training. Our files already allow all (`apps/landing/public/robots.txt`,
+> `apps/docs/public/robots.txt`, guarded by `apps/landing/src/ai-visibility.test.ts`). **Owner action in the
+> Cloudflare dashboard (zone tokophi.com):** AI Crawl Control → allow the AI crawlers (PerplexityBot /
+> Perplexity-User were measured 403 on 2026-12-05) and switch Managed robots.txt's AI-training block off
+> (or set `ai-train=yes`), or its prepended `Disallow` lines keep winning. Merchant storefronts are each
+> store's own content: whether THEY opt out of training is a separate, per-merchant question — the zone
+> setting applies to them too, so decide it with that in mind. After the switch: `node
+> ~/.pi/agent/skills/ai-traffic-os/scripts/ai-bots.mjs --url https://tokophi.com` must show every row allowed.
+
+### Earlier reasoning (2026-07 → 2026-12-05)
 
 Lighthouse scores `robots-txt` **0** ("Unknown directive" at `Content-Signal:`), which is what keeps the
 SEO category at 92 instead of 100.

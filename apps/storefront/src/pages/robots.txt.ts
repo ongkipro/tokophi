@@ -30,6 +30,8 @@
 // would delete an AI-training opt-out that the injected text states is an **express reservation of
 // rights under Article 4 of EU Directive 2019/790**. Trading that for 8 points on a linter is a bad
 // trade. If someone decides otherwise, it is a Cloudflare zone setting; there is nothing to change here.
+// UPDATE 2026-12-05: the owner did decide otherwise for tokophi.com + panduan (AI indexing wanted —
+// specs/docs/CLOUDFLARE-PERF.md §3). The zone switch is the owner's; this file still needs no change.
 import type { APIRoute } from "astro";
 
 export const prerender = false;
