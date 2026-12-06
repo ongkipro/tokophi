@@ -76,11 +76,11 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
         {stuck.orders > 0 && (
           <Link
             href="/pesanan?tab=perlu_dikirim"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2.5 text-sm tabular-nums transition-colors hover:bg-warning/[0.12] focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm tabular-nums transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <span className="font-semibold text-warning">{IDR(stuck.value)}</span>
+            <span className="font-semibold">{IDR(stuck.value)}</span>
             <span className="text-muted-foreground">
-              tertahan di {num(stuck.orders)} pesanan yang belum dikirim — kirim untuk mencairkannya.
+              nilai barang di {num(stuck.orders)} pesanan yang siap dikirim.
             </span>
             <ArrowRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />
           </Link>

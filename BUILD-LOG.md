@@ -8,6 +8,23 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-06 10:40 UTC] — AUDIT + FIX · COD-FIN-1206: COD cleanup + Seller money (branch `fix/cod-finance-1206`)
+Executor: Main Session (+ 2 read-only audit subagents). Owner: "lanjut bersih-bersih dan merapikan cod. juga cek perhitungan keuangan di seller admin, review, dan audit juga sempurnakan".
+- Full findings, evidence and the open decisions: `specs/docs/tasks/2026-12-06-cod-finance-audit.md` (F1–F13 fixed, D1–D8 open).
+- **Money fixes:** checkout COD fee preview now uses the charged ongkir (free-shipping preview was Rp9.750+1.073 vs bill Rp9.000+990);
+  topbar chip / Keuangan / Penghasilan label the frozen SOM-6a ledger as history ("Riwayat saldo", "(riwayat)"), no "Dalam proses" or
+  "dilepas ke Saldo" promise; "Uang tertahan" → entitlement sum "nilai barang … siap dikirim" (14.482.055 → 13.911.000 on demo);
+  order-detail Hak Seller reads the view (was a second formula; 169/219 demo orders disagreed); reconciliation ignores the ledger on
+  orders without ledger rows (post-freeze sales have none by design); booking dialog speaks Mengantar (no debit/margin).
+- **COD copy:** courier-neutral checkout hint; landing cap basis = total; Panduan COD pages, glossary, 3 "TokoΦ Kirim mode uji" notices
+  (production is `MENGANTAR_ENV=production`), Same Day/Next Day/Kargo + Ninja removed; AGENTS.md/rules revenue definition = the view.
+- **Proofs:** `checkout-cod-floor.test.ts` free-shipping case red on the old formula; `daily-stats.test.ts` "no ledger rows is not a
+  mismatch" red on the old clause. Browser (admin dev :3517, local prod copy, temp signed demo-owner session, no DB write): chip
+  "Riwayat saldo Rp 18.766.000", "Rp 13.911.000 nilai barang di 41 pesanan yang siap dikirim", order PHI-555925447U5H Hak Seller
+  Rp 50.700 (= view), Keuangan cards "(riwayat)", 0 console errors.
+- **Gates:** test:db 298 files / 2685 tests; lint admin 0 errors; check:storefront + check:landing; build admin, landing, docs; verify-doc-authority.
+
+
 ### [2026-12-06 09:18 UTC] — DEPLOY · `33c0124e` (PR #538 AI search answers) live; IndexNow 200
 Executor: Main Session.
 - CI 7/7; safety dump `/tmp/pre-answers-20261206T0851.dump`; Coolify `kudrxhmvz3uzlfukb2fkavtp` finished 09:17 UTC; all 7 web

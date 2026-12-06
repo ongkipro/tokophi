@@ -23,7 +23,7 @@ export type Balance = {
 
 export type TopbarNotif = { id: string; title: string; sub: string; href: string };
 
-export type TopbarData = { balance: Balance; notifs: TopbarNotif[] };
+export type TopbarData = { balance: Balance & { hasHistory: boolean }; notifs: TopbarNotif[] };
 
 // Stock at or below this is worth telling the merchant about.
 const LOW_STOCK_THRESHOLD = 20;
@@ -42,9 +42,10 @@ export async function getTopbarData(): Promise<TopbarData> {
       select
         coalesce(sum(amount_idr) filter (where status = 'available'), 0)::bigint as "available",
         coalesce(sum(amount_idr) filter (where status = 'pending'), 0)::bigint   as "pending",
-        coalesce(-sum(amount_idr) filter (where kind = 'retur'), 0)::bigint      as "returned"
+        coalesce(-sum(amount_idr) filter (where kind = 'retur'), 0)::bigint      as "returned",
+        count(*)::int                                                              as "rows"
       from ledger_entries
-    `)) as unknown as { available: string | number; pending: string | number; returned: string | number }[];
+    `)) as unknown as { available: string | number; pending: string | number; returned: string | number; rows: number }[];
 
     // ── notifications ─────────────────────────────────────────────────────────
     const lowStock = (await db.execute(sql`
@@ -78,6 +79,8 @@ export async function getTopbarData(): Promise<TopbarData> {
         available: Number(bal[0]?.available ?? 0),
         pending: Number(bal[0]?.pending ?? 0),
         returned: Number(bal[0]?.returned ?? 0),
+        // SOM-6a: the ledger is history; a store that never had a row shows no chip at all.
+        hasHistory: Number(bal[0]?.rows ?? 0) > 0,
       },
       notifs,
     };

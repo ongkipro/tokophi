@@ -72,22 +72,21 @@ export default async function PenghasilanPage({
       <div className="grid gap-3 sm:grid-cols-2">
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="size-4 text-success" /> Sudah dilepas
+            <CheckCircle2 className="size-4 text-success" /> Sudah dilepas (riwayat)
           </p>
           <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.balance.available)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Pesanan selesai — dananya sudah jadi saldo.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Saldo lama dari pesanan sebelum 1 Des 2026.</p>
           <Button size="sm" variant="outline" className="mt-3" nativeButton={false} render={<Link href="/saldo" />}>
             Lihat riwayat saldo <ArrowRight className="ml-1 size-3.5" />
           </Button>
         </Card>
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="size-4 text-warning" /> Belum dilepas
+            <Clock className="size-4 text-muted-foreground" /> Belum dilepas (riwayat)
           </p>
           <p className="mt-1 text-3xl font-bold tabular-nums text-muted-foreground">{IDR(f.balance.pending)}</p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            Ditahan sampai <span className="font-medium text-foreground">{num(f.heldOrders)} pesanan</span> berstatus selesai.
-            Ini bukan biaya — hanya belum bisa ditarik.
+          <p className="mt-1 text-xs text-muted-foreground">
+            Catatan saldo lama yang belum dilepas saat sistem saldo platform dihentikan. Pesanan baru langsung dibayar ke rekening atau akun Mengantar Anda.
           </p>
         </Card>
       </div>
@@ -110,8 +109,7 @@ export default async function PenghasilanPage({
       <Card className="p-5">
         <p className="text-sm font-medium">Penghasilan harian</p>
         <p className="mb-3 text-xs text-muted-foreground">
-          Hak Seller setelah diskon barang dan selisih ongkir per hari. Ongkir pembeli ditampilkan
-          terpisah karena bukan saldo yang dapat ditarik.
+          Hak Seller per hari: nilai barang setelah diskon, dari pesanan yang sudah dibayar.
         </p>
         {activeDays === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">

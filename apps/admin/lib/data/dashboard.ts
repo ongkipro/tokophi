@@ -373,7 +373,7 @@ export function getActionQueue(
 export type StuckMoney = { orders: number; value: number };
 
 /**
- * "Uang tertahan": the rupiah in orders the seller can ship NOW (paid or COD, not yet shipped) —
+ * "Siap dikirim": the seller's part (entitlement view) of orders they can ship NOW (paid or COD) —
  * the `perlu_dikirim` tab. Unpaid orders are excluded: shipping does not release money nobody paid.
  */
 export function getStuckMoney(c: DashboardOrderCounts): StuckMoney {
@@ -382,7 +382,11 @@ export function getStuckMoney(c: DashboardOrderCounts): StuckMoney {
 
 export type MoneyTile = { key: RangeKey; label: string; value: number; delta: number | null; compareLabel: string; spark: number[]; /** What the figure sums — it is `total − tax` over placed orders, not collected money (Task 8.28). */ note: string };
 /** ONE sentence, on every sales tile: this strip is not Keuangan's "Omzet" (goods, collected). */
-export const SALES_TILE_NOTE = "termasuk ongkir & biaya COD, sebelum pembayaran";
+// What `getDailyStats` actually sums (the `order_seller_entitlements` view, not total − tax): the
+// seller's goods value of every non-cancelled order placed, paid or not. It EXCLUDES ongkir on
+// non-Mengantar orders, the COD fee and its PPN (measured 2026-12-06 on the demo store: view
+// 69.221.000 vs total − tax 72.909.546). The old note said the opposite.
+export const SALES_TILE_NOTE = "nilai barang (Hak Seller) dari pesanan masuk, termasuk yang belum dibayar; tanpa ongkir dan biaya COD";
 
 /**
  * "Uang masuk" — penjualan hari ini / 7 hari / 30 hari, each vs the SAME-LENGTH previous period.

@@ -23,11 +23,23 @@ describe("checkout.astro mirrors the engine's COD fee, floor included", () => {
   });
 
   it("codCharges() floors at COD_FEE_MIN and multiplies by COD_FEE_PCT — no literal rate, no literal floor", () => {
-    expect(src).toMatch(/function\s+codCharges\s*\(\s*\)\s*\{\s*var\s+beforeVat\s*=\s*Math\s*\.\s*max\s*\(\s*COD_FEE_MIN\s*,\s*Math\s*\.\s*round\s*\(\s*\(\s*omset\s*\(\s*\)\s*\+\s*selectedShipping\s*\(\s*\)\s*\)\s*\*\s*COD_FEE_PCT\s*\)\s*\)/);
+    expect(src).toMatch(/function\s+codCharges\s*\(\s*\)\s*\{\s*var\s+ship\s*=\s*selectedShipping\s*\(\s*\)\s*;\s*var\s+beforeVat\s*=\s*Math\s*\.\s*max\s*\(\s*COD_FEE_MIN\s*,\s*Math\s*\.\s*round\s*\(\s*\(\s*omset\s*\(\s*\)\s*\+\s*ship\s*-\s*shipWaived\s*\(\s*ship\s*\)\s*\)\s*\*\s*COD_FEE_PCT\s*\)\s*\)/);
     // The old body must be gone — and the pattern below must be able to see it (mutation self-check).
     const old = /var\s+beforeVat\s*=\s*Math\s*\.\s*round\s*\(\s*\(\s*omset\s*\(\s*\)\s*\+\s*selectedShipping\s*\(\s*\)\s*\)\s*\*\s*0\s*\.\s*03\s*\)/;
     expect(src).not.toMatch(old);
     expect(codeOnly("var beforeVat = Math.round((omset() + selectedShipping()) * 0.03);")).toMatch(old);
+  });
+
+  // Behaviour, not shape: run the mirror's formula and the engine on the same free-shipping order.
+  // The old mirror used the LIST ongkir and showed Rp9.750 + Rp1.073 where the bill said Rp9.000 + Rp990.
+  it("with free shipping the mirror's base is the CHARGED ongkir, so preview = bill", () => {
+    const goods = 300_000, ship = 25_000;
+    const mirror = (waived: number) => Math.max(COD_FEE_MIN_IDR, Math.round((goods + ship - waived) * COD_FEE_RATE));
+    const bill = calculateOrderFinance({ subtotalIdr: goods, shippingListIdr: ship, shippingDiscountIdr: ship, paymentKind: "cod" });
+    expect(mirror(ship)).toBe(bill.codFeeBeforeVatIdr);
+    expect(mirror(0)).not.toBe(bill.codFeeBeforeVatIdr); // the old formula — proves this test can fail
+    const paid = calculateOrderFinance({ subtotalIdr: goods, shippingListIdr: ship, paymentKind: "cod" });
+    expect(mirror(0)).toBe(paid.codFeeBeforeVatIdr);
   });
 
   it("the engine's floor is the courier's Rp2.500, on the same base the mirror uses", () => {

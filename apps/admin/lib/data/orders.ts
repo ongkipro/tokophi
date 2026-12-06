@@ -408,7 +408,9 @@ export async function getDashboardOrderCounts(): Promise<DashboardOrderCounts> {
     const [row] = (await db.execute(sql`
       select
         count(*) filter (where ${TAB_WHERE.perlu_dikirim})::int                          as "perluDikirim",
-        coalesce(sum(o.total_idr) filter (where ${TAB_WHERE.perlu_dikirim}), 0)::bigint as "perluDikirimValue",
+        -- The SELLER's part (the entitlement view, same as Keuangan and the CSV "Hak Seller"), not
+        -- total_idr: the bill also carries ongkir, the COD fee and its PPN, which are not the seller's.
+        coalesce(sum(e.seller_entitlement_idr) filter (where ${TAB_WHERE.perlu_dikirim}), 0)::bigint as "perluDikirimValue",
         count(*) filter (where ${TAB_WHERE.belum_bayar})::int                            as "belumBayar",
         count(*) filter (
           where ${TAB_WHERE.belum_bayar}
@@ -420,6 +422,7 @@ export async function getDashboardOrderCounts(): Promise<DashboardOrderCounts> {
             )
         )::int                                                                           as "menungguTransfer"
       from orders o
+      join order_seller_entitlements e on e.order_id = o.id
     `)) as unknown as {
       perluDikirim: number;
       perluDikirimValue: number | string;
