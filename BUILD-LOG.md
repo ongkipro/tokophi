@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-06 09:18 UTC] — DEPLOY · `33c0124e` (PR #538 AI search answers) live; IndexNow 200
+Executor: Main Session.
+- CI 7/7; safety dump `/tmp/pre-answers-20261206T0851.dump`; Coolify `kudrxhmvz3uzlfukb2fkavtp` finished 09:17 UTC; all 7 web
+  containers on the sha and healthy, `migrate`/`seed` Exited (0); probe exit 0; disk 36 %.
+- **Live:** /pembayaran-pengiriman serves 6 FAQ `<summary>` + FAQPage; home Organization carries `legalName` PT Tokophi Nusantara.
+  `node scripts/indexnow.mjs tokophi.com` → 8 URLs **HTTP 200** (key now validated; was 202 yesterday).
+- **Still owner-side:** PerplexityBot → 403 at the Cloudflare zone (OAI-SearchBot 200). Search Console + Bing Webmaster sitemaps.
+
+
 ### [2026-12-05 11:30 UTC] — LANDING · AI search answers: payment/COD FAQ, shared FaqList, Organization entity (branch `feat/answer-pages-1205`)
 Executor: Main Session. Owner: "fokus ke ai search … lanjutkan juga sempurnakan".
 - **`/pembayaran-pengiriman/`:** 6 questions phrased as sellers ask an assistant ("Bagaimana cara membuat toko online yang bisa COD?",
