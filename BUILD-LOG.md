@@ -8,6 +8,18 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-06 10:35 UTC] — DEPLOY · `6a0aa6e1` (PR #540 COD-FIN-1206) live on production
+Executor: Main Session.
+- CI 7/7; safety dump `/tmp/pre-codfin-20261206T1009.dump`; Coolify `p0z1jsuphzzd9qj3s2gz5cda` finished 10:33 UTC; all 7 web containers on
+  the sha and healthy, `migrate`/`seed` Exited (0); probe exit 0; cron-tracking `ok:true … errors:0`.
+- **Live:** storefront checkout script carries `shipWaived(ship)) * COD_FEE_PCT` and the courier-neutral COD hint; landing COD cap copy
+  "Dihitung dari total yang dibayar pembeli"; Panduan `mulai/pengiriman-dan-cod` states "minimal Rp2.500", no "Ninja Xpress", no
+  "TokoΦ Kirim".
+- **Disk 61 % / 35 GB free** after six builds today: 16 GB build cache. `tokophi-docker-cleanup.sh` (hourly :17) prunes cache > 24 h
+  now and goes aggressive at 65 %; no manual prune needed — re-check after the next build day.
+- Open: owner decision D1 (COD fee in Hak Seller?) — `specs/docs/tasks/2026-12-06-cod-finance-audit.md`.
+
+
 ### [2026-12-06 10:40 UTC] — AUDIT + FIX · COD-FIN-1206: COD cleanup + Seller money (branch `fix/cod-finance-1206`)
 Executor: Main Session (+ 2 read-only audit subagents). Owner: "lanjut bersih-bersih dan merapikan cod. juga cek perhitungan keuangan di seller admin, review, dan audit juga sempurnakan".
 - Full findings, evidence and the open decisions: `specs/docs/tasks/2026-12-06-cod-finance-audit.md` (F1–F13 fixed, D1–D8 open).
