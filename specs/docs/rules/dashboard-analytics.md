@@ -13,7 +13,7 @@
 > unwritten** — do not point anything at it, and do not restore the seed insert.
 
 - **`getDailyStats()` (`lib/data/analytics.ts`) is the ONE producer of the daily series.** Revenue is
-  `sum(total_idr - tax_idr)` over non-cancelled orders — the same expression `getChannelSalesDaily`,
+  `sum(order_seller_entitlements.seller_entitlement_idr)` over non-cancelled orders (since 0104; it was `total_idr - tax_idr`, which carried ongkir and the COD fee) — the same expression `getChannelSalesDaily`,
   `getRegionSales` and `getOrderStats` use, so the chart total equals the Sumber Penjualan total.
 - **The series must stay DENSE and end on TODAY.** `resolve()` slices it positionally
   (`all.slice(n - 7, n)`, `all[n-1]` = "Hari ini"), so a bare `GROUP BY` would silently turn

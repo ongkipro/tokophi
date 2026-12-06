@@ -133,7 +133,7 @@ export function PesananClient({
         title={confirm?.to === "selesai" ? `Selesaikan ${confirm.o.id}?` : `Batalkan ${confirm?.o.id ?? "pesanan"}?`}
         description={
           confirm?.to === "selesai"
-            ? `Tandai selesai hanya kalau paket sudah diterima pembeli. Dana ${IDR(confirm.o.sellerEntitlement)} dilepas ke Saldo dan status ini tidak bisa dikembalikan (selain lewat retur).`
+            ? "Tandai selesai hanya kalau paket sudah diterima pembeli. Status ini tidak bisa dikembalikan (selain lewat retur)."
             : cancelCopy(confirm?.o)
         }
         confirmLabel={confirm?.to === "selesai" ? "Ya, selesaikan" : "Ya, batalkan pesanan"}

@@ -60,7 +60,9 @@ export async function reconciliationMismatchRows(
          f.order_payable_idr <> o.total_idr
          or (p.order_id is not null and p.total <> f.order_payable_idr + coalesce(p.admin_fee, 0))
          or (p.order_id is not null and f.expected_gateway_fee_idr <> coalesce(p.admin_fee, 0))
-         or (o.financial_status = 'dibayar' and coalesce(l.net, 0) <>
+         -- Ledger check only where the order HAS ledger rows: since SOM-6a (ADR 0023) a new sale writes
+         -- none, by design, so a collected post-freeze order with an empty ledger is correct, not a gap.
+         or (o.financial_status = 'dibayar' and l.order_id is not null and l.net <>
              case when o.status in ('batal', 'retur') then -e.seller_shipping_debit_idr
                   else e.seller_entitlement_idr end)
        )

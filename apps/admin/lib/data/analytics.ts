@@ -43,7 +43,7 @@ import type { DayPoint } from "@/lib/types/domain";
 // migration) but it is no longer a source of truth that can disagree with `orders`. See the note on
 // `analyticsDaily` in `packages/db/src/schema.ts`.
 //
-// `revenue` is `total_idr - tax_idr`, the SAME expression `getChannelSalesDaily`, `getRegionSales`
+// `revenue` is the entitlement view's `seller_entitlement_idr` (since 0104; was `total_idr - tax_idr`), the SAME expression `getChannelSalesDaily`, `getRegionSales`
 // and `getOrderStats` already use — so the chart's total now equals the Sumber Penjualan pie's
 // total instead of contradicting it.
 //

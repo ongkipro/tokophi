@@ -50,11 +50,13 @@ export default async function KeuanganPage() {
         </Card>
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="size-4" /> Dana dalam proses
+            <Clock className="size-4" /> Belum dilepas (riwayat)
           </p>
           <p className="mt-1 text-3xl font-bold tabular-nums text-muted-foreground">{IDR(f.balance.pending)}</p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            Tertahan di <span className="font-medium text-foreground">{num(f.heldOrders)} pesanan</span> yang belum selesai.
+          {/* SOM-6a: the ledger is frozen, so this pending history no longer settles. It is NOT money
+              held against today's orders — those pay the seller directly (bank or Mengantar). */}
+          <p className="mt-1 text-xs text-muted-foreground">
+            Catatan saldo lama yang belum dilepas saat sistem saldo platform dihentikan (1 Des 2026). Pesanan baru tidak lewat saldo ini.
           </p>
           <Button size="sm" variant="outline" className="mt-3" nativeButton={false} render={<Link href="/keuangan/penghasilan" />}>
             Lihat penghasilan <ArrowRight className="ml-1 size-3.5" />
@@ -67,8 +69,8 @@ export default async function KeuanganPage() {
           hint={delta === null ? "Belum ada periode pembanding." : `${pct(delta)} vs 30 hari sebelumnya`} />
         <Stat icon={<Truck className="size-4" />} label="Ongkir dibayar pembeli" value={IDR(f.shippingIn)}
           hint={`Dari ${num(f.orders)} pesanan.`} />
-        <Stat icon={<Wallet className="size-4" />} label="Sudah ditarik" value={IDR(f.balance.withdrawn)} hint="Total pencairan." />
-        <Stat icon={<ReceiptText className="size-4" />} label="Ditarik kembali (retur)" value={IDR(f.balance.returned)} hint="Paket yang kembali." />
+        <Stat icon={<Wallet className="size-4" />} label="Sudah ditarik (riwayat)" value={IDR(f.balance.withdrawn)} hint="Total pencairan saldo lama." />
+        <Stat icon={<ReceiptText className="size-4" />} label="Ditarik kembali (riwayat)" value={IDR(f.balance.returned)} hint="Retur yang memotong saldo lama." />
       </div>
 
       {/* Money that flows the OTHER way — what the seller owes us. A different kind of money, so it

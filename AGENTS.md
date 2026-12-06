@@ -281,7 +281,7 @@ every deploy, and a hardcoded one fails with "No such container" the moment anyt
 
 ## Dashboard & Analitik numbers — one source, one day, no rollup
 
-- 📊 **`analytics_daily` is RETIRED** (unread, unwritten). Money on a screen is derived from `orders`, live; `getDailyStats()` (`lib/data/analytics.ts`) is the ONE producer, revenue = `sum(total_idr - tax_idr)` over non-cancelled orders. The series must stay DENSE and end on TODAY (`generate_series` LEFT JOIN).
+- 📊 **`analytics_daily` is RETIRED** (unread, unwritten). Money on a screen is derived from `orders`, live; `getDailyStats()` (`lib/data/analytics.ts`) is the ONE producer, revenue = `sum(order_seller_entitlements.seller_entitlement_idr)` over non-cancelled orders (Hak Seller: goods after discount + added PPN + Mengantar ongkir; NOT total − tax since 0104). The series must stay DENSE and end on TODAY (`generate_series` LEFT JOIN).
 - **`lib/data/day-bucket.ts` `dayKey()` is the ONE definition of a day, and it is WIB**; every day-bucketed query goes through it or the sets stop reconciling.
 - A figure with no source is "—", never a number — and so is a delta with no previous period: `Kpi.delta` / `MoneyTile.delta` are `number | null`, `null` only when `prev === 0` (a real Rp0 after sales is −100%); `null >= 0` is `true` in JS, so `up` must be `boolean | null`.
 - No good/bad verdict by colour alone (glyph + word, plus a neutral state). Check: `apps/admin/lib/data/daily-stats.test.ts`, `kpi-delta.test.ts`.

@@ -579,12 +579,20 @@ export async function getOrderDetail(
           booking.status === "accepted" ||
           booking.status === "cancellation_requested",
       ) ?? null;
+    // "Hak Seller" = THE view (0102/0104/0116), the same figure Keuangan, Penghasilan and the Pesanan CSV
+    // read. It used to be computed here as goods − debit, falling back to o.total on legacy orders, so
+    // 169 of 219 demo orders showed a different Hak Seller here than on Keuangan (audit 2026-12-06).
+    const [entitlement] = (await db.execute(sql`
+      select seller_entitlement_idr::bigint as v, goods_proceeds_idr::bigint as goods
+        from order_seller_entitlements where order_id = ${o.id}
+    `)) as unknown as { v: string | number; goods: string | number }[];
     const [ledger] = (await db.execute(sql`
-      select coalesce(sum(amount_idr), 0)::bigint as total
+      select coalesce(sum(amount_idr), 0)::bigint as total, count(*)::int as rows
         from ledger_entries
        where store_id = ${storeId} and order_id = ${o.id}
-    `)) as unknown as { total: string | number }[];
-    const goodsProceeds = Number(financial?.goodsProceedsIdr ?? o.total);
+    `)) as unknown as { total: string | number; rows: number }[];
+    // Legacy (no snapshot) goods = subtotal − discount, from the view — not o.total, which carried ongkir.
+    const goodsProceeds = Number(financial?.goodsProceedsIdr ?? entitlement?.goods ?? o.total);
     const shippingCharged = Number(financial?.shippingChargedIdr ?? o.shipping);
     const shippingActual = acceptedBooking
       ? Number(acceptedBooking.shippingActualIdr)
@@ -597,7 +605,7 @@ export async function getOrderDetail(
         ? p.total
         : (financial?.orderPayableIdr ?? o.total),
     );
-    const sellerEntitlement = goodsProceeds - sellerDebit;
+    const sellerEntitlement = Number(entitlement?.v ?? goodsProceeds - sellerDebit);
     const isManualTransfer = p?.method === "transfer" || p?.provider === "manual";
     // SOM-1b: manual bank transfers go straight to the seller's bank account — 0 platform ledger rows.
     let ledgerExpected = isManualTransfer ? 0 : sellerEntitlement;
@@ -614,7 +622,8 @@ export async function getOrderDetail(
         (!!acceptedBooking &&
           Number(acceptedBooking.shippingDeltaIdr) !==
             shippingActual! - shippingCharged) ||
-        (o.financialStatus === "dibayar" && ledgerSum !== ledgerExpected));
+        // SOM-6a: only an order that HAS ledger rows (pre-freeze history) is held to the ledger.
+        (o.financialStatus === "dibayar" && Number(ledger?.rows ?? 0) > 0 && ledgerSum !== ledgerExpected));
     const financialBreakdown: OrderFinancialBreakdown = {
       source: financial ? "snapshot" : "legacy",
       goodsDiscount: Number(financial?.goodsDiscountIdr ?? o.discount),

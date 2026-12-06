@@ -34,17 +34,11 @@ import { ROLE_LABEL, type Role } from "@/lib/rbac-policy";
 const HIT = "relative after:absolute after:-inset-1";
 
 /**
- * Saldo — the merchant's money, read from the ledger (migration 0040).
- *
- * This chip IS the entry point to Saldo: there is deliberately no sidebar row for it. Shopify's
- * restraint — the nav is for the WORK, and money is not somewhere you navigate to, it is something
- * you glance at. So it sits in the header, always visible next to the avatar (the way every
- * Indonesian seller tool does it), and clicking through opens the full page.
- *
- * The two numbers must never be collapsed into one. "Tersedia" is money the merchant can take
- * today; "Dalam proses" is money the platform is holding against orders that have not finished —
- * and a parcel that comes back takes its credit with it. Showing only the total would promise cash
- * that cannot be withdrawn, which is precisely the number that gets a platform shouted at.
+ * Riwayat saldo — the FROZEN ledger (SOM-6a, ADR 0023). Since 2026-12-01 no new order credits it:
+ * Transfer Bank goes straight to the seller's bank, COD to their own Mengantar wallet, and payouts are
+ * closed. So this chip is history, not money the seller can take: it says "Riwayat saldo", shows the
+ * one historic figure, never "Dalam proses" (that pending money can no longer settle), and renders
+ * only for a store that has ledger rows at all (the layout passes `balance` only then).
  */
 function SaldoChip({ balance }: { balance: TopbarData["balance"] }) {
   return (
@@ -58,9 +52,8 @@ function SaldoChip({ balance }: { balance: TopbarData["balance"] }) {
       nativeButton={false}
       render={<Link href="/saldo" />}
       className={`${HIT} flex shrink-0 gap-1.5 px-2 font-medium tabular-nums sm:gap-2`}
-      aria-label={`Saldo tersedia ${IDR(balance.available)} — buka rincian saldo`}
-      // Both numbers on hover, never one total (see above): "Dalam proses" is not withdrawable yet.
-      title={`Tersedia ${IDR(balance.available)} · Dalam proses ${IDR(balance.pending)}`}
+      aria-label={`Riwayat saldo ${IDR(balance.available)} — buka riwayat saldo`}
+      title={`Riwayat saldo (sebelum 1 Des 2026): ${IDR(balance.available)}. Penjualan baru langsung masuk ke rekening atau akun Mengantar Anda.`}
     >
       <Wallet className="size-[18px] text-muted-foreground" />
       {/* Below 360px the AMOUNT gives way, never the access: a real balance ("Rp214 jt", seeded
@@ -241,7 +234,7 @@ export function Topbar({
       <CommandPalette index={searchIndex} />
 
       <div className="ml-auto flex items-center gap-1">
-        {balance && <SaldoChip balance={balance} />}
+        {balance?.hasHistory && <SaldoChip balance={balance} />}
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
         <ThemeToggle className="hidden sm:inline-flex" />
         <DropdownMenu>

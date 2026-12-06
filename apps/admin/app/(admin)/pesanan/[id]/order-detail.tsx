@@ -465,7 +465,6 @@ export function OrderDetail({
     : 0;
   const confirmDebit = Math.max(0, confirmDelta);
   const confirmMargin = Math.max(0, -confirmDelta);
-  const confirmEntitlement = financial.goodsProceeds - confirmDebit;
   const [insureShipment, setInsureShipment] = React.useState(false);
   // Seeded from the ORDER, not defaulted to false. Unseeded, a genuine COD parcel was booked telling
   // the courier to collect 0 — and "Tandai selesai" then credited the merchant the full sale as
@@ -842,7 +841,7 @@ export function OrderDetail({
             open={confirmOpen}
             onOpenChange={setConfirmOpen}
             title="Tandai pesanan selesai?"
-            description="Lakukan hanya kalau paket sudah diterima pembeli. Dana pesanan ini dilepas ke Saldo dan status ini tidak bisa dikembalikan (selain lewat retur)."
+            description="Lakukan hanya kalau paket sudah diterima pembeli. Status ini tidak bisa dikembalikan (selain lewat retur)."
             confirmLabel="Ya, selesaikan"
             onConfirm={advance}
             pending={pending}
@@ -1696,22 +1695,19 @@ export function OrderDetail({
                     : IDR(financial.shippingActual)}
                 </span>
               </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Selisih ongkir Seller
-                </span>
-                <span className="tabular-nums">
-                  −{IDR(financial.sellerShippingDebit)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Margin ongkir TokoΦ
-                </span>
-                <span className="tabular-nums">
-                  {IDR(financial.platformShippingMargin)}
-                </span>
-              </div>
+              {/* Historic (pre-SOM-9) bookings only: Mengantar bookings debit nothing and carry no margin. */}
+              {financial.sellerShippingDebit > 0 && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Selisih ongkir Seller (riwayat)</span>
+                  <span className="tabular-nums">−{IDR(financial.sellerShippingDebit)}</span>
+                </div>
+              )}
+              {financial.platformShippingMargin > 0 && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Margin ongkir TokoΦ (riwayat)</span>
+                  <span className="tabular-nums">{IDR(financial.platformShippingMargin)}</span>
+                </div>
+              )}
               <div className="flex justify-between gap-3">
                 <span className="text-muted-foreground">Biaya gateway</span>
                 <span className="tabular-nums">
@@ -1755,20 +1751,19 @@ export function OrderDetail({
                   {IDR(financial.buyerPayable)}
                 </span>
               </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Jumlah ledger saat ini
-                </span>
-                <span className="tabular-nums">{IDR(financial.ledgerSum)}</span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Ledger yang diharapkan
-                </span>
-                <span className="tabular-nums">
-                  {IDR(financial.ledgerExpected)}
-                </span>
-              </div>
+              {/* SOM-6a: ledger rows exist only on pre-freeze orders; a new order has none, by design. */}
+              {financial.ledgerSum !== 0 && (
+                <>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-muted-foreground">Saldo platform (riwayat)</span>
+                    <span className="tabular-nums">{IDR(financial.ledgerSum)}</span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-muted-foreground">Saldo yang diharapkan (riwayat)</span>
+                    <span className="tabular-nums">{IDR(financial.ledgerExpected)}</span>
+                  </div>
+                </>
+              )}
               {financial.source === "legacy" && (
                 <p className="rounded-md bg-warning/10 p-2 text-xs text-warning">
                   Pesanan lama tidak memiliki pembagian diskon barang/ongkir.
@@ -1958,16 +1953,18 @@ export function OrderDetail({
                   </span>
                 </div>
                 <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">
+                  {/* SOM-9: booking is paid from the store's OWN Mengantar balance — no ledger debit, no
+                      TokoΦ margin (the old KiriminAja model said both). */}
                   {confirmDebit > 0
-                    ? `${IDR(confirmDebit)} dipotong dari hasil pesanan Seller; kekurangannya memakai saldo tersedia.`
+                    ? `Ongkir kurir ${IDR(confirmDebit)} lebih mahal dari ongkir yang dibayar pembeli. Selisihnya dibayar dari saldo akun Mengantar Anda.`
                     : confirmMargin > 0
-                      ? `${IDR(confirmMargin)} menjadi margin pengiriman TokoΦ dan tidak masuk saldo Seller.`
-                      : "Tidak ada selisih biaya pengiriman."}
+                      ? `Ongkir kurir ${IDR(confirmMargin)} lebih murah dari ongkir yang dibayar pembeli.`
+                      : "Ongkir kurir sama dengan ongkir yang dibayar pembeli."}
                 </div>
                 <div className="flex justify-between gap-3 font-semibold">
-                  <span>Hak Seller setelah ongkir</span>
+                  <span>Ongkir dibayar dari saldo Mengantar</span>
                   <span className="tabular-nums">
-                    {IDR(confirmEntitlement)}
+                    {IDR(Math.round(confirmRate?.cost ?? 0))}
                   </span>
                 </div>
               </div>

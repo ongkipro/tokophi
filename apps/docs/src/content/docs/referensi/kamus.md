@@ -124,8 +124,8 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 <p>Percakapan dengan tim TokoΦ yang dibuat dari menu <strong>Bantuan</strong> di Dashboard Seller.</p>
 <h3 id="tokophi-bayar" class="tp-term">Pembayaran pesanan</h3>
 <p>Bawaan toko memakai Transfer Bank langsung ke rekening Anda (Rp0 biaya admin). Untuk QRIS dan Virtual Account, Anda dapat mengaktifkan plugin payment gateway memakai akun milik Anda sendiri.</p>
-<h3 id="tokophi-kirim" class="tp-term">TokoΦ Kirim</h3>
-<p>Layanan pengiriman TokoΦ yang menghubungkan toko Anda dengan sepuluh kurir. Tarif dan resi diurus otomatis.</p>
+<h3 id="tokophi-kirim" class="tp-term">Pengiriman (akun Mengantar toko)</h3>
+<p>Setiap toko memesan kurir lewat akun Mengantar miliknya sendiri, yang dibuat dan disambungkan dari Dashboard Seller. Ongkir, resi, dan penagihan COD berjalan lewat akun itu; ongkir booking dibayar dari saldo akun Mengantar toko.</p>
 
 ## U
 
