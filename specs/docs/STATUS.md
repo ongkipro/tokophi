@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-06 10:35 UTC — Production = `6a0aa6e1`** (PR #540 COD-FIN-1206: COD fee preview = bill with free shipping; frozen SOM-6a ledger shown as history on chip/Keuangan/Penghasilan; Hak Seller one source; reconciliation post-freeze; Panduan COD). Probe exit 0, disk 61 %. Open: D1 (COD fee in Hak Seller?).
+>
 > **2026-12-06 09:18 UTC — Production = `33c0124e`** (PR #538: payment/COD FAQ + FAQPage on /pembayaran-pengiriman, Organization entity facts). IndexNow tokophi.com 200. Perplexity still 403 at the Cloudflare zone (owner). Probe exit 0.
 >
 > **2026-12-05 10:55 UTC — Production = `03c14c74`** (PR #536 AI-VIS-1205: tokophi.com open to AI in our robots.txt, /harga FAQ + FAQPage, IndexNow submitted 8 + 42 URLs → 202). Cloudflare zone still blocks AI training bots + Perplexity until the owner flips AI Crawl Control / Managed robots.txt. Probe exit 0.
