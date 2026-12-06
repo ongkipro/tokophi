@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-06 09:18 UTC — Production = `33c0124e`** (PR #538: payment/COD FAQ + FAQPage on /pembayaran-pengiriman, Organization entity facts). IndexNow tokophi.com 200. Perplexity still 403 at the Cloudflare zone (owner). Probe exit 0.
+>
 > **2026-12-05 10:55 UTC — Production = `03c14c74`** (PR #536 AI-VIS-1205: tokophi.com open to AI in our robots.txt, /harga FAQ + FAQPage, IndexNow submitted 8 + 42 URLs → 202). Cloudflare zone still blocks AI training bots + Perplexity until the owner flips AI Crawl Control / Managed robots.txt. Probe exit 0.
 >
 > **2026-12-05 08:40 UTC — Production = `b80ccf56`** (PR #533 UI-1204: Seller Dashboard + Pesanan list, one-store topbar; PR #534 landing: one URL per page, logo, robots + AI training signal, ui-audit 0 FAIL). Still 99 tables · 135 migrations `0000`–`0134` (no migration). Probe exit 0, disk 41 %. Evidence: `BUILD-LOG.md` 2026-12-05.
