@@ -3090,7 +3090,10 @@
             "MarketingLayout"
           ],
           "data": [],
-          "lib": [],
+          "lib": [
+            "identity",
+            "navigation"
+          ],
           "locals": false,
           "db": false,
           "gate": [],
@@ -3130,6 +3133,7 @@
           ],
           "data": [],
           "lib": [
+            "faq",
             "offer"
           ],
           "locals": false,

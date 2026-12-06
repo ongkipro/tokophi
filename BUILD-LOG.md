@@ -8,6 +8,20 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-05 11:30 UTC] — LANDING · AI search answers: payment/COD FAQ, shared FaqList, Organization entity (branch `feat/answer-pages-1205`)
+Executor: Main Session. Owner: "fokus ke ai search … lanjutkan juga sempurnakan".
+- **`/pembayaran-pengiriman/`:** 6 questions phrased as sellers ask an assistant ("Bagaimana cara membuat toko online yang bisa COD?",
+  COD fee + who pays, where the money lands, QRIS/VA, how ongkir is computed, no per-courier account) + FAQPage JSON-LD; figures from
+  `lib/offer.ts` (COD fee from `@tokophi/lib/order-finance`, provinces/cap, VA banks, courier count).
+- **`FaqList.astro`:** one component for both FAQ pages (was inline on /harga); `faqJsonLd(items)` takes the page's array.
+- **Home Organization:** `legalName`, `email`, `address` from `lib/identity.ts` (the facts already on /kontak), `alternateName`
+  [Tokophi, Toko Phi], `sameAs` → Panduan.
+- **Guard extended:** both FAQ arrays mirrored 1:1 in their JSON-LD; no question on two pages; answers self-contained.
+- **Verified:** astro check 0/0/0; built HTML — /harga JSON-LD 8 = visible 8, /pembayaran-pengiriman 6 = 6, all identical; seo
+  `check-page.mjs` 0 fail 0 warn on home, harga, pembayaran-pengiriman; ui-audit 0 FAIL on all three; browser 1440 + 390, no overflow,
+  0 console errors; vitest landing 8/8; test:db 298 files / 2683 tests; check:landing; build landing.
+
+
 ### [2026-12-05 10:55 UTC] — DEPLOY · `03c14c74` (PR #536 AI-VIS-1205) live; IndexNow submitted
 Executor: Main Session. Owner: "ya lanjutkan juga rekomendasimu dan sempurnakan".
 - CI 7/7; safety dump `/tmp/pre-aivis-20261205T1028.dump`; Coolify `1hye5teklf4jhtf08duvfe9o` finished 10:52 UTC; all 7 web containers on

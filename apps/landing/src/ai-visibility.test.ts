@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FAQ, faqJsonLd } from "./lib/faq";
+import { FAQ, PAYMENT_FAQ, faqJsonLd } from "./lib/faq";
 
 const ROOT = join(__dirname, "..", "..", "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -32,15 +32,20 @@ describe("tokophi.com is open to search and AI crawlers", () => {
 });
 
 describe("FAQ answers are quotable on their own", () => {
-  it("has questions and the JSON-LD mirrors them one to one", () => {
-    expect(FAQ.length).toBeGreaterThanOrEqual(5);
-    const ld = faqJsonLd();
-    expect(ld.mainEntity.map((q) => q.name)).toEqual(FAQ.map((f) => f.q));
-    expect(ld.mainEntity.map((q) => q.acceptedAnswer.text)).toEqual(FAQ.map((f) => f.a));
+  it.each([["harga", FAQ], ["pembayaran-pengiriman", PAYMENT_FAQ]] as const)("%s: the JSON-LD mirrors the list one to one", (_page, items) => {
+    expect(items.length).toBeGreaterThanOrEqual(5);
+    const ld = faqJsonLd(items);
+    expect(ld.mainEntity.map((q) => q.name)).toEqual(items.map((f) => f.q));
+    expect(ld.mainEntity.map((q) => q.acceptedAnswer.text)).toEqual(items.map((f) => f.a));
+  });
+
+  it("no question appears twice across pages (one URL answers it)", () => {
+    const qs = [...FAQ, ...PAYMENT_FAQ].map((f) => f.q);
+    expect(new Set(qs).size).toBe(qs.length);
   });
 
   it("no answer leans on context it does not carry, or on a template that failed to fill", () => {
-    for (const { q, a } of FAQ) {
+    for (const { q, a } of [...FAQ, ...PAYMENT_FAQ]) {
       expect(q.endsWith("?"), q).toBe(true);
       expect(a, q).not.toMatch(/\bundefined\b|\bNaN\b|\$\{|seperti di atas|lihat di atas/);
       expect(a.length, q).toBeGreaterThan(60);
