@@ -12,6 +12,8 @@ import PhiOrnament from "../components/PhiOrnament.astro";
 import Pricing from "../components/Pricing.astro";
 import { BILLING } from "@tokophi/lib/billing";
 
+import { IDENTITY } from "../lib/identity";
+import { PANDUAN_URL } from "../lib/navigation";
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
 const demoUrl = import.meta.env.PUBLIC_DEMO_URL || "https://batiknusantara.tokophi.id";
 const title = "TokoΦ: Toko Online dengan Transfer Langsung, COD & 10 Kurir";
@@ -20,7 +22,21 @@ const url = "https://tokophi.com/";
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": `${url}#organization`, name: "TokoΦ", alternateName: "Tokophi", url, logo: `${url}logo.png`, areaServed: { "@type": "Country", name: "Indonesia" } },
+    {
+      "@type": "Organization",
+      "@id": `${url}#organization`,
+      name: "TokoΦ",
+      alternateName: ["Tokophi", "Toko Phi"],
+      // The legal entity, address and contact shown on /kontak/ (lib/identity.ts) — the same facts, so an
+      // answer engine can tie the brand to who runs it.
+      ...(IDENTITY.legalName ? { legalName: IDENTITY.legalName } : {}),
+      ...(IDENTITY.email ? { email: IDENTITY.email } : {}),
+      ...(IDENTITY.address ? { address: { "@type": "PostalAddress", streetAddress: IDENTITY.address, addressCountry: "ID" } } : {}),
+      url,
+      logo: `${url}logo.png`,
+      areaServed: { "@type": "Country", name: "Indonesia" },
+      sameAs: [PANDUAN_URL.replace(/\/?$/, "/")],
+    },
     { "@type": "WebSite", "@id": `${url}#website`, url, name: "TokoΦ", inLanguage: "id-ID", publisher: { "@id": `${url}#organization` } },
     {
       "@type": "SoftwareApplication",

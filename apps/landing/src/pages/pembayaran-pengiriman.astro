@@ -5,6 +5,8 @@ import DetailSection from "../components/DetailSection.astro";
 import FeeTable from "../components/FeeTable.astro";
 import Closing from "../components/home/Closing.astro";
 import { COD, COURIER_COUNT, COURIER_NAMES, FEES, PRICE, VA_BANKS } from "../lib/offer";
+import { PAYMENT_FAQ, faqJsonLd } from "../lib/faq";
+import FaqList from "../components/FaqList.astro";
 
 // The money and parcel path end to end, every figure imported from the module that charges it
 // (lib/offer.ts). Fees were withheld from this page until the policy shipped; they are published
@@ -43,7 +45,7 @@ const payout = [
 ] as const;
 ---
 
-<MarketingLayout {title} {description} path="/pembayaran-pengiriman/">
+<MarketingLayout {title} {description} path="/pembayaran-pengiriman/" jsonLd={{ "@context": "https://schema.org", "@graph": [faqJsonLd(PAYMENT_FAQ)] }}>
   <PageIntro
     title="Pembayaran langsung ke Anda, pengiriman tersambung."
     lede={`Pembeli transfer langsung ke rekening Anda, atau bayar lewat plugin QRIS & Virtual Account akun Anda sendiri dan COD, lalu paket dikirim lewat ${COURIER_COUNT} kurir.`}
@@ -93,6 +95,7 @@ const payout = [
     </div>
   </section>
 
+  <FaqList id="tanya" title="Pertanyaan tentang pembayaran, COD, dan pengiriman." items={PAYMENT_FAQ} />
   <Closing {signupUrl} />
 </MarketingLayout>
 
