@@ -8,6 +8,27 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-07 UTC] — UI-1207 · Seller + affiliate polish (branch `fix/seller-polish-1207`) · Main Session
+- Scope: open findings re-verified by two read-only audits against `main` `775b1843` (O-05, O-13–O-16 from
+  `2026-11-16-seller-superadmin-ui-review.md`; affiliate/account from `2026-12-02-ui-review.md`).
+- **O-05** `lib/actions/discounts.ts`, `lib/data/discounts.ts`, `types/domain.ts`, `diskon/[id]/discount-editor.tsx`: status toggle now
+  moves `starts_at` (Aktif on a future voucher → now; Terjadwal + "Mulai dalam N hari"); plain edits unchanged. New
+  `lib/actions/discounts-schedule.test.ts` 3/3, **3/3 red against the old action**.
+- **Affiliate (Seller)** `lib/data/affiliates.ts`, `affiliate/affiliate-client.tsx`: "Siap dibayar" from SQL `totals` over all
+  commissions; list ordered `ready desc, created_at desc` in SQL (cap 300) + "Menampilkan N dari M" note. New case in
+  `lib/actions/affiliates.test.ts` (301 commissions), **red when the ordering is reverted**.
+- **Affiliate app** `apps/affiliate/src/pages/akun.astro`: password change rate-limited 10 / account / 15 min.
+- **O-13/O-15/O-14** Pelanggan + Keranjang → `ResponsiveTable` cards; Follow-up, Saldo (3 tabs) fold columns below `sm`;
+  tab strips in `TabStrip`; Saldo date inputs one row; Navigasi hides tile + Edit/Hapus below `sm`; Pengaturan writes `?section=`.
+- **O-16** `lib/data/customers.ts` `countCustomers()` + cap 1,000 (largest store 35); footer "dari N".
+- Browser proof on a throwaway clone `tokophi_ui1207` (dropped), Seller dev :3007 (PID-killed): at 390px no table header or
+  tablist outside a scroller on Pelanggan, Keranjang, Follow-up, Saldo ×3, Navigasi, Pengaturan; reload keeps
+  `?section=domain`; diskon Terjadwal shows "Mulai dalam"; 1440px table intact; 0 console errors.
+- **O-16 Super Admin** `apps/super-admin/lib/data.ts`: `getStores()` limit 50 removed (owner 2026-12-07 "hapus batas daftar toko");
+  guard `apps/super-admin/lib/stores-uncapped.test.ts`, red on the old code. Clone `tokophi_ui1207b` (dropped): /toko lists 18/18
+  stores, `/` and `/analitik` 200.
+- Akun TokoΦ: audited, still dormant 503 by design (BUYER-ACCOUNT-ENABLE); no change. No independent review run.
+
 ### [2026-12-07 04:53 UTC] — DEPLOY · `30337d9b` (PR #544 SHIP-CONFIG-1204 C+D) live; disk cleanup
 - CI 7/7; dump `/tmp/pre-sacd-*.dump`; Coolify `t9r5bh0wu98zikthpwauhnyd` finished 04:49 UTC; all 7 on the sha + healthy, migrate/seed 0;
   cron-tracking `ok:true … errors:0`; probe `ongkir_rates` 2 rates (simplified COD policy path quoting fine).

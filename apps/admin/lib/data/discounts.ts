@@ -45,6 +45,8 @@ function toDiscount(r: {
     // null, never 0: `endsLabel(0)` renders "Berakhir hari ini" and the editor seeds its period field
     // with it, so a voucher with no end date would both READ as expiring today and be re-saved as one.
     endsInDays: ends === null ? null : Math.round((ends - now) / 86_400_000),
+    // Days until a scheduled voucher starts (null once it has started) — seeds the editor's field.
+    startsInDays: starts > now ? Math.ceil((starts - now) / 86_400_000) : null,
   };
 }
 

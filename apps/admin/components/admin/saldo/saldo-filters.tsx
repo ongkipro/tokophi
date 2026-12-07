@@ -92,7 +92,7 @@ function DateInput({
       max={max}
       onChange={(e) => onPick(e.target.value || undefined)}
       suppressHydrationWarning
-      className="h-8 w-[9.5rem] rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm tabular-nums outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+      className="h-8 w-full min-w-0 rounded-lg sm:w-[9.5rem] border border-input bg-transparent px-2.5 py-1 text-sm tabular-nums outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
     />
   );
 }
@@ -170,7 +170,8 @@ export function SaldoFilters({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <div className="flex items-center gap-1.5">
+      {/* Phone: the two dates share the row (they overflowed at 390px); sm+: fixed widths. */}
+      <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:flex sm:w-auto">
         <DateInput
           label="Dari tanggal"
           value={filters.from}

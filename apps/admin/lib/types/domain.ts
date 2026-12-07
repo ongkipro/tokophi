@@ -140,6 +140,8 @@ export type Discount = {
   status: "aktif" | "terjadwal" | "kadaluarsa" | "nonaktif" | "habis"; used: number; limit: number;
   /** `null` = no end date (`ends_at IS NULL`). NOT `0` — zero means "ends today". */
   endsInDays: number | null;
+  /** Days until a scheduled discount starts; null when it has already started. */
+  startsInDays?: number | null;
 };
 
 // ---- CMS: pages, blog ----

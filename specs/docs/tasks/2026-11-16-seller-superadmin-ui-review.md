@@ -117,7 +117,7 @@ The defects sit one layer down, in what a button **does** and what a number **co
   from the value loaded when the editor opened. Orders that arrived in between are un-counted, which leads to
   oversell.
   - **Fix:** send the loaded stock and skip unchanged rows, or compare-and-set like `updateStock` (`expected`).
-- [ ] **O-05 Discount "Aktif / Terjadwal / Nonaktif" toggle does nothing on an existing voucher** *(agent; the readers
+- [x] **O-05** — **DONE 2026-12-07 (UI-1207):** `updateDiscount` now writes `starts_at` when the status asks for a schedule change (Aktif on a not-yet-started voucher → starts now; Terjadwal + "Mulai dalam N hari" → starts in N days); a plain edit still leaves it alone. The editor shows "Mulai dalam (hari)" under Terjadwal (default 1, was a hidden +2). Test `apps/admin/lib/actions/discounts-schedule.test.ts` (3, red on the old action). Original finding: **Discount "Aktif / Terjadwal / Nonaktif" toggle does nothing on an existing voucher** *(agent; the readers
   were re-checked ✔)*.
   - Readers use the dates (`nonaktif` = off), and `starts_at` is never written on update.
   - A new "Terjadwal" voucher starts at a hard-coded now + 2 days.
@@ -132,13 +132,13 @@ The defects sit one layer down, in what a button **does** and what a number **co
 
 ### P2
 
-- [ ] **O-13 ✔ Tables cut off on phones** (screenshots): Pelanggan, Keranjang Ditinggal, Follow-up WA, Saldo → Mutasi
+- [x] **O-13** — **DONE 2026-12-07 (UI-1207), measured at 390px in a browser:** Pelanggan + Keranjang → `ResponsiveTable` cards; Follow-up WA, Saldo Mutasi / Dana dalam proses / Penarikan → secondary columns fold under the first cell below `sm`; their tab strips scroll inside `TabStrip`; Saldo date inputs share one row. Super Admin Toko not touched in this pass. Original: **Tables cut off on phones** (screenshots): Pelanggan, Keranjang Ditinggal, Follow-up WA, Saldo → Mutasi
   (Seller) and Toko (Super Admin). The right-hand columns and actions are off-screen inside a scroll box. Use
   `ResponsiveTable` / `DataCard`, as Pesanan and Produk do.
-- [ ] **O-14 ✔ Pengaturan on a phone.** The 11-item section list and the summary card stack about 700 px above the
+- [x] **O-14** — **DONE 2026-12-07 (UI-1207):** picker was already a `<select>` below `lg`; the chosen section is now written to `?section=` (`history.replaceState`), so reload/Back/shared links land on it (verified: reload keeps `domain`). Original: **Pengaturan on a phone.** The 11-item section list and the summary card stack about 700 px above the
   content. Tapping a section changes content below the fold, and the section is not kept in the URL.
-- [ ] **O-15 ✔ Navigasi at 390 px.** Nested menu items show 1–2 characters of their title (five icon buttons per row).
-- [ ] **O-16 Hidden limits** (latent at today's sizes):
+- [x] **O-15** — **DONE 2026-12-07 (UI-1207):** below `sm` the icon tile and the Edit/Hapus buttons hide (both stay in the ⋯ menu) and the nested indent shrinks; nested titles read in full at 390px. Original: **Navigasi at 390 px.** Nested menu items show 1–2 characters of their title (five icon buttons per row).
+- [x] **O-16 Hidden limits** — **DONE 2026-12-07 (UI-1207):** Super Admin `getStores()` has no LIMIT any more (guard `apps/super-admin/lib/stores-uncapped.test.ts`, red on the old code; /toko rendered all 18 stores on a clone). Earlier in the same pass: customers cap raised to 1,000 with `countCustomers()` feeding "Total Pelanggan" and "dari N" in the footer (largest store 35 rows); affiliate "Siap dibayar" now SQL over all commissions (`totals`), payable rows sort first IN SQL so none falls outside the 300 cap, and a capped list says so (test in `affiliates.test.ts`, red without the ordering). Original (latent at today's sizes):
   - customers: 50, no pagination; "Total Pelanggan" caps at 50.
   - Super Admin stores: 50; the worklist, totals and search miss the rest.
   - affiliate commissions: 300; "Siap dibayar" is summed client-side.

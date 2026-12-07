@@ -117,11 +117,13 @@ const STORES_SQL = sql`
   ) p on true
 `;
 
-export async function getStores(
-  { limit = 50, offset = 0 }: { limit?: number; offset?: number } = {},
-): Promise<Store[]> {
+// EVERY store, no cap (O-16, 2026-12-07): the worklist, the totals, search and the risk list all read this,
+// and a silent `limit 50` made each of them miss the rest without saying so.
+// lazy: one query with per-store lateral aggregates (17 stores today); add server pagination on /toko
+// and a separate totals query if this ever reaches thousands of stores.
+export async function getStores(): Promise<Store[]> {
   const rows = (await db.execute(
-    sql`${STORES_SQL} order by "gmv" desc nulls last limit ${limit} offset ${offset}`,
+    sql`${STORES_SQL} order by "gmv" desc nulls last`,
   )) as unknown as StoreRow[];
   return rows.map(rowToStore);
 }

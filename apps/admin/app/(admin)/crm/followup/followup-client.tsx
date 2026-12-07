@@ -56,6 +56,7 @@ import {
 import { num, waLink, fillTemplate } from "@tokophi/lib/format";
 import { cn } from "@tokophi/ui/lib/utils";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 
 
 // ---- helpers ----
@@ -321,8 +322,9 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
       <Card className="gap-0 py-0">
         {/* tabs + toolbar */}
         <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-            <TabsList>
+          <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="min-w-0">
+            <TabStrip>
+            <TabsList className="w-max">
               {TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
                   {t.label}
@@ -332,6 +334,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                 </TabsTrigger>
               ))}
             </TabsList>
+            </TabStrip>
           </Tabs>
 
           <div className="flex items-center gap-2">
@@ -399,7 +402,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                 <TableHead className="hidden sm:table-cell">Jenis</TableHead>
                 <TableHead className="hidden lg:table-cell">Konteks</TableHead>
                 <TableHead className="hidden md:table-cell">Jadwal</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
                 <TableHead className="w-[1%] pr-4 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -419,7 +422,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                   {/* Pelanggan */}
                   <TableCell>
                     <div className="flex items-center gap-2.5">
-                      <Avatar className="size-8">
+                      <Avatar className="hidden size-8 sm:flex">
                         <AvatarFallback className="bg-muted text-[11px] font-medium">
                           {initials(f.customer)}
                         </AvatarFallback>
@@ -431,6 +434,10 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                         <div className="truncate text-xs text-muted-foreground tabular-nums">
                           +{f.phone}
                         </div>
+                        {/* Phone: status under the name so the Aksi button fits (O-13). */}
+                        <Badge className={cn("mt-1 border-transparent sm:hidden", smeta.badgeClass)}>
+                          {smeta.label}
+                        </Badge>
                       </div>
                     </div>
                   </TableCell>
@@ -458,7 +465,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                   </TableCell>
 
                   {/* Status */}
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <Badge
                       className={cn("border-transparent", smeta.badgeClass)}
                     >

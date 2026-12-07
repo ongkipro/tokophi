@@ -92,6 +92,9 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
     // value), so it maps to `aktif` — the merchant re-dates it by setting a period.
     discount?.status === "terjadwal" ? "terjadwal" : discount?.status === "nonaktif" ? "nonaktif" : "aktif",
   );
+  const [startsIn, setStartsIn] = React.useState(
+    discount?.startsInDays ? String(discount.startsInDays) : "1",
+  );
   const [period, setPeriod] = React.useState(
     // `null` (no end date) seeds an EMPTY field, which round-trips back to `ends_at: NULL`. Seeding
     // "0" made a never-expiring voucher read as "berakhir dalam 0 hari" and re-saved it as one; and
@@ -123,6 +126,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
     limit: limit ? Number(limit) : null,
     status,
     period: Number(period) || 0,
+    startsIn: status === "terjadwal" ? Math.max(1, Number(startsIn) || 1) : null,
   });
   function handleSave() {
     if (!canWrite) {
@@ -386,12 +390,24 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
                   Nonaktif
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">
+              {status === "terjadwal" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="mulai">Mulai dalam (hari)</Label>
+                  <Input
+                    id="mulai"
+                    inputMode="numeric"
+                    value={startsIn}
+                    onChange={(e) => setStartsIn(e.target.value.replace(/[^0-9]/g, ""))}
+                    className="max-w-28 tabular-nums"
+                  />
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground tabular-nums">
                 {status === "nonaktif"
                   ? "Dimatikan. Tidak muncul di halaman promo dan ditolak di checkout, apa pun tanggalnya."
                   : status === "aktif"
                   ? "Langsung dapat digunakan pelanggan setelah disimpan."
-                  : "Baru aktif saat periode dimulai."}
+                  : `Mulai berlaku ${num(Math.max(1, Number(startsIn) || 1))} hari lagi.`}
               </p>
             </CardContent>
           </Card>

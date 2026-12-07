@@ -107,8 +107,24 @@ export const customerCols = {
   lastOrderAt: derivedLastOrderAt,
 };
 
+// lazy: the Pelanggan screen filters, searches and counts client-side over this list, so the cap is
+// set far above today's largest store (35 rows, 2026-12-07) and `countCustomers()` tells the screen when
+// it bites. Past ~1,000 customers per store, move search/segments/stats to SQL with server pagination.
+export const CUSTOMER_LIST_CAP = 1000;
+
+/** Every customer of this store — the uncapped figure behind "Total Pelanggan". */
+export async function countCustomers(): Promise<number> {
+  return withCurrentTenant(async (db, storeId) => {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
+      .from(schema.customers)
+      .where(eq(schema.customers.storeId, storeId));
+    return row?.n ?? 0;
+  });
+}
+
 export async function getCustomers(
-  { limit = 50, offset = 0 }: { limit?: number; offset?: number } = {},
+  { limit = CUSTOMER_LIST_CAP, offset = 0 }: { limit?: number; offset?: number } = {},
 ): Promise<CustomerRow[]> {
   return withCurrentTenant(async (db) => {
     const rows = await db

@@ -296,7 +296,7 @@
 | URL | what it is | kind | file | client component(s) | lib/data | lib/actions (page + client) | gate (page) | gate (client) | dyn | tests |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `/404` | Not found — also what another account's programme answers. | page | `apps/affiliate/src/pages/404.astro` | — | — | — | — | — |  | — |
-| `/akun` | 'Akun' — who is signed in, change password (revokes every other session), sign out. No reset by email (no mail provider). | page | `apps/affiliate/src/pages/akun.astro` | — | `auth` | — | — | — |  | — |
+| `/akun` | 'Akun' — who is signed in, change password (revokes every other session), sign out. No reset by email (no mail provider). | page | `apps/affiliate/src/pages/akun.astro` | — | `auth` | — | `rate-limit` | — |  | — |
 | `/belum-dibuka` | The one page a CLOSED affiliate area answers (503) while AFFILIATE_APP_URL is unset. Reads no row. | page | `apps/affiliate/src/pages/belum-dibuka.astro` | — | — | — | — | — |  | — |
 | `/daftar` | Sign-up: name, email, WhatsApp, password (scrypt). Rate-limited per IP (signup bucket, fails closed). | page | `apps/affiliate/src/pages/daftar.astro` | — | `auth` | — | — | — |  | — |
 | `/gabung` | 'Gabung toko' — apply to ONE store's programme by slug (`?toko=`): a `menunggu` row with the account's own name + WhatsApp; 5 attempts/account/hour in the DB; a same-phone row the seller added is never taken over. | page | `apps/affiliate/src/pages/gabung.astro` | — | `affiliate` | — | — | — |  | — |
@@ -320,7 +320,7 @@
 | module | exports |
 |---|---|
 | `activity.ts` | `getActivityFeed` |
-| `affiliates.ts` | `getAffiliateProgram` `getPendingAffiliateCount` |
+| `affiliates.ts` | `COMMISSION_LIST_CAP` `getAffiliateProgram` `getPendingAffiliateCount` |
 | `analytics.ts` | `SERIES_DAYS` `dailyStatsRows` `getCategorySales` `getChannelSalesDaily` `getCustomerMix` `getDailyStats` `getHourlyStats` `getOrderStats` `getProductSalesDaily` `getRegionSales` `hourlyStatsRows` |
 | `areas.ts` | `areaById` `kelurahanForDistrict` `kelurahanWithKaIdForDistrict` `mengantarDestination` `pickMengantarLiveArea` `provinceForDistrict` `resolveArea` `resolveDestinationKelurahan` `resolveMengantarDestinationFallback` `searchAreaLocal` |
 | `articles.ts` | `getArticle` `getArticles` `getBlogs` |
@@ -331,7 +331,7 @@
 | `checkout.ts` | `digits` `getAbandonedCarts` `getCheckoutMetrics` |
 | `collections.ts` | `getCollectionDetail` `getCollections` |
 | `crm.ts` | `getFollowups` `getLeads` `getWaTemplates` |
-| `customers.ts` | `accountCustomerRows` `customerCols` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
+| `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
 | `dashboard.ts` | `LOW_STOCK` `RANGE_OPTIONS` `SALES_TILE_NOTE` `getActionQueue` `getActivities` `getChannels` `getConversionKpi` `getDeviceSplit` `getFunnel` `getMoneyTiles` `getRecentOrders` `getReturnSummary` `getSeries` `getStatusCounts` `getStuckMoney` `getSummary` `getTopProducts` `getVisitsKpi` `rangeDates` `rangeLabel` `shiftMonth` |
 | `day-bucket.ts` | `STORE_TZ` `dayKey` `dayOf` `hourOf` `midnightDaysAgo` `today` |
 | `discounts.ts` | `discountSavingsFor` `getDiscount` `getDiscountSavings` `getDiscounts` |

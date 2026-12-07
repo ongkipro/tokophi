@@ -430,3 +430,29 @@ suite("updateAffiliate — the seller corrects an affiliate's details", () => {
     });
   });
 });
+
+vi.mock("server-only", () => ({}));
+suite("getAffiliateProgram — totals are SQL over ALL rows; a ready commission is never cut off (UI-1207)", () => {
+  it("with more commissions than the list cap, 'Siap dibayar' is exact and the oldest ready row is listed", async () => {
+    const data = await import("../data/affiliates");
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      const oldReady = await a.commission({ eligible: "past" });
+      await tx.execute(sql`update affiliate_commissions set created_at = now() - interval '400 days' where id = ${oldReady}`);
+      // Fill the cap with newer commissions still in the return window (not payable).
+      const [aff] = await rows(tx, sql`select id from affiliates where store_id = ${a.storeId}`);
+      await tx.execute(sql`
+        with o as (
+          insert into orders (store_id, number, status, subtotal_idr)
+          select ${a.storeId}, 'AFFCAP-' || g, 'selesai', 100000 from generate_series(1, ${data.COMMISSION_LIST_CAP}) g
+          returning id)
+        insert into affiliate_commissions (store_id, affiliate_id, order_id, source, base_idr, commission_idr, status, eligible_at)
+        select ${a.storeId}, ${aff.id}, o.id, 'kode', 100000, 10000, 'pending', now() + interval '2 days' from o`);
+      h.storeId = a.storeId;
+      const p = await data.getAffiliateProgram();
+      expect(p.commissions).toHaveLength(data.COMMISSION_LIST_CAP);
+      expect(p.commissions.some((c) => c.id === oldReady)).toBe(true);
+      expect(p.totals).toEqual({ readyIdr: 10000, readyCount: 1, commissionCount: data.COMMISSION_LIST_CAP + 1 });
+    });
+  });
+});

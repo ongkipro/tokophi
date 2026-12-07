@@ -93,6 +93,15 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
   // pickup address became step 1 there (SHIP-CONFIG-1204).
   const wantedId = wanted === "alamat" ? "pengiriman" : wanted
   const [section, setSection] = React.useState<Section>(() => sections.find((s) => s.id === wantedId)?.id ?? "profil")
+  // Keep the section in the URL (O-14) so reload, Back and a shared link land on the same section.
+  // `history.replaceState` (Next 16 supports it natively) — no navigation, no server round-trip.
+  const pick = (id: string) => {
+    const next = sections.find((item) => item.id === id)?.id ?? "profil"
+    setSection(next)
+    const url = new URL(window.location.href)
+    url.searchParams.set("section", next)
+    window.history.replaceState(null, "", url)
+  }
 
   return (
     <div>
@@ -109,7 +118,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
             <select
               className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               value={section}
-              onChange={(event) => setSection(sections.find((item) => item.id === event.target.value)?.id ?? "profil")}
+              onChange={(event) => pick(event.target.value)}
             >
               {sections.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
@@ -122,7 +131,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
                   <button
                     key={s.id}
                     type="button"
-                    onClick={() => setSection(s.id)}
+                    onClick={() => pick(s.id)}
                     aria-current={active ? "page" : undefined}
                     className={[
                       "flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",

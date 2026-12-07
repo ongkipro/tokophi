@@ -59,11 +59,11 @@ const STATUS_ORDER: Record<AffiliateRow["status"], number> = { menunggu: 0, akti
 const date = (iso: string | null) => (iso ? dateShort(new Date(iso).getTime()) : "—");
 
 export function AffiliateClient({ program }: { program: AffiliateProgram }) {
-  const { settings, affiliates, commissions } = program;
+  const { settings, affiliates } = program;
   const waiting = affiliates.filter((a) => a.status === "menunggu").length;
   const active = affiliates.filter((a) => a.status === "aktif").length;
-  const ready = commissions.filter((c) => c.state === "siap");
-  const owed = ready.reduce((s, c) => s + c.commissionIdr, 0);
+  // From SQL over every commission — the list below is capped, so summing it under-reports.
+  const { readyIdr: owed, readyCount } = program.totals;
   // Controlled, chosen ONCE: a `defaultValue` that changes after a router.refresh (an applicant approved)
   // makes Base UI warn about an uncontrolled Tabs changing its default.
   const [tab, setTab] = React.useState<string>(() => (waiting ? "affiliate" : "komisi"));
@@ -89,7 +89,7 @@ export function AffiliateClient({ program }: { program: AffiliateProgram }) {
         <CardContent className="grid grid-cols-3 divide-x px-0">
           <Stat label="Affiliate aktif" value={num(active)} />
           <Stat label="Menunggu" value={num(waiting)} />
-          <Stat label="Siap dibayar" value={IDR(owed)} hint={ready.length ? `${num(ready.length)} komisi` : undefined} />
+          <Stat label="Siap dibayar" value={IDR(owed)} hint={readyCount ? `${num(readyCount)} komisi` : undefined} />
         </CardContent>
       </Card>
 
@@ -369,6 +369,11 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
           </TableBody>
         </Table>
       </Card>
+      {program.totals.commissionCount > rows.length && (
+        <p className="text-sm text-muted-foreground tabular-nums">
+          Menampilkan {num(rows.length)} dari {num(program.totals.commissionCount)} komisi (yang siap dibayar lebih dulu). Unduh CSV untuk semuanya.
+        </p>
+      )}
     </>
   );
 }

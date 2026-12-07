@@ -231,7 +231,7 @@ function ItemRow({
             className="size-4 shrink-0 cursor-grab text-muted-foreground/50 active:cursor-grabbing"
             aria-hidden
           />
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <span className="hidden size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground sm:flex">
             <Icon className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
@@ -277,6 +277,7 @@ function ItemRow({
             <Button
               variant="ghost"
               size="icon-sm"
+              className="hidden sm:inline-flex"
               aria-label={`Edit ${item.title}`}
               onClick={() => onEdit(item)}
             >
@@ -286,7 +287,7 @@ function ItemRow({
               variant="ghost"
               size="icon-sm"
               aria-label={`Hapus ${item.title}`}
-              className="text-muted-foreground hover:text-destructive"
+              className="hidden text-muted-foreground hover:text-destructive sm:inline-flex"
               onClick={() => onDelete(item.id)}
             >
               <Trash2 />
@@ -346,7 +347,7 @@ function ItemRow({
       </div>
 
       {hasChildren && (
-        <div className="ml-6 mt-2 flex flex-col gap-2 border-l pl-6">
+        <div className="ml-3 mt-2 flex flex-col gap-2 border-l pl-5 sm:ml-6 sm:pl-6">
           {item.children!.map((child) => (
             <div key={child.id} className="relative">
               <CornerDownRight
