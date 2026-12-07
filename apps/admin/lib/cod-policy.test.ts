@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { buildCodPolicy, normProvince, type CodPolicyInput } from "./cod-policy";
 
-// The COD gate — "the ONE place that answers may this order be paid on delivery?". Five switches must
-// ALL agree; /api/public/order rejects a COD order that fails any of them, so this is a money boundary,
-// not UX. Each condition below is one the code learned by shipping the wrong thing: the cap and the
-// province list were once stored and read nowhere (they bounded nothing), and every non-SPX courier is
-// codAllowed=false even where KiriminAja reports cod=true.
+// The COD gate — "the ONE place that answers may this order be paid on delivery?". /api/public/order
+// rejects a COD order that fails any condition, so this is a money boundary, not UX. The cap and the
+// province list were once stored and read nowhere (they bounded nothing). Since SHIP-CONFIG-1204 the
+// per-courier rule is the STORE's list (`cod_couriers`); the KiriminAja-era per-service `codAllowed`
+// flag is read by nothing.
 
-// A store where COD is fully available: platform on, store on, Rp2jt cap, 6 provinces, SPX carries it.
+// A store where COD is fully available: platform on, store on (SPX by default), Rp2jt cap, 6 provinces.
 const base: CodPolicyInput = {
   storeCodEnabled: true,
   platformCod: {
@@ -16,35 +16,27 @@ const base: CodPolicyInput = {
     allowedProvinces: ["DI Yogyakarta", "Jawa Tengah", "Jawa Barat", "DKI Jakarta", "Banten", "Jawa Timur"],
   },
   couriers: [
-    { courier: "spx", enabled: true, services: [
-      { type: "1", name: "SPX Standard", cod: true, codAllowed: true },
-      { type: "3", name: "SPX Hemat", cod: true, codAllowed: true },
-    ] },
-    // JNE reports cod=true but the platform disallows it (codAllowed:false) — the SPX-only policy.
-    { courier: "jne", enabled: true, services: [{ type: "REG", name: "Reguler", cod: true, codAllowed: false }] },
-    // A disabled courier row must grant nothing even if its service looks COD-allowed.
-    { courier: "sicepat", enabled: false, services: [{ type: "REG", cod: true, codAllowed: true }] },
-    // An instant courier is out of scope entirely, cod flag notwithstanding.
-    { courier: "gosend", enabled: true, services: [{ type: "instant", cod: true, codAllowed: true }] },
-    // A legacy plain-string service carries no cod info → no COD.
-    { courier: "jnt", enabled: true, services: ["EZ"] as unknown[] },
+    { courier: "spx", enabled: true },
+    { courier: "jne", enabled: true },
+    { courier: "sicepat", enabled: false }, // a disabled courier grants nothing
+    { courier: "gosend", enabled: true }, // instant: out of scope
   ],
 };
 const mk = (o: Partial<CodPolicyInput> = {}) => buildCodPolicy({ ...base, ...o });
-const okReq = { courier: "spx", serviceType: "1", total: 250_000, province: "DI Yogyakarta" };
+const okReq = { courier: "spx", total: 250_000, province: "DI Yogyakarta", providerRateCod: true };
 
 describe("COD gate — the happy path and the two global switches", () => {
-  it("all five agree → allowed (reason null)", () => {
+  it("all conditions agree → allowed (reason null)", () => {
     const p = mk();
     expect(p.enabled).toBe(true);
-    expect(p.allows("spx", "1")).toBe(true);
+    expect(p.allowsCourier("spx", true)).toBe(true);
     expect(p.reason(okReq)).toBeNull();
   });
 
   it("platform OFF → nothing is COD, whatever the request", () => {
     const p = mk({ platformCod: { ...base.platformCod!, enabled: false } });
     expect(p.enabled).toBe(false);
-    expect(p.allows("spx", "1")).toBe(false);
+    expect(p.allowsCourier("spx", true)).toBe(false);
     expect(p.reason(okReq)).toMatch(/tidak tersedia/i);
   });
 
@@ -89,24 +81,23 @@ describe("COD gate — condition 4: the province allow-list (free-text, normalis
   });
 });
 
-describe("COD gate — condition 5: only a genuinely COD-allowed service carries it", () => {
-  it("SPX (codAllowed:true) is allowed; JNE (codAllowed:false, even though cod:true) is not", () => {
+describe("COD gate — conditions 5+6: the store's courier list and Mengantar's live route flag", () => {
+  it("a courier the store did not enable is refused; Mengantar's 'no COD here' always wins", () => {
     const p = mk();
-    expect(p.allows("spx", "3")).toBe(true);
-    expect(p.allows("jne", "REG")).toBe(false);
-    expect(p.reason({ ...okReq, courier: "jne", serviceType: "REG" })).toMatch(/tidak mendukung COD/i);
+    expect(p.reason({ ...okReq, courier: "jne" })).toMatch(/belum diaktifkan/i);
+    expect(p.reason({ ...okReq, providerRateCod: false })).toMatch(/tidak mendukung COD untuk rute ini/i);
   });
-  it("a disabled courier grants nothing; an instant courier is out of scope; a legacy string service has no COD", () => {
-    const p = mk();
-    expect(p.allows("sicepat", "REG")).toBe(false); // courier disabled
-    expect(p.allows("gosend", "instant")).toBe(false); // instant, excluded
-    expect(p.allows("jnt", "EZ")).toBe(false); // legacy plain string
+  it("a disabled platform courier or an instant courier never grants COD, even if the store lists it", () => {
+    const p = mk({ storeCodCouriers: ["spx", "sicepat", "gosend"] });
+    expect(p.allowedCouriers).toEqual(["spx"]);
+    expect(p.allowsCourier("sicepat", true)).toBe(false);
+    expect(p.allowsCourier("gosend", true)).toBe(false);
   });
-  it("no courier/service picked → COD needs a supporting service", () => {
-    expect(mk().reason({ ...okReq, courier: null, serviceType: null })).toMatch(/memerlukan layanan/i);
+  it("no courier picked → COD needs a supporting service", () => {
+    expect(mk().reason({ ...okReq, courier: null })).toMatch(/memerlukan layanan/i);
   });
-  it("courier/service matching is case- and whitespace-insensitive", () => {
-    expect(mk().allows(" SPX ", "1")).toBe(true);
+  it("courier matching is case- and whitespace-insensitive", () => {
+    expect(mk().allowsCourier(" SPX ", true)).toBe(true);
   });
 });
 
@@ -120,16 +111,16 @@ describe("normProvince", () => {
 
 describe("buildCodPolicy — SOM-8 Mengantar per-store per-courier COD", () => {
   const COURIERS = [
-    { courier: "spx", enabled: true, services: [] },
-    { courier: "jne", enabled: true, services: [] },
-    { courier: "jnt", enabled: true, services: [] },
-    { courier: "gosend", enabled: true, services: [] },
-    { courier: "sicepat", enabled: false, services: [] },
+    { courier: "spx", enabled: true },
+    { courier: "jne", enabled: true },
+    { courier: "jnt", enabled: true },
+    { courier: "gosend", enabled: true },
+    { courier: "sicepat", enabled: false },
   ];
   const PC = { enabled: true, maxAmountIdr: 2_000_000, allowedProvinces: ["Jawa Barat"] };
 
   it("defaults new stores to SPX only when storeCodCouriers is omitted", () => {
-    const p = buildCodPolicy({ shippingProvider: "mengantar", storeCodEnabled: true, platformCod: PC, couriers: COURIERS });
+    const p = buildCodPolicy({ storeCodEnabled: true, platformCod: PC, couriers: COURIERS });
     expect(p.allowedCouriers).toEqual(["spx"]);
     expect(p.allowsCourier("spx", true)).toBe(true);
     expect(p.allowsCourier("jne", true)).toBe(false);
@@ -139,7 +130,6 @@ describe("buildCodPolicy — SOM-8 Mengantar per-store per-courier COD", () => {
 
   it("allows every courier the seller enabled (intersected with enabled non-instant platform couriers) and lets unsupported_cod always win", () => {
     const p = buildCodPolicy({
-      shippingProvider: "mengantar",
       storeCodEnabled: true,
       storeCodCouriers: ["spx", "jne", "gosend", "sicepat"],
       platformCod: PC,

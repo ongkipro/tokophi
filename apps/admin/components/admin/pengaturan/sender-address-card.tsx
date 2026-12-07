@@ -2,7 +2,8 @@
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
-import { MapPin, Search, Check } from "lucide-react";
+import { Search, Check } from "lucide-react";
+import { StepNo } from "@/components/admin/pengaturan/jasa-kirim-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
@@ -107,8 +108,8 @@ export function SenderAddressCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><MapPin className="size-4 text-muted-foreground" /> Alamat Pengirim</CardTitle>
-        <CardDescription>Titik jemput toko — dipakai saat membuat pengiriman (resi/AWB).</CardDescription>
+        <CardTitle><StepNo n={1} /> Alamat gudang</CardTitle>
+        <CardDescription>Tempat kurir menjemput paket. Setelah disimpan, ongkir di checkout dihitung dari sini.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -206,9 +207,7 @@ export function SenderAddressCard() {
             so what the rider will read is on screen instead of being taken on trust. */}
         {kecId && (
           <div className="rounded-xl border bg-muted/30 p-4">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <MapPin className="size-3.5" /> Ringkasan alamat jemput
-            </p>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">Ringkasan alamat jemput</p>
             <dl className="space-y-1.5 text-sm">
               <div className="flex gap-2">
                 <dt className="w-24 shrink-0 text-xs text-muted-foreground">Dijemput dari</dt>

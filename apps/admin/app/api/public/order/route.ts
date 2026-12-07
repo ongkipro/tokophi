@@ -812,10 +812,9 @@ async function handle(req: Request) {
         { status: 403, headers: CORS },
       );
     }
-    const policy = await getCodPolicy(store.id, { provider: quote.provider });
+    const policy = await getCodPolicy(store.id);
     const reason = policy.reason({
       courier: svcCode,
-      serviceType: svcType,
       total,
       province: provinsi,
       providerRateCod: rate.cod,

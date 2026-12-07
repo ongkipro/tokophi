@@ -3,12 +3,10 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
 import { toast } from "sonner";
-import { ChevronDown, Truck, Info, Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Switch } from "@tokophi/ui/switch";
-import { Input } from "@tokophi/ui/input";
-import { Badge } from "@tokophi/ui/badge";
 import { cn } from "@tokophi/ui/lib/utils";
 import { useCan } from "@/components/admin/permissions";
 import {
@@ -19,23 +17,23 @@ import {
   setCodEnabled,
   getStoreCodCouriers,
   saveStoreCodCouriers,
-  getFreeShip,
-  setFreeShip,
   type PlatformService,
 } from "@/lib/actions/shipping";
 import { courierName } from "@tokophi/lib/couriers";
+import { COD_FEE_DISPLAY } from "@tokophi/lib/order-finance";
 import { getShippingViaMengantar } from "@/lib/actions/mengantar";
 
 // KiriminAja's own speed classes (the `group` on every rate). Grouping the page by them — rather
 // than by courier — is what makes it read like a shipping menu instead of a vendor list: a seller
 // thinks "I want next-day", not "I want JNE".
+// Only the classes Mengantar SELLS (shipping-quote.ts MG_SELLABLE_KA_GROUPS). Same Day / Next Day /
+// Kargo rows still exist in platform_couriers but can never reach checkout, so they are not offered
+// here — a switch that changes nothing is a dead control (SHIP-CONFIG-1204).
 const GROUPS: { key: string; label: string; desc: string }[] = [
-  { key: "one_day", label: "Same Day", desc: "Tiba di hari yang sama." },
-  { key: "next_day", label: "Next Day", desc: "Tiba keesokan harinya." },
   { key: "regular", label: "Reguler", desc: "Layanan standar, 1–3 hari tergantung tujuan." },
   { key: "economy", label: "Hemat", desc: "Ongkir termurah, waktu tempuh lebih lama." },
-  { key: "cargo", label: "Kargo", desc: "Untuk kiriman berat/besar." },
 ];
+const SELLABLE = new Set(GROUPS.map((g) => g.key));
 
 const key = (s: { courier: string; type: string }) => `${s.courier}:${s.type}`;
 
@@ -48,26 +46,22 @@ export function JasaKirimCard() {
   const [on, setOn] = React.useState<Record<string, boolean>>({});
   const [cod, setCod] = React.useState(false);
   const [codCourierOn, setCodCourierOn] = React.useState<Record<string, boolean>>({ spx: true });
-  const [freeShip, setFreeShipOn] = React.useState(false); // PROMO P1 — automatic free shipping
-  const [freeShipMin, setFreeShipMin] = React.useState(""); // Rp threshold as a string (input)
   const [open, setOpen] = React.useState<Record<string, boolean>>({});
   const [viaMengantar, setViaMengantar] = React.useState(false);
 
   React.useEffect(() => {
     let alive = true;
     (async () => {
-      const [platform, mine, codOn, savedCodCouriers, fs, mg] = await Promise.all([
+      const [all, mine, codOn, savedCodCouriers, mg] = await Promise.all([
         getPlatformServices(),
         getStoreServices(),
         getCodEnabled(),
         getStoreCodCouriers().catch(() => ["spx"]),
-        getFreeShip(),
         getShippingViaMengantar().catch(() => false),
       ]);
       if (!alive) return;
+      const platform = all.filter((p) => SELLABLE.has(p.group));
       setViaMengantar(mg);
-      setFreeShipOn(fs.enabled);
-      setFreeShipMin(fs.minIdr ? String(fs.minIdr) : "");
       setServices(platform);
       // First visit (nothing saved yet) → default every platform service ON, so a new store can
       // sell immediately instead of silently having zero shipping options at checkout.
@@ -89,11 +83,7 @@ export function JasaKirimCard() {
     () => [...new Set(services.map((s) => s.courier.toLowerCase()))].sort(),
     [services],
   );
-  const codCapable = services.filter((s) => s.codAllowed);
-  const activeCodCourierCodes = platformCouriers.filter((c) => codCourierOn[c]);
-  const codCouriers = activeCodCourierCodes.length
-    ? activeCodCourierCodes.map((c) => courierName(c))
-    : [...new Set(codCapable.map((s) => courierName(s.courier)))];
+  const codCouriers = platformCouriers.filter((c) => codCourierOn[c]).map((c) => courierName(c));
 
   const save = () =>
     start(async () => {
@@ -103,13 +93,12 @@ export function JasaKirimCard() {
         return;
       }
       const pickedCodCouriers = platformCouriers.filter((c) => codCourierOn[c]);
-      const [a, b, c, d] = await Promise.all([
+      const [a, b, c] = await Promise.all([
         saveStoreServices(picked),
         setCodEnabled(cod),
         saveStoreCodCouriers(pickedCodCouriers),
-        setFreeShip({ enabled: freeShip, minIdr: Number((freeShipMin || "").replace(/[^\d]/g, "")) || 0 }),
       ]);
-      if (a.ok && b.ok && c.ok && d.ok) toast.success("Jasa kirim disimpan.");
+      if (a.ok && b.ok && c.ok) toast.success("Pengiriman disimpan.");
       else toast.error(a.error ?? b.error ?? c.error ?? "Gagal menyimpan.");
     });
 
@@ -133,198 +122,129 @@ export function JasaKirimCard() {
     );
   }
 
+  const activeServices = services.filter((s) => on[key(s)]).length;
+
   return (
     <div className="space-y-5">
-      {/* ── COD ─────────────────────────────────────────────────────────────── */}
+      {/* ② Layanan kirim — the services the buyer may pick at checkout. */}
       <Card>
         <CardHeader>
-          <CardTitle>Bayar di Tempat (COD)</CardTitle>
-          <CardDescription>
-            Pembeli membayar tunai saat paket tiba. Dana COD masuk ke saldo akun Mengantar toko setelah kurir menyetor.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {/* 20 switches on this one card had NO accessible name at all — measured in Chromium
-              2026-08-05 (`Accessibility.getPartialAXTree`) on /pengaturan → Pengiriman. The audit
-              that fixed /pengaturan fixed only the toggles routed through `ToggleRow`; every switch
-              on this card is hand-rolled and was missed. `htmlFor` on the text already on screen is
-              the fix — Base UI's Switch republishes it as `aria-labelledby`. */}
-          <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-            <div className="min-w-0">
-              <label htmlFor="cod-enabled" className="block text-sm font-medium">Aktifkan COD</label>
-              <div className="text-xs text-muted-foreground">
-                {codCouriers.length
-                  ? `Aktif lewat ${codCouriers.join(", ")}.`
-                  : "Pilih minimal satu kurir COD di bawah."}
-              </div>
-            </div>
-            <Switch id="cod-enabled" checked={cod} onCheckedChange={setCod} disabled={!canWrite || !platformCouriers.length} />
-          </div>
-          {cod && platformCouriers.length > 0 && (
-            <div className="space-y-2 rounded-lg border p-3">
-              <div className="text-xs font-medium text-foreground">Kurir COD yang diizinkan (Mengantar)</div>
-              <p className="text-xs text-muted-foreground">
-                SPX aktif secara bawaan untuk toko baru. Aktifkan kurir lain sesuai kebutuhan; jika kurir tidak mendukung COD pada rute tujuan pembeli, opsi COD tetap disembunyikan otomatis di checkout.
-              </p>
-              <div className="divide-y rounded-lg border">
-                {platformCouriers.map((c) => (
-                  <div key={c} data-cod-courier={c} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <label htmlFor={`cod-courier-${c}`} className="text-sm font-medium">
-                      {courierName(c)}
-                    </label>
-                    <Switch
-                      id={`cod-courier-${c}`}
-                      checked={!!codCourierOn[c]}
-                      onCheckedChange={(v) => setCodCourierOn((prev) => ({ ...prev, [c]: v }))}
-                      disabled={!canWrite}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {cod && (
-            <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-              <span>
-                Bila pembeli menolak paket, ongkos retur mengikuti ketentuan kurir dan akun Mengantar toko.
-              </span>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Gratis ongkir otomatis (PROMO P1) ───────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Gratis Ongkir Otomatis</CardTitle>
-          <CardDescription>Beri gratis ongkir otomatis saat belanja mencapai batas minimum — tanpa perlu kode voucher.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-            <div className="min-w-0">
-              <label htmlFor="free-ship-on" className="block text-sm font-medium">Aktifkan gratis ongkir</label>
-              <div className="text-xs text-muted-foreground">Ongkir otomatis Rp0 di checkout saat syarat terpenuhi.</div>
-            </div>
-            <Switch id="free-ship-on" checked={freeShip} onCheckedChange={setFreeShipOn} disabled={!canWrite} />
-          </div>
-          {freeShip && (
-            <div className="grid gap-1.5 rounded-lg border p-3">
-              <label htmlFor="free-ship-min" className="text-sm font-medium">Minimum belanja</label>
-              <div className="relative max-w-48">
-                <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-                <Input id="free-ship-min" inputMode="numeric" value={freeShipMin}
-                  onChange={(e) => setFreeShipMin(e.target.value.replace(/[^\d]/g, ""))}
-                  placeholder="0" className="pl-8 tabular-nums" disabled={!canWrite} />
-              </div>
-              <p className="text-xs text-muted-foreground">Belanja ≥ nilai ini → ongkir gratis. Kosong/0 = selalu gratis.</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Jasa kirim, dikelompokkan seperti menu ──────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Truck className="size-4 text-muted-foreground" /> Jasa Kirim
+          <CardTitle>
+            <StepNo n={2} /> Layanan kirim
           </CardTitle>
-          <CardDescription>
-            Pilih layanan yang ditawarkan ke pembeli saat checkout. Tarif &amp; resi otomatis dari TokoΦ.
+          <CardDescription className="tabular-nums">
+            {activeServices} dari {services.length} layanan ditawarkan di checkout. Ongkir dihitung dari alamat gudang ke kecamatan pembeli.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          {/* Under Mengantar the switches below still decide WHICH couriers the shopper sees, but only
-              through Reguler/Hemat rows (Mengantar sells no Same Day / Next Day / Kargo) — rule 3 in
-              shipping-quote.ts `mengantarRates`. Said here so a seller who left only "Next Day" on is
-              not surprised that the courier disappears. */}
-          {viaMengantar && (
-            <div data-jasa-kirim-mengantar className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-              <span>
-                Pesanan toko ini (prepaid maupun COD) dikirim lewat <span className="font-medium text-foreground">Mengantar</span>. Kurir yang ditawarkan ke
-                pembeli adalah kurir yang layanan <span className="font-medium text-foreground">Reguler</span> atau{" "}
-                <span className="font-medium text-foreground">Hemat</span>-nya aktif di bawah; opsi COD muncul untuk kurir yang kamu aktifkan di kartu COD di atas bila rute tujuan mendukung COD.
-              </span>
-            </div>
-          )}
+        <CardContent className="space-y-3">
           {GROUPS.map((g) => {
             const list = services.filter((s) => s.group === g.key);
             if (!list.length) return null;
             const activeCount = list.filter((s) => on[key(s)]).length;
             const isOpen = open[g.key];
             return (
-              <div key={g.key} className="rounded-xl border">
+              <div key={g.key} className="rounded-lg border">
                 <button
                   type="button"
+                  aria-expanded={!!isOpen}
                   onClick={() => setOpen((o) => ({ ...o, [g.key]: !o[g.key] }))}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                  className="flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">{g.label}</span>
-                      <Badge variant="secondary" className="h-5 px-1.5 text-[10px] tabular-nums">
-                        {activeCount}/{list.length}
-                      </Badge>
-                    </div>
-                    <div className="truncate text-xs text-muted-foreground">{g.desc}</div>
-                  </div>
+                  <span className="min-w-0">
+                    <span className="text-sm font-medium">{g.label}</span>{" "}
+                    <span className="text-xs text-muted-foreground tabular-nums">· {activeCount}/{list.length} aktif · {g.desc}</span>
+                  </span>
                   <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
                 </button>
-
                 {isOpen && (
-                  <div className="divide-y border-t">
+                  <ul className="divide-y border-t">
                     {list.map((s) => {
                       const k = key(s);
-                      const enabled = !!on[k];
                       return (
-                        <div key={k} className={cn("flex items-center justify-between gap-4 px-4 py-3", !enabled && "opacity-60")}>
-                          <div className="min-w-0">
-                            {/* The whole title row is the label, badges included, so the switch is
-                                announced "Reguler, SPX, COD" rather than a bare "Reguler" that is
-                                identical across five couriers. The name is exactly what is on
-                                screen — nothing paraphrased, nothing to drift. */}
-                            <label htmlFor={`svc-${k}`} className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-sm font-medium">{s.name}</span>
-                              <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-normal text-muted-foreground">
-                                {courierName(s.courier)}
-                              </Badge>
-                              {s.codAllowed && (
-                                <Badge variant="success" className="h-5 px-1.5 text-[10px]">COD</Badge>
-                              )}
-                            </label>
-                            <div className="mt-0.5 text-xs text-muted-foreground">
-                              {s.codAllowed
-                                ? cod
-                                  ? "COD aktif untuk layanan ini."
-                                  : "Mendukung COD — aktifkan COD di atas."
-                                : "Tidak mendukung COD."}
-                            </div>
-                          </div>
-                          <Switch
-                            id={`svc-${k}`}
-                            checked={enabled}
-                            onCheckedChange={(v) => setOn((o) => ({ ...o, [k]: v }))}
-                            disabled={!canWrite}
-                          />
-                        </div>
+                        <li key={k} className="flex min-h-12 items-center justify-between gap-3 px-3">
+                          <label htmlFor={`svc-${k}`} className="min-w-0 text-sm">
+                            <span className="font-medium">{courierName(s.courier)}</span>{" "}
+                            <span className="text-muted-foreground">{s.name}</span>
+                          </label>
+                          <Switch id={`svc-${k}`} checked={!!on[k]} onCheckedChange={(v) => setOn((o) => ({ ...o, [k]: v }))} disabled={!canWrite} />
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 )}
               </div>
             );
           })}
+        </CardContent>
+      </Card>
 
+      {/* ③ COD — the store's switch + which couriers may collect cash. Locked with one sentence when the
+          store is not shipping through its own Mengantar account (COD settles into that account). */}
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <StepNo n={3} /> Bayar di tempat (COD)
+          </CardTitle>
+          <CardDescription>
+            Pembeli membayar tunai ke kurir. Uangnya, termasuk biaya COD {COD_FEE_DISPLAY.pct} yang dibayar pembeli, masuk ke saldo akun Mengantar toko.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!viaMengantar && (
+            <p data-cod-locked className="rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2.5 text-sm">
+              COD belum berlaku di checkout karena akun Mengantar toko belum terhubung. Lihat kartu Akun Mengantar di bawah.
+            </p>
+          )}
+          <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border px-3">
+            <label htmlFor="cod-enabled" className="min-w-0 text-sm">
+              <span className="font-medium">Terima COD</span>
+              {cod && (
+                <span className="block text-xs text-muted-foreground">
+                  {codCouriers.length ? `Lewat ${codCouriers.join(", ")}.` : "Pilih minimal satu kurir COD."}
+                </span>
+              )}
+            </label>
+            <Switch id="cod-enabled" checked={cod} onCheckedChange={setCod} disabled={!canWrite || !platformCouriers.length || (!viaMengantar && !cod)} />
+          </div>
+          {cod && platformCouriers.length > 0 && (
+            <fieldset className="rounded-lg border">
+              <legend className="sr-only">Kurir yang boleh menagih COD</legend>
+              <p className="border-b px-3 py-2 text-xs text-muted-foreground">
+                Kurir yang boleh menagih COD. Di rute yang tidak dilayani kurirnya, pilihan COD tidak muncul di checkout.
+              </p>
+              <ul className="divide-y">
+                {platformCouriers.map((c) => (
+                  <li key={c} data-cod-courier={c} className="flex min-h-12 items-center justify-between gap-3 px-3">
+                    <label htmlFor={`cod-courier-${c}`} className="text-sm font-medium">{courierName(c)}</label>
+                    <Switch
+                      id={`cod-courier-${c}`}
+                      checked={!!codCourierOn[c]}
+                      onCheckedChange={(v) => setCodCourierOn((prev) => ({ ...prev, [c]: v }))}
+                      disabled={!canWrite}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          )}
           {canWrite && (
-            <div className="flex justify-end border-t pt-4">
+            <div className="flex justify-end pt-1">
               <Button onClick={save} disabled={saving}>
-                {saving && <Loader2 className="size-4 animate-spin" />} Simpan
+                {saving && <Loader2 className="size-4 animate-spin" />} Simpan layanan & COD
               </Button>
             </div>
           )}
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** The step number in the Pengiriman flow (1 Alamat gudang · 2 Layanan kirim · 3 COD). */
+export function StepNo({ n }: { n: number }) {
+  return (
+    <span aria-hidden className="mr-2 inline-flex size-6 items-center justify-center rounded-full border text-xs font-semibold tabular-nums text-muted-foreground">
+      {n}
+    </span>
   );
 }

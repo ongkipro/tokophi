@@ -8,6 +8,33 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-07 11:30 UTC] — SELLER · SHIP-CONFIG-1204 stages C + D: Pengiriman in 3 steps, free shipping → Diskon, dead COD code removed (branch `feat/seller-pengiriman-1207`)
+Executor: Main Session. Owner: "lanjutkan pekerjaan stage c d dan uiux".
+- **C — Pengaturan → Pengiriman** = ① Alamat gudang (was its own "Alamat" section; `?section=alamat`, the Dashboard banner and the
+  order-detail button now land here) ② Layanan kirim — only Reguler + Hemat (Same Day / Next Day / Kargo rows can never reach checkout:
+  `MG_SELLABLE_KA_GROUPS`) ③ Bayar di tempat (COD) — store courier list, 3,33 % stated, a one-sentence lock note when the store's
+  Mengantar account is not active; then the Akun Mengantar card. Per-service "COD" badges, the blue info banner, icon titles gone;
+  48 px rows; `StepNo` numbering. Error copy "Pengaturan → Alamat" → "Pengaturan → Pengiriman" (booking refusals, readiness reason,
+  signup hint).
+- **D —** Gratis ongkir otomatis moved to **Diskon** (`components/admin/diskon/free-ship-card.tsx`, same columns/actions; `setFreeShip`
+  revalidates `/diskon`). **Dead COD code removed:** `cod-policy.ts` loses the KiriminAja per-service branch, `allows()`, `serviceType`,
+  `StoredService`; `cod.ts` no longer reads `stores.shipping_provider`/provider config or courier services, drops dead re-exports;
+  `getCodPolicy(storeId)` everywhere; Super Admin `saveCodAllowed` deleted (UI already gone in B); `codAllowed` dropped from
+  `PlatformService`/`CourierService`. `cod-policy.test.ts` rewritten around the live rule (store courier list + Mengantar flag).
+- **Panduan:** `mulai/pengiriman-dan-cod` (3 steps, free shipping on Diskon, stale screenshots removed), `mulai/profil-dan-alamat`.
+- **Browser** (admin dev on clone `tokophi_selc`, temp demo-owner session; dropped): Pengiriman via `?section=alamat` shows the 3 steps
+  + Akun Mengantar, lock note present, no Same Day/Next Day/Kargo; Diskon shows the Gratis ongkir card (Rp 300.000 from the store);
+  1440 + 390, 0 overflow, 0 console errors. UI fixes from the review: lock copy no longer contradicts a switch left on by old data;
+  Diskon hint "dari orders.discount_idr" → business words.
+- Trap re-hit: Turbopack refuses a worktree whose `node_modules` is a symlink to the main checkout → `npm ci --include=dev` in the worktree.
+- **Gates:** test:db 298 files / 2688 tests (worktree has no `.env`: `TEST_DATABASE_URL` set explicitly), lint admin + super-admin,
+  build admin / super / docs, verify-doc-authority.
+
+### [2026-12-07 04:03 UTC] — DEPLOY · `c6053e64` (PR #543 SHIP-CONFIG-1204 B) live
+- CI 7/7; dump `/tmp/pre-sab-*.dump`; Coolify `irsorebslknjqiyporgv6frt` finished 04:02 UTC; all 7 on the sha + healthy, migrate/seed 0;
+  probe exit 0.
+
+
 ### [2026-12-07 03:20 UTC] — DEPLOY · `e488eb54` (PR #542, migration 0135) live
 - CI 7/7; dump `/tmp/pre-0135-20261207T0251.dump`; production migrations 135 → **136** (stamp 1787600014000), view has `net_est_idr`;
   all 7 on the sha + healthy, migrate/seed 0; probe exit 0; checkout `COD_FEE_LABEL = "3,33%"`, no "PPN biaya COD"; Panduan + landing

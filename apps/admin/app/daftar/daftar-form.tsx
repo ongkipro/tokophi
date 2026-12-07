@@ -388,7 +388,7 @@ export function DaftarForm({
           <div className="flex flex-col gap-2">
             <Label htmlFor="senderAddress">Alamat lengkap</Label>
             <Input id="senderAddress" name="senderAddress" placeholder="Jl. Melati No. 12, RT 03 / RW 05" autoComplete="street-address" className="h-11" />
-            <p className="text-xs text-muted-foreground">Titik jemput kurir. Bisa diisi nanti di Pengaturan → Alamat.</p>
+            <p className="text-xs text-muted-foreground">Titik jemput kurir. Bisa diisi nanti di Pengaturan → Pengiriman.</p>
           </div>
         </div>
 

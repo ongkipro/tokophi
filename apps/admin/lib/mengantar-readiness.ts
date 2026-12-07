@@ -56,7 +56,7 @@ export function mengantarReadiness(i: MengantarReadinessInput): MengantarReadine
   if (!i.hasPickupArea) {
     return {
       active: false,
-      reason: "Kecamatan/kelurahan alamat pengambilan belum dikenali Mengantar. Pilih ulang kelurahannya di Pengaturan → Alamat agar ongkir checkout aktif.",
+      reason: "Kecamatan/kelurahan alamat pengambilan belum dikenali Mengantar. Pilih ulang kelurahannya di Pengaturan → Pengiriman agar ongkir checkout aktif.",
       fix: "alamat",
     };
   }
@@ -107,7 +107,7 @@ export function mengantarNotice(r: MengantarReadiness, canFix: boolean): Mengant
     : {
         title: "Periksa alamat pengambilan toko",
         body: r.reason,
-        href: "/pengaturan?section=alamat",
-        cta: "Buka Alamat Pengambilan",
+        href: "/pengaturan?section=pengiriman",
+        cta: "Buka Alamat Gudang",
       };
 }

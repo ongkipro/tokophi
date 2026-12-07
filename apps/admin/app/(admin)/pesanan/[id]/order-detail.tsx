@@ -1851,9 +1851,9 @@ export function OrderDetail({
                   size="sm"
                   variant="outline"
                   nativeButton={false}
-                  render={<Link href="/pengaturan" />}
+                  render={<Link href="/pengaturan?section=pengiriman" />}
                 >
-                  <MapPin className="size-4" /> Buka Pengaturan → Alamat
+                  <MapPin className="size-4" /> Buka alamat gudang
                 </Button>
               </div>
             </div>

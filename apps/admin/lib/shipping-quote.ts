@@ -251,7 +251,7 @@ async function quoteMengantar(input: QuoteInput, mg: MengantarConfig): Promise<Q
       .from(schema.storeSettings)
       .where(eq(schema.storeSettings.storeId, input.storeId))
       .limit(1),
-    getCodPolicy(input.storeId, { provider: "mengantar" }),
+    getCodPolicy(input.storeId),
   ]);
   const platformOn = platformRows.filter((p) => p.enabled && !isInstantCourier(p.courier)).map((p) => p.courier);
   const settings = settingsRows[0];
