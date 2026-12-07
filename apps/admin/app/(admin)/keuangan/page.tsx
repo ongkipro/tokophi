@@ -36,41 +36,49 @@ export default async function KeuanganPage() {
     <div className="mx-auto max-w-[1400px] space-y-5">
       <PageHeader title="Keuangan" desc="Ringkasan uang toko — 30 hari terakhir." />
 
-      {/* The two numbers a seller actually opens this page for: what is mine now, and what is still held. */}
+      {/* The two numbers a seller opens this page for (owner 2026-12-06): everything the buyers paid that
+          reaches the seller (gross Hak Seller — goods, ongkir and COD fee on Mengantar orders), and what is
+          left after Mengantar takes the courier tariff and its COD fee. The net is an ESTIMATE until
+          Mengantar settlement is read; it says so. Collected orders only, last 30 days. */}
       <div className="grid gap-3 sm:grid-cols-2">
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Wallet className="size-4" /> Saldo tersedia (riwayat)
+            <TrendingUp className="size-4" /> Omzet 30 hari
           </p>
-          <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.balance.available)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Riwayat saldo platform terdahulu — pesanan baru langsung masuk ke rekening penjual.</p>
-          <Button size="sm" variant="outline" className="mt-3" nativeButton={false} render={<Link href="/saldo" />}>
-            Lihat riwayat saldo <ArrowRight className="ml-1 size-3.5" />
-          </Button>
+          <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.revenue)}</p>
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            {delta === null ? "Belum ada periode pembanding." : `${pct(delta)} vs 30 hari sebelumnya`} · {num(f.orders)} pesanan dibayar
+          </p>
         </Card>
         <Card className="p-5">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="size-4" /> Belum dilepas (riwayat)
+            <Wallet className="size-4" /> Hasil bersih (perkiraan)
           </p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-muted-foreground">{IDR(f.balance.pending)}</p>
-          {/* SOM-6a: the ledger is frozen, so this pending history no longer settles. It is NOT money
-              held against today's orders — those pay the seller directly (bank or Mengantar). */}
-          <p className="mt-1 text-xs text-muted-foreground">
-            Catatan saldo lama yang belum dilepas saat sistem saldo platform dihentikan (1 Des 2026). Pesanan baru tidak lewat saldo ini.
+          <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.netEst)}</p>
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            {f.deductionsEst > 0
+              ? `Setelah ongkir kurir, biaya COD, dan biaya admin pembayaran: −${IDR(f.deductionsEst)}.`
+              : "Omzet dikurangi ongkir kurir, biaya COD, dan biaya admin pembayaran."}
           </p>
-          <Button size="sm" variant="outline" className="mt-3" nativeButton={false} render={<Link href="/keuangan/penghasilan" />}>
-            Lihat penghasilan <ArrowRight className="ml-1 size-3.5" />
+          <Button size="sm" variant="outline" className="mt-3 self-start" nativeButton={false} render={<Link href="/keuangan/penghasilan" />}>
+            Rincian per hari <ArrowRight className="ml-1 size-3.5" />
           </Button>
         </Card>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat icon={<TrendingUp className="size-4" />} label="Omzet 30 hari" value={IDR(f.revenue)}
-          hint={delta === null ? "Belum ada periode pembanding." : `${pct(delta)} vs 30 hari sebelumnya`} />
+      <div className="grid gap-3 sm:grid-cols-2">
         <Stat icon={<Truck className="size-4" />} label="Ongkir dibayar pembeli" value={IDR(f.shippingIn)}
-          hint={`Dari ${num(f.orders)} pesanan.`} />
-        <Stat icon={<Wallet className="size-4" />} label="Sudah ditarik (riwayat)" value={IDR(f.balance.withdrawn)} hint="Total pencairan saldo lama." />
-        <Stat icon={<ReceiptText className="size-4" />} label="Ditarik kembali (riwayat)" value={IDR(f.balance.returned)} hint="Retur yang memotong saldo lama." />
+          hint="Sudah termasuk dalam omzet; dipakai membayar kurir." />
+        {/* SOM-6a: the old platform balance, frozen 1 Des 2026. One quiet row, never a headline. */}
+        <Link href="/saldo" className="rounded-xl border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Clock className="size-3.5" /> Riwayat saldo platform (sebelum 1 Des 2026)
+          </p>
+          <p className="mt-1 text-lg font-semibold tabular-nums">{IDR(f.balance.available)}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+            Belum dilepas {IDR(f.balance.pending)} · ditarik {IDR(f.balance.withdrawn)} · retur {IDR(f.balance.returned)}
+          </p>
+        </Link>
       </div>
 
       {/* Money that flows the OTHER way — what the seller owes us. A different kind of money, so it

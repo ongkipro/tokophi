@@ -62,6 +62,11 @@ export type OrderFinancialBreakdown = {
   sellerShippingDebit: number;
   platformShippingMargin: number;
   sellerEntitlement: number;
+  /** 0135 estimates (Mengantar orders): courier tariff + Mengantar COD fee the seller's wallet pays. */
+  shippingDeductionEst: number;
+  codDeductionEst: number;
+  /** sellerEntitlement − deductions − gateway fee (view `net_est_idr`). */
+  netEst: number;
   salesTaxLiability: number;
   codFeeBeforeVat: number;
   codFeeVat: number;
@@ -583,9 +588,10 @@ export async function getOrderDetail(
     // read. It used to be computed here as goods − debit, falling back to o.total on legacy orders, so
     // 169 of 219 demo orders showed a different Hak Seller here than on Keuangan (audit 2026-12-06).
     const [entitlement] = (await db.execute(sql`
-      select seller_entitlement_idr::bigint as v, goods_proceeds_idr::bigint as goods
+      select seller_entitlement_idr::bigint as v, goods_proceeds_idr::bigint as goods,
+             shipping_deduction_est_idr::bigint as ship, cod_deduction_est_idr::bigint as cod, net_est_idr::bigint as net
         from order_seller_entitlements where order_id = ${o.id}
-    `)) as unknown as { v: string | number; goods: string | number }[];
+    `)) as unknown as { v: string | number; goods: string | number; ship: string | number; cod: string | number; net: string | number }[];
     const [ledger] = (await db.execute(sql`
       select coalesce(sum(amount_idr), 0)::bigint as total, count(*)::int as rows
         from ledger_entries
@@ -635,6 +641,9 @@ export async function getOrderDetail(
       sellerShippingDebit: sellerDebit,
       platformShippingMargin: Number(acceptedBooking?.platformMarginIdr ?? 0),
       sellerEntitlement,
+      shippingDeductionEst: Number(entitlement?.ship ?? 0),
+      codDeductionEst: Number(entitlement?.cod ?? 0),
+      netEst: Number(entitlement?.net ?? sellerEntitlement),
       salesTaxLiability: o.tax,
       codFeeBeforeVat: Number(financial?.codFeeBeforeVatIdr ?? 0),
       codFeeVat: Number(financial?.codFeeVatIdr ?? 0),

@@ -29,8 +29,14 @@ export type Period = 7 | 30 | 90;
 export type FinanceSummary = {
   balance: Balance;
   billing: BillingState | null;
-  /** Net Seller entitlement in the window over COLLECTED orders only (`financial_status = 'dibayar'`). */
+  /** GROSS Hak Seller in the window over COLLECTED orders only (`financial_status = 'dibayar'`): goods,
+   *  added PPN and — on Mengantar orders — the buyer-paid ongkir + COD fee, all of which land with the
+   *  seller (0116, 0135). */
   revenue: number;
+  /** Estimated deductions on the same orders: courier tariff + Mengantar COD fee + plugin gateway fee. */
+  deductionsEst: number;
+  /** revenue − deductionsEst (view `net_est_idr`). An ESTIMATE until Mengantar settlement is read. */
+  netEst: number;
   /** Shipping actually charged to the buyer after Seller-funded shipping discounts. */
   shippingIn: number;
   orders: number;
@@ -44,6 +50,8 @@ export type EarningRow = {
   /** ISO date (Asia/Jakarta day). */
   day: string;
   gross: number;
+  /** Estimated net (view `net_est_idr`): gross minus courier tariff, Mengantar COD fee, gateway fee. */
+  net: number;
   shipping: number;
   orders: number;
 };
@@ -96,6 +104,7 @@ export async function financeSummaryRows(db: Tx, days: Period): Promise<Omit<Fin
   const [row] = (await db.execute(sql`
     select
       coalesce(sum(e.seller_entitlement_idr) filter (where ${WIN(days)} and ${COLLECTED}), 0)::bigint as "revenue",
+      coalesce(sum(e.net_est_idr)            filter (where ${WIN(days)} and ${COLLECTED}), 0)::bigint as "netEst",
       coalesce(sum(e.shipping_charged_idr)   filter (where ${WIN(days)} and ${COLLECTED}), 0)::bigint as "shippingIn",
       count(*)                               filter (where ${WIN(days)} and ${COLLECTED})::int       as "orders",
       count(*)                               filter (where o.status in ('baru','diproses','dikirim'))::int as "heldOrders",
@@ -106,6 +115,8 @@ export async function financeSummaryRows(db: Tx, days: Period): Promise<Omit<Fin
   `)) as unknown as Record<string, string | number>[];
   return {
     revenue: Number(row?.revenue ?? 0),
+    netEst: Number(row?.netEst ?? 0),
+    deductionsEst: Number(row?.revenue ?? 0) - Number(row?.netEst ?? 0),
     shippingIn: Number(row?.shippingIn ?? 0),
     orders: Number(row?.orders ?? 0),
     heldOrders: Number(row?.heldOrders ?? 0),
@@ -137,6 +148,7 @@ export async function earningsRows(db: Tx, days: Period): Promise<EarningRow[]> 
       )
       select to_char(s.day, 'YYYY-MM-DD')              as day,
              coalesce(sum(e.seller_entitlement_idr), 0)::bigint as gross,
+             coalesce(sum(e.net_est_idr), 0)::bigint            as net,
              coalesce(sum(e.shipping_charged_idr), 0)::bigint  as shipping,
              count(o.id)::int                          as orders
       from span s
@@ -150,6 +162,7 @@ export async function earningsRows(db: Tx, days: Period): Promise<EarningRow[]> 
     return rows.map((r) => ({
       day: String(r.day),
       gross: Number(r.gross ?? 0),
+      net: Number(r.net ?? 0),
       shipping: Number(r.shipping ?? 0),
       orders: Number(r.orders ?? 0),
     }));

@@ -1,12 +1,26 @@
 /**
- * The COD fee's FLOOR, in rupiah (Task 8.29, KiriminAja T&C §5 read 2026-09-14): the courier charges
- * 3 % + PPN 11 % **with a Rp2.500 minimum** per waybill. Without the floor a small COD order costs the
- * platform more than it charges the shopper (base Rp50.000: shopper 1.500 + 165, courier 2.500 + 275).
- * The rate stays ONE number because COD is SPX-only here (`platform_couriers.services[].codAllowed`);
- * J&T Express is 4 % in the same table, so widening COD to J&T must make the rate per courier first.
+ * The COD fee the BUYER pays: 3 % of (goods after discount + charged ongkir), floored at Rp2.500, plus
+ * PPN 11 % on the fee. Shown to people as ONE all-in figure, **3,33 % termasuk PPN, min. Rp2.775**
+ * (owner 2026-12-06): 3 % × 1,11 = 3,33 % exactly, and Rp2.500 × 1,11 = Rp2.775. Measured against
+ * Mengantar's own estimate the same day: `codFee` on COD_AMOUNT 100.000 / 500.000 / 1.000.000 =
+ * 3.329 / 16.649 / 33.299 — i.e. Mengantar charges the seller the same 3,33 %. Stored split
+ * (`cod_fee_before_vat_idr` + `cod_fee_vat_idr`) for tax records; displayed as one line.
+ * Since SOM-8 the whole fee lands in the SELLER's Mengantar wallet, so it is part of Hak Seller (gross);
+ * Mengantar's own codFee is the matching deduction (see `order_seller_entitlements`, 0135).
  */
 export const COD_FEE_MIN_IDR = 2_500;
 export const COD_FEE_RATE = 0.03;
+export const COD_FEE_VAT_RATE = 0.11;
+/** People-facing COD fee, PPN included — the one string every screen prints. */
+export const COD_FEE_DISPLAY = {
+  pct: "3,33%",
+  minIdr: Math.round(COD_FEE_MIN_IDR * (1 + COD_FEE_VAT_RATE)),
+} as const;
+/** The all-in COD fee for a base, identical to `codFeeFinalIdr` (two roundings, same as the engine). */
+export const codFeeAllIn = (baseIdr: number): number => {
+  const before = Math.max(COD_FEE_MIN_IDR, Math.round(baseIdr * COD_FEE_RATE));
+  return before + Math.round(before * COD_FEE_VAT_RATE);
+};
 
 export type OrderFinanceInput = {
   subtotalIdr: number;
@@ -93,7 +107,7 @@ export function calculateOrderFinance(input: OrderFinanceInput): OrderFinance {
   const codFeeBeforeVatIdr =
     input.paymentKind === "cod" ? Math.max(COD_FEE_MIN_IDR, Math.round(codBaseIdr * COD_FEE_RATE)) : 0;
   const codFeeVatIdr =
-    input.paymentKind === "cod" ? Math.round(codFeeBeforeVatIdr * 0.11) : 0;
+    input.paymentKind === "cod" ? Math.round(codFeeBeforeVatIdr * COD_FEE_VAT_RATE) : 0;
   const codFeeFinalIdr = codFeeBeforeVatIdr + codFeeVatIdr;
   const orderPayableIdr = orderPayableBeforeCodIdr + codFeeFinalIdr;
   const gatewayFeeIdr =

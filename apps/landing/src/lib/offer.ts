@@ -5,7 +5,7 @@
 import { BILLING } from "@tokophi/lib/billing";
 import { COURIERS } from "@tokophi/lib/couriers";
 import { IDR } from "@tokophi/lib/format";
-import { COD_FEE_MIN_IDR, COD_FEE_RATE } from "@tokophi/lib/order-finance";
+import { COD_FEE_DISPLAY } from "@tokophi/lib/order-finance";
 import { CHANNEL_FEE_OVERRIDES, PAYMENT_FEES } from "@tokophi/lib/payment-fees";
 
 const pct = (rate: number) => `${(rate * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
@@ -29,7 +29,7 @@ export const VA_BANKS = ["BCA", "BNI", "BRI", "Mandiri", "Permata"] as const;
 export const FEES = {
   qris: `${pct(PAYMENT_FEES.qris.value)} dari nilai barang`,
   va: `${IDR(PAYMENT_FEES.va.value)} per transaksi (BCA ${IDR(CHANNEL_FEE_OVERRIDES.VABCA)})`,
-  cod: `${pct(COD_FEE_RATE)} dari nilai barang + ongkir (min. ${IDR(COD_FEE_MIN_IDR)}), ditambah PPN 11% atas biaya itu`,
+  cod: `${COD_FEE_DISPLAY.pct} termasuk PPN, dari nilai barang + ongkir (min. ${IDR(COD_FEE_DISPLAY.minIdr)})`,
 } as const;
 
 // Production policy row (Super Admin → payout policy), shown on the Seller's /saldo screen

@@ -1714,21 +1714,11 @@ export function OrderDetail({
                   {IDR(financial.gatewayFeeActual)}
                 </span>
               </div>
-              {(financial.codFeeBeforeVat > 0 || financial.codFeeVat > 0) && (
-                <>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-muted-foreground">Biaya COD</span>
-                    <span className="tabular-nums">
-                      {IDR(financial.codFeeBeforeVat)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-muted-foreground">PPN biaya COD</span>
-                    <span className="tabular-nums">
-                      {IDR(financial.codFeeVat)}
-                    </span>
-                  </div>
-                </>
+              {financial.codFeeBeforeVat + financial.codFeeVat > 0 && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Biaya COD (termasuk PPN)</span>
+                  <span className="tabular-nums">{IDR(financial.codFeeBeforeVat + financial.codFeeVat)}</span>
+                </div>
               )}
               <div className="flex justify-between gap-3">
                 <span className="text-muted-foreground">PPN penjualan</span>
@@ -1738,11 +1728,38 @@ export function OrderDetail({
               </div>
               <Separator />
               <div className="flex justify-between gap-3 font-semibold">
-                <span>Hak Seller</span>
+                <span>Hak Seller (omzet)</span>
                 <span className="tabular-nums">
                   {IDR(financial.sellerEntitlement)}
                 </span>
               </div>
+              {/* 0135: what Mengantar takes back out of the seller's wallet — estimates until settlement. */}
+              {financial.netEst !== financial.sellerEntitlement && (
+                <>
+                  {financial.shippingDeductionEst > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">Ongkir kurir (perkiraan)</span>
+                      <span className="tabular-nums">−{IDR(financial.shippingDeductionEst)}</span>
+                    </div>
+                  )}
+                  {financial.codDeductionEst > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">Biaya COD Mengantar (perkiraan)</span>
+                      <span className="tabular-nums">−{IDR(financial.codDeductionEst)}</span>
+                    </div>
+                  )}
+                  {financial.gatewayFeeActual > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">Biaya admin pembayaran</span>
+                      <span className="tabular-nums">−{IDR(financial.gatewayFeeActual)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-3 font-semibold">
+                    <span>Hasil bersih (perkiraan)</span>
+                    <span className="tabular-nums">{IDR(financial.netEst)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between gap-3">
                 <span className="text-muted-foreground">
                   Total dibayar pembeli

@@ -31,7 +31,7 @@ Pembeli transfer langsung ke rekening Anda tanpa biaya admin. QRIS & Virtual Acc
 | QRIS (plugin AutoLaris / gateway) | 0,7% dari harga barang |
 | Virtual Account BNI, BRI, Mandiri, Permata | Rp3.000 per transaksi |
 | Virtual Account BCA | Rp6.500 per transaksi |
-| COD (bayar di tempat) | 3% dari harga barang + ongkir, minimal Rp2.500, ditambah PPN 11% atas biaya itu |
+| COD (bayar di tempat) | 3,33% termasuk PPN dari harga barang + ongkir, minimal Rp2.775 |
 
 Ongkir juga dibayar pembeli sesuai tarif layanan kurir yang dipilihnya.
 

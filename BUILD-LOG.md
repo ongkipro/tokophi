@@ -8,6 +8,30 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-06 14:30 UTC] — FINANCE · COD 3,33 % all-in + Hak Seller GROSS with estimated net (migration `0135`, branch `feat/cod-gross-net-1206`)
+Executor: Main Session. Owner: "biaya COD 3,33% (include PPN) … masuk hak seller … ada hitungan bersihnya (admin, biaya COD, ongkir)".
+- **Measured first (read-only, Mengantar production `/order/estimate`):** `codFee` on COD_AMOUNT 100.000 / 500.000 / 1.000.000 =
+  3.329 / 16.649 / 33.299 → Mengantar charges the seller the same 3,33 %. Engine check: 3 % + PPN 11 % (two roundings) equals the
+  all-in 3,33 % to the rupiah on every base tried; min 2.500 + PPN = 2.775. **No price change for buyers.**
+- **Display:** one line "Biaya COD (3,33% termasuk PPN)" on checkout (mirror returns the all-in fee, `vat: 0`; the two "PPN biaya COD"
+  rows removed), sukses page, Seller order detail; landing `FEES.cod`, Panduan (biaya-pembeli, referensi/biaya, COD pages) rewritten.
+  `@tokophi/lib/order-finance`: `COD_FEE_VAT_RATE`, `COD_FEE_DISPLAY`, `codFeeAllIn`. Split stays stored for tax records.
+- **`0135_entitlement_gross_cod_net`** (hand-written, CREATE OR REPLACE VIEW, columns appended only): on Mengantar orders
+  `seller_entitlement_idr` adds the buyer-paid COD fee (gross = goods + ongkir + COD fee); new `cod_fee_pass_through_idr`,
+  `shipping_deduction_est_idr` (booking `mg_seller_price_idr`, else quoted ongkir), `cod_deduction_est_idr`, `net_est_idr` (− plugin
+  admin fee). Legacy/KiriminAja orders unchanged (229 entitlement rows diffed on a clone: 0 changed — the 1 Mengantar order has no COD).
+  Clone test: Rp100.000 + Rp20.000 ongkir COD → gross 123.996, ship 20.000, COD 3.996, net 100.000. Re-run idempotent.
+- **Screens:** Keuangan leads with "Omzet 30 hari" + "Hasil bersih (perkiraan)"; the frozen ledger shrinks to one "Riwayat saldo
+  platform" row; Penghasilan = Omzet / Potongan (perkiraan) / Hasil bersih / Pesanan (2×2 on phones); order detail "Hak Seller (omzet)"
+  → ongkir kurir, biaya COD Mengantar, biaya admin → "Hasil bersih (perkiraan)". Dashboard note + "siap dikirim" say "omzet".
+- **Proofs:** `finance-collected.test.ts` new Mengantar-COD case (gross/deductions/net + legacy unchanged) — red without 0135, green
+  with it; `checkout-cod-floor.test.ts` all-in = engine on 7 bases, no "PPN biaya COD". Browser (admin dev on clone `tokophi_codnet`,
+  dropped): Keuangan/Penghasilan/order detail at 1440 + 390, 0 overflow, 0 console errors; PHI-555925447U5H 50.700 − 5.700 − 315 = 44.685.
+  **Not driven end to end:** a COD checkout locally (the ongkir API needs Mengantar keys local env does not carry by design).
+- Docs: FINANCE.md (COD + gross/net rows), SCHEMA.md, STATUS.md, AGENTS.md / CODE_MAP counts 136 · `0000`–`0135`.
+- **Gates:** test:db 298 files / 2687 tests (first run: 4 red in `doc-counts.test.ts` = CODE_MAP/STATUS still said 135/0134; fixed, 18/18), lint admin, check storefront + landing, verify-migrations, build admin / landing / docs, verify-doc-authority.
+
+
 ### [2026-12-06 10:35 UTC] — DEPLOY · `6a0aa6e1` (PR #540 COD-FIN-1206) live on production
 Executor: Main Session.
 - CI 7/7; safety dump `/tmp/pre-codfin-20261206T1009.dump`; Coolify `p0z1jsuphzzd9qj3s2gz5cda` finished 10:33 UTC; all 7 web containers on

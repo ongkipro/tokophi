@@ -80,7 +80,7 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
           >
             <span className="font-semibold">{IDR(stuck.value)}</span>
             <span className="text-muted-foreground">
-              nilai barang di {num(stuck.orders)} pesanan yang siap dikirim.
+              omzet dari {num(stuck.orders)} pesanan yang siap dikirim.
             </span>
             <ArrowRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />
           </Link>
