@@ -56,6 +56,8 @@ import { cn } from "@tokophi/ui/lib/utils";
 import { SegmentBadge } from "@/components/admin/pelanggan/segment-badge";
 import { AccountBadge } from "@/components/admin/pelanggan/account-badge";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 
 // ---- helpers ----
@@ -95,7 +97,7 @@ const SORTS: Record<SortKey, string> = {
 // Punya akun / tidak. "Tamu" is the normal case here — checkout never asks for a registration.
 type AccountTab = "semua" | "terdaftar" | "tamu";
 
-function RowMenu({ c }: { c: CustomerRow }) {
+function RowMenu({ c, className }: { c: CustomerRow; className?: string }) {
   const canWrite = useCan("customers:write");
   const router = useRouter();
   const [pending, start] = useActionTransition();
@@ -120,7 +122,8 @@ function RowMenu({ c }: { c: CustomerRow }) {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Aksi"
+              className={className}
+              aria-label={`Aksi untuk ${c.name}`}
             >
               <MoreHorizontal className="size-4" />
             </Button>
@@ -237,7 +240,7 @@ function AddCustomerDialog() {
   );
 }
 
-export function PelangganClient({ customers }: { customers: CustomerRow[] }) {
+export function PelangganClient({ customers, total }: { customers: CustomerRow[]; total: number }) {
   const router = useRouter();
   const [tab, setTab] = useState<"semua" | Segment>("semua");
   const [account, setAccount] = useState<AccountTab>("semua");
@@ -311,7 +314,7 @@ export function PelangganClient({ customers }: { customers: CustomerRow[] }) {
   const stats = [
     {
       label: "Total Pelanggan",
-      value: num(customers.length),
+      value: num(total),
       icon: Users,
       delta: `${num(registeredCount)} terdaftar · ${num(guestCount)} tamu`,
     },
@@ -383,8 +386,10 @@ export function PelangganClient({ customers }: { customers: CustomerRow[] }) {
           <Tabs
             value={tab}
             onValueChange={(v) => setTab(v as "semua" | Segment)}
+            className="min-w-0"
           >
-            <TabsList>
+            <TabStrip>
+            <TabsList className="w-max">
               {SEGMENT_TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
                   {t.label}
@@ -394,6 +399,7 @@ export function PelangganClient({ customers }: { customers: CustomerRow[] }) {
                 </TabsTrigger>
               ))}
             </TabsList>
+            </TabStrip>
           </Tabs>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -450,112 +456,155 @@ export function PelangganClient({ customers }: { customers: CustomerRow[] }) {
 
         <Separator />
 
-        {/* table */}
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-10 pl-4">
-                <Checkbox
-                  checked={allSelected}
-                  onCheckedChange={toggleAll}
-                  aria-label="Pilih semua"
-                />
-              </TableHead>
-              <TableHead>Pelanggan</TableHead>
-              <TableHead className="hidden md:table-cell">Kota</TableHead>
-              <TableHead className="text-right">Pesanan</TableHead>
-              <TableHead className="text-right">Total Belanja</TableHead>
-              <TableHead>Segmen</TableHead>
-              <TableHead>Akun</TableHead>
-              <TableHead className="hidden text-right lg:table-cell">
-                Bergabung
-              </TableHead>
-              <TableHead className="w-10 pr-4" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((c) => (
-              <TableRow
-                key={c.id}
-                className="cursor-pointer"
-                data-state={selected.has(c.id) ? "selected" : undefined}
-                onClick={() => router.push(`/pelanggan/${c.id}`)}
-              >
-                <TableCell
-                  className="pl-4"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Checkbox
-                    checked={selected.has(c.id)}
-                    onCheckedChange={() => toggleOne(c.id)}
-                    aria-label={`Pilih ${c.name}`}
-                  />
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2.5">
-                    <Avatar className="size-8">
-                      <AvatarFallback className="bg-muted text-[11px] font-medium">
-                        {initials(c.name)}
-                      </AvatarFallback>
-                    </Avatar>
+        {/* table — cards below md (O-13): the right-hand columns used to run off a phone */}
+        <ResponsiveTable
+          table={
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-10 pl-4">
+                    <Checkbox
+                      checked={allSelected}
+                      onCheckedChange={toggleAll}
+                      aria-label="Pilih semua"
+                    />
+                  </TableHead>
+                  <TableHead>Pelanggan</TableHead>
+                  <TableHead className="hidden md:table-cell">Kota</TableHead>
+                  <TableHead className="text-right">Pesanan</TableHead>
+                  <TableHead className="text-right">Total Belanja</TableHead>
+                  <TableHead>Segmen</TableHead>
+                  <TableHead>Akun</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">
+                    Bergabung
+                  </TableHead>
+                  <TableHead className="w-10 pr-4" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((c) => (
+                  <TableRow
+                    key={c.id}
+                    className="cursor-pointer"
+                    data-state={selected.has(c.id) ? "selected" : undefined}
+                    onClick={() => router.push(`/pelanggan/${c.id}`)}
+                  >
+                    <TableCell
+                      className="pl-4"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Checkbox
+                        checked={selected.has(c.id)}
+                        onCheckedChange={() => toggleOne(c.id)}
+                        aria-label={`Pilih ${c.name}`}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <Avatar className="size-8">
+                          <AvatarFallback className="bg-muted text-[11px] font-medium">
+                            {initials(c.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium">
+                            {c.name}
+                          </div>
+                          <div className="truncate text-xs text-muted-foreground">
+                            {c.email}
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
+                      {c.city}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {num(c.orders)}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">
+                      {IDR(c.spent)}
+                    </TableCell>
+                    <TableCell>
+                      <SegmentBadge segment={c.segment} />
+                    </TableCell>
+                    <TableCell>
+                      <AccountBadge registered={c.registered} />
+                    </TableCell>
+                    <TableCell className="hidden text-right text-sm text-muted-foreground tabular-nums lg:table-cell">
+                      {joinedLabel(c.joinedDaysAgo)}
+                    </TableCell>
+                    <TableCell
+                      className="pr-4 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <RowMenu c={c} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {rows.length === 0 && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell
+                      colSpan={9}
+                      className="py-12 text-center text-sm text-muted-foreground"
+                    >
+                      {/* "yang cocok" describes a filter miss. A store with no customers at all has
+                          nothing to filter — and the reason is upstream (no orders), so say that
+                          rather than sending them back to the search box. */}
+                      {customers.length === 0
+                        ? "Belum ada pelanggan. Data pembeli tercatat sendiri begitu pesanan pertama masuk — Anda tidak perlu memasukkannya manual."
+                        : "Tidak ada pelanggan yang cocok."}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          }
+          cards={
+            rows.length === 0 ? (
+              <p className="px-4 py-12 text-center text-sm text-muted-foreground">
+                {customers.length === 0
+                  ? "Belum ada pelanggan. Data pembeli tercatat sendiri begitu pesanan pertama masuk — Anda tidak perlu memasukkannya manual."
+                  : "Tidak ada pelanggan yang cocok."}
+              </p>
+            ) : (
+              rows.map((c) => (
+                <DataCard
+                  key={c.id}
+                  href={`/pelanggan/${c.id}`}
+                  lead={
+                    <span className="flex size-11 items-center justify-center">
+                      <Checkbox
+                        checked={selected.has(c.id)}
+                        onCheckedChange={() => toggleOne(c.id)}
+                        aria-label={`Pilih ${c.name}`}
+                        className="after:-inset-x-3.5 after:-inset-y-3.5"
+                      />
+                    </span>
+                  }
+                  title={
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">
-                        {c.name}
-                      </div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {c.email}
-                      </div>
+                      <p className="truncate text-sm font-medium">{c.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{c.email || c.city}</p>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                  {c.city}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {num(c.orders)}
-                </TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">
-                  {IDR(c.spent)}
-                </TableCell>
-                <TableCell>
-                  <SegmentBadge segment={c.segment} />
-                </TableCell>
-                <TableCell>
-                  <AccountBadge registered={c.registered} />
-                </TableCell>
-                <TableCell className="hidden text-right text-sm text-muted-foreground tabular-nums lg:table-cell">
-                  {joinedLabel(c.joinedDaysAgo)}
-                </TableCell>
-                <TableCell
-                  className="pr-4 text-right"
-                  onClick={(e) => e.stopPropagation()}
+                  }
+                  actions={<RowMenu c={c} className="size-11" />}
                 >
-                  <RowMenu c={c} />
-                </TableCell>
-              </TableRow>
-            ))}
-            {rows.length === 0 && (
-              <TableRow className="hover:bg-transparent">
-                <TableCell
-                  colSpan={9}
-                  className="py-12 text-center text-sm text-muted-foreground"
-                >
-                  {/* "yang cocok" describes a filter miss. A store with no customers at all has
-                      nothing to filter — and the reason is upstream (no orders), so say that
-                      rather than sending them back to the search box. */}
-                  {customers.length === 0
-                    ? "Belum ada pelanggan. Data pembeli tercatat sendiri begitu pesanan pertama masuk — Anda tidak perlu memasukkannya manual."
-                    : "Tidak ada pelanggan yang cocok."}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+                  <DataRow label="Total belanja" strong>{IDR(c.spent)}</DataRow>
+                  <DataRow label="Pesanan">{num(c.orders)}</DataRow>
+                  <DataRow label="Segmen"><SegmentBadge segment={c.segment} /></DataRow>
+                  <DataRow label="Akun"><AccountBadge registered={c.registered} /></DataRow>
+                </DataCard>
+              ))
+            )
+          }
+        />
 
         <Separator />
         <div className="flex items-center justify-between p-4 text-xs text-muted-foreground tabular-nums">
           <span>
             Menampilkan {num(rows.length)} pelanggan
+            {total > customers.length && ` dari ${num(total)} (yang belanja terbanyak)`}
             {selected.size > 0 && ` · ${num(selected.size)} dipilih`}
           </span>
         </div>

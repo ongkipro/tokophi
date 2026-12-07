@@ -3556,7 +3556,9 @@
           ],
           "locals": true,
           "db": true,
-          "gate": [],
+          "gate": [
+            "rate-limit"
+          ],
           "setHtml": false,
           "tests": [],
           "whatItIs": "'Akun' — who is signed in, change password (revokes every other session), sign out. No reset by email (no mail provider)."
@@ -3789,6 +3791,7 @@
       {
         "module": "affiliates.ts",
         "exports": [
+          "COMMISSION_LIST_CAP",
           "getAffiliateProgram",
           "getPendingAffiliateCount"
         ]
@@ -3891,7 +3894,9 @@
       {
         "module": "customers.ts",
         "exports": [
+          "CUSTOMER_LIST_CAP",
           "accountCustomerRows",
+          "countCustomers",
           "customerCols",
           "customerOrderRows",
           "derivedOrdersCount",

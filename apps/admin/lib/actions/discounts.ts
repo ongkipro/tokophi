@@ -17,6 +17,8 @@ export type DiscountInput = {
   // writable — the editor could only express two, so a switched-off voucher was re-armed on any save.
   status: "aktif" | "terjadwal" | "nonaktif";
   period: number; // days until it ends
+  /** Days from now until a `terjadwal` voucher starts (≥ 1). Ignored for other statuses. */
+  startsIn?: number | null;
 };
 
 // ⚠️ THE PERIOD IS MEASURED FROM **NOW**, AND IT HAS TO BE — twice burned on this one line.
@@ -69,14 +71,16 @@ function fields(i: DiscountInput, current?: Date | null) {
 
 // ⚠️ The real clock. This was anchored to the seed's frame (`2026-06-30`) while time kept moving, so
 // EVERY voucher a merchant created was born already expired and the gap widened a day per day.
-function newAnchor(status: DiscountInput["status"]): Date {
+function newAnchor(status: DiscountInput["status"], startsIn?: number | null): Date {
   const now = Date.now();
-  return status === "terjadwal" ? new Date(now + 2 * DAY) : new Date(now - DAY);
+  // A scheduled voucher starts when the merchant said (default 1 day), never a hidden constant.
+  if (status === "terjadwal") return new Date(now + Math.max(1, Math.round(startsIn || 1)) * DAY);
+  return new Date(now - DAY);
 }
 
 export async function createDiscount(input: DiscountInput): Promise<string> {
   const { storeId: sid } = await requireCapability("discounts:write");
-  const startsAt = newAnchor(input.status);
+  const startsAt = newAnchor(input.status, input.startsIn);
   const id = await withTenant(sid, async (db) => {
     const [d] = await db.insert(schema.discounts).values({ storeId: sid, startsAt, ...fields(input) }).returning();
     return d.id;
@@ -97,8 +101,23 @@ export async function updateDiscount(id: string, input: DiscountInput): Promise<
       .where(eq(schema.discounts.id, id))
       .limit(1);
     if (!cur) return;
-    // `starts_at` is deliberately NOT in the update set: an edit changes the discount, not its schedule.
-    await db.update(schema.discounts).set(fields(input, cur.endsAt)).where(eq(schema.discounts.id, id));
+    // An edit changes the discount, not its schedule — EXCEPT the one case where the merchant asked for
+    // a schedule change through the status itself (O-05, 2026-12-07: the toggle used to do nothing):
+    //   · "Aktif" on a voucher that has not started yet → it starts now;
+    //   · "Terjadwal" with a start in N days → it starts in N days (and is not live until then).
+    // Every other save leaves `starts_at` exactly as it was.
+    const now = Date.now();
+    const notStarted = cur.startsAt !== null && cur.startsAt.getTime() > now;
+    const startsAt =
+      input.status === "aktif" && notStarted
+        ? newAnchor("aktif")
+        : input.status === "terjadwal" && input.startsIn && input.startsIn > 0
+          ? newAnchor("terjadwal", input.startsIn)
+          : undefined;
+    await db
+      .update(schema.discounts)
+      .set({ ...fields(input, cur.endsAt), ...(startsAt ? { startsAt } : {}) })
+      .where(eq(schema.discounts.id, id));
   });
   revalidatePath("/diskon");
   revalidatePath(`/diskon/${id}`);

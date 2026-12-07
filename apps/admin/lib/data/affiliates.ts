@@ -53,6 +53,9 @@ export type CommissionRow = {
   createdAt: string;
 };
 
+/** How many commissions the Seller list loads; `totals` stay exact past it, and the CSV export has them all. */
+export const COMMISSION_LIST_CAP = 300;
+
 export type AffiliateProgram = {
   /** `<slug>.tokophi.id` — the base of every share link and of the public `/affiliate` form. */
   storeHost: string;
@@ -61,6 +64,8 @@ export type AffiliateProgram = {
   settings: { enabled: boolean; rateBps: number; holdDays: number };
   affiliates: AffiliateRow[];
   commissions: CommissionRow[];
+  /** Store-wide figures from SQL over ALL commissions — never summed from the capped `commissions` list. */
+  totals: { readyIdr: number; readyCount: number; commissionCount: number };
   overrides: { productId: string; title: string; rateBps: number }[];
   products: { id: string; title: string }[];
   /** Default range of the commission export (F-A11): the 1st of this month → today, WIB, computed on the
@@ -148,8 +153,19 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
       .innerJoin(schema.orders, and(eq(schema.orders.id, c.orderId), eq(schema.orders.storeId, storeId)))
       .innerJoin(schema.affiliates, and(eq(schema.affiliates.id, c.affiliateId), eq(schema.affiliates.storeId, storeId)))
       .where(eq(c.storeId, storeId))
-      .orderBy(desc(c.createdAt))
-      .limit(300);
+      // Payable first IN SQL, so a ready commission can never fall outside the cap (it would have no
+      // "Tandai dibayar" button anywhere). Then newest first.
+      .orderBy(desc(ready), desc(c.createdAt))
+      .limit(COMMISSION_LIST_CAP);
+
+    const [totals] = await db
+      .select({
+        readyIdr: sql<number>`coalesce(sum(${c.commissionIdr}) filter (where ${ready}), 0)`.mapWith(Number),
+        readyCount: sql<number>`count(*) filter (where ${ready})`.mapWith(Number),
+        commissionCount: sql<number>`count(*)`.mapWith(Number),
+      })
+      .from(c)
+      .where(eq(c.storeId, storeId));
 
     const overrides = await db
       .select({
@@ -203,6 +219,7 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
         paidAt: iso(r.paidAt),
         createdAt: r.createdAt.toISOString(),
       })),
+      totals: totals ?? { readyIdr: 0, readyCount: 0, commissionCount: 0 },
       overrides,
       products,
       exportRange: { from: `${todayWib.slice(0, 8)}01`, to: todayWib },

@@ -10,6 +10,7 @@ import ForgotPassword from "../components/ForgotPassword.astro";
 import { db } from "@tokophi/db";
 import { changePassword, PASSWORD_MIN } from "../data/auth";
 import { signInUrl } from "../lib/nav";
+import { rateLimit } from "@tokophi/lib/cache";
 
 const account = Astro.locals.account;
 const sessionId = Astro.locals.sessionId;
@@ -18,7 +19,10 @@ let error: { field: "current" | "next"; text: string } | null = null;
 let done: number | null = null;
 if (Astro.request.method === "POST") {
   const f = await Astro.request.formData();
-  const r = await changePassword(db, account.id, sessionId, String(f.get("current") ?? ""), String(f.get("next") ?? ""));
+  // A stolen session must not be a free oracle for the current password: 10 tries per account per 15 min.
+  const r = !rateLimit(`pwchange:affiliate:${account.id}`, 10, 900_000).ok
+    ? ({ ok: false, field: "current", error: "Terlalu banyak percobaan. Coba lagi dalam 15 menit." } as const)
+    : await changePassword(db, account.id, sessionId, String(f.get("current") ?? ""), String(f.get("next") ?? ""));
   if (r.ok) done = r.signedOutOthers;
   else error = { field: r.field, text: r.error };
 }

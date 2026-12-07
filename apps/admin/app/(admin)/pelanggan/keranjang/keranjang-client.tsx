@@ -21,6 +21,8 @@ import { recordCartContact } from "@/lib/actions/checkout";
 import type { AbandonedCart, CheckoutMetrics } from "@/lib/data/checkout";
 import { IDR, num, share, timeAgo } from "@tokophi/lib/format";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 
 // `share()` (@tokophi/lib/format) is the part-of-a-whole formatter. The one-liner that used to live
 // here said the right thing in its comment — not `pct()`, because an abandonment rate is a share and
@@ -126,66 +128,31 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
     },
   ];
 
-  return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
-      <PageHeader
-        title="Keranjang Ditinggal"
-        desc="Checkout yang berhenti di tengah jalan. Yang meninggalkan nomor WhatsApp masih bisa diselamatkan."
-      />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <s.icon className="size-4" />
-              </span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{s.value}</div>
-            {/* The caption is where this card keeps its ARITHMETIC — "632 ditinggal ÷ 798 checkout
-                (166 jadi pesanan)" — three counts and two prose fragments that have to line up
-                across four cards in one row. Measured 1440px, all-1 vs all-8: 27,39px on the first
-                caption, 26,55px on the second, 18,23px on the third. The bold figure above it was
-                already tabular, so the tile read as a fixed number over a sentence that crawled. */}
-            <div className="mt-1 text-xs text-muted-foreground tabular-nums">{s.sub}</div>
-          </Card>
-        ))}
-      </div>
-
-      <Card className="gap-0 py-0">
-        <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-            <TabsList>
-              {(
-                [
-                  ["semua", "Semua"],
-                  ["punya_wa", "Ada nomor WA"],
-                  ["belum_dihubungi", "Belum dihubungi"],
-                  ["anonim", "Anonim"],
-                ] as Array<[Tab, string]>
-              ).map(([k, label]) => (
-                <TabsTrigger key={k} value={k} className="gap-1.5">
-                  {label}
-                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                    {counts[k]}
-                  </span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-
-          <SearchInput
-            label="Cari keranjang ditinggal"
-            value={query}
-            onValueChange={setQuery}
-            placeholder="Cari nama, nomor, atau produk…"
-            inputClassName="h-8 w-full sm:w-72"
-          />
+  // A plain render function (not a component), shared by the table cell and the phone card.
+  const cartAction = (c: AbandonedCart) =>
+      c.waHref ? (
+        <div className="flex items-center justify-end gap-2">
+          {c.contactedLabel && (
+            <span className="hidden items-center gap-1 text-xs text-muted-foreground tabular-nums sm:inline-flex">
+              <Check className="size-3" /> WA dibuka {c.contactedLabel}
+            </span>
+          )}
+          <Button
+            size="sm"
+            variant={c.contactedLabel ? "outline" : "default"}
+            className={c.contactedLabel ? "gap-1.5" : "gap-1.5 bg-primary text-primary-foreground hover:bg-primary/80"}
+            disabled={pending && busyId === c.id}
+            onClick={() => contact(c)}
+          >
+            <MessageCircle className="size-4" />
+            {c.contactedLabel ? "Hubungi lagi" : "Hubungi via WA"}
+          </Button>
         </div>
+      ) : (
+        <span className="text-xs text-muted-foreground">Tidak ada nomor</span>
+      );
 
-        <Separator />
-
+  const table = (
         <Table>
           {/* Six column labels over zero rows read as "the data failed to load", not as "there is
               nothing here" — the same defect N44 named on the dashboard's recent-orders table. The
@@ -241,27 +208,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
                   {timeAgo(c.minutesAgo)}
                 </TableCell>
                 <TableCell className="pr-4 text-right">
-                  {c.waHref ? (
-                    <div className="flex items-center justify-end gap-2">
-                      {c.contactedLabel && (
-                        <span className="hidden items-center gap-1 text-xs text-muted-foreground tabular-nums sm:inline-flex">
-                          <Check className="size-3" /> WA dibuka {c.contactedLabel}
-                        </span>
-                      )}
-                      <Button
-                        size="sm"
-                        variant={c.contactedLabel ? "outline" : "default"}
-                        className={c.contactedLabel ? "gap-1.5" : "gap-1.5 bg-primary text-primary-foreground hover:bg-primary/80"}
-                        disabled={pending && busyId === c.id}
-                        onClick={() => contact(c)}
-                      >
-                        <MessageCircle className="size-4" />
-                        {c.contactedLabel ? "Hubungi lagi" : "Hubungi via WA"}
-                      </Button>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Tidak ada nomor</span>
-                  )}
+                  {cartAction(c)}
                 </TableCell>
               </TableRow>
             ))}
@@ -296,6 +243,101 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
             )}
           </TableBody>
         </Table>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1400px] space-y-5">
+      <PageHeader
+        title="Keranjang Ditinggal"
+        desc="Checkout yang berhenti di tengah jalan. Yang meninggalkan nomor WhatsApp masih bisa diselamatkan."
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((s) => (
+          <Card key={s.label} className="gap-0 p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <s.icon className="size-4" />
+              </span>
+            </div>
+            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{s.value}</div>
+            {/* The caption is where this card keeps its ARITHMETIC — "632 ditinggal ÷ 798 checkout
+                (166 jadi pesanan)" — three counts and two prose fragments that have to line up
+                across four cards in one row. Measured 1440px, all-1 vs all-8: 27,39px on the first
+                caption, 26,55px on the second, 18,23px on the third. The bold figure above it was
+                already tabular, so the tile read as a fixed number over a sentence that crawled. */}
+            <div className="mt-1 text-xs text-muted-foreground tabular-nums">{s.sub}</div>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="gap-0 py-0">
+        <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0">
+            <TabStrip>
+            <TabsList className="w-max">
+              {(
+                [
+                  ["semua", "Semua"],
+                  ["punya_wa", "Ada nomor WA"],
+                  ["belum_dihubungi", "Belum dihubungi"],
+                  ["anonim", "Anonim"],
+                ] as Array<[Tab, string]>
+              ).map(([k, label]) => (
+                <TabsTrigger key={k} value={k} className="gap-1.5">
+                  {label}
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                    {counts[k]}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            </TabStrip>
+          </Tabs>
+
+          <SearchInput
+            label="Cari keranjang ditinggal"
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Cari nama, nomor, atau produk…"
+            inputClassName="h-8 w-full sm:w-72"
+          />
+        </div>
+
+        <Separator />
+
+        {/* Cards below md (O-13): Nilai, Berhenti di and the WhatsApp button ran off a phone. With no
+            rows the table's own empty state renders on every width. */}
+        {rows.length === 0 ? (
+          table
+        ) : (
+          <ResponsiveTable
+            table={table}
+            cards={rows.map((c) => (
+              <DataCard
+                key={c.id}
+                href={c.customerId ? `/pelanggan/${c.customerId}` : undefined}
+                title={
+                  <div className="min-w-0">
+                    <p className={c.name ? "truncate text-sm font-medium" : "text-sm font-medium text-muted-foreground"}>
+                      {c.name || "Tamu anonim"}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground tabular-nums">
+                      {c.name ? `${c.phone ?? "Tanpa nomor"}${c.city ? ` · ${c.city}` : ""}` : "Belum mengisi kontak"}
+                    </p>
+                  </div>
+                }
+                meta={timeAgo(c.minutesAgo)}
+              >
+                <DataRow label="Isi">{itemsLabel(c)}</DataRow>
+                <DataRow label="Nilai" strong>{IDR(c.subtotal)}</DataRow>
+                <DataRow label="Berhenti di"><CheckoutStepBadge step={c.step} /></DataRow>
+                <div className="flex justify-end pt-1.5">{cartAction(c)}</div>
+              </DataCard>
+            ))}
+          />
+        )}
 
         <Separator />
         {/* Both counts here are rewritten by the tab filter and the search box, i.e. by typing. */}

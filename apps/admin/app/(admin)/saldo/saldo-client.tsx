@@ -378,7 +378,8 @@ export function SaldoClient({
                           {/* The DAY lives in each folder header now; this column is only the clock. */}
                           <TableHead>Jam</TableHead>
                           <TableHead>Keterangan</TableHead>
-                          <TableHead>Status</TableHead>
+                          {/* Below sm the status rides under Keterangan so Jumlah fits a phone (O-13). */}
+                          <TableHead className="hidden sm:table-cell">Status</TableHead>
                           <TableHead className="text-right">Jumlah</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -433,8 +434,11 @@ export function SaldoClient({
                                   {m.orderNumber && (
                                     <span className="block max-w-[11rem] truncate font-mono text-[11px] leading-4 text-muted-foreground" title={m.orderNumber}>{m.orderNumber}</span>
                                   )}
+                                  <Badge variant="secondary" className={`mt-1 h-5 border-transparent px-1.5 text-[10px] sm:hidden ${s.cls}`}>
+                                    {s.label}
+                                  </Badge>
                                 </TableCell>
-                                <TableCell>
+                                <TableCell className="hidden sm:table-cell">
                                   <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-[10px] ${s.cls}`}>
                                     {s.label}
                                   </Badge>
@@ -504,11 +508,11 @@ export function SaldoClient({
                       <TableHeader>
                         <TableRow>
                           <TableHead>Invoice</TableHead>
-                          <TableHead>Pembeli</TableHead>
-                          <TableHead>Tanggal</TableHead>
-                          <TableHead>Status pesanan</TableHead>
+                          <TableHead className="hidden sm:table-cell">Pembeli</TableHead>
+                          <TableHead className="hidden md:table-cell">Tanggal</TableHead>
+                          <TableHead className="hidden sm:table-cell">Status pesanan</TableHead>
                           <TableHead className="text-right">Jumlah</TableHead>
-                          <TableHead className="w-0" />
+                          <TableHead className="hidden w-0 sm:table-cell" />
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -527,17 +531,22 @@ export function SaldoClient({
                                   COD
                                 </Badge>
                               )}
+                              {/* Phone: buyer + status fold under the invoice so Jumlah fits (O-13). */}
+                              <div className="mt-1 flex flex-col items-start gap-1 sm:hidden">
+                                <span className="text-xs text-muted-foreground">{p.customer ?? "—"}</span>
+                                <OrderStatusBadge status={p.status as OrderStatus} />
+                              </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden sm:table-cell">
                               <div className="font-medium">{p.customer ?? "—"}</div>
                               <div className="text-xs text-muted-foreground">{p.city ?? "—"}</div>
                             </TableCell>
-                            <TableCell className="py-3.5 text-muted-foreground"><DateTimeCell value={p.placedAt} /></TableCell>
-                            <TableCell>
+                            <TableCell className="hidden py-3.5 text-muted-foreground md:table-cell"><DateTimeCell value={p.placedAt} /></TableCell>
+                            <TableCell className="hidden sm:table-cell">
                               <OrderStatusBadge status={p.status as OrderStatus} />
                             </TableCell>
                             <TableCell className="text-right tabular-nums">{IDR(p.amount)}</TableCell>
-                            <TableCell className="text-right">
+                            <TableCell className="hidden text-right sm:table-cell">
                               <Button variant="ghost" size="sm" onClick={() => openInvoice(p.orderId, p.number)}>
                                 Rincian
                               </Button>
@@ -577,9 +586,9 @@ export function SaldoClient({
                       <TableHeader>
                         <TableRow>
                           <TableHead>Diajukan</TableHead>
-                          <TableHead>Cair</TableHead>
-                          <TableHead>Rekening</TableHead>
-                          <TableHead>Status</TableHead>
+                          <TableHead className="hidden md:table-cell">Cair</TableHead>
+                          <TableHead className="hidden sm:table-cell">Rekening</TableHead>
+                          <TableHead className="hidden sm:table-cell">Status</TableHead>
                           <TableHead className="text-right">Jumlah</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -609,11 +618,15 @@ export function SaldoClient({
                             <TableRow key={p.id}>
                               <TableCell className="py-3.5 text-muted-foreground">
                                 <DateTimeCell value={p.requestedAt} />
+                                <div className="mt-1 flex flex-col items-start gap-1 sm:hidden">
+                                  <span className="text-xs text-foreground">{p.bankName} · <span className="tabular-nums">{p.bankAccount}</span></span>
+                                  <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-[10px] ${s.cls}`}>{s.label}</Badge>
+                                </div>
                               </TableCell>
-                              <TableCell className="py-3.5 text-muted-foreground">
+                              <TableCell className="hidden py-3.5 text-muted-foreground md:table-cell">
                                 {p.paidAt ? <DateTimeCell value={p.paidAt} /> : "—"}
                               </TableCell>
-                              <TableCell>
+                              <TableCell className="hidden sm:table-cell">
                                 <div className="font-medium">
                                   {p.bankName} · <span className="tabular-nums">{p.bankAccount}</span>
                                 </div>
@@ -628,7 +641,7 @@ export function SaldoClient({
                                   <div className="text-xs text-muted-foreground">Ref: {p.note}</div>
                                 )}
                               </TableCell>
-                              <TableCell>
+                              <TableCell className="hidden sm:table-cell">
                                 <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-[10px] ${s.cls}`}>
                                   {s.label}
                                 </Badge>
