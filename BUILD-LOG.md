@@ -8,6 +8,29 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-07 03:20 UTC] — DEPLOY · `e488eb54` (PR #542, migration 0135) live
+- CI 7/7; dump `/tmp/pre-0135-20261207T0251.dump`; production migrations 135 → **136** (stamp 1787600014000), view has `net_est_idr`;
+  all 7 on the sha + healthy, migrate/seed 0; probe exit 0; checkout `COD_FEE_LABEL = "3,33%"`, no "PPN biaya COD"; Panduan + landing
+  carry "3,33% … termasuk PPN".
+
+### [2026-12-07 04:30 UTC] — SUPER ADMIN · SHIP-CONFIG-1204 stage B: one Pengiriman menu with tabs (branch `feat/sa-pengiriman-1207`)
+Executor: Main Session. Owner: "point 1 2 3 4 kamu kerjakan bertahap dan sempurnakan … review uiux … tidak ai flop".
+- **Pengiriman** = tabs **Kurir & COD · Akun toko · Perlu tindakan (count badge) · Bagi hasil**, `?tab=` in the URL. New
+  `pengiriman/kurir-cod.tsx`: Mengantar keys + courier switches (Simpan kurir) beside **COD policy** — on/off, cap, provinces
+  (Simpan COD). The cap/provinces had NO editor before (seed-only).
+- **`savePlatformCod`** (admin rank): cap 50.000–50.000.000, provinces validated against `kiriminaja_areas.province_name`, ≥1 province
+  when on; writes all three in one UPDATE, audit line from `.returning()`.
+- **Pengaturan:** Kurir section and the COD switch inside "Pembayaran langganan" removed; `savePayment` now filters the `cod` row so a
+  stale value cannot overwrite Kurir & COD; `?section=kurir` redirects to `/pengiriman?tab=kurir`. Per-service `codAllowed` checkboxes
+  dropped from the UI (the action stays until stage D).
+- Guards: `kurir-panel-layout.test.ts` + `aggregator-enabled-is-not-a-gate.test.ts` re-pointed to `kurir-cod.tsx`, new assertion that
+  Pengaturan has no Kurir section and filters `cod`; `audit-writes.test.ts` lists `savePlatformCod`. super-admin vitest 255/255.
+- Browser (super-admin dev on clone `tokophi_sa`, temp owner session; dropped): 3 tabs × 1440/390, 0 overflow, 0 console errors;
+  ticked Bali + cap 1.500.000 → toast, clone row = 7 provinces / 1.500.000, audit "COD platform diubah: aktif, batas Rp1.500.000,
+  7 provinsi · oleh qa@local"; shared DB untouched (2.000.000 / 6). Docs pointers "Pengaturan → Kurir" → "Pengiriman → Kurir & COD".
+- **Gates:** test:db 298 files / 2688 tests, lint super-admin, build:super, verify-doc-authority.
+
+
 ### [2026-12-06 14:30 UTC] — FINANCE · COD 3,33 % all-in + Hak Seller GROSS with estimated net (migration `0135`, branch `feat/cod-gross-net-1206`)
 Executor: Main Session. Owner: "biaya COD 3,33% (include PPN) … masuk hak seller … ada hitungan bersihnya (admin, biaya COD, ongkir)".
 - **Measured first (read-only, Mengantar production `/order/estimate`):** `codFee` on COD_AMOUNT 100.000 / 500.000 / 1.000.000 =

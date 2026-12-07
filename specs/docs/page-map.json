@@ -2119,7 +2119,6 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/super-admin/lib/aggregator-enabled-is-not-a-gate.test.ts",
             "apps/super-admin/lib/audit-writes.test.ts",
             "apps/super-admin/lib/gateway-enabled-is-not-a-gate.test.ts",
             "apps/super-admin/lib/kurir-panel-layout.test.ts",
@@ -2134,6 +2133,7 @@
           "methods": [],
           "file": "apps/super-admin/app/(platform)/pengiriman/page.tsx",
           "clients": [
+            "kurir-cod.tsx",
             "pengiriman-client.tsx"
           ],
           "data": [
@@ -2149,6 +2149,8 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/super-admin/lib/aggregator-enabled-is-not-a-gate.test.ts",
+            "apps/super-admin/lib/kurir-panel-layout.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "'Pengiriman' — Mengantar Partner Business API oversight: every store's own Mengantar seller account (state, seller id, last error; admin retries registration, owner rotates the key) and unknown-outcome bookings (owner adopts from a verified pull with the store's key, or releases; reason required)."
@@ -4631,6 +4633,7 @@
           "saveMengantarShareRule",
           "savePaymentChannels",
           "savePayoutPolicy",
+          "savePlatformCod",
           "saveProviderCredentials",
           "sendPaymentReminder",
           "setInvoiceStatus",
@@ -4707,6 +4710,7 @@
           "getPendingApprovals",
           "getPlatform",
           "getPlatformAdmins",
+          "getPlatformCod",
           "getPlatformFinance",
           "getPlatformFloat",
           "getProviderStatus",

@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, useTransition, type Dispatch, type SetStateAction, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, Truck, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Smartphone, Store, KeyRound, Receipt } from "lucide-react";
+import { CreditCard, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Smartphone, Store, KeyRound, Receipt } from "lucide-react";
 import { toast } from "sonner";
-import type { CourierRow, ProviderStatus } from "@/lib/data";
+import type { ProviderStatus } from "@/lib/data";
 import { IDR } from "@tokophi/lib/format";
 import { BILLING, subscriptionCharge } from "@tokophi/lib/billing";
 import { AutolarisKey } from "./provider-keys";
-import { MengantarKeys } from "./mengantar-panel";
 
 import {
   Card,
@@ -19,7 +18,6 @@ import {
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Switch } from "@tokophi/ui/switch";
-import { Checkbox } from "@tokophi/ui/checkbox";
 import { Label } from "@tokophi/ui/label";
 import { Input } from "@tokophi/ui/input";
 import { Separator } from "@tokophi/ui/separator";
@@ -43,7 +41,7 @@ import {
 import { cn } from "@tokophi/ui/lib/utils";
 import { initials } from "@/components/bits";
 import type { FeeComparisonRow } from "@tokophi/lib/autolaris";
-import { saveGateways, saveCouriers, savePaymentChannels, syncPaymentChannels, invitePlatformAdmin, testAutolarisConnection, saveCodAllowed, setSubscriptionPpn } from "@/lib/actions";
+import { saveGateways, savePaymentChannels, syncPaymentChannels, invitePlatformAdmin, testAutolarisConnection, setSubscriptionPpn } from "@/lib/actions";
 import { resetPlatformAdminPassword } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import type { PaymentChannelRow } from "@/lib/data";
@@ -53,10 +51,6 @@ import { CredentialRevealDialog } from "@/components/credential-reveal-dialog";
 
 type Toggle = { key: string; name: string; desc: string; on: boolean };
 
-// Courier speed classes, in the words a merchant uses.
-const GROUP_LABEL: Record<string, string> = {
-  regular: "Reguler", one_day: "Same Day", next_day: "Next Day", economy: "Hemat", cargo: "Kargo",
-};
 type TeamMember = { id: string; name: string; email: string; role: string };
 
 const ROLE_CLASS: Record<string, string> = {
@@ -67,10 +61,9 @@ const ROLE_CLASS: Record<string, string> = {
 const roleLabel = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
 const ROLE_OPTIONS = ["admin", "support", "owner"];
 
-type SectionId = "pembayaran" | "kurir" | "keuangan" | "tim";
+type SectionId = "pembayaran" | "keuangan" | "tim";
 const SECTIONS: { id: SectionId; label: string; desc: string; icon: ReactNode }[] = [
-  { id: "pembayaran", label: "Pembayaran langganan TokoΦ", desc: "AutoLaris langganan & COD", icon: <CreditCard /> },
-  { id: "kurir", label: "Kurir", desc: "Agregator pengiriman", icon: <Truck /> },
+  { id: "pembayaran", label: "Pembayaran langganan TokoΦ", desc: "AutoLaris untuk tagihan langganan", icon: <CreditCard /> },
   { id: "keuangan", label: "Keuangan", desc: "PPN langganan", icon: <Receipt /> },
   { id: "tim", label: "Tim Platform", desc: "Operator", icon: <Users /> },
 ];
@@ -86,7 +79,6 @@ const CHANNEL_GROUPS: { kind: string; label: string; desc: string; icon: ReactNo
 
 export function PengaturanClient({
   gateways: initGateways,
-  couriers: initCouriers,
   channels: initChannels,
   team,
   finance,
@@ -95,7 +87,6 @@ export function PengaturanClient({
   initialSection,
 }: {
   gateways: Toggle[];
-  couriers: CourierRow[];
   channels: PaymentChannelRow[];
   team: TeamMember[];
   finance: { subscriptionPpnEnabled: boolean };
@@ -107,8 +98,7 @@ export function PengaturanClient({
   const router = useRouter();
   const [section, setSection] = useState<SectionId>(SECTIONS.some((s) => s.id === initialSection) ? (initialSection as SectionId) : "pembayaran");
   const [pending, startTransition] = useTransition();
-  const [gateways, setGateways] = useState(initGateways);
-  const [couriers, setCouriers] = useState(initCouriers);
+  const [gateways] = useState(initGateways);
   const [channels, setChannels] = useState(initChannels);
   // PPN toggle is saved on flip (no separate Simpan): one boolean, and a half-saved pair cannot
   // exist. On failure the switch is rolled back so the screen never shows a state the DB refused.
@@ -123,7 +113,6 @@ export function PengaturanClient({
     });
   };
   const autoGateway = gateways.find((g) => g.key === "autolaris");
-  const codGateway = gateways.find((g) => g.key === "cod");
   const activeChannels = channels.filter((c) => c.active).length;
 
   // AutoLaris payment-gateway connectivity test + channel sync
@@ -147,14 +136,16 @@ export function PengaturanClient({
     });
   const toggleChannel = (key: string, on: boolean) =>
     setChannels((prev) => prev.map((c) => (c.key === key ? { ...c, enabled: on } : c)));
-  // One "Simpan" for the whole payment section: PSP gateways (AutoLaris + COD) AND channels.
+  // One "Simpan" for the whole payment section: the AutoLaris gateway AND its channels.
   const savePayment = () =>
     startTransition(async () => {
       // Sequential, and it STOPS on the first refusal: the two writes are one operator intent, and
       // both are gated identically, so a second call could only fail the same way. Reporting the
       // gateways as saved and the channels as refused would describe a split that cannot happen.
       const no =
-        refused(await saveGateways(gateways.map((g) => ({ key: g.key, on: g.on })))) ??
+        // COD is NOT saved here any more (SHIP-CONFIG-1204: Pengiriman → Kurir & COD owns platform_cod);
+        // sending the stale "cod" row would overwrite that screen's choice.
+        refused(await saveGateways(gateways.filter((g) => g.key !== "cod").map((g) => ({ key: g.key, on: g.on })))) ??
         refused(await savePaymentChannels(channels.map((c) => ({ key: c.key, on: c.enabled }))));
       if (no) return void toast.error(no);
       toast.success("Pengaturan pembayaran disimpan.");
@@ -197,36 +188,6 @@ export function PengaturanClient({
   const [invEmail, setInvEmail] = useState("");
   const [invRole, setInvRole] = useState("admin");
 
-  const toggle = (setter: Dispatch<SetStateAction<Toggle[]>>, key: string, on: boolean) =>
-    setter((prev) => prev.map((t) => (t.key === key ? { ...t, on } : t)));
-
-  // couriers has its own setter: it is CourierRow[], not Toggle[]
-  const toggleCourier = (key: string, on: boolean) =>
-    setCouriers((prev) => prev.map((c) => (c.key === key ? { ...c, on } : c)));
-
-  // per-service COD overrides, keyed `${courier}:${service_type}`. Unset = keep what the DB says.
-  const [codOn, setCodOn] = useState<Record<string, boolean>>({});
-
-  const saveCouriersFn = () =>
-    startTransition(async () => {
-      const codUpdates = couriers.flatMap((c) =>
-        c.services
-          .filter((s) => s.cod) // Courier capability flag is the ceiling — never send a service that won't COD
-          .map((s) => ({
-            courier: c.key,
-            type: s.type,
-            allowed: codOn[`${c.key}:${s.type}`] ?? s.codAllowed,
-          })),
-      );
-      const [rc, rcod] = await Promise.all([
-        saveCouriers(couriers.map((c) => ({ key: c.key, on: c.on }))),
-        saveCodAllowed(codUpdates),
-      ]);
-      const no = refused(rc) ?? refused(rcod);
-      if (no) return void toast.error(no);
-      toast.success("Pengaturan kurir & COD disimpan.");
-      router.refresh();
-    });
 
   function submitInvite() {
     startTransition(async () => {
@@ -255,8 +216,7 @@ export function PengaturanClient({
 
   return (
     <div className="mx-auto max-w-[1100px] space-y-5">
-      <PageHeader title="Pengaturan" desc={<>Pembayaran, COD, dan kurir diatur di sini oleh platform — berlaku untuk{" "}
-          <span className="font-medium text-foreground">semua toko</span>. Merchant hanya mengaktifkan yang tersedia.</>} />
+      <PageHeader title="Pengaturan" desc="Pembayaran langganan, keuangan, dan tim platform. Kurir dan COD ada di menu Pengiriman." />
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         {/* LEFT RAIL */}
@@ -335,23 +295,6 @@ export function PengaturanClient({
                   Kunci dan channel AutoLaris ini <b>hanya untuk tagihan langganan TokoΦ</b> — tidak lagi dipakai pada checkout pesanan pembeli (pembeli transfer langsung ke rekening penjual atau lewat plugin pembayaran milik penjual). Hanya channel <b>Aktif di AutoLaris</b> yang bisa di-on-kan.
                 </p>
 
-                {/* COD — platform-managed, standalone */}
-                {codGateway && (
-                  <div className="mb-3 flex items-center justify-between rounded-lg border p-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground"><Store className="size-4" /></span>
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <Label htmlFor="gw-cod" className="font-medium">{codGateway.name}</Label>
-                          {codGateway.on && <Badge variant="success">Aktif</Badge>}
-                        </div>
-                        <p className="text-xs text-muted-foreground">{codGateway.desc}</p>
-                      </div>
-                    </div>
-                    <Switch id="gw-cod" checked={codGateway.on} onCheckedChange={(v) => toggle(setGateways, "cod", v)} />
-                  </div>
-                )}
-
                 {/* AutoLaris channels — grouped, collapsible */}
                 <div className="space-y-2">
                   {CHANNEL_GROUPS.map((g) => {
@@ -365,72 +308,6 @@ export function PengaturanClient({
 
                 <div className="flex justify-end pt-4">
                   <Button className="gap-1.5" disabled={pending} onClick={savePayment}>
-                    <Save className="size-4" /> Simpan
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {section === "kurir" && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    <Truck className="size-4 text-muted-foreground" /> Integrasi Kurir · Mengantar
-                  </span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {couriers.filter((c) => c.on).length}/{couriers.length} kurir aktif
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-0">
-                <MengantarKeys status={providers.mengantar} canEdit={me.role === "owner"} encryptionAvailable={providers.encryptionAvailable} />
-                <p className="mb-1 text-xs text-muted-foreground">
-                  Aktifkan kurir yang ditawarkan lewat <b>Mengantar</b> untuk semua toko; seller lalu memilih layanan dan kurir COD yang diizinkan di tokonya.
-                </p>
-                {couriers.map((c, i) => (
-                  <div key={c.key}>
-                    {i > 0 && <Separator />}
-                    <div className="py-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <Label htmlFor={`ku-${c.key}`} className="font-medium">{c.name}</Label>
-                          {c.on && <Badge variant="success">Aktif</Badge>}
-                          <span className="text-xs text-muted-foreground">{c.services.length} layanan</span>
-                        </div>
-                        <Switch id={`ku-${c.key}`} checked={c.on} onCheckedChange={(v) => toggleCourier(c.key, v)} />
-                      </div>
-
-                      {c.on && c.services.length > 0 && (
-                        <div className="mt-2 grid gap-1.5 pl-1">
-                          {c.services.map((s) => (
-                            <div key={s.type} className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-2.5 py-1.5">
-                              <div className="min-w-0">
-                                <span className="text-xs font-medium">{s.name}</span>
-                                <span className="ml-2 text-[11px] text-muted-foreground">{GROUP_LABEL[s.group] ?? s.group}</span>
-                              </div>
-                              {s.cod ? (
-                                <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px]">
-                                  <Checkbox
-                                    checked={codOn[`${c.key}:${s.type}`] ?? s.codAllowed}
-                                    onCheckedChange={(v) => setCodOn((m) => ({ ...m, [`${c.key}:${s.type}`]: !!v }))}
-                                  />
-                                  COD
-                                </label>
-                              ) : (
-                                // Kurir tidak melayani COD di layanan ini — tak ada yang bisa kita nyalakan.
-                                <span className="shrink-0 text-[11px] text-muted-foreground">COD tak tersedia</span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                <div className="flex justify-end pt-3">
-                  <Button className="gap-1.5" disabled={pending} onClick={saveCouriersFn}>
                     <Save className="size-4" /> Simpan
                   </Button>
                 </div>

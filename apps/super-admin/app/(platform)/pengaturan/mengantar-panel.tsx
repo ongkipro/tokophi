@@ -129,7 +129,7 @@ export function MengantarKeys({ status, canEdit, encryptionAvailable }: { status
         Mengantar Partner Business API — kredensial <b>Partner</b> per lingkungan. Dengan kredensial ini TokoΦ membuatkan akun Mengantar untuk
         setiap toko (email pemilik toko); ongkir dan booking (prepaid maupun COD) memakai kunci akun toko itu sendiri, dibayar dari saldo
         Mengantar toko. Lingkungan aktif: <b>{status.env}</b> (env MENGANTAR_ENV). Tersimpan terenkripsi, menang atas env container.{" "}
-        <Link href="/pengiriman" className="font-medium text-primary underline-offset-2 hover:underline">
+        <Link href="/pengiriman?tab=akun" className="font-medium text-primary underline-offset-2 hover:underline">
           Lihat kesiapan &amp; akun Mengantar tiap toko →
         </Link>
       </p>

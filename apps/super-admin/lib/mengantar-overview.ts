@@ -93,13 +93,13 @@ export function readinessSteps(p: Pick<ProviderStatus, "mengantar" | "encryption
       key: "origin",
       label: `Origin Partner API ${env} dari Mengantar`,
       ok: slot.originKnown,
-      detail: slot.originKnown ? "Diketahui." : `Origin Partner API ${env} belum diisi (Super Admin → Pengaturan → Kurir) + allow-list IP server di Mengantar (O2).`,
+      detail: slot.originKnown ? "Diketahui." : `Origin Partner API ${env} belum diisi (Super Admin → Pengiriman → Kurir & COD) + allow-list IP server di Mengantar (O2).`,
     },
     {
       key: "partner",
       label: `Kredensial Partner ${env}`,
       ok: slot.source !== "none",
-      detail: slot.source === "none" ? "Simpan Partner ID + secret di Pengaturan → Kurir." : `Partner ${slot.partnerId ?? "—"} (${slot.source === "db" ? "tersimpan" : "env"}).`,
+      detail: slot.source === "none" ? "Simpan Partner ID + secret di Pengiriman → Kurir & COD." : `Partner ${slot.partnerId ?? "—"} (${slot.source === "db" ? "tersimpan" : "env"}).`,
     },
     {
       key: "encryption",

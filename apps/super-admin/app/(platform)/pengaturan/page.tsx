@@ -1,6 +1,7 @@
+import { redirect } from "next/navigation";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
-import { getPaymentGateways, getCouriers, getPlatformAdmins, getPaymentChannels, getPlatformFinance, getProviderStatus } from "@/lib/data";
+import { getPaymentGateways, getPlatformAdmins, getPaymentChannels, getPlatformFinance, getProviderStatus } from "@/lib/data";
 import { PengaturanClient } from "./pengaturan-client";
 
 export const dynamic = "force-dynamic";
@@ -9,9 +10,8 @@ export default async function PengaturanPage({ searchParams }: { searchParams: P
   const gate = await platformRouteGate("/pengaturan");
   if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
 
-  const [gateways, couriers, channels, team, finance, providers] = await Promise.all([
+  const [gateways, channels, team, finance, providers] = await Promise.all([
     getPaymentGateways(),
-    getCouriers(),
     getPaymentChannels(),
     getPlatformAdmins(),
     getPlatformFinance(),
@@ -19,10 +19,11 @@ export default async function PengaturanPage({ searchParams }: { searchParams: P
   ]);
   const me = gate.admin;
   const { section } = await searchParams;
+  // Kurir moved to Pengiriman (SHIP-CONFIG-1204); old bookmarks land there.
+  if (section === "kurir") redirect("/pengiriman?tab=kurir");
   return (
     <PengaturanClient
       gateways={gateways}
-      couriers={couriers}
       channels={channels}
       team={team}
       finance={finance}
