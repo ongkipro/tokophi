@@ -561,6 +561,33 @@ export async function saveGateways(updates: { key: string; on: boolean }[]): Pro
   return { ok: true };
 }
 
+/**
+ * The platform COD policy, in ONE write (SHIP-CONFIG-1204): on/off, the order cap, and the provinces COD
+ * may be delivered to. Read by `apps/admin/lib/cod.ts` (`platform_cod`) at every quote and order. Admin
+ * rank like the courier switches; audit line names the outcome re-read via `.returning()`.
+ * Provinces are validated against the area table's own names so a typo cannot silently disable COD.
+ */
+export async function savePlatformCod(input: { enabled: boolean; maxAmountIdr: number; provinces: string[] }): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate();
+  if (!gate.ok) return gate;
+  const cap = Math.round(Number(input.maxAmountIdr));
+  if (!Number.isFinite(cap) || cap < 50_000 || cap > 50_000_000) return { ok: false, error: "Batas COD harus antara Rp50.000 dan Rp50.000.000." };
+  const known = (await db.execute(sql`select distinct province_name as p from kiriminaja_areas`)) as unknown as { p: string }[];
+  const valid = new Set(known.map((r) => r.p));
+  const provinces = [...new Set(input.provinces.map((p) => p.trim()).filter(Boolean))];
+  const bad = provinces.filter((p) => !valid.has(p));
+  if (bad.length) return { ok: false, error: `Provinsi tidak dikenal: ${bad.join(", ")}.` };
+  if (input.enabled && provinces.length === 0) return { ok: false, error: "Pilih minimal satu provinsi, atau matikan COD." };
+  const [row] = await db
+    .update(schema.platformCod)
+    .set({ enabled: input.enabled, maxAmountIdr: cap, allowedProvinces: provinces })
+    .returning({ enabled: schema.platformCod.enabled, cap: schema.platformCod.maxAmountIdr, provinces: schema.platformCod.allowedProvinces });
+  if (!row) return { ok: false, error: "Baris platform_cod tidak ditemukan." };
+  await logPlatform(gate.admin, `COD platform diubah: ${row.enabled ? "aktif" : "nonaktif"}, batas Rp${Number(row.cap).toLocaleString("id-ID")}, ${(row.provinces as string[]).length} provinsi`);
+  revalidatePath("/pengiriman");
+  return { ok: true };
+}
+
 export async function saveCouriers(updates: { key: string; on: boolean }[]): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate();
   if (!gate.ok) return gate;
@@ -571,7 +598,7 @@ export async function saveCouriers(updates: { key: string; on: boolean }[]): Pro
   // (xmin bracketing + seed-epoch archaeology) answered what one log line would have. Same shape as
   // saveGateways'/saveCodAllowed's entries.
   if (updates.length) await logPlatform(gate.admin, `Kurir diubah: ${updates.map((u) => `${u.key}=${u.on ? "aktif" : "nonaktif"}`).join(", ")}`);
-  revalidatePath("/pengaturan");
+  revalidatePath("/pengiriman");
   return { ok: true };
 }
 

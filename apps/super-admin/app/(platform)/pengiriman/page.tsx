@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { KeyRound, Ticket } from "lucide-react";
+import { Ticket } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { listMengantarAccounts, listMengantarShareRules, listStrandedMengantar, listUnknownMengantar, mengantarShareSummary } from "@/lib/mengantar-ops";
-import { getProviderStatus } from "@/lib/data";
+import { getCouriers, getPlatformCod, getProviderStatus } from "@/lib/data";
 import { readinessSteps } from "@/lib/mengantar-overview";
 import { clearsRank } from "@/lib/platform-rank";
 import { SHIPPING_PROVIDER_MIN_RANK } from "@/lib/store-shipping-provider";
@@ -21,34 +21,34 @@ export const dynamic = "force-dynamic";
 // There is no platform wallet: each store pays from its own Mengantar wallet ("Bayar ongkir" is a Seller
 // action). Floor `admin` to LOOK; rotating, releasing and the configuration links stay owner-gated at
 // their own gates.
-export default async function PengirimanPage() {
+export default async function PengirimanPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const gate = await platformRouteGate("/pengiriman");
   if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
   const providers = await getProviderStatus();
   const env = providers.mengantar.env;
-  const [accounts, unknown, stranded, shareRules, shareSummary] = await Promise.all([
+  const [accounts, unknown, stranded, shareRules, shareSummary, couriers, cod, { tab }] = await Promise.all([
     listMengantarAccounts(env),
     listUnknownMengantar(),
     listStrandedMengantar(env),
     listMengantarShareRules(),
     mengantarShareSummary(),
+    getCouriers(),
+    getPlatformCod(),
+    searchParams,
   ]);
   const role = gate.admin.role;
   const canCodes = clearsRank(role, SHIPPING_PROVIDER_MIN_RANK);
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
       <PageHeader
-        title="Pengiriman · Mengantar"
-        desc={`Setiap toko memakai akun Mengantar miliknya sendiri (${env}) untuk ongkir dan booking (prepaid maupun COD), dibuat dengan email pemiliknya setelah persetujuan. Ongkir dibayar dari saldo Mengantar toko.`}
+        title="Pengiriman"
+        desc={`Semua toko mengirim lewat akun Mengantar miliknya sendiri (${env}).`}
       >
           {canCodes && (
             <Button variant="outline" size="sm" className="gap-1.5" nativeButton={false} render={<Link href="/kode-daftar" />}>
               <Ticket className="size-3.5" /> Kode daftar
             </Button>
           )}
-          <Button variant="outline" size="sm" className="gap-1.5" nativeButton={false} render={<Link href="/pengaturan?section=kurir" />}>
-            <KeyRound className="size-3.5" /> Kredensial Partner
-          </Button>
       </PageHeader>
       <PengirimanClient
         accounts={accounts}
@@ -59,6 +59,10 @@ export default async function PengirimanPage() {
         steps={readinessSteps(providers)}
         env={env}
         isOwner={role === "owner"}
+        couriers={couriers}
+        cod={cod}
+        providers={providers}
+        initialTab={tab}
       />
     </div>
   );

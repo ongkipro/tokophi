@@ -980,6 +980,19 @@ export async function getPaymentGateways(): Promise<Toggle[]> {
   return rows;
 }
 
+/** The platform COD policy row + every province the area table knows (for the editor). */
+export type PlatformCodState = { enabled: boolean; maxAmountIdr: number; provinces: string[]; allProvinces: string[] };
+export async function getPlatformCod(): Promise<PlatformCodState> {
+  const row = (await db.select().from(schema.platformCod))[0];
+  const all = (await db.execute(sql`select distinct province_name as p from kiriminaja_areas order by 1`)) as unknown as { p: string }[];
+  return {
+    enabled: row?.enabled ?? false,
+    maxAmountIdr: Number(row?.maxAmountIdr ?? 0),
+    provinces: Array.isArray(row?.allowedProvinces) ? (row!.allowedProvinces as string[]) : [],
+    allProvinces: all.map((r) => r.p),
+  };
+}
+
 // A courier + every service KiriminAja actually offers for it. `services` used to be a jsonb array
 // of plain strings ("REG", "BEST") copied from a hand-written roster; syncCouriersFromKiriminaja()
 // now writes OBJECTS carrying the live service_type, the speed group, KiriminAja's own `cod` flag,

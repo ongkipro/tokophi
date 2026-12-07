@@ -3,7 +3,7 @@
 > **2026-12-01 update (ADR 0023 · SOM-9):** KiriminAja runtime, webhook, and env vars (`KIRIMINAJA_*`,
 > `SHIPPING_PROVIDER`) were removed. Set `MENGANTAR_ENV=production` (or `sandbox` in staging) explicitly in
 > Coolify, enter `Origin Partner API production (dari Mengantar)` and Partner credentials in Super Admin →
-> Pengaturan → Kurir, and confirm egress IP allow-listing with Mengantar (`O2`). Platform `AUTOLARIS_*`
+> Pengiriman → Kurir & COD, and confirm egress IP allow-listing with Mengantar (`O2`). Platform `AUTOLARIS_*`
 > serves TokoΦ subscription invoices only.
 >
 > Precise deploy steps + **every gotcha/error we hit and its fix**, so migrating servers
@@ -939,9 +939,9 @@ booking, tracking and cancel follow the order, never the switch. KiriminAja ther
 3. **Coolify env** on the `tokophi` application: `MENGANTAR_ENV=production`. It reaches `admin` and
    `super-admin` only because `docker-compose.coolify.yml` forwards it — added 2026-11-11, before that
    the variable was silently dropped (`test/compose-provider-env.test.ts`). `MENGANTAR_PARTNER_ID` /
-   `_SECRET` are FALLBACKS: prefer saving the pair on Super Admin → Pengaturan → Kurir (encrypted,
+   `_SECRET` are FALLBACKS: prefer saving the pair on Super Admin → Pengiriman → Kurir & COD (encrypted,
    probed before save). Leave `MENGANTAR_PICKUP_MODE` empty (production = `scheduledPickup`). Redeploy.
-4. **Super Admin → Pengaturan → Kurir:** save the production partner id + secret (the card probes them).
+4. **Super Admin → Pengiriman → Kurir & COD:** save the production partner id + secret (the card probes them).
 5. **Connect the sellers.** Stores that signed up BEFORE step 3 recorded their consent on a `sandbox`
    row (an unset `MENGANTAR_ENV` reads as sandbox); once production is named, the account sweep carries
    every consented store into a `production` row and registers it — nothing to click (only that
@@ -955,7 +955,7 @@ booking, tracking and cancel follow the order, never the switch. KiriminAja ther
    **"Dipakai di checkout"** or names the first thing stopping it (account, pickup address, an area
    Mengantar does not know). Count before flipping:
    `select state, last_error_code, count(*) from store_mengantar_accounts where env = 'production' group by 1, 2;`
-6. **Flip the switch** (Super Admin → Pengaturan → Kurir → Mengantar). It refuses while
+6. **Flip the switch** (Super Admin → Pengiriman → Kurir & COD → Mengantar). It refuses while
    `MENGANTAR_ENV` is unset in its own process, which is the check step 3 worked.
 7. **Verify:** `ops/tokophi-probe.sh` exits 0; one checkout quote on a connected store shows the
    Mengantar couriers (admin log has **no** `mengantar could not quote; falling back` line for it);

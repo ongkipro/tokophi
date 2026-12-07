@@ -22,21 +22,22 @@
 - **Weight:** `weightForCart` / `weightForOrder` (`apps/admin/lib/shipping-weight.ts`) sums every cart line's
   `product_variants.weight_grams` with a 1 kg (`1000 g`) floor and sends KG to Mengantar. Item prices come
   from `product_variants`, never from the cart.
-- **Two-level courier control:** `platform_couriers.enabled` (Super Admin → Pengaturan → Kurir) ∩
+- **Two-level courier control:** `platform_couriers.enabled` (Super Admin → Pengiriman → Kurir & COD) ∩
   `store_shipping_methods` (Seller → Pengaturan → Pengiriman → Jasa Kirim). Instant couriers are out of scope
   and refused at read and write boundaries.
 - **`MENGANTAR_ENV` must be explicitly named** (`sandbox` or `production`) in every runtime container
   (`envSource === "env"`). Unset defaults to `sandbox` and fails closed: `shippingConfigured()` returns
   `false`, `quoteShipping` refuses to quote, and account registration parks (`configuration_blocked`).
 - **Partner origin (0127):** `MENGANTAR_ORIGINS` holds sandbox; production's Partner origin is stored by the
-  Owner in Super Admin → Pengaturan → Kurir (`shipping_provider_config.production_partner_origin`, restricted
+  Owner in Super Admin → Pengiriman → Kurir & COD (`shipping_provider_config.production_partner_origin`, restricted
   to `https://<host>.mengantar.com`).
 
 ## COD Rules (SOM-8 + SOM-9)
 
 - **COD is a CHAIN of agreements** (`apps/admin/lib/cod.ts` + `lib/cod-policy.ts` is the ONE answer;
   `/api/public/order` is the boundary; never `if (courier === "spx")`):
-  1. `platform_cod.enabled` (+ cap Rp2.000.000 + allow-listed provinces, resolved from `orders.ship_district_id`
+  1. `platform_cod.enabled` (+ cap + allow-listed provinces — all three edited in Super Admin → Pengiriman → Kurir & COD,
+     `savePlatformCod`; Pembayaran langganan no longer carries a COD switch — resolved from `orders.ship_district_id`
      never from typed `address.provinsi`);
   2. `store_settings.cod_enabled` (default `false`; merchant opts in);
   3. `store_settings.cod_couriers` (migration `0131`, default `['spx']`; merchant toggles additional couriers in

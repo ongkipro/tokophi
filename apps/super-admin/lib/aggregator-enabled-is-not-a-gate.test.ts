@@ -6,7 +6,8 @@ import { codeOnly } from "../../../test/source-code";
 // What stays pinned: no status light is built off a provider "enabled" record, `getAggregator` stays
 // out of `data.ts`, and the ENFORCED active-courier counter stays visible on the Kurir card.
 
-const SCREEN_PATH = new URL("../app/(platform)/pengaturan/pengaturan-client.tsx", import.meta.url);
+// The courier screen moved to Pengiriman → Kurir & COD (SHIP-CONFIG-1204).
+const SCREEN_PATH = new URL("../app/(platform)/pengiriman/kurir-cod.tsx", import.meta.url);
 const SCREEN = codeOnly(readFileSync(SCREEN_PATH, "utf8"));
 const DATA = codeOnly(readFileSync(new URL("./data.ts", import.meta.url), "utf8"));
 

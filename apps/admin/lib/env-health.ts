@@ -17,7 +17,7 @@ export const ENV_CHECKS: Record<string, { required: boolean; why: string }> = {
   CRON_SECRET: { required: true, why: "Gerbang semua route cron — kosong berarti route-nya menolak semua (fail closed), jadi resi berhenti terbit sendiri." },
   INTEGRATION_TOKEN_KEY: { required: true, why: "Kunci enkripsi token CAPI di store_tracking_channels & kredensial Mengantar. Kosong = token tersimpan tak bisa dibaca." },
 
-  MENGANTAR_ENV: { required: false, why: "Lingkungan Mengantar Partner Business API: sandbox | production. Memilih origin Partner + Public API dan slot kredensial Partner. WAJIB diset eksplisit agar checkout dan booking Mengantar aktif. Production butuh origin Partner dari Mengantar (Super Admin → Pengaturan → Kurir)." },
+  MENGANTAR_ENV: { required: false, why: "Lingkungan Mengantar Partner Business API: sandbox | production. Memilih origin Partner + Public API dan slot kredensial Partner. WAJIB diset eksplisit agar checkout dan booking Mengantar aktif. Production butuh origin Partner dari Mengantar (Super Admin → Pengiriman → Kurir & COD)." },
   MENGANTAR_AREAS_FILE: { required: false, why: "Hanya untuk skrip `load:mengantar-areas` (@tokophi/db): path berkas katalog area Mengantar. Tidak dibaca saat runtime aplikasi." },
   MENGANTAR_PARTNER_ID: { required: false, why: "Cadangan Partner ID Mengantar bila Super Admin belum menyimpannya. Tanpa kredensial Partner: toko tidak bisa didaftarkan ke Mengantar." },
   MENGANTAR_PARTNER_SECRET: { required: false, why: "Cadangan Partner secret Mengantar (pasangan MENGANTAR_PARTNER_ID). Dipakai hanya bila keduanya diset." },

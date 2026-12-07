@@ -22,6 +22,13 @@ import { reconcileMengantarBooking, retryStoreMengantar, rotateStoreMengantar, s
 import { accountView, summarize, type MgAccountView, type MgBucket, type MgReadinessStep, type MgTone } from "@/lib/mengantar-overview";
 import { IDR } from "@tokophi/lib/format";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import type { CourierRow, PlatformCodState, ProviderStatus } from "@/lib/data";
+import { KurirCod } from "./kurir-cod";
+
+const TABS = ["kurir", "akun", "tindakan", "mengantar"] as const;
+type PengirimanTab = (typeof TABS)[number];
 
 const RECONCILE_REASON_MIN = 10;
 const when = (d: Date | null) => (d ? new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -106,6 +113,10 @@ export function PengirimanClient({
   steps,
   env,
   isOwner,
+  couriers,
+  cod,
+  providers,
+  initialTab,
 }: {
   accounts: StoreAccountRow[];
   unknown: UnknownBookingRow[];
@@ -115,7 +126,18 @@ export function PengirimanClient({
   steps: MgReadinessStep[];
   env: string;
   isOwner: boolean;
+  couriers: CourierRow[];
+  cod: PlatformCodState;
+  providers: ProviderStatus;
+  initialTab?: string;
 }) {
+  const [tab, setTabState] = useState<PengirimanTab>(TABS.includes(initialTab as PengirimanTab) ? (initialTab as PengirimanTab) : "kurir");
+  const setTab = (t: PengirimanTab) => {
+    setTabState(t);
+    const u = new URL(window.location.href);
+    u.searchParams.set("tab", t);
+    window.history.replaceState(null, "", u);
+  };
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [rotating, setRotating] = useState<StoreAccountRow | null>(null);
@@ -180,8 +202,29 @@ export function PengirimanClient({
     </Button>
   );
 
+  const actionCount = unknown.length + stranded.length;
   return (
     <div className="space-y-5">
+      {/* One menu for everything shipping (SHIP-CONFIG-1204). Tab state lives in the URL (?tab=) so a
+          link from elsewhere ("Perlu tindakan") lands on the right tab. */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as PengirimanTab)}>
+        <TabStrip>
+          <TabsList className="w-max">
+            <TabsTrigger value="kurir">Kurir & COD</TabsTrigger>
+            <TabsTrigger value="akun">Akun toko</TabsTrigger>
+            <TabsTrigger value="tindakan" className="gap-1.5">
+              Perlu tindakan
+              {actionCount > 0 && <Badge variant="destructive" className="h-5 px-1.5 tabular-nums">{actionCount}</Badge>}
+            </TabsTrigger>
+            <TabsTrigger value="mengantar">Bagi hasil</TabsTrigger>
+          </TabsList>
+        </TabStrip>
+
+      <TabsContent value="kurir" className="space-y-5">
+        <KurirCod couriers={couriers} cod={cod} providers={providers} isOwner={isOwner} />
+      </TabsContent>
+
+      <TabsContent value="akun" className="space-y-5">
       <Readiness steps={steps} env={env} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" data-mg-summary>
@@ -276,6 +319,9 @@ export function PengirimanClient({
         )}
       </Card>
 
+      </TabsContent>
+
+      <TabsContent value="tindakan" className="space-y-5">
       <Card>
         <CardHeader>
           <CardTitle>Hasil booking belum diketahui</CardTitle>
@@ -394,6 +440,9 @@ export function PengirimanClient({
         )}
       </Card>
 
+      </TabsContent>
+
+      <TabsContent value="mengantar" className="space-y-5">
       <Card data-mg-partner-share>
         <CardHeader className="gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -516,6 +565,9 @@ export function PengirimanClient({
           )}
         </CardContent>
       </Card>
+
+      </TabsContent>
+      </Tabs>
 
       <Dialog open={!!rotating} onOpenChange={(o) => !o && setRotating(null)}>
         <DialogContent>
