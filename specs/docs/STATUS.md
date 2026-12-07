@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-07 04:53 UTC — Production = `30337d9b`**, 136 migrations `0000`–`0135`. SHIP-CONFIG-1204 shipped in four deploys: COD shown as 3,33 % incl. PPN and Hak Seller = gross with estimated net (0135, `e488eb54`); Super Admin one Pengiriman menu with the COD cap/province editor (`c6053e64`); Seller Pengiriman in 3 steps, free shipping on Diskon, KiriminAja-era COD code removed (`30337d9b`). Probe exit 0 after a manual build-cache cleanup (74 % → 55 %).
+>
 > **2026-12-06 10:35 UTC — Production = `6a0aa6e1`** (PR #540 COD-FIN-1206: COD fee preview = bill with free shipping; frozen SOM-6a ledger shown as history on chip/Keuangan/Penghasilan; Hak Seller one source; reconciliation post-freeze; Panduan COD). Probe exit 0, disk 61 %. Open: D1 (COD fee in Hak Seller?).
 >
 > **2026-12-06 09:18 UTC — Production = `33c0124e`** (PR #538: payment/COD FAQ + FAQPage on /pembayaran-pengiriman, Organization entity facts). IndexNow tokophi.com 200. Perplexity still 403 at the Cloudflare zone (owner). Probe exit 0.

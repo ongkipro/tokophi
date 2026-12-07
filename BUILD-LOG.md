@@ -8,6 +8,17 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-07 04:53 UTC] — DEPLOY · `30337d9b` (PR #544 SHIP-CONFIG-1204 C+D) live; disk cleanup
+- CI 7/7; dump `/tmp/pre-sacd-*.dump`; Coolify `t9r5bh0wu98zikthpwauhnyd` finished 04:49 UTC; all 7 on the sha + healthy, migrate/seed 0;
+  cron-tracking `ok:true … errors:0`; probe `ongkir_rates` 2 rates (simplified COD policy path quoting fine).
+- **Probe exit 1 on disk: 74 %, 23 GB free** — three full builds today left 23 GB of build cache, and the hourly cleanup (:17) had not
+  run since. Ran `/usr/local/bin/tokophi-docker-cleanup.sh` by hand: build cache 23 GB → 0, disk **55 % / 40 GB free**, probe exit 0.
+  Lesson: on a multi-deploy day, run the cleanup after each deploy instead of waiting for the hourly timer.
+- Live: Panduan `mulai/pengiriman-dan-cod` carries "1 Alamat gudang" and "Pindah ke menu Diskon"; Seller routes gate to /login as before.
+- **SHIP-CONFIG-1204 complete** (A: COD 3,33 % + gross/net 0135 · B: Super Admin Pengiriman tabs + COD editor · C: Seller Pengiriman
+  3 steps · D: free shipping → Diskon, dead COD code removed). No independent review was run on PRs #540–#544.
+
+
 ### [2026-12-07 11:30 UTC] — SELLER · SHIP-CONFIG-1204 stages C + D: Pengiriman in 3 steps, free shipping → Diskon, dead COD code removed (branch `feat/seller-pengiriman-1207`)
 Executor: Main Session. Owner: "lanjutkan pekerjaan stage c d dan uiux".
 - **C — Pengaturan → Pengiriman** = ① Alamat gudang (was its own "Alamat" section; `?section=alamat`, the Dashboard banner and the
