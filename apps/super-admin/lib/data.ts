@@ -993,16 +993,13 @@ export async function getPlatformCod(): Promise<PlatformCodState> {
   };
 }
 
-// A courier + every service KiriminAja actually offers for it. `services` used to be a jsonb array
-// of plain strings ("REG", "BEST") copied from a hand-written roster; syncCouriersFromKiriminaja()
-// now writes OBJECTS carrying the live service_type, the speed group, KiriminAja's own `cod` flag,
-// and the platform's `codAllowed` decision on top of it.
+// A courier + the services stored for it in `platform_couriers.services` (jsonb objects from the
+// KiriminAja-era sync: service_type, speed group, `cod` flag). Only on/off per courier is edited now.
 export type CourierService = {
   type: string; // KiriminAja service_type — the booking code ("REG23", "1", "FLREG")
   name: string;
   group: string; // cargo | regular | next_day | economy | one_day
-  cod: boolean; // KiriminAja will collect cash for this service
-  codAllowed: boolean; // …and we permit it (super-admin's call)
+  cod: boolean; // historic KiriminAja flag; COD is decided by platform_cod + the store's courier list
 };
 export type CourierRow = { key: string; name: string; on: boolean; services: CourierService[] };
 
@@ -1021,7 +1018,7 @@ export async function getCouriers(): Promise<CourierRow[]> {
       const services: CourierService[] = raw
         .filter((s): s is CourierService => typeof s === "object" && s !== null && "type" in s)
         .filter((s) => !isInstantService({ courier: c.courier, group: s.group }))
-        .map((s) => ({ ...s, codAllowed: !!s.cod && s.codAllowed !== false }));
+        .map((s) => ({ ...s, cod: !!s.cod }));
       return { key: c.courier, name: courierName(c.courier), on: c.enabled, services };
     })
     .sort((a, b) => {

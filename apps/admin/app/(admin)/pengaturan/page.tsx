@@ -4,7 +4,6 @@ import * as React from "react"
 import { redirect } from "next/navigation"
 import {
   Bell,
-  MapPin,
   Globe,
   Landmark,
   Receipt,
@@ -45,7 +44,6 @@ type Section =
   | "profil"
   | "pengiriman"
   | "pembeli"
-  | "alamat"
   | "domain"
   | "rekening"
   | "pajak"
@@ -60,9 +58,8 @@ const SECTIONS: {
   icon: React.ReactNode
 }[] = [
   { id: "profil", label: "Profil Toko", desc: "Nama, logo, kontak", icon: <Store /> },
-  { id: "pengiriman", label: "Pengiriman", desc: "Jasa kirim & COD", icon: <Truck /> },
+  { id: "pengiriman", label: "Pengiriman", desc: "Alamat gudang, layanan, COD", icon: <Truck /> },
   { id: "pembeli", label: "Layanan Pembeli", desc: "Retur & komplain", icon: <ShieldCheck /> },
-  { id: "alamat", label: "Alamat", desc: "Alamat pengambilan", icon: <MapPin /> },
   { id: "domain", label: "Domain", desc: "Domain kustom storefront", icon: <Globe /> },
   { id: "rekening", label: "Rekening", desc: "Rekening tujuan transfer pembeli", icon: <Landmark /> },
   { id: "pajak", label: "Pajak", desc: "PPN & NPWP", icon: <Receipt /> },
@@ -92,7 +89,10 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
   // `?section=pembeli` falls back to Profil when it is off, and the section is not listed.
   const buyerAccounts = useBuyerAccountsEnabled()
   const sections = SECTIONS.filter((s) => settingsSectionVisible(s.id, buyerAccounts))
-  const [section, setSection] = React.useState<Section>(() => sections.find((s) => s.id === wanted)?.id ?? "profil")
+  // `?section=alamat` (Dashboard banner, Panduan, mengantar-readiness) is an ALIAS of Pengiriman since the
+  // pickup address became step 1 there (SHIP-CONFIG-1204).
+  const wantedId = wanted === "alamat" ? "pengiriman" : wanted
+  const [section, setSection] = React.useState<Section>(() => sections.find((s) => s.id === wantedId)?.id ?? "profil")
 
   return (
     <div>
@@ -174,10 +174,14 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
               the API. It also carried two toggles — "Ambil di tempat" and "Gratis ongkir
               Rp250.000" — that were plain useState with NO column and NO action behind them: the
               merchant set them and nothing whatsoever happened. Removed rather than left lying. */}
+          {/* PENGIRIMAN — one page, three steps in the order a seller sets them up (SHIP-CONFIG-1204):
+              ① Alamat gudang (prices ongkir) ② Layanan kirim ③ COD, then the Mengantar account that books
+              and collects. Gratis ongkir moved to Diskon (it is a promotion). */}
           {section === "pengiriman" && (
             <div className="max-w-3xl space-y-5">
-              <MengantarCard onOpenAlamat={() => setSection("alamat")} />
+              <SenderAddressCard />
               <JasaKirimCard />
+              <MengantarCard />
             </div>
           )}
 
@@ -197,14 +201,6 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
           {section === "rekening" && (
             <div className="max-w-3xl">
               <RekeningCard />
-            </div>
-          )}
-
-          {/* ALAMAT — the pickup origin. Its own section: it is an address, not a shipping
-              preference, and every courier rate depends on it. */}
-          {section === "alamat" && (
-            <div className="max-w-3xl">
-              <SenderAddressCard />
             </div>
           )}
 

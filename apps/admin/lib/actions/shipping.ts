@@ -184,7 +184,6 @@ export type PlatformService = {
   name: string;
   group: string;
   cod: boolean;
-  codAllowed: boolean;
 };
 
 type StoredService = {
@@ -192,7 +191,6 @@ type StoredService = {
   name: string;
   group: string;
   cod: boolean;
-  codAllowed?: boolean;
 };
 
 /** Services the PLATFORM has enabled — the pool a merchant may offer. Global table → owner conn. */
@@ -220,7 +218,6 @@ export async function getPlatformServices(): Promise<PlatformService[]> {
         name: s.name,
         group: s.group,
         cod: !!s.cod,
-        codAllowed: !!s.cod && s.codAllowed !== false,
       });
     }
   }
@@ -361,7 +358,7 @@ export async function setFreeShip(input: { enabled: boolean; minIdr: number }): 
         set: { freeShipEnabled: input.enabled, freeShipMinIdr: minIdr },
       }),
   );
-  revalidatePath("/pengaturan");
+  revalidatePath("/diskon");
   return { ok: true };
 }
 

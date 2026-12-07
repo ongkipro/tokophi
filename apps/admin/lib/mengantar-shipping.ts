@@ -185,7 +185,7 @@ async function orderRates(
   const { s, o, pkg } = ctx;
   if (!o || !pkg) return { ok: false, error: "Pesanan tidak ditemukan." };
   const origin = s?.senderMengantarAreaId?.trim();
-  if (!origin) return { ok: false, error: "Alamat pengambilan toko belum diatur (Pengaturan → Alamat)." };
+  if (!origin) return { ok: false, error: "Alamat pengambilan toko belum diatur (Pengaturan → Pengiriman → Alamat gudang)." };
   if (!o.shipDistrictId) return { ok: false, error: "Kecamatan tujuan pesanan tidak diketahui — pesanan ini tidak bisa dihitung ongkirnya." };
   const priceDest = await resolveMengantarDestinationFallback(o.shipDistrictId, null, call);
   if (!priceDest) return { ok: false, error: "Ongkir belum tersedia untuk kecamatan tujuan ini." };
@@ -198,7 +198,7 @@ async function orderRates(
         .from(schema.storeShippingMethods)
         .where(eq(schema.storeShippingMethods.enabled, true)),
     ),
-    getCodPolicy(storeId, { provider: "mengantar" }),
+    getCodPolicy(storeId),
   ]);
   const platformOn = platformRows.filter((p) => p.enabled && !isInstantCourier(p.courier)).map((p) => p.courier);
 
@@ -437,7 +437,7 @@ export async function bookMengantar(
   if (!s?.senderAddress?.trim()) missing.push("alamat lengkap");
   if (!s?.senderMengantarAreaId?.trim()) missing.push("kecamatan/kelurahan (wajib — kurir tidak bisa menjemput tanpa ini)");
   if (missing.length || !s) {
-    return { ok: false, senderIncomplete: true, missing, error: `Alamat pengirim belum lengkap: ${missing.join(", ")}. Lengkapi di Pengaturan → Alamat sebelum membuat pengiriman.` };
+    return { ok: false, senderIncomplete: true, missing, error: `Alamat pengirim belum lengkap: ${missing.join(", ")}. Lengkapi di Pengaturan → Pengiriman sebelum membuat pengiriman.` };
   }
   if (!o.shipAddress?.trim()) {
     return { ok: false, error: `Alamat tujuan pesanan ${o.number} tidak lengkap (hanya kota "${o.city ?? "—"}", tanpa alamat jalan). Kurir tidak bisa mengantar tanpa alamat lengkap — hubungi pembeli dan lengkapi alamat pesanan.` };

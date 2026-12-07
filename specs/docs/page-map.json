@@ -4625,7 +4625,6 @@
           "resetStoreUserPassword",
           "retryStoreMengantar",
           "rotateStoreMengantar",
-          "saveCodAllowed",
           "saveCouriers",
           "saveGateways",
           "saveMengantarPartner",

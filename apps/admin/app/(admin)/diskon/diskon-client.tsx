@@ -32,6 +32,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
 import { Progress } from "@tokophi/ui/progress";
+import { FreeShipCard } from "@/components/admin/diskon/free-ship-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@tokophi/ui/tabs";
 import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import {
@@ -298,6 +299,8 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
         )}
       </PageHeader>
 
+      <FreeShipCard />
+
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <StatCard
           label="Diskon Aktif"
@@ -312,7 +315,7 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
         <StatCard
           label="Penghematan Pelanggan"
           value={IDR(savings, { compact: true })}
-          hint="dari orders.discount_idr — nilai yang benar-benar dipotong"
+          hint="nilai yang benar-benar dipotong dari pesanan"
         />
       </div>
 

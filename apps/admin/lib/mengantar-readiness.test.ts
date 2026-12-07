@@ -83,7 +83,7 @@ describe("mengantarNotice — the dashboard banner appears only when the viewer 
       expect(mengantarNotice(not(x), true)).toBeNull();
     }
     const addr = mengantarNotice(not({ hasPickupArea: false }), true);
-    expect(addr).toMatchObject({ href: "/pengaturan?section=alamat" });
+    expect(addr).toMatchObject({ href: "/pengaturan?section=pengiriman" });
     expect(addr?.body).toContain("belum dikenali");
   });
 

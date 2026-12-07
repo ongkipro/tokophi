@@ -522,7 +522,7 @@ export async function savePaymentChannels(updates: { key: string; on: boolean }[
   if (!gate.ok) return gate;
   // ⚠️ THIS IS THE ONE PLATFORM-CONFIG WRITE THAT LEFT NO AUDIT LINE (page-map sweep SA-4). It flips
   // `platform_payment_channels.enabled` — the half checkout ENFORCES — while `saveGateways`,
-  // `saveCouriers` and `saveCodAllowed` each `logPlatform`, and `saveCouriers`'s own comment records
+  // `saveCouriers` and `savePlatformCod` each `logPlatform`, and `saveCouriers`'s own comment records
   // a day of forensics caused by exactly this silence. Log what was WRITTEN (`.returning()`), by
   // label, so "who switched QRIS off?" has an answer on `/log-sistem`.
   const changed: string[] = [];
@@ -596,53 +596,15 @@ export async function saveCouriers(updates: { key: string; on: boolean }[]): Pro
   // on this card that never logged. That silence made "is prod's idx/jtcargo/ninja state an operator
   // decision or seed residue?" structurally unanswerable from platform_activity; a day of forensics
   // (xmin bracketing + seed-epoch archaeology) answered what one log line would have. Same shape as
-  // saveGateways'/saveCodAllowed's entries.
+  // saveGateways'/savePlatformCod's entries.
   if (updates.length) await logPlatform(gate.admin, `Kurir diubah: ${updates.map((u) => `${u.key}=${u.on ? "aktif" : "nonaktif"}`).join(", ")}`);
   revalidatePath("/pengiriman");
   return { ok: true };
 }
 
-/**
- * Which SERVICES may carry COD. This is the platform's call, not the merchant's.
- *
- * COD is not SPX-only in the data — KiriminAja reports cod=true on 9 of 9 `regular` services. The
- * asymmetry that actually costs money is RETURNS: a refused COD parcel ships back free on SPX and
- * is billed to the merchant on the others. So the narrowing is a per-service boolean the platform
- * can flip, rather than `if (courier === "spx")` welded into the code — the day another courier
- * offers free returns, this becomes a tick box instead of a deploy.
- *
- * A service KiriminAja does not support COD on can never be switched on: `cod` is the ceiling.
- */
-export async function saveCodAllowed(updates: { courier: string; type: string; allowed: boolean }[]): Promise<{ ok: boolean; error?: string }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  const byCourier = new Map<string, Map<string, boolean>>();
-  for (const u of updates) {
-    const m = byCourier.get(u.courier) ?? new Map<string, boolean>();
-    m.set(u.type, u.allowed);
-    byCourier.set(u.courier, m);
-  }
-
-  const rows = await db.select().from(schema.platformCouriers);
-  for (const row of rows) {
-    const wanted = byCourier.get(row.courier);
-    if (!wanted) continue;
-    const services = (Array.isArray(row.services) ? row.services : []) as {
-      type: string; name: string; group: string; cod: boolean; codAllowed?: boolean;
-    }[];
-    const next = services.map((s) =>
-      typeof s === "object" && wanted.has(s.type)
-        ? { ...s, codAllowed: s.cod && wanted.get(s.type)! } // KiriminAja's flag is the ceiling
-        : s,
-    );
-    await db.update(schema.platformCouriers).set({ services: next }).where(eq(schema.platformCouriers.courier, row.courier));
-  }
-  // COD risk policy: which services may carry cash on delivery is the lever that decides who eats a
-  // refused-parcel return. A change here is a platform risk decision and must be auditable.
-  if (updates.length) await logPlatform(gate.admin, `Izin COD per-layanan diubah: ${updates.map((u) => `${u.courier}/${u.type}=${u.allowed ? "boleh" : "tidak"}`).join(", ")}`);
-  revalidatePath("/pengaturan");
-  return { ok: true };
-}
+// `saveCodAllowed` (per-service `codAllowed`) was removed in SHIP-CONFIG-1204 stage D: nothing read the
+// flag any more (COD is per-courier, chosen by the store; the platform sets on/off, cap and provinces
+// with `savePlatformCod`). The stored `services[].codAllowed` keys are inert history in the jsonb.
 
 // ---- KiriminAja aggregator: live connectivity test (platform key) ----
 // ---- AutoLaris payment gateway (TokoΦ subscription billing): live connectivity test ----

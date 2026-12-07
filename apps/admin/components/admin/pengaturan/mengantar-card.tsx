@@ -33,8 +33,8 @@ const STATE: Record<MengantarCardState["state"], { label: string; variant: React
   rotating: { label: "Memperbarui kunci", variant: "warning" },
 };
 
-/** `onOpenAlamat` jumps to Pengaturan → Alamat (the page owns which section is open). */
-export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = {}) {
+/** Akun pengiriman — last block of Pengaturan → Pengiriman, under the three setup steps. */
+export function MengantarCard() {
   const canOwn = useCan("settings:write");
   // undefined = still loading · null = this store is not on Mengantar (or the read failed) → render nothing.
   const [card, setCard] = React.useState<MengantarCardState | null | undefined>(undefined);
@@ -113,11 +113,6 @@ export function MengantarCard({ onOpenAlamat }: { onOpenAlamat?: () => void } = 
                     ? "Ongkir dan pengiriman pesanan toko ini (prepaid maupun COD) dihitung dan dikirim lewat Mengantar."
                     : card.checkout.reason}
                 </p>
-                {card.checkout.fix === "alamat" && onOpenAlamat && (
-                  <Button size="sm" variant="outline" className="mt-1" onClick={onOpenAlamat}>
-                    Buka Alamat Pengambilan
-                  </Button>
-                )}
               </div>
             </div>
             {state === "connected" && card.balance != null && card.balance <= 0 && (

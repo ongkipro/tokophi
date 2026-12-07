@@ -89,7 +89,7 @@ describe("SA-4 savePaymentChannels — the enforced toggle leaves an audit line"
   });
 
   it("every other platform-config writer still logs too — the class, not the instance", () => {
-    for (const name of ["saveGateways", "saveCouriers", "saveCodAllowed", "savePlatformCod"]) {
+    for (const name of ["saveGateways", "saveCouriers", "savePlatformCod"]) {
       expect(actionSource(ACTIONS, name), name).toMatch(/logPlatform\s*\(/);
     }
   });
