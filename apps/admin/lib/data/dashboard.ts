@@ -386,7 +386,7 @@ export type MoneyTile = { key: RangeKey; label: string; value: number; delta: nu
 // seller's goods value of every non-cancelled order placed, paid or not. It EXCLUDES ongkir on
 // non-Mengantar orders, the COD fee and its PPN (measured 2026-12-06 on the demo store: view
 // 69.221.000 vs total − tax 72.909.546). The old note said the opposite.
-export const SALES_TILE_NOTE = "nilai barang (Hak Seller) dari pesanan masuk, termasuk yang belum dibayar; tanpa ongkir dan biaya COD";
+export const SALES_TILE_NOTE = "omzet (Hak Seller) dari pesanan masuk, termasuk yang belum dibayar; pada pengiriman Mengantar sudah termasuk ongkir dan biaya COD";
 
 /**
  * "Uang masuk" — penjualan hari ini / 7 hari / 30 hari, each vs the SAME-LENGTH previous period.

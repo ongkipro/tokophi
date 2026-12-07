@@ -402,8 +402,8 @@ const accountClaim = accountClaimUrl();
       (disc > 0 ? '<div class="flex items-center justify-between text-emerald-600"><span>Diskon</span><span class="font-medium tabular-nums">−' + idr.format(disc) + "</span></div>" : "") +
       (taxExclusive ? '<div class="flex items-center justify-between"><span class="text-[var(--co-muted)]">PPN</span><span class="font-medium text-ink tabular-nums">' + idr.format(tax) + "</span></div>" : "") +
       (tax > 0 && !taxExclusive ? '<div class="flex items-center justify-between text-xs"><span class="text-[var(--co-muted)]">Termasuk PPN</span><span class="text-[var(--co-muted)] tabular-nums">' + idr.format(tax) + "</span></div>" : "") +
-      (codFeeBeforeVat > 0 ? '<div class="flex items-center justify-between"><span class="text-[var(--co-muted)]">Biaya COD</span><span class="font-medium text-ink tabular-nums">' + idr.format(codFeeBeforeVat) + "</span></div>" : "") +
-      (codFeeVat > 0 ? '<div class="flex items-center justify-between"><span class="text-[var(--co-muted)]">PPN biaya COD</span><span class="font-medium text-ink tabular-nums">' + idr.format(codFeeVat) + "</span></div>" : "") +
+      // One all-in line, PPN included (owner 2026-12-06) — same figure the checkout showed.
+      (codFeeBeforeVat + codFeeVat > 0 ? '<div class="flex items-center justify-between"><span class="text-[var(--co-muted)]">Biaya COD (termasuk PPN)</span><span class="font-medium text-ink tabular-nums">' + idr.format(codFeeBeforeVat + codFeeVat) + "</span></div>" : "") +
       (gatewayFee > 0 ? '<div class="flex items-center justify-between"><span class="text-[var(--co-muted)]">Biaya pembayaran</span><span class="font-medium text-ink tabular-nums">' + idr.format(gatewayFee) + "</span></div>" : "") +
       "</div>" +
       '<div class="mt-4 flex items-center justify-between border-t border-[var(--co-line)] pt-4">' +

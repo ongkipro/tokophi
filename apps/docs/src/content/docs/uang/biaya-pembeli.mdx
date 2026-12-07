@@ -16,7 +16,7 @@ Pembeli transfer langsung ke rekening Anda tanpa biaya admin. Untuk metode gatew
 | QRIS | 0,7% | Harga barang setelah diskon |
 | Virtual Account BCA | Rp6.500 | Per transaksi |
 | Virtual Account bank lain | Rp3.000 | Per transaksi |
-| COD (bayar di tempat) | 3%, minimal Rp2.500, ditambah PPN 11% atas biaya itu | Harga barang setelah diskon + ongkir |
+| COD (bayar di tempat) | 3,33% sudah termasuk PPN, minimal Rp2.775 | Harga barang setelah diskon + ongkir |
 
 Tabel yang sama, beserta harga langganan dan aturan penarikan, ada di [Biaya dan harga](/referensi/biaya/#biaya-yang-dibayar-pembeli). PPN barang yang Anda tagihkan tidak pernah ikut menjadi dasar perhitungan biaya.
 
@@ -30,20 +30,19 @@ Untuk menawarkan **Transfer Bank**, lengkapi rekening di **Pengaturan → Rekeni
 
 **COD.** Barang Rp100.000, ongkir Rp20.000.
 
-- Biaya COD: 3% × Rp120.000 = Rp3.600.
-- PPN biaya COD: 11% × Rp3.600 = Rp396.
-- Pembeli membayar Rp120.000 + Rp3.600 + Rp396 = Rp123.996 ke kurir.
+- Biaya COD (3,33% termasuk PPN): Rp3.996.
+- Pembeli membayar Rp120.000 + Rp3.996 = Rp123.996 ke kurir.
 
-**COD pesanan kecil.** Barang Rp50.000, ongkir Rp10.000. 3% × Rp60.000 = Rp1.800, di bawah minimum, jadi biaya COD menjadi Rp2.500. PPN-nya Rp275. Pembeli membayar Rp62.775.
+**COD pesanan kecil.** Barang Rp50.000, ongkir Rp10.000. 3,33% × Rp60.000 masih di bawah minimum, jadi biaya COD menjadi Rp2.775 (termasuk PPN). Pembeli membayar Rp62.775.
 
-Di semua contoh itu, yang masuk ke saldo Anda tetap harga barangnya. Lihat [Saldo dan penarikan](/uang/saldo-dan-penarikan/).
+Pembayaran Transfer Bank masuk langsung ke rekening Anda. Pada COD, seluruh uang yang ditagih kurir, termasuk ongkir dan biaya COD, masuk ke saldo akun Mengantar toko; Mengantar lalu memotong ongkir dan biaya COD-nya sendiri dari saldo itu.
 
 ## Yang dilihat pembeli
 
 Di ringkasan checkout, pembeli melihat **Subtotal**, **Ongkir**, lalu satu baris biaya sesuai metode yang dipilih:
 
 - **Biaya pembayaran** untuk QRIS dan Virtual Account.
-- **Biaya COD** dan **PPN biaya COD** untuk bayar di tempat.
+- **Biaya COD** (sudah termasuk PPN) untuk bayar di tempat.
 
 Angka **Total** di checkout sudah termasuk biaya itu. Setelah memesan dengan QRIS atau Virtual Account, halaman pembayaran menampilkan **Biaya admin** dan **Total bayar**, dengan pesan agar pembeli membayar persis sejumlah **Total bayar**.
 
@@ -54,7 +53,7 @@ Buka pesanan dari menu **Pesanan**. Kartu **Rekonsiliasi** di halaman detail mer
 - **Hasil barang** dan **Hak Seller**: bagian Anda.
 - **Ongkir dibayar pembeli** dan **Biaya kurir aktual**: ongkir yang ditagih dan tarif kurir yang benar-benar dipesan.
 - **Biaya gateway**: biaya pembayaran QRIS atau Virtual Account yang dibayar pembeli.
-- **Biaya COD** dan **PPN biaya COD**: hanya pada pesanan COD.
+- **Biaya COD** (sudah termasuk PPN): hanya pada pesanan COD.
 - **Total dibayar pembeli**: semua yang dibayar pembeli, termasuk biaya di atas.
 
 :::note[Catatan]

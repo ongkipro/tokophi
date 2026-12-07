@@ -26,7 +26,7 @@ const cod = [
   { title: `Semua kurir COD (${COD.courier} bawaan)`, body: `${COD.courier} menyala sebagai bawaan; Anda dapat menyalakan atau mematikan kurir COD lain sendiri di Pengaturan → Pengiriman.` },
   { title: `${COD.provinces.length} provinsi`, body: `${COD.provinces.join(", ")}.` },
   { title: `Maksimal ${COD.cap}`, body: "Dihitung dari total yang dibayar pembeli, termasuk ongkir dan biaya COD. Di atas batas ini, pilihan COD tidak muncul di checkout." },
-  { title: "Biaya & pencairan COD", body: "Biaya COD mengikuti tarif layanan kurir yang dipilih. Dana COD dari kurir cair langsung ke saldo akun pengiriman toko Anda." },
+  { title: "Biaya & pencairan COD", body: `Biaya COD ${FEES.cod}, dibayar pembeli. Dana COD dari kurir, termasuk biaya itu, cair langsung ke saldo akun pengiriman toko Anda.` },
   { title: "Bisa dimatikan", body: "COD adalah pilihan toko. Aktifkan bila Anda siap menerima pesanan bayar di tempat." },
 ] as const;
 

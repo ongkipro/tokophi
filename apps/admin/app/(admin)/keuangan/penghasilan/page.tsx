@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Clock, CheckCircle2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Card } from "@tokophi/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
-import { Button } from "@tokophi/ui/button";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
-import { getFinanceSummary, getEarnings, getChannelMix, type Period } from "@/lib/data/finance";
+import { getEarnings, getChannelMix, type Period } from "@/lib/data/finance";
 import { getReconciliationMismatches } from "@/lib/data/reconciliation";
 import { IDR, num } from "@tokophi/lib/format";
 import { PeriodTabs } from "./period-tabs";
@@ -30,13 +29,13 @@ export default async function PenghasilanPage({
   const raw = Number(sp.hari);
   const days: Period = (PERIODS as number[]).includes(raw) ? (raw as Period) : 30;
 
-  const [f, rows, channels, mismatches] = await Promise.all([
-    getFinanceSummary(days),
+  const [rows, channels, mismatches] = await Promise.all([
     getEarnings(days),
     getChannelMix(days),
     getReconciliationMismatches(),
   ]);
   const gross = rows.reduce((a, r) => a + r.gross, 0);
+  const net = rows.reduce((a, r) => a + r.net, 0);
   const shipping = rows.reduce((a, r) => a + r.shipping, 0);
   const orders = rows.reduce((a, r) => a + r.orders, 0);
   // `rows` now spans EVERY day in the window (zero-filled for the chart), so "how many days did I
@@ -45,7 +44,7 @@ export default async function PenghasilanPage({
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      <PageHeader title="Penghasilan" desc="Hasil penjualan — yang sudah cair dan yang masih ditahan." />
+      <PageHeader title="Penghasilan" desc="Omzet dan hasil bersih dari pesanan yang sudah dibayar." />
 
       <PeriodTabs days={days} />
       {mismatches.length > 0 && (
@@ -67,49 +66,35 @@ export default async function PenghasilanPage({
         </Alert>
       )}
 
-      {/* The split that gives this page its reason to exist. Same two figures as Keuangan's header,
-          deliberately: this page explains them, the summary only reports them. */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Card className="p-5">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="size-4 text-success" /> Sudah dilepas (riwayat)
-          </p>
-          <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.balance.available)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Saldo lama dari pesanan sebelum 1 Des 2026.</p>
-          <Button size="sm" variant="outline" className="mt-3" nativeButton={false} render={<Link href="/saldo" />}>
-            Lihat riwayat saldo <ArrowRight className="ml-1 size-3.5" />
-          </Button>
-        </Card>
-        <Card className="p-5">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="size-4 text-muted-foreground" /> Belum dilepas (riwayat)
-          </p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-muted-foreground">{IDR(f.balance.pending)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Catatan saldo lama yang belum dilepas saat sistem saldo platform dihentikan. Pesanan baru langsung dibayar ke rekening atau akun Mengantar Anda.
-          </p>
-        </Card>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Gross → deductions → net, the order a seller reconciles with their Mengantar wallet. The net is an
+          ESTIMATE (booking tariff or quoted ongkir, the order's own 3,33 % COD fee, plugin admin fee)
+          until Mengantar settlement is read. The frozen platform balance is history; it lives on /saldo. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="p-4">
-          <p className="text-xs text-muted-foreground tabular-nums">Hak Seller {days} hari</p>
+          <p className="text-xs text-muted-foreground tabular-nums">Omzet {days} hari</p>
           <p className="mt-1 text-xl font-bold tabular-nums">{IDR(gross)}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Ongkir dibayar pembeli</p>
-          <p className="mt-1 text-xl font-bold tabular-nums">{IDR(shipping)}</p>
+          <p className="text-xs text-muted-foreground">Potongan (perkiraan)</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-muted-foreground">{gross - net > 0 ? `−${IDR(gross - net)}` : IDR(0)}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Pesanan</p>
+          <p className="text-xs text-muted-foreground">Hasil bersih (perkiraan)</p>
+          <p className="mt-1 text-xl font-bold tabular-nums">{IDR(net)}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground">Pesanan dibayar</p>
           <p className="mt-1 text-xl font-bold tabular-nums">{num(orders)}</p>
         </Card>
       </div>
+      <p className="-mt-2 text-xs text-muted-foreground tabular-nums">
+        Omzet sudah termasuk ongkir {IDR(shipping)} dan biaya COD yang dibayar pembeli. Potongan = ongkir kurir + biaya COD + biaya admin pembayaran.
+      </p>
 
       <Card className="p-5">
         <p className="text-sm font-medium">Penghasilan harian</p>
         <p className="mb-3 text-xs text-muted-foreground">
-          Hak Seller per hari: nilai barang setelah diskon, dari pesanan yang sudah dibayar.
+          Omzet per hari dari pesanan yang sudah dibayar.
         </p>
         {activeDays === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">

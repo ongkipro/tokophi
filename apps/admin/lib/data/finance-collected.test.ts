@@ -93,4 +93,35 @@ suite("Keuangan sums collected money only (real Postgres, under RLS)", () => {
       expect(days.reduce((a, d) => a + d.orders, 0)).toBe(1);
     });
   });
+
+  // 0135 (owner 2026-12-06): on a Mengantar COD order everything the buyer paid lands in the seller's
+  // wallet, so Hak Seller (gross) = goods + ongkir + COD fee; the net subtracts the courier tariff and
+  // Mengantar's COD fee. Legacy orders keep their old figure (goods only, no deductions).
+  it("Mengantar COD: gross = goods + ongkir + COD fee; net = gross − courier tariff − COD fee; legacy unchanged", async () => {
+    await inTxn(async (tx) => {
+      const storeId = await mkStore(tx);
+      const [o] = await rows(tx, sql`
+        insert into orders (store_id, number, status, financial_status, placed_at, subtotal_idr, shipping_idr, total_idr, shipping_provider)
+        values (${storeId}, ${"FC-" + ++seq}, 'selesai', 'dibayar', now() - interval '1 hour', 100000, 20000, 123996, 'mengantar')
+        returning id`);
+      await rows(tx, sql`
+        insert into order_financials (store_id, order_id, goods_proceeds_idr, shipping_charged_idr,
+          cod_fee_before_vat_idr, cod_fee_vat_idr, cod_fee_final_idr, order_payable_idr)
+        values (${storeId}, ${o.id}, 100000, 20000, 3600, 396, 3996, 123996) returning id`);
+      await rows(tx, sql`
+        insert into shipment_bookings (store_id, order_id, provider_reference, courier, service_type, service_name,
+          shipping_charged_idr, status, accepted_at, mg_seller_price_idr)
+        values (${storeId}, ${o.id}, ${"FC-BOOK-" + ++seq}, 'spx', 'spx', 'SPX', 20000, 'accepted', now(), 17500) returning id`);
+      await mkOrder(tx, storeId, 50_000, { status: "selesai", financial: "dibayar", shipping: 10_000 }); // legacy
+      await asTenant(tx, storeId);
+
+      const s = await financeSummaryRows(T(tx), 30);
+      expect(s.revenue).toBe(123_996 + 50_000);
+      // courier tariff 17.500 (the booking's seller price), Mengantar COD fee 3.996.
+      expect(s.deductionsEst).toBe(17_500 + 3_996);
+      expect(s.netEst).toBe(123_996 - 17_500 - 3_996 + 50_000);
+      const days = await earningsRows(T(tx), 7);
+      expect(days.reduce((a, d) => a + d.net, 0)).toBe(s.netEst);
+    });
+  });
 });

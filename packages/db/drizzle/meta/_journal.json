@@ -946,6 +946,13 @@
       "when": 1787600013000,
       "tag": "0134_page_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1787600014000,
+      "tag": "0135_entitlement_gross_cod_net",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { codeOnly } from "../../../../test/source-code";
-import { COD_FEE_MIN_IDR, COD_FEE_RATE, calculateOrderFinance } from "@tokophi/lib/order-finance";
+import { COD_FEE_DISPLAY, COD_FEE_MIN_IDR, COD_FEE_RATE, calculateOrderFinance, codFeeAllIn } from "@tokophi/lib/order-finance";
 
 // THE CHECKOUT'S COD PREVIEW MUST PRICE THE SAME PARCEL THE ORDER API WILL (Task 8.29).
 //
@@ -15,7 +15,8 @@ const src = codeOnly(readFileSync(new URL("../pages/checkout.astro", import.meta
 
 describe("checkout.astro mirrors the engine's COD fee, floor included", () => {
   it("imports the rate and the floor from the engine and hands both to the inline script", () => {
-    expect(src).toMatch(/import\s*\{\s*COD_FEE_MIN_IDR\s*,\s*COD_FEE_RATE\s*\}\s*from\s*"@tokophi\/lib\/order-finance"/);
+    expect(src).toMatch(/import\s*\{[^}]*\bCOD_FEE_MIN_IDR\b[^}]*\bCOD_FEE_RATE\b[^}]*\bCOD_FEE_VAT_RATE\b[^}]*\}\s*from\s*"@tokophi\/lib\/order-finance"/);
+    expect(src).toMatch(/const\s+COD_FEE_VAT\s*=\s*COD_FEE_VAT_RATE/);
     expect(src).toMatch(/const\s+COD_FEE_MIN\s*=\s*COD_FEE_MIN_IDR/);
     expect(src).toMatch(/const\s+COD_FEE_PCT\s*=\s*COD_FEE_RATE/);
     // The scanner emits the attribute as `define : vars = { { … } }`.
@@ -24,6 +25,10 @@ describe("checkout.astro mirrors the engine's COD fee, floor included", () => {
 
   it("codCharges() floors at COD_FEE_MIN and multiplies by COD_FEE_PCT — no literal rate, no literal floor", () => {
     expect(src).toMatch(/function\s+codCharges\s*\(\s*\)\s*\{\s*var\s+ship\s*=\s*selectedShipping\s*\(\s*\)\s*;\s*var\s+beforeVat\s*=\s*Math\s*\.\s*max\s*\(\s*COD_FEE_MIN\s*,\s*Math\s*\.\s*round\s*\(\s*\(\s*omset\s*\(\s*\)\s*\+\s*ship\s*-\s*shipWaived\s*\(\s*ship\s*\)\s*\)\s*\*\s*COD_FEE_PCT\s*\)\s*\)/);
+    // One all-in line: the PPN uses the engine's rate and is folded into `fee` (no second row).
+    expect(src).toMatch(/var\s+vat\s*=\s*Math\s*\.\s*round\s*\(\s*beforeVat\s*\*\s*COD_FEE_VAT\s*\)/);
+    expect(src).toMatch(/fee\s*:\s*beforeVat\s*\+\s*vat\s*,\s*vat\s*:\s*0/);
+    expect(src).not.toMatch(/PPN biaya COD/);
     // The old body must be gone — and the pattern below must be able to see it (mutation self-check).
     const old = /var\s+beforeVat\s*=\s*Math\s*\.\s*round\s*\(\s*\(\s*omset\s*\(\s*\)\s*\+\s*selectedShipping\s*\(\s*\)\s*\)\s*\*\s*0\s*\.\s*03\s*\)/;
     expect(src).not.toMatch(old);
@@ -40,6 +45,16 @@ describe("checkout.astro mirrors the engine's COD fee, floor included", () => {
     expect(mirror(0)).not.toBe(bill.codFeeBeforeVatIdr); // the old formula — proves this test can fail
     const paid = calculateOrderFinance({ subtotalIdr: goods, shippingListIdr: ship, paymentKind: "cod" });
     expect(mirror(0)).toBe(paid.codFeeBeforeVatIdr);
+  });
+
+  // "3,33% termasuk PPN, min. Rp2.775" is a DISPLAY of the engine, never a second rate: the all-in fee
+  // equals codFeeFinalIdr on every base (both round the fee, then the PPN), and the floor is 2.500 × 1,11.
+  it("the 3,33% all-in display is exactly the engine's fee + PPN", () => {
+    expect(COD_FEE_DISPLAY).toEqual({ pct: "3,33%", minIdr: 2_775 });
+    for (const base of [1_000, 30_000, 83_333, 83_334, 100_000, 250_001, 1_999_999]) {
+      const f = calculateOrderFinance({ subtotalIdr: base, shippingListIdr: 0, paymentKind: "cod" });
+      expect(codFeeAllIn(base), String(base)).toBe(f.codFeeFinalIdr);
+    }
   });
 
   it("the engine's floor is the courier's Rp2.500, on the same base the mirror uses", () => {
