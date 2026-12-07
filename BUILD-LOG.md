@@ -8,6 +8,16 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-07 10:30 UTC] — DEPLOY · `9ba3efab` (PR #546 UI-1207) live; server cleanup · Main Session
+- CI 7/7; dump `/tmp/pre-ui1207-20261207T095637Z.dump` (`pg_restore --list` 1008 entries); Coolify `ur1cluuqtxghblub3hglwfhz`
+  finished 10:25 UTC; every app container on `9ba3efab` + healthy, migrate/seed `Exited (0)`; cron-tracking `ok:true`.
+- First probe exit 1 on **disk 69 % / 27 GB** (six shas × 8 images after today's five deploys). Cleanup by hand: removed the
+  TokoΦ images of every sha except the live `9ba3efab` and the rollback `30337d9b` (45 tags), dangling images, build cache
+  capped at 8 GB, and the older `/tmp/pre-*.dump` files (kept today's). `postgres:15-alpine` kept — it is `coolify-db`.
+  Result **39 % / 54 GB free**, RAM 2.1 GB available, probe **exit 0**; app/rich/affiliate/landing 200.
+- Finding for a follow-up PR (not done): images are 1.3–2.7 GB each (static landing 2.3 GB) because each copies the whole
+  monorepo `node_modules`; slimming the Dockerfile would cut build, deploy and disk churn.
+
 ### [2026-12-07 UTC] — UI-1207 · Seller + affiliate polish (branch `fix/seller-polish-1207`) · Main Session
 - Scope: open findings re-verified by two read-only audits against `main` `775b1843` (O-05, O-13–O-16 from
   `2026-11-16-seller-superadmin-ui-review.md`; affiliate/account from `2026-12-02-ui-review.md`).
