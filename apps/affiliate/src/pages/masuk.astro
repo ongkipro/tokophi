@@ -1,6 +1,6 @@
 ---
-// Sign in: email + password (ADR 0022). Plain form POST to itself — works with JS off. No password reset
-// by email exists (there is no mail provider): the page says who to ask instead.
+// Sign in: email + password (ADR 0022). Plain form POST to itself — works with JS off. "Lupa kata sandi?"
+// leads to the emailed reset link when the mail sender is configured, otherwise to support (ForgotPassword).
 import Layout from "../layouts/Layout.astro";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";

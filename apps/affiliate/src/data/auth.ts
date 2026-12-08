@@ -166,3 +166,96 @@ export async function changePassword(db: Db, accountId: string, sessionId: strin
     return { ok: true, signedOutOthers: others.length } as const;
   });
 }
+
+// ── Password reset by email (AFFILIATE-PW-RESET, 0136) ──────────────────────────────────────────────────
+//
+// A link is an OPAQUE 256-bit token (same shape as a session token); only its sha256 is stored, under its own
+// domain separator so a session token can never be presented as a reset token or the other way round.
+// `requestPasswordReset` answers the SAME for a known and an unknown address — the caller shows one sentence
+// either way, so the form cannot be used to learn who has an account. At most one LIVE link per account:
+// a new request retires the older ones (a leaked earlier email stops working).
+
+/** A reset link lives this long. */
+export const RESET_TTL_MIN = 30;
+
+export function hashResetToken(token: unknown): string | null {
+  if (typeof token !== "string" || !TOKEN.test(token)) return null;
+  return createHash("sha256").update(`affiliate-reset:${token}`).digest("hex");
+}
+
+/**
+ * Mint a reset link for `emailRaw`, or null when there is no ENABLED account for it. The caller must not
+ * reveal which happened. A disabled account gets no link (support decides about those).
+ */
+export async function requestPasswordReset(db: Db, emailRaw: unknown): Promise<{ token: string; name: string; email: string } | null> {
+  const email = normalizeEmail(emailRaw);
+  if (!email || emailError(email)) return null;
+  const a = schema.affiliateAccounts;
+  const [acc] = await db
+    .select({ id: a.id, name: a.name, email: a.email })
+    .from(a)
+    .where(and(eq(a.email, email), isNull(a.disabledAt)))
+    .limit(1);
+  if (!acc) return null;
+  const token = randomBytes(32).toString("base64url");
+  const r = schema.affiliatePasswordResets;
+  await db.transaction(async (tx) => {
+    await tx.update(r).set({ usedAt: sql`now()` }).where(and(eq(r.accountId, acc.id), isNull(r.usedAt)));
+    await tx.insert(r).values({ accountId: acc.id, tokenHash: hashResetToken(token)!, expiresAt: sql`now() + make_interval(mins => ${RESET_TTL_MIN})` });
+  });
+  return { token, name: acc.name, email: acc.email };
+}
+
+/** Is this link still usable? (For the page to show the form or "link kedaluwarsa" before any POST.) */
+export async function resetTokenLive(db: Db, token: unknown): Promise<boolean> {
+  const hash = hashResetToken(token);
+  if (!hash) return false;
+  const r = schema.affiliatePasswordResets;
+  const [row] = await db
+    .select({ id: r.id })
+    .from(r)
+    .innerJoin(schema.affiliateAccounts, eq(schema.affiliateAccounts.id, r.accountId))
+    .where(and(eq(r.tokenHash, hash), isNull(r.usedAt), gt(r.expiresAt, sql`now()`), isNull(schema.affiliateAccounts.disabledAt)))
+    .limit(1);
+  return !!row;
+}
+
+export type ResetResult = { ok: true; accountId: string } | { ok: false; error: string; field: "next" | "link" };
+
+/**
+ * Spend a link: ONE conditional UPDATE claims it (used_at is null and not expired), then the new password is
+ * written and EVERY session of the account is revoked — all in one transaction, so a failed password write
+ * leaves the link unspent.
+ */
+export async function resetPassword(db: Db, token: unknown, next: unknown): Promise<ResetResult> {
+  const hash = hashResetToken(token);
+  if (!hash) return { ok: false, error: LINK_DEAD, field: "link" };
+  const err = passwordError(next);
+  if (err) return { ok: false, error: err, field: "next" };
+  const r = schema.affiliatePasswordResets;
+  const a = schema.affiliateAccounts;
+  return db.transaction(async (tx) => {
+    const [claimed] = await tx
+      .update(r)
+      .set({ usedAt: sql`now()` })
+      .where(and(eq(r.tokenHash, hash), isNull(r.usedAt), gt(r.expiresAt, sql`now()`)))
+      .returning({ accountId: r.accountId });
+    if (!claimed) return { ok: false, error: LINK_DEAD, field: "link" } as const;
+    const [acc] = await tx
+      .update(a)
+      .set({ passwordHash: hashPassword(next as string) })
+      .where(and(eq(a.id, claimed.accountId), isNull(a.disabledAt)))
+      .returning({ id: a.id });
+    if (!acc) throw new ResetRollback(); // disabled meanwhile: undo the claim too
+    await tx
+      .update(schema.affiliateSessions)
+      .set({ revokedAt: sql`now()` })
+      .where(and(eq(schema.affiliateSessions.accountId, acc.id), isNull(schema.affiliateSessions.revokedAt)));
+    return { ok: true, accountId: acc.id } as const;
+  }).catch((e) => {
+    if (e instanceof ResetRollback) return { ok: false, error: LINK_DEAD, field: "link" } as const;
+    throw e;
+  });
+}
+class ResetRollback extends Error {}
+const LINK_DEAD = "Link ini sudah tidak berlaku. Minta link baru.";

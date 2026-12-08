@@ -29,6 +29,10 @@ vi.mock("@/lib/tenant", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ getSession: async () => ({ storeId: h.storeId, role: "owner" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+// `after()` runs the callback once the response is done; here it runs inline so the notice is observable.
+const notices = vi.hoisted(() => [] as unknown[]);
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
+vi.mock("@/lib/affiliate-notify", () => ({ notifyAffiliate: async (n: unknown) => void notices.push(n) }));
 
 const URL = process.env.TEST_DATABASE_URL;
 const suite = URL ? describe : describe.skip;
@@ -453,6 +457,40 @@ suite("getAffiliateProgram — totals are SQL over ALL rows; a ready commission 
       expect(p.commissions).toHaveLength(data.COMMISSION_LIST_CAP);
       expect(p.commissions.some((c) => c.id === oldReady)).toBe(true);
       expect(p.totals).toEqual({ readyIdr: 10000, readyCount: 1, commissionCount: data.COMMISSION_LIST_CAP + 1 });
+    });
+  });
+});
+
+suite("affiliate notices (AFFILIATE-NOTIFY) fire on a REAL change only", () => {
+  it("approve once ⇒ one 'approved'; approve again ⇒ nothing; reject ⇒ 'rejected'; paid ⇒ one 'paid'", async () => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      await tx.execute(sql`update affiliates set status = 'menunggu' where id = ${a.affiliateId}`);
+      h.storeId = a.storeId;
+      notices.length = 0;
+      expect(await act.setAffiliateStatus(a.affiliateId, "aktif")).toEqual({ ok: true });
+      expect(await act.setAffiliateStatus(a.affiliateId, "aktif")).toEqual({ ok: true });
+      expect(notices).toEqual([{ kind: "approved", affiliateId: a.affiliateId, storeId: a.storeId }]);
+      expect(await act.setAffiliateStatus(a.affiliateId, "ditolak")).toEqual({ ok: true });
+      expect(notices.at(-1)).toMatchObject({ kind: "rejected" });
+      const n = notices.length;
+      expect(await act.setAffiliateStatus(a.affiliateId, "nonaktif")).toEqual({ ok: true });
+      expect(notices).toHaveLength(n); // no email for a deactivation
+      const cid = await a.commission({ eligible: "past" });
+      expect(await act.markCommissionPaid(cid, "BCA 123")).toEqual({ ok: true });
+      expect(await act.markCommissionPaid(cid)).toMatchObject({ ok: false });
+      expect(notices.filter((x) => (x as { kind: string }).kind === "paid")).toEqual([{ kind: "paid", commissionId: cid, storeId: a.storeId, note: "BCA 123" }]);
+    });
+  });
+
+  it("another store's affiliate produces no notice", async () => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      const b = await store(tx);
+      h.storeId = b.storeId;
+      notices.length = 0;
+      expect(await act.setAffiliateStatus(a.affiliateId, "aktif")).toMatchObject({ ok: false });
+      expect(notices).toEqual([]);
     });
   });
 });

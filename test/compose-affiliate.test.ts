@@ -105,3 +105,20 @@ describe("the other halves of the switch are forwarded too", () => {
     expect(vars.filter((v) => !keys!.has(v))).toEqual([]);
   });
 });
+
+// The mail sender reads its env inside @tokophi/lib/mail (via an `env` parameter), so the source scan above
+// cannot see it. Both services that send must forward both variables, EMPTY by default (sender OFF).
+describe("transactional email reaches the services that send it", () => {
+  it.each(["affiliate", "admin"])("%s forwards CF_EMAIL_ACCOUNT_ID and CF_EMAIL_TOKEN, empty by default", (svc) => {
+    const keys = serviceEnvKeys(compose, svc);
+    expect(keys?.has("CF_EMAIL_ACCOUNT_ID")).toBe(true);
+    expect(keys?.has("CF_EMAIL_TOKEN")).toBe(true);
+    const block = svc === "affiliate" ? serviceLines(svc).join("\n") : compose;
+    expect(block).toMatch(/CF_EMAIL_TOKEN: \$\{CF_EMAIL_TOKEN:-\}/);
+  });
+  it("the mail module still reads exactly those two names", () => {
+    const src = read(path.join(ROOT, "packages/lib/src/mail.ts"));
+    expect(src).toMatch(/env\.CF_EMAIL_ACCOUNT_ID/);
+    expect(src).toMatch(/env\.CF_EMAIL_TOKEN/);
+  });
+});

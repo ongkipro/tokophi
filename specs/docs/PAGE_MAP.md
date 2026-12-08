@@ -55,7 +55,7 @@
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 9 | — | 1 |
 | Akun TokoΦ (buyer account, account.tokophi.com, SSR auth — ADR 0016) | 11 | — | 5 |
-| Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) | 10 | — | 2 |
+| Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) | 12 | — | 2 |
 
 ## Seller (merchant panel) — `apps/admin`
 
@@ -289,14 +289,15 @@
 
 ## Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) — `apps/affiliate`
 
-10 pages · 0 layouts · 0 API routes
+12 pages · 0 layouts · 0 API routes
 
 ### Pages
 
 | URL | what it is | kind | file | client component(s) | lib/data | lib/actions (page + client) | gate (page) | gate (client) | dyn | tests |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `/404` | Not found — also what another account's programme answers. | page | `apps/affiliate/src/pages/404.astro` | — | — | — | — | — |  | — |
-| `/akun` | 'Akun' — who is signed in, change password (revokes every other session), sign out. No reset by email (no mail provider). | page | `apps/affiliate/src/pages/akun.astro` | — | `auth` | — | `rate-limit` | — |  | — |
+| `/akun` | 'Akun' — who is signed in, change password (rate-limited, revokes every other session), sign out. | page | `apps/affiliate/src/pages/akun.astro` | — | `auth` | — | `rate-limit` | — |  | — |
+| `/atur-sandi` | Set a new password from an emailed one-time link (?t=, 30 min, sha256 stored, one conditional UPDATE); revokes every session (AFFILIATE-PW-RESET, 0136). | page | `apps/affiliate/src/pages/atur-sandi.astro` | — | `auth` | — | `rate-limit` | — |  | — |
 | `/belum-dibuka` | The one page a CLOSED affiliate area answers (503) while AFFILIATE_APP_URL is unset. Reads no row. | page | `apps/affiliate/src/pages/belum-dibuka.astro` | — | — | — | — | — |  | — |
 | `/daftar` | Sign-up: name, email, WhatsApp, password (scrypt). Rate-limited per IP (signup bucket, fails closed). | page | `apps/affiliate/src/pages/daftar.astro` | — | `auth` | — | — | — |  | — |
 | `/gabung` | 'Gabung toko' — apply to ONE store's programme by slug (`?toko=`): a `menunggu` row with the account's own name + WhatsApp; 5 attempts/account/hour in the DB; a same-phone row the seller added is never taken over. | page | `apps/affiliate/src/pages/gabung.astro` | — | `affiliate` | — | — | — |  | — |
@@ -304,6 +305,7 @@
 | `/` | 'Ringkasan' — the affiliate's totals across stores (siap / ditahan / dibayar), each programme with status, code and share link `<store>/?ref=CODE`. | page | `apps/affiliate/src/pages/index.astro` | — | `affiliate` | — | — | — |  | `packages/lib/src/provider-label.test.ts` |
 | `/keluar` | POST — revokes this session row and deletes the cookie. | endpoint | `apps/affiliate/src/pages/keluar.ts` | — | `auth` | — | — | — |  | — |
 | `/komisi` | 'Komisi' — one commission ledger across MY programmes, filterable by state; order number and money only, no buyer data. | page | `apps/affiliate/src/pages/komisi.astro` | — | `affiliate` | — | — | — |  | — |
+| `/lupa-sandi` | 'Lupa kata sandi' — request a reset link by email; same answer for every address; per-IP + per-address caps; support fallback when the mail sender is off. | page | `apps/affiliate/src/pages/lupa-sandi.astro` | — | `auth` | — | — | — |  | — |
 | `/masuk` | Sign-in: email + password. IP cap + per-account failure streak (surface `affiliate`), opaque session token, sha256 stored. | page | `apps/affiliate/src/pages/masuk.astro` | — | — | — | — | — |  | `apps/affiliate/src/lib/availability.test.ts` |
 | `/toko/[id]` | One of MY programmes: status, code, share link, rate/hold, totals, masked payout account, commission history. Another account's id answers 404. | page | `apps/affiliate/src/pages/toko/[id].astro` | — | `affiliate` | — | — | — |  | — |
 | `/undangan` | Accept a seller's invitation (`?t=`, 7 days, single use, sha256 stored): ONE conditional UPDATE binds the row to this account after a confirmation screen. | page | `apps/affiliate/src/pages/undangan.astro` | — | `affiliate` | — | — | — |  | — |

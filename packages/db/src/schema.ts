@@ -1945,6 +1945,22 @@ export const affiliateSessions = pgTable(
   },
   (t) => [index("affiliate_sessions_account_idx").on(t.accountId)],
 );
+/** One-time password reset links (0136, AFFILIATE-PW-RESET). Only sha256(token) is stored; redeemed by one
+ *  conditional UPDATE (`used_at is null and expires_at > now()`). RLS on with no policy, like the accounts. */
+export const affiliatePasswordResets = pgTable(
+  "affiliate_password_resets",
+  {
+    id: pk(),
+    accountId: uuid()
+      .notNull()
+      .references(() => affiliateAccounts.id, { onDelete: "cascade" }),
+    tokenHash: text().notNull().unique(),
+    createdAt: createdAt(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: ts(),
+  },
+  (t) => [index("affiliate_password_resets_account_idx").on(t.accountId)],
+);
 export const affiliates = pgTable(
   "affiliates",
   {

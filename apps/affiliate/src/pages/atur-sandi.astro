@@ -1,0 +1,62 @@
+---
+// Set a new password from an emailed link (AFFILIATE-PW-RESET, 0136). The token is in `?t=`; the middleware
+// already sends `Referrer-Policy: no-referrer` and `no-store`, so it does not leak through a Referer or a
+// cache. The link is spent by ONE conditional UPDATE (data/auth.ts `resetPassword`), which also revokes every
+// session; the user then signs in with the new password.
+import Layout from "../layouts/Layout.astro";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Button } from "@tokophi/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
+import PasswordField from "../components/PasswordField.astro";
+import { db } from "@tokophi/db";
+import { rateLimit } from "@tokophi/lib/cache";
+import { PASSWORD_MIN, resetPassword, resetTokenLive } from "../data/auth";
+import { clientIp } from "../lib/session";
+
+const token = Astro.url.searchParams.get("t") ?? "";
+let done = false;
+let error: { field: "next" | "link"; text: string } | null = null;
+if (Astro.request.method === "POST") {
+  if (!rateLimit(`pwreset:set:${clientIp(Astro.request, Astro.clientAddress)}`, 20, 3_600_000).ok) {
+    error = { field: "link", text: "Terlalu banyak percobaan. Coba lagi dalam 1 jam." };
+  } else {
+    const f = await Astro.request.formData();
+    const r = await resetPassword(db, token, String(f.get("next") ?? ""));
+    if (r.ok) done = true;
+    else error = { field: r.field, text: r.error };
+  }
+}
+const live = done || error?.field === "next" ? true : error ? false : await resetTokenLive(db, token);
+---
+<Layout title="Atur kata sandi baru">
+  <div class="mx-auto flex max-w-md flex-col gap-5">
+    <h1>Atur kata sandi baru</h1>
+    <Card>
+      <CardContent>
+        {done ? (
+          <div class="flex flex-col gap-4">
+            <Alert variant="success" role="status">
+              <AlertTitle>Kata sandi sudah diganti</AlertTitle>
+              <AlertDescription>Semua perangkat sudah dikeluarkan. Masuk lagi dengan kata sandi baru.</AlertDescription>
+            </Alert>
+            <a class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground" href="/masuk">Masuk</a>
+          </div>
+        ) : !live ? (
+          <div class="flex flex-col gap-4">
+            <Alert variant="destructive"><AlertTitle>{error?.text ?? "Link ini sudah tidak berlaku. Minta link baru."}</AlertTitle></Alert>
+            <a class="inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-medium" href="/lupa-sandi">Minta link baru</a>
+          </div>
+        ) : (
+          <form method="post" novalidate class="flex flex-col gap-4">
+            <div class="flex min-w-0 flex-col gap-2">
+              <PasswordField id="next" name="next" label="Kata sandi baru" autocomplete="new-password" minlength={PASSWORD_MIN} error={error?.field === "next" ? error.text : null} describedBy="next-help" autofocus>
+                <p class="text-sm text-muted-foreground" id="next-help">Minimal {PASSWORD_MIN} karakter.</p>
+              </PasswordField>
+            </div>
+            <Button type="submit" className="min-h-11">Simpan kata sandi</Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  </div>
+</Layout>

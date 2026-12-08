@@ -192,6 +192,10 @@ services:
       # Affiliate TokoΦ (ADR 0022) — origin of apps/affiliate; the Affiliate screen's "Undang ke akun
       # affiliate" links point there. MUST equal the `affiliate` service's value. Empty = button hidden.
       AFFILIATE_APP_URL: ${AFFILIATE_APP_URL:-}
+      # Transactional email (@tokophi/lib/mail): affiliate status / payout notices. Same two values as the
+      # `affiliate` service; both empty = no email is sent (the in-app state is unchanged).
+      CF_EMAIL_ACCOUNT_ID: ${CF_EMAIL_ACCOUNT_ID:-}
+      CF_EMAIL_TOKEN: ${CF_EMAIL_TOKEN:-}
       # T-9 / UX-1 — same holder id the storefront reads (see the storefront service's note). The
       # admin uses it for ONE thing: prefilling an empty /tema canvas from the holder's template of
       # the same type, so a new merchant starts from the platform default instead of a blank page.
@@ -518,6 +522,11 @@ services:
       AFFILIATE_APP_URL: ${AFFILIATE_APP_URL:-}
       # Share links: `<slug>.<this>/?ref=CODE` (empty = tokophi.id, the code default).
       STOREFRONT_BASE_DOMAIN: ${STOREFRONT_BASE_DOMAIN:-}
+      # Transactional email (@tokophi/lib/mail, Cloudflare Email Sending, AFFILIATE-PW-RESET): the account id
+      # and a SEND-ONLY token ("Email Sending Write"). Both empty = sender OFF: "Lupa kata sandi?" keeps the
+      # support route and no notification is sent. Same two values on `admin` (affiliate notifications).
+      CF_EMAIL_ACCOUNT_ID: ${CF_EMAIL_ACCOUNT_ID:-}
+      CF_EMAIL_TOKEN: ${CF_EMAIL_TOKEN:-}
     expose:
       - "4330"
     labels:

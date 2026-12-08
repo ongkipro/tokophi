@@ -7,6 +7,8 @@ import { uniqueViolationConstraint } from "@tokophi/lib/pg-errors";
 import { emailError, nameError, normalizeEmail, normalizeName, normalizePhone } from "@tokophi/lib/validate";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { notifyAffiliate } from "@/lib/affiliate-notify";
 import { isUuid } from "@/lib/uuid";
 import { requireCapability } from "@/lib/rbac";
 import { withCurrentTenant, withTenant } from "@/lib/tenant";
@@ -89,14 +91,28 @@ export async function setAffiliateStatus(id: string, status: "aktif" | "ditolak"
   const { storeId } = await requireCapability("affiliates:write");
   if (!["aktif", "ditolak", "nonaktif"].includes(status)) return { ok: false, error: "Status tidak dikenal." };
   if (!isUuid(id)) return { ok: false, error: "Affiliate tidak ditemukan." };
-  const rows = await withTenant(storeId, (db) =>
-    db
-      .update(schema.affiliates)
-      .set(status === "aktif" ? { status, approvedAt: sql`coalesce(${schema.affiliates.approvedAt}, now())` } : { status })
-      .where(and(eq(schema.affiliates.id, id), eq(schema.affiliates.storeId, storeId)))
-      .returning({ id: schema.affiliates.id }),
-  );
-  if (!rows.length) return { ok: false, error: "Affiliate tidak ditemukan." };
+  const a = schema.affiliates;
+  const outcome = await withTenant(storeId, async (db) => {
+    // The previous status, under the row lock, so a notice goes out only on a real change (a second click
+    // on "Setujui" must not email the affiliate again).
+    const [prev] = await db
+      .select({ status: a.status })
+      .from(a)
+      .where(and(eq(a.id, id), eq(a.storeId, storeId)))
+      .for("update")
+      .limit(1);
+    if (!prev) return null;
+    await db
+      .update(a)
+      .set(status === "aktif" ? { status, approvedAt: sql`coalesce(${a.approvedAt}, now())` } : { status })
+      .where(and(eq(a.id, id), eq(a.storeId, storeId)));
+    return { changed: prev.status !== status };
+  });
+  if (!outcome) return { ok: false, error: "Affiliate tidak ditemukan." };
+  // After the commit, outside the request: an email never slows or fails the seller's click.
+  if (outcome.changed && (status === "aktif" || status === "ditolak")) {
+    after(() => notifyAffiliate({ kind: status === "aktif" ? "approved" : "rejected", affiliateId: id, storeId }));
+  }
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -237,6 +253,8 @@ export async function markCommissionPaid(id: string, note?: string): Promise<Res
       .returning({ id: c.id }),
   );
   if (!rows.length) return { ok: false, error: "Komisi ini belum siap dibayar (pesanan belum selesai atau masih masa retur)." };
+  // The UPDATE's own WHERE (status = 'pending') makes this fire once per commission.
+  after(() => notifyAffiliate({ kind: "paid", commissionId: id, storeId, note: note?.trim() || null }));
   revalidatePath(PATH);
   return { ok: true };
 }
