@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 20:50 UTC] — DEPLOY `7907ebe5` (PR #556 VOLUM-UI-1208 admin contract + product text limits) live · Main Session
+- CI 7/7 (after rebasing onto #555); dump `/tmp/pre-volum-20261208T203002Z.dump` (1017 entries, `pg_restore --list` OK); Coolify
+  `bthokz3t4ljrus92ar4tvm57` finished 20:48 UTC. Every app container on `7907ebe5` and healthy; migrate and seed `Exited (0)`; no
+  migration (137). The live Seller bundle carries the 70/180 product text limit (server chunk + editor client chunk), the live Super
+  Admin bundle carries Update Log v1.17.0; `app.` and `rich.` `/login` answer 200. Probe exit 0 (disk 35 %).
+- Cleanup: kept `7907ebe5` + rollback `5709abfd` (removed `ef20d8ee`, `95f5ddc0`), image + builder prune, removed `/tmp/pre-ulog-*.dump`;
+  disk 31 %. PR #555 (SUPPORT-EMAIL-1208 parked, TASKS) merged before it as `0e7fccc2`.
+
 ### [2026-12-08 20:38 UTC] — DOCS (`PANDUAN-OVERHAUL-1209` / `P0-3`) · Full Panduan TokoΦ UI/UX, post-SOM content, screenshots & Afiliasi/Akun Pembeli guides (branch `feat/panduan-overhaul-1209`) · Main Session (Antigravity)
 - **Scope:** Complete audit & overhaul of `apps/docs` (`panduan.tokophi.com`) covering all 53 documentation pages, UI/UX refinements (`design-taste` / `writer` / `ui-validation` / `astro-development`), 24 fresh zero-PII WebP screenshots without frame-in-frame, and full coverage for Plugins (AutoLaris BYOK & Kelola CRM), Promo & Pemasaran, Program Afiliasi (Seller & `affiliate.tokophi.com`), and Akun Pembeli (`account.tokophi.com` with honest dormant disclosure + Seller `Pengaturan → Layanan Pembeli`).
 - **UI/UX & Infra (`apps/docs/`):**
