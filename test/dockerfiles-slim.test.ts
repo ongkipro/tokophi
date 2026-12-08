@@ -63,5 +63,7 @@ describe("production images ship built output, not the build stage", () => {
     for (const p of ["packages/db", "packages/lib", "apps/admin/public/products", "apps/admin/public/journal"]) expect(db).toContain(`COPY ${p} `);
     // compose runs `cd packages/db && …` from the image WORKDIR: it must be /app, as in the old image.
     expect(db.match(/^WORKDIR (.+)$/gm)?.at(-1)).toBe("WORKDIR /app");
+    // The seeds write into the uploads volume the (non-root) Seller later deletes from: same uid.
+    expect(db).toMatch(/^USER node$/m);
   });
 });
