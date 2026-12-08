@@ -29,16 +29,9 @@ import { pct } from "@tokophi/lib/format";
  *   value    24px / 700 / tabular-nums   ← the one thing the tile exists to say
  *   label    14px / 500 / muted          ← what the figure IS (no icon beside it — volum contract)
  *   caption  12px / 400 / muted at 75%   ← what it is measured against
- * The label used to be 14px, i.e. only 1,7× smaller than the figure and the SAME colour as the
- * caption, so a tile read as three near-equal lines. 12/500 against 12/400-at-75% separates label
- * from caption by weight and value rather than by inventing a fourth type size, and doubles the
- * figure's lead over both.
- *
- * ⚠️ `deltaUp` EXISTS BECAUSE `null >= 0` IS `true` IN JAVASCRIPT. Both files wrote
- * `delta === null ? null : delta >= 0` by hand, which is one hand-written comparison away, in either
- * file, from painting an emerald ↗ over an em dash on a store that has never sold anything. It is a
- * one-line function so that there is one line to get wrong, not two — the same "patch the class, not
- * the instance" rule the tenant and password code in this repo already follow.
+ * The label is 14/500 muted and the caption 12/400 at 75%: weight and size both separate them, so the
+ * tile reads as one figure with two quiet lines, never three near-equal ones. No icon beside the label
+ * (volum contract 2026-12-08): the label already names the figure.
  */
 export function deltaUp(delta: number | null): boolean | null {
   return delta === null ? null : delta >= 0;
@@ -52,6 +45,7 @@ export function deltaUp(delta: number | null): boolean | null {
 const TONE = {
   neutral: "bg-muted text-muted-foreground",
   good: "bg-success/10 text-success",
+  warn: "bg-warning/10 text-warning",
   bad: "bg-destructive/10 text-destructive",
 } as const;
 
@@ -117,7 +111,9 @@ export function KpiTile({
         <div className="min-w-0">
           {/* leading-none, so the 4px caption gap is 4px of ink rather than 4px plus half a line box
               of the 24px figure's leading — the group was reading looser than it measured. */}
-          <div className="text-2xl leading-none font-bold tracking-[-0.02em] tabular-nums">{value}</div>
+          {/* truncate + title: a long IDR figure in a 4-up grid ellipsises on one line instead of
+              wrapping with no leading (Gemini review 2026-12-08); the full value stays on hover. */}
+          <div className="truncate text-2xl leading-tight font-bold tracking-[-0.02em] tabular-nums" title={value}>{value}</div>
           {caption ? <div className="mt-1 text-xs text-muted-foreground/75">{caption}</div> : null}
         </div>
         {aside}

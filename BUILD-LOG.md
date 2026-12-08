@@ -8,6 +8,35 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 22:10 UTC] — VOLUM-UI-1208 review fixes (Gemini 4 Neon xhigh) (branch `fix/volum-review-1208`) · Main Session
+- Independent review by **Gemini 4 Neon xhigh** (`agy --sandbox --mode plan --model gemini-4-neon-xhigh`, diffs inline; first run
+  failed on a headless tool prompt, rerun with "no tools"). 9 findings, all verified against code/data and fixed:
+  - P1 short description had no grandfather (old editor allowed 200) → `productTextProblem(input, stored)` grandfathers BOTH fields,
+    compared after `trim()`; `updateProduct` passes the RLS-read row (`title`, `shortDescription`); editor sends raw values.
+  - P1 trim mismatch → one `clean()` on both sides; `productFields` stores `title`/`shortDescription` trimmed.
+  - P1 `copyTitle` split surrogate pairs / double space → `fitText()` cuts on `Intl.Segmenter` graphemes and trims; duplicate also fits
+    the short description.
+  - P2 counter showed `/{titleMax}` → counter always `/70` (and `/180`), only the input stop grows for legacy text.
+  - P2 KPI meaning lost → `pillClass("warn")` added; inventori "perlu restok" / "tidak bisa dibeli", pencairan policy
+    "sebelum diterima"; KpiTile value `truncate leading-tight` + `title`.
+  - P2 guards bypassable → `admin-contract.test.ts` rewritten on the TypeScript AST: order-independent class tokens over every string,
+    `size-N` or `h-N w-N`, tint via any `cn()` expression (neutral `active && "bg-muted"` allowed), arbitrary radius/text sizes,
+    `bg-[linear-gradient]`, Button `h|size-1..7`, `<select>` by JSX element; scans `.ts` + `apps/*/lib`. `ui-primitive-library.test.ts`
+    reads module specifiers (static, side-effect, re-export, `import()`, `require()`, subpaths; comments ignored). The stricter guard
+    found one more 14px select (`apps/admin/lib/theme/puck-field-overrides.tsx`) — fixed.
+  - P3 KpiTile docblock contradiction fixed. `product-text.test.ts` bounded function slices + asserts `assertProductText(input, owned)`.
+- Mutation proof (each red, original green): old StatCard `accent ?? …`, reordered tile, `h-9 w-9` tile, select after an arrow handler,
+  `rounded-[12px]`, `text-[10.5px]`, `bg-[linear-gradient]`, `rounded-2xl` in a lib file, Button `size-7`, `import("antd/es/button")`,
+  side-effect radix CSS, `require("react-icons/fa")`, Base UI outside packages/ui; product-text: slice copy, no short grandfather, no trim,
+  `owned` not passed. False positives stay green: `bg-primary-foreground` box, commented import.
+- CI caught one more on the first push: the AST guard read the v1.17.1 Update Log PROSE ("…rounded-[12px]…") as classes. Class strings
+  are now only strings with no sentence punctuation or capitalised word; bracketed variants (`data-[state=open]:rounded-2xl`) are
+  stripped before the check — both proven (prose green, variant red). The local run had predated the dev-logs edit; rerun on the final
+  tree before pushing.
+- Verification: `test:db` **308 files / 2753 tests** (rerun on the final tree); tsc + eslint clean; standalone builds swept (Seller 6 + Super Admin 3 affected routes
+  × 390/1366, 0 failures); inventori pills rendered with a product set to 0 on the clone and restored exactly (diffed). Super Admin Update
+  Log v1.17.1.
+
 ### [2026-12-08 20:50 UTC] — DEPLOY `7907ebe5` (PR #556 VOLUM-UI-1208 admin contract + product text limits) live · Main Session
 - CI 7/7 (after rebasing onto #555); dump `/tmp/pre-volum-20261208T203002Z.dump` (1017 entries, `pg_restore --list` OK); Coolify
   `bthokz3t4ljrus92ar4tvm57` finished 20:48 UTC. Every app container on `7907ebe5` and healthy; migrate and seed `Exited (0)`; no
