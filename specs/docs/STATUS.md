@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-08 06:49 UTC — Production = `b26d9c86`** (PR #548), **137 migrations `0000`–`0136`** (`0136_affiliate_password_resets`). Affiliate self-service password reset by email (`/lupa-sandi` → one-time 30-min link → `/atur-sandi`) and affiliate notices (approved / rejected / commission paid) are LIVE: Cloudflare Email Sending from `noreply@tokophi.com`, `CF_EMAIL_ACCOUNT_ID` + `CF_EMAIL_TOKEN` set in Coolify on `affiliate` + `admin`. DMARC `p=none` + `rua` (monitoring). Probe exit 0, disk 40 %.
+>
 > **2026-12-07 10:25 UTC — Production = `9ba3efab`** (PR #546 UI-1207), 136 migrations `0000`–`0135` (no new migration). Seller/affiliate polish: voucher schedule toggle, phone layouts (Pelanggan, Keranjang, Follow-up, Saldo, Navigasi), Pengaturan section in URL, affiliate "Siap dibayar" from SQL, Super Admin store list uncapped. test:db 2693/2693. Probe exit 0; disk 39 % / 54 GB free after keeping only the live + previous image sha.
 >
 > **2026-12-07 04:53 UTC — Production = `30337d9b`**, 136 migrations `0000`–`0135`. SHIP-CONFIG-1204 shipped in four deploys: COD shown as 3,33 % incl. PPN and Hak Seller = gross with estimated net (0135, `e488eb54`); Super Admin one Pengiriman menu with the COD cap/province editor (`c6053e64`); Seller Pengiriman in 3 steps, free shipping on Diskon, KiriminAja-era COD code removed (`30337d9b`). Probe exit 0 after a manual build-cache cleanup (74 % → 55 %).

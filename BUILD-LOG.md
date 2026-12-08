@@ -8,6 +8,18 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 06:55 UTC] — DEPLOY · `b26d9c86` (PR #548 AFFILIATE-PW-RESET + AFFILIATE-NOTIFY) live · Main Session
+- Workstation IP changed to 182.253.122.67: Vultr firewall rule #14 (SSH /32) added; rule #13 (118.99.113.0) left for the owner to decide.
+- Coolify env `CF_EMAIL_ACCOUNT_ID` + `CF_EMAIL_TOKEN` created via the API straight from `secrets-env` (value never printed);
+  in-container check: `affiliate` and `admin` both see lengths 32 / 53.
+- CI 7/7; dump `/tmp/pre-affmail-20261208T061908Z.dump` (1008 entries); Coolify `pjcuw33ickcciho3gmf9yjca` finished 06:48 UTC; every
+  app container on `b26d9c86` + healthy, migrate/seed `Exited (0)`; production **137 migrations**, `affiliate_password_resets`
+  RLS on. Probe exit 0.
+- Live: `/masuk` links "Lupa kata sandi?" to `/lupa-sandi` (form, not the support box); a request for an unregistered address
+  answered "Cek email Anda" and minted no row (0 rows); a junk `/atur-sandi` link answers "sudah tidak berlaku" with
+  `no-referrer` + `no-store`; 0 console errors. No test account was created in production.
+- Cleanup: images kept for `b26d9c86` + rollback `9ba3efab`; older dump removed; disk 40 % / 55 GB free.
+
 ### [2026-12-08 UTC] — AFFILIATE-PW-RESET + AFFILIATE-NOTIFY · email via Cloudflare (branch `feat/affiliate-email-1207`) · Main Session
 - **Setup (owner + agent, 2026-12-07):** Workers Paid; Cloudflare Email Sending onboarded for `tokophi.com` (`cf-bounce.` MX/SPF/DKIM;
   apex Google Workspace MX/SPF unchanged); DMARC changed by the agent from Cloudflare's `p=reject` to
