@@ -453,8 +453,12 @@ in one stage and ships a fresh `node:24-alpine` runtime stage with only the buil
 | Seller (`apps/admin`) | 2.88 GB | 0.32 GB | Next `output: "standalone"` traced server + `.next/static` + `public/`; `CMD node apps/admin/server.js` |
 | Super Admin | 2.72 GB | 0.31 GB | same, `apps/super-admin/server.js` |
 | `migrate` / `seed` (`packages/db/Dockerfile`, new) | 2.88 GB (the Seller image) | 0.38 GB | `packages/db` + `packages/lib` + drizzle-kit, tsx, sharp, seed source images |
-| Storefront / Landing | 2.33 GB | 0.59 / 0.56 GB | `dist/` + prod deps of that workspace only |
-| Account / Affiliate | 1.28 GB | 0.72 GB | same (already multi-stage; `--legacy-peer-deps` now drops the unused `next` peer) |
+| Storefront / Landing | 2.33 GB | 0.48 / 0.44 GB | `dist/` + prod deps of that workspace only |
+| Account / Affiliate | 1.28 GB | 0.60 GB | same (already multi-stage; `--legacy-peer-deps` now drops the unused `next` peer) |
+
+Astro apps list `typescript`, `@astrojs/check`, `tailwindcss` and `@tailwindcss/vite` as **devDependencies**
+(2026-12-08 review): they run at build/check time only (`dist/server` imports none of them), so the
+`--omit=dev` runtime install leaves them out. `npm test` / CI install dev deps, so `astro check` is unaffected.
 
 What to know when operating it:
 - **No `tsx`, `npm` or source in the Seller container any more.** Operator scripts (`verify-ledger`,
@@ -466,7 +470,8 @@ What to know when operating it:
 - **Uploads**: the Seller server still runs from `/app/apps/admin` (standalone `chdir`), so the
   `tokophi-uploads` volume path is unchanged; it runs as uid 1000, which already owns the volume's files.
   The 4 files the old root process had written (2026-12-07) were `chown`ed to 1000:1000 before the first
-  slim deploy (2026-12-08), so `deleteMedia` can unlink every file on the volume.
+  slim deploy (2026-12-08), so `deleteMedia` can unlink every file on the volume. The db-jobs image runs as
+  `node` too, so the seeds' WebP files land as uid 1000 (guarded in `test/dockerfiles-slim.test.ts`).
 - **Rollback**: Coolify keeps the previous sha's images; redeploying the previous commit restores the old
   image shape exactly.
 

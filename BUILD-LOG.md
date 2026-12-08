@@ -8,6 +8,23 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 11:10 UTC] — DEPLOY `e7d875ee` (PR #550 OPS-3-SLIM) live + self-review fixes (branch `ops/slim-images-review`) · Main Session
+- **Deploy:** CI 7/7; dump `/tmp/pre-slim-20261208T103804Z.dump` (1017 entries); Coolify `wlggllwntg4vzlqo2ajifa8j` finished
+  11:02 UTC. Image sizes ON THE SERVER: admin 324 MB, super-admin 307 MB, storefront 593 MB, landing 559 MB, account/affiliate
+  721 MB, migrate/seed 377 MB, docs 80 MB. All app containers on `e7d875ee`, healthy, running as `node`, 0 errors in logs;
+  migrate + seed `Exited (0)`; cron-tracking `ok:true`; probe exit 0 (ongkir search + rates); app/rich/landing/storefront
+  home + checkout/affiliate/panduan 200, account 503 (dormant by design); 0 console errors on 4 pages; a product image
+  and its `?w=400` variant served by the new Seller server (sharp). Before the deploy the 4 root-owned files on the uploads
+  volume were chowned to 1000 (0 left). Cleanup: kept `e7d875ee` + rollback `b26d9c86`; disk **49 % → 36 %**.
+- **Self-review findings, fixed in a follow-up:**
+  1. The db-jobs image ran the seeds as **root**, so seeded WebP files in the shared uploads volume would be root-owned and the
+     now non-root Seller could not delete them. → `USER node` in `packages/db/Dockerfile` + guard (red without it). Proved: full
+     seed chain on a fresh clone wrote 25/25 files as uid 1000.
+  2. Astro apps shipped `typescript`, `@astrojs/check`, `tailwindcss`, `@tailwindcss/vite` (build/check-only; 0 imports from
+     `dist/server`) as runtime deps. → moved to devDependencies; lockfile changes flags only (no version change);
+     `npm audit --omit=dev` unchanged (3 moderate, same as main). Images: storefront 593→475 MB, landing 559→441 MB,
+     account/affiliate 721→604 MB. All four run HEALTHY with the compose probes; storefront/landing/affiliate routes 200.
+
 ### [2026-12-08 UTC] — OPS-3-SLIM · multi-stage production images (branch `ops/slim-images`) · Main Session
 - **Why:** each deploy shipped 1.3–2.9 GB per service (the build stage itself: monorepo + all dev deps + npm cache); the VPS
   disk hit 69–74 % on multi-deploy days. Measured on production 2026-12-08 (`docker system df -v`): Seller/migrate/seed

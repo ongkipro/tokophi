@@ -46,6 +46,9 @@ COPY packages/sections/package.json ./packages/sections/package.json
 COPY apps/admin/public/products ./apps/admin/public/products
 COPY apps/admin/public/journal ./apps/admin/public/journal
 RUN mkdir -p apps/admin/public/uploads && chown -R node:node apps/admin/public/uploads
+# The seeds WRITE WebP files into the shared uploads volume. Run as `node` (uid 1000) — the same user the
+# Seller server runs as since OPS-3 — or every seeded file is root-owned and `deleteMedia` cannot unlink it.
+USER node
 # WORKDIR stays /app, like the old Seller image: the compose `command:`s start with `cd packages/db`, and the
 # documented operator runs use `docker exec -w /app/packages/db`.
 CMD ["sh", "-c", "cd packages/db && npx drizzle-kit migrate"]

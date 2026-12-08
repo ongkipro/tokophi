@@ -10,15 +10,15 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.12",
     "@astrojs/node": "^11.1.9",
     "@tokophi/lib": "*",
     "astro": "^7.4.5",
-    "cookie": "^2.0.1",
-    "typescript": "^5.9.3"
+    "cookie": "^2.0.1"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@tailwindcss/vite": "^4",
-    "tailwindcss": "^4"
+    "tailwindcss": "^4",
+    "typescript": "^5.9.3"
   }
 }
