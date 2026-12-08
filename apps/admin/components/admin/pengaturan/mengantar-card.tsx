@@ -144,7 +144,7 @@ export function MengantarCard() {
             <div data-mengantar-invoices className="space-y-2 rounded-lg border bg-muted/20 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-foreground">Tagihan &amp; pencairan COD Mengantar</span>
-                <Badge variant="outline" className="text-[11px]">Baca-saja</Badge>
+                <Badge variant="outline" className="text-xs">Baca-saja</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
                 Ringkasan saldo, tagihan ongkir, dan pencairan COD ditarik baca-saja dari akun Mengantar toko. Penarikan dana dilakukan langsung di dashboard Mengantar.
@@ -166,7 +166,7 @@ export function MengantarCard() {
                           <td className="py-1.5 pr-3 font-mono">{inv.code ?? inv.id}</td>
                           <td className="py-1.5 pr-3 text-muted-foreground">{inv.type ?? "—"}</td>
                           <td className="py-1.5 pr-3">
-                            <Badge variant="outline" className="text-[11px]">{inv.status ?? "—"}</Badge>
+                            <Badge variant="outline" className="text-xs">{inv.status ?? "—"}</Badge>
                           </td>
                           <td className="py-1.5 text-right tabular-nums">{inv.amount == null ? "—" : IDR(inv.amount)}</td>
                         </tr>

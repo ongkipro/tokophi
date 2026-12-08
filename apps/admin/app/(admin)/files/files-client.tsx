@@ -81,7 +81,7 @@ export function FilesClient({ media, total, page, pageSize }: { media: MediaItem
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}
-          className={`flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-8 text-center transition-colors ${drag ? "border-primary bg-primary/5" : "border-border"}`}
+          className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-8 text-center transition-colors ${drag ? "border-primary bg-primary/5" : "border-border"}`}
         >
           {/* The busy state matters more here than anywhere else in the app: this is the only dropzone,
               it takes MULTIPLE files, and the conversion runs server-side. Without it a merchant drops
@@ -123,7 +123,7 @@ export function FilesClient({ media, total, page, pageSize }: { media: MediaItem
               </div>
               <div className="p-2">
                 <div className="truncate text-xs font-medium" title={m.filename}>{m.filename}</div>
-                <div className="text-[11px] text-muted-foreground">{kb(m.sizeBytes)}{m.width ? ` · ${m.width}×${m.height}` : ""}</div>
+                <div className="text-xs text-muted-foreground">{kb(m.sizeBytes)}{m.width ? ` · ${m.width}×${m.height}` : ""}</div>
               </div>
             </Card>
           ))}

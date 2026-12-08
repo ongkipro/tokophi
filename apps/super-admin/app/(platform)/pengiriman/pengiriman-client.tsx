@@ -97,7 +97,7 @@ function Readiness({ steps, env }: { steps: MgReadinessStep[]; env: string }) {
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: MgTone }) {
   return (
-    <div className="rounded-xl border bg-card p-3">
+    <div className="rounded-lg border bg-card p-3">
       <div className={cn("text-2xl leading-none font-bold tabular-nums", value > 0 && tone === "problem" && "text-destructive", value > 0 && tone === "wait" && "text-warning")}>{value}</div>
       <div className="mt-1 text-xs text-muted-foreground">{label}</div>
     </div>
@@ -300,7 +300,7 @@ export function PengirimanClient({
                     <TableCell>
                       <Badge variant={TONE[v.tone]}>{v.label}</Badge>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
+                    <TableCell className="font-mono text-sm tabular-nums">
                       {r.sellerId ?? "—"}
                       <div className="text-muted-foreground">
                         {r.partnerId ?? "—"} · kunci {r.keyHint ? `…${r.keyHint}` : "—"}
@@ -502,7 +502,7 @@ export function PengirimanClient({
                 <TableBody>
                   {shareRules.map((rule) => (
                     <TableRow key={rule.id}>
-                      <TableCell className="font-mono text-xs uppercase">{rule.courier}</TableCell>
+                      <TableCell className="font-mono text-sm tabular-nums uppercase">{rule.courier}</TableCell>
                       <TableCell className="text-right tabular-nums">{rule.partnerBaseBps}</TableCell>
                       <TableCell className="text-right tabular-nums">{rule.partnerExtraBps}</TableCell>
                       <TableCell className="text-right tabular-nums">{rule.platformTakeBps}</TableCell>

@@ -154,7 +154,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
               value={f.productId}
               onChange={(e) => set("productId", e.target.value)}
               disabled={!canWrite}
-              className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base md:text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             >
               {editor.products.length === 0 && <option value="">— tidak ada produk aktif —</option>}
               {editor.products.map((p) => (

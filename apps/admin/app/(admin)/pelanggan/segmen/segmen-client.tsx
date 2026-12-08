@@ -33,16 +33,16 @@ import {
   DropdownMenuSeparator,
 } from "@tokophi/ui/dropdown-menu";
 
-/** Pilih ikon + warna tint berdasarkan nama segmen. */
-function segmentVisual(name: string): { Icon: typeof Users; tint: string } {
+/** The segment's glyph, picked from its name. Plain and muted (volum contract: no tinted icon tiles). */
+function segmentVisual(name: string): { Icon: typeof Users } {
   const n = name.toLowerCase();
-  if (n.includes("vip")) return { Icon: Crown, tint: "bg-warning/10 text-warning" };
-  if (n.includes("loyal")) return { Icon: Sparkles, tint: "bg-primary/10 text-primary" };
-  if (n.includes("baru")) return { Icon: UserPlus, tint: "bg-success/10 text-success" };
-  if (n.includes("belum")) return { Icon: AlertTriangle, tint: "bg-muted text-muted-foreground" };
-  if (n.includes("churn") || n.includes("risiko")) return { Icon: TrendingDown, tint: "bg-destructive/10 text-destructive" };
-  if (n.includes("kota")) return { Icon: MapPin, tint: "bg-info/10 text-info" };
-  return { Icon: Users, tint: "bg-muted text-muted-foreground" };
+  if (n.includes("vip")) return { Icon: Crown };
+  if (n.includes("loyal")) return { Icon: Sparkles };
+  if (n.includes("baru")) return { Icon: UserPlus };
+  if (n.includes("belum")) return { Icon: AlertTriangle };
+  if (n.includes("churn") || n.includes("risiko")) return { Icon: TrendingDown };
+  if (n.includes("kota")) return { Icon: MapPin };
+  return { Icon: Users };
 }
 
 function SegmentActions({ segment }: { segment: CustSegment }) {
@@ -72,7 +72,7 @@ function SegmentActions({ segment }: { segment: CustSegment }) {
         <DropdownMenuContent align="end">
           {/* No segment membership model exists (memberCount is a stored count, not an evaluated rule),
               so there is nothing to list — honest disabled rather than a no-op. */}
-          <DropdownMenuItem disabled className="opacity-60"><Users /> Lihat pelanggan<span className="ml-auto text-[10px] text-muted-foreground">segera</span></DropdownMenuItem>
+          <DropdownMenuItem disabled className="opacity-60"><Users /> Lihat pelanggan<span className="ml-auto text-xs text-muted-foreground">segera</span></DropdownMenuItem>
           {canWrite && <DropdownMenuItem onClick={() => setEditOpen(true)}><Sparkles /> Edit</DropdownMenuItem>}
           {canWrite && <DropdownMenuSeparator />}
           {canWrite && <DropdownMenuItem variant="destructive" disabled={pending} onClick={() => setConfirmOpen(true)}><TrendingDown /> Hapus</DropdownMenuItem>}
@@ -132,15 +132,13 @@ function EditSegmentDialog({ segment, onOpenChange }: { segment: CustSegment; on
 }
 
 function SegmentCard({ segment }: { segment: CustSegment }) {
-  const { Icon, tint } = segmentVisual(segment.name);
+  const { Icon } = segmentVisual(segment.name);
   const up = segment.growth >= 0;
 
   return (
     <Card className="gap-3 p-4 transition-shadow hover:shadow-md hover:ring-foreground/15">
       <div className="flex items-start justify-between gap-2">
-        <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", tint)}>
-          <Icon className="size-5" />
-        </div>
+        <Icon aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
         <SegmentActions segment={segment} />
       </div>
 

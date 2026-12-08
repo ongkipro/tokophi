@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Ban, CircleCheck, RotateCcw, Send, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
+import { Card, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
@@ -15,12 +15,13 @@ import { Textarea } from "@tokophi/ui/textarea";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@tokophi/ui/dialog";
-import { cn } from "@tokophi/ui/lib/utils";
+
 import { IDR, dateShort, num, timeAgo } from "@tokophi/lib/format";
 
 import type { RefundRow, RefundStatus, RefundSummary } from "@/lib/data";
 import { processRefund, markRefundPaid, rejectRefund } from "@/lib/actions";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { KpiTile, pillClass } from "@tokophi/ui/admin/kpi-tile";
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 // REFUND QUEUE (Task 8.31) — a paid prepaid order that was cancelled or returned owes the BUYER
@@ -144,27 +145,16 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className={cn(owedCount && "border-destructive/40")}>
-          <CardContent className="pt-5">
-            <div className="text-xs text-muted-foreground">Wajib dikembalikan</div>
-            <div className={cn("mt-1 text-2xl font-bold tabular-nums", owedCount && "text-destructive")}>{IDR(owed)}</div>
-            <p className="mt-1 text-[11px] text-muted-foreground">{num(owedCount)} refund terbuka (menunggu + diproses).</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-5">
-            <div className="text-xs text-muted-foreground">Menunggu diproses</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums">{IDR(summary.pendingAmount)}</div>
-            <p className="mt-1 text-[11px] text-muted-foreground">{num(summary.pendingCount)} belum disentuh operator.</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-5">
-            <div className="text-xs text-muted-foreground">Sudah dikembalikan</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums">{IDR(summary.paidAmount)}</div>
-            <p className="mt-1 text-[11px] text-muted-foreground">{num(summary.paidCount)} refund selesai.</p>
-          </CardContent>
-        </Card>
+        {/* KpiTile (volum contract): label · value · caption. "Wajib dikembalikan" says its verdict in
+            words beside the figure, so the red border it used to carry is not the only signal. */}
+        <KpiTile
+          label="Wajib dikembalikan"
+          value={IDR(owed)}
+          badge={owedCount ? <span className={pillClass("bad")}>perlu ditransfer</span> : undefined}
+          caption={`${num(owedCount)} refund terbuka (menunggu + diproses).`}
+        />
+        <KpiTile label="Menunggu diproses" value={IDR(summary.pendingAmount)} caption={`${num(summary.pendingCount)} belum disentuh operator.`} />
+        <KpiTile label="Sudah dikembalikan" value={IDR(summary.paidAmount)} caption={`${num(summary.paidCount)} refund selesai.`} />
       </div>
 
       <Card>

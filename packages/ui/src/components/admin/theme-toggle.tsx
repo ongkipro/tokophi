@@ -47,7 +47,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label="Ganti tema"
       className={cn(HIT, className)}
     >
-      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </Button>
   );
 }

@@ -149,7 +149,7 @@ export function PipelineClient({ leads: LEADS, templates }: { leads: Lead[]; tem
           const total = leads.reduce((sum, l) => sum + l.value_idr, 0);
           return (
             <div key={col.stage} className="flex min-w-[260px] flex-1 flex-col">
-              <div className="overflow-hidden rounded-t-xl">
+              <div className="overflow-hidden rounded-t-lg">
                 <div className={`h-1 w-full ${col.accent}`} />
               </div>
               <div className="flex items-center justify-between gap-2 rounded-b-none border-x border-t bg-muted/40 px-3 py-2">
@@ -161,7 +161,7 @@ export function PipelineClient({ leads: LEADS, templates }: { leads: Lead[]; tem
                   {IDR(total, { compact: true })}
                 </span>
               </div>
-              <div className="flex flex-1 flex-col gap-3 rounded-b-xl border-x border-b bg-muted/20 p-3">
+              <div className="flex flex-1 flex-col gap-3 rounded-b-lg border-x border-b bg-muted/20 p-3">
                 {leads.length === 0 ? (
                   <p className="py-6 text-center text-xs text-muted-foreground">
                     Belum ada prospek

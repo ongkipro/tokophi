@@ -28,9 +28,7 @@ export function RouteDenied({
     <div className="mx-auto flex max-w-2xl items-center justify-center py-16">
       <Card className="w-full">
         <CardContent className="space-y-4 py-8 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/12">
-            <ShieldAlert className="size-6 text-destructive" aria-hidden="true" />
-          </div>
+          <ShieldAlert className="mx-auto size-8 text-destructive" aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="text-lg font-semibold">Halaman ini di luar peran Anda</h1>
             {/* The same sentence the action gate speaks, from the same function. */}

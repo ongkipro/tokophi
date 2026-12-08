@@ -103,7 +103,7 @@ export function FrontDoorShell({
           {/* `overscroll-contain`: gulir yang mentok di sini TIDAK diteruskan ke halaman, jadi tak
               ada efek karet di belakangnya. */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground lg:mt-6">{eyebrow}</p>
+            <p className="mt-4 font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground lg:mt-6">{eyebrow}</p>
             {/* Satu-satunya `h1` halaman ini — lantai a11y yang dijaga `admin-h1-floor.test.ts`. */}
             <h1 className="mt-2 text-[clamp(1.75rem,3.4vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.035em]">{title}</h1>
             <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted-foreground">{lead}</p>
@@ -159,7 +159,7 @@ export function FrontDoorShell({
 function ProofLine({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <li className="grid grid-cols-[5.5rem_1fr] gap-4">
-      <span className="pt-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-white/40">{k}</span>
+      <span className="pt-0.5 font-mono text-xs uppercase tracking-[0.16em] text-white/40">{k}</span>
       <span>{children}</span>
     </li>
   );

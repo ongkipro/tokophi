@@ -10,9 +10,7 @@ export default function PlatformNotFound() {
     <div className="mx-auto flex max-w-2xl items-center justify-center py-16">
       <Card className="w-full">
         <CardContent className="space-y-4 py-8 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
-            <SearchX className="size-6 text-muted-foreground" aria-hidden="true" />
-          </div>
+          <SearchX className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="text-lg font-semibold">Data tidak ditemukan</h1>
             <p className="text-sm text-muted-foreground">Toko, tiket, atau halaman ini sudah tidak ada atau tautannya salah.</p>

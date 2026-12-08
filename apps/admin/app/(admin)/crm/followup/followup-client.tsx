@@ -17,8 +17,7 @@ import {
   PackageCheck,
   Star,
   Repeat,
-  MessageCircle,Clock,
-  AlertTriangle,
+  MessageCircle,
   Eye,
   ChevronDown,
   type LucideIcon,
@@ -221,29 +220,21 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
       {
         label: "Menunggu",
         value: menunggu,
-        icon: Clock,
-        tint: "bg-warning/10 text-warning",
         valueClass: "",
       },
       {
         label: "Telat",
         value: telat,
-        icon: AlertTriangle,
-        tint: "bg-destructive/10 text-destructive",
         valueClass: "text-destructive",
       },
       {
         label: "Terkirim",
         value: terkirim,
-        icon: Send,
-        tint: "bg-info/10 text-info",
         valueClass: "",
       },
       {
         label: "Dibalas",
         value: dibalas,
-        icon: MessageCircle,
-        tint: "bg-success/10 text-success",
         valueClass: "text-success",
       },
     ];
@@ -293,18 +284,10 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
       {/* stat cards */}
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
+          <Card key={s.label} className="gap-0 px-4 py-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-muted-foreground">
                 {s.label}
-              </span>
-              <span
-                className={cn(
-                  "flex size-8 items-center justify-center rounded-lg",
-                  s.tint,
-                )}
-              >
-                <s.icon className="size-4" />
               </span>
             </div>
             <div
@@ -328,7 +311,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
               {TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
                   {t.label}
-                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[t.key]}
                   </span>
                 </TabsTrigger>
@@ -423,7 +406,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                   <TableCell>
                     <div className="flex items-center gap-2.5">
                       <Avatar className="hidden size-8 sm:flex">
-                        <AvatarFallback className="bg-muted text-[11px] font-medium">
+                        <AvatarFallback className="bg-muted text-xs font-medium">
                           {initials(f.customer)}
                         </AvatarFallback>
                       </Avatar>

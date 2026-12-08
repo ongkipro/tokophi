@@ -32,7 +32,7 @@ export function AddressPlate({ initialSlug, claimable = false }: { initialSlug?:
 
   return (
     <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/40">{claimable ? "Alamat tokomu" : "Alamat toko di TokoΦ"}</p>
+      <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/40">{claimable ? "Alamat tokomu" : "Alamat toko di TokoΦ"}</p>
       <div className="mt-3 flex items-baseline gap-px overflow-hidden rounded-lg border border-white/12 bg-white/[0.04] px-4 py-3.5 font-mono text-[clamp(0.95rem,1.5vw,1.15rem)]">
         {/* Bagian yang DIMILIKI merchant terang; domain induk redup — hierarki itu memberi tahu
             bagian mana yang sedang mereka pilih tanpa satu kata penjelasan pun. */}

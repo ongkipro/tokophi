@@ -139,7 +139,7 @@ export function PaymentView({ detail }: { detail: PaymentDetail }) {
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">Menyiapkan instruksi pembayaran…</p>
       )}
-      <p className="mt-2 text-[11px] text-muted-foreground">Tagihan #{detail.number} · bayar sebelum kedaluwarsa.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Tagihan #{detail.number} · bayar sebelum kedaluwarsa.</p>
     </div>
   );
 }

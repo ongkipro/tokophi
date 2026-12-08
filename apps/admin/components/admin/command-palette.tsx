@@ -236,12 +236,12 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1 text-left">Cari…</span>
-        <kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-medium tabular-nums">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd className="rounded border bg-background px-1.5 py-0.5 text-xs font-medium tabular-nums">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       {/* mobile: an icon (the inline dropdown used to vanish below md — no search on a phone).
           HIT extends the 32px box to a 40px tap zone without spending topbar width (F-F11). */}
       <Button variant="ghost" size="icon" className={`${HIT} md:hidden`} aria-label="Cari" aria-haspopup="dialog" onClick={(e) => openPalette(e.currentTarget)}>
-        <Search className="size-[18px]" aria-hidden="true" />
+        <Search className="size-4" aria-hidden="true" />
       </Button>
 
       <Dialog open={open} onOpenChange={(o) => { if (o) setOpen(true); else close(); }}>
@@ -298,7 +298,7 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
                 const hid = `${listId}-g-${g.key.replace(/\s+/g, "-")}`;
                 return (
                   <div key={g.key} role="group" aria-labelledby={hid} className="mb-1 last:mb-0">
-                    <div id={hid} className="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <div id={hid} className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
                       {g.key}
                       {g.hidden > 0 && <span className="normal-case tracking-normal"> · {g.rows.length + g.hidden} hasil</span>}
                     </div>
@@ -320,7 +320,7 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
                             isActive ? "bg-primary/10 text-foreground" : "text-foreground/90 hover:bg-muted",
                           )}
                         >
-                          <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", isActive ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
+                          <span className={cn("flex size-4 shrink-0 items-center justify-center", isActive ? "text-primary" : "text-muted-foreground")}>
                             <Icon className="size-4" aria-hidden="true" />
                           </span>
                           <span className="min-w-0 flex-1">
@@ -343,7 +343,7 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
             </div>
           </div>
           <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
-          <div className="hidden items-center gap-3 border-t bg-muted/30 px-3.5 py-2 text-[11px] text-muted-foreground sm:flex">
+          <div className="hidden items-center gap-3 border-t bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground sm:flex">
             <span className="flex items-center gap-1"><ArrowUp className="size-3" aria-hidden="true" /><ArrowDown className="size-3" aria-hidden="true" /> pilih</span>
             <span className="flex items-center gap-1"><CornerDownLeft className="size-3" aria-hidden="true" /> buka</span>
             <span className="ml-auto">esc tutup</span>

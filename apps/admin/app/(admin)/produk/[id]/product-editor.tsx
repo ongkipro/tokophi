@@ -1,6 +1,7 @@
 "use client";
 import { refusalOr } from "@/lib/gate-error";
 import { loadedStock } from "@/lib/loaded-stock";
+import { PRODUCT_SHORT_DESC_MAX, PRODUCT_TITLE_MAX, productTextProblem } from "@/lib/product-text";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
@@ -124,6 +125,9 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const [name, setName] = React.useState(product?.name ?? "");
   const [description, setDescription] = React.useState(product?.description ?? "");
   const [shortDescription, setShortDescription] = React.useState(product?.shortDescription ?? "");
+  // 70 (lib/product-text.ts). A listing saved before the limit keeps its longer title editable down
+  // to 70 — the input never truncates what is already there; the server accepts it only unchanged.
+  const titleMax = Math.max(PRODUCT_TITLE_MAX, product?.name.length ?? 0);
 
   const [price, setPrice] = React.useState(String(product?.price ?? ""));
   const [compareAt, setCompareAt] = React.useState(product?.compareAt ? String(product.compareAt) : "");
@@ -352,6 +356,11 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
     }
     if (!name.trim()) {
       toast.error("Nama produk wajib diisi");
+      return;
+    }
+    const textProblem = productTextProblem({ name: name.trim(), shortDescription: shortDescription.trim() }, product?.name);
+    if (textProblem) {
+      toast.error(textProblem);
       return;
     }
     // Serialise ONCE, up front: it is both the payload and — on success — the new dirty baseline, so
@@ -660,14 +669,14 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               <div className="grid gap-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="p-judul">Judul</Label>
-                  <span className={`text-xs tabular-nums ${counterClass(name.length, 100)}`}>
-                    {num(name.length)}/100
+                  <span className={`text-xs tabular-nums ${counterClass(name.length, titleMax)}`}>
+                    {num(name.length)}/{titleMax}
                   </span>
                 </div>
                 <Input
                   id="p-judul"
                   value={name}
-                  maxLength={100}
+                  maxLength={titleMax}
                   onChange={(e) => { setName(e.target.value); runAutoFill(e.target.value, category, description); }}
                   placeholder="Contoh: Kaos Polos Premium Cotton"
                 />
@@ -679,14 +688,14 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               <div className="grid gap-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="p-short-desc">Deskripsi Singkat</Label>
-                  <span className={`text-xs tabular-nums ${counterClass(shortDescription.length, 200)}`}>
-                    {num(shortDescription.length)}/200
+                  <span className={`text-xs tabular-nums ${counterClass(shortDescription.length, PRODUCT_SHORT_DESC_MAX)}`}>
+                    {num(shortDescription.length)}/{PRODUCT_SHORT_DESC_MAX}
                   </span>
                 </div>
                 <Textarea
                   id="p-short-desc"
                   value={shortDescription}
-                  maxLength={200}
+                  maxLength={PRODUCT_SHORT_DESC_MAX}
                   onChange={(e) => setShortDescription(e.target.value)}
                   placeholder="Satu kalimat pemikat — tampil di dekat harga."
                   className="min-h-16"
@@ -738,7 +747,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={m.url} alt={`${product!.name} ${i + 1}`} loading="lazy" className="size-full object-cover" />
                       {i === 0 && (
-                        <span className="absolute left-1 top-1 rounded bg-foreground/80 px-1.5 py-0.5 text-[10px] font-medium text-background">
+                        <span className="absolute left-1 top-1 rounded bg-foreground/80 px-1.5 py-0.5 text-xs font-medium text-background">
                           Utama
                         </span>
                       )}
@@ -762,7 +771,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                       onClick={() => fileRef.current?.click()}
                       className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/40 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground disabled:opacity-50"
                     >
-                      {uploading ? <span className="text-[10px]">Mengunggah…</span> : (<><ImagePlus className="size-5" /><span className="text-[10px]">Unggah</span></>)}
+                      {uploading ? <span className="text-xs">Mengunggah…</span> : (<><ImagePlus className="size-5" /><span className="text-xs">Unggah</span></>)}
                       <span className="sr-only">Klik untuk memilih gambar, atau seret gambar ke area ini</span>
                     </button>
                   )}
@@ -1323,7 +1332,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   <Label htmlFor="p-material" className="text-xs">Bahan / Material</Label>
                   <Input id="p-material" value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="mis. Katun, Rayon" className="h-9" />
                 </div>
-                <p className="text-[11px] text-muted-foreground">Warna &amp; ukuran diambil otomatis dari varian · brand dari toko · kondisi = Baru.</p>
+                <p className="text-xs text-muted-foreground">Warna &amp; ukuran diambil otomatis dari varian · brand dari toko · kondisi = Baru.</p>
               </div>
 
               <div className="grid gap-2">

@@ -5,13 +5,7 @@ import { timeAgo } from "@tokophi/lib/format";
 const ICON: Record<Activity["kind"], typeof Eye> = {
   order: ShoppingBag, visitor: Eye, review: Star, stock: PackageMinus, signup: UserPlus,
 };
-const TONE: Record<Activity["kind"], string> = {
-  order: "text-success bg-success/12",
-  visitor: "text-info bg-info/12",
-  review: "text-warning bg-warning/15",
-  stock: "text-destructive bg-destructive/12",
-  signup: "text-primary bg-primary/12",
-};
+// Plain muted icon beside the line (volum contract: no colour-filled icon tiles). The words carry the kind.
 
 // No "pengunjung online" counter here: the storefront has no session tracking
 // (`analytics_events` exists in the schema but is empty and has no writer), so any
@@ -34,9 +28,7 @@ export function LiveActivity({ items }: { items: Activity[] }) {
           const Icon = ICON[a.kind];
           return (
             <li key={a.id} className="flex gap-3">
-              <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${TONE[a.kind]}`}>
-                <Icon className="size-3.5" />
-              </span>
+              <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm leading-snug">{a.text}</p>
                 {/* `timeAgo()` is the one string on this card that changes without anybody acting:

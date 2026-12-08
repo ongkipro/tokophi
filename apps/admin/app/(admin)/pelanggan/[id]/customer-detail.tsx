@@ -304,8 +304,8 @@ export function CustomerDetail({
                 {timeline.map((t, i) => (
                   <li key={i} className="flex gap-3">
                     <div className="relative flex flex-col items-center">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                        <t.icon className="size-4" />
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground">
+                        <t.icon aria-hidden className="size-4" />
                       </span>
                       {i < timeline.length - 1 && (
                         <span className="mt-1 w-px flex-1 bg-border" />

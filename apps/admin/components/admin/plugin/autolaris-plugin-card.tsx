@@ -275,7 +275,7 @@ export function AutolarisPluginCard({
                 {copiedUrl ? "Tersalin" : "Salin"}
               </Button>
             </div>
-            <code className="block break-all rounded bg-background px-2 py-1 font-mono text-[11px] text-foreground">
+            <code className="block break-all rounded bg-background px-2 py-1 font-mono text-xs text-foreground">
               {state.callbackUrlPreview}
             </code>
             <p>
