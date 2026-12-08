@@ -1,0 +1,29 @@
+---
+title: "Program Afiliasi"
+seoTitle: "Program Afiliasi TokoΦ: Panduan Seller dan Afiliator"
+description: "Pelajari cara kerja Program Afiliasi TokoΦ untuk Seller yang ingin memperluas penjualan dan afiliator yang ingin mendapat komisi di affiliate.tokophi.com."
+routes: ["/affiliate", "/pengaturan"]
+affiliateRoutes: ["/", "/komisi", "/gabung"]
+storefrontRoutes: ["/affiliate"]
+verified: 2026-12-09
+---
+
+import Shot from "../../../components/Shot.astro";
+import storefrontAff from "../../../assets/screens/storefront-affiliate-1200.webp";
+
+Program Afiliasi TokoΦ memungkinkan setiap toko mengajak kreator, pelanggan setia, atau mitra promosi untuk memasarkan produk dengan imbalan komisi per pesanan berhasil. Seluruh pengaturan program dan persetujuan afiliator berjalan di **Dashboard Seller**, sedangkan afiliator mengelola link dan memantau komisinya di portal terpisah [**affiliate.tokophi.com**](https://affiliate.tokophi.com).
+
+<Shot src={storefrontAff} alt="Halaman pendaftaran Program Afiliasi di storefront toko Batik Nusantara." caption="Saat program aktif, setiap toko otomatis memiliki halaman pendaftaran di <alamat-toko>/affiliate." />
+
+## Dua panduan sesuai peran Anda
+
+- **[Kelola Program Afiliasi (untuk Seller)](/afiliasi/kelola-program/)**: cara mengaktifkan program, mengatur persentase komisi standar maupun per produk, menyetujui pendaftar, mengundang afiliator manual, dan menandai komisi dibayar.
+- **[Panduan Afiliator di affiliate.tokophi.com](/afiliasi/panduan-afiliator/)**: cara membuat akun afiliator, bergabung ke toko, menyalin link `?ref=` dan kode afiliasi, memantau status komisi, serta aturan pencairan.
+
+## Aturan utama yang berlaku di semua toko
+
+- **Pembayaran komisi langsung dari Seller.** TokoΦ menghitung dan mencatat komisi secara transparan, namun tidak memotong saldo atau mentransfer uang komisi. Ketika komisi berstatus **Siap dibayar**, Seller mentransfer langsung ke rekening atau e-wallet afiliator di luar TokoΦ lalu menandainya lunas.
+- **Dasar perhitungan komisi.** Persentase komisi dihitung dari **nilai barang setelah diskon voucher (pro-rata)**. Ongkos kirim, biaya COD, biaya admin, dan pajak tidak dihitung sebagai dasar komisi.
+- **Atribusi 30 hari & prioritas kode.** Saat calon pembeli membuka link `https://<toko>/?ref=<KODE>`, kode tersimpan di browser pembeli selama **30 hari** (klik terakhir yang berlaku) untuk checkout reguler maupun halaman promo (`/promo/` dan `/lp/`). Jika pembeli mengetik kode afiliasi lain secara manual saat checkout, kode yang diketik akan mengalahkan link.
+- **Anti self-referral.** Pesanan dengan nomor WhatsApp pembeli yang sama dengan nomor WhatsApp afiliator tidak mendapat komisi.
+- **Pesanan batal atau retur.** Jika pesanan dibatalkan atau diretur sebelum komisi ditandai dibayar, komisi otomatis berubah menjadi **Batal** (`Rp0`).

@@ -8,6 +8,24 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 20:27 UTC] — DOCS (`PANDUAN-OVERHAUL-1209` / `P0-3`) · Full Panduan TokoΦ UI/UX, post-SOM content, screenshots & Afiliasi/Akun Pembeli guides (branch `feat/panduan-overhaul-1209`) · Main Session (Antigravity)
+- **Scope:** Complete audit & overhaul of `apps/docs` (`panduan.tokophi.com`) covering all 53 documentation pages, UI/UX refinements (`design-taste` / `writer` / `ui-validation` / `astro-development`), 24 fresh zero-PII WebP screenshots without frame-in-frame, and full coverage for Plugins (AutoLaris BYOK & Kelola CRM), Promo & Pemasaran, Program Afiliasi (Seller & `affiliate.tokophi.com`), and Akun Pembeli (`account.tokophi.com` with honest dormant disclosure + Seller `Pengaturan → Layanan Pembeli`).
+- **UI/UX & Infra (`apps/docs/`):**
+  - `src/components/Shot.astro` + `src/styles/custom.css`: eliminated frame-in-frame on screenshots (single subtle inset hairline, zero drop-shadow card wrapper) and added native `<dialog id="tp-shot-lightbox">` full-size viewer (progressive enhancement over full-size link, Esc/backdrop/button close, focus return); unified Starlight 0.42 `button.sl-menu-button` mobile drawer toggle with `SiteHeader`'s flat icon; made reference tables wrap cleanly on 390px viewports.
+  - `src/components/TopicGroups.astro`: 10-chapter borderless 2×5 home grid (no tinted fills, no repetitive carets), muted descriptions + crisp indigo links (`--sl-color-accent` in both light and dark).
+  - `src/components/{SiteHeader,HomeHero,PageTitleWithCrumb,SearchExtras,SiteFooter,lucide-icons}.astro/.ts` + `src/content/i18n/id.json` + `astro.config.mjs`: 4-item header (`Mulai · Afiliasi · Referensi · FAQ`, keeping dormant Akun Pembeli out of top nav), clickable breadcrumb with WCAG 2.5.8 target height, 11-group sidebar, 21 Lucide icons extracted from installed `lucide-react` 1.29.0, post-SOM popular/search links.
+  - `src/content.config.ts` + `scripts/check-routes.mjs`: extended route staleness guard across Seller, Storefront, Affiliate, and Account routes (`139 routes` validated against `specs/docs/page-map.json`).
+  - `apps/docs/DESIGN.md`: synced Reader/job, C1, C2, C5, and logged Review Round 5 (`claude` REVISE → fixed → Round 5b PASS).
+- **Content & Screenshots (`apps/docs/src/content/docs/`, `apps/docs/src/assets/screens/`):**
+  - Added 11 new pages: `tampilan/plugin.mdx`, `promo/{index,voucher-dan-flash-sale,pelanggan-dan-keranjang,pelacakan-dan-feed}.mdx`, `afiliasi/{index,kelola-program,panduan-afiliator}.mdx`, `akun-pembeli/{index,cara-pakai,pengaturan-seller}.mdx`.
+  - Updated all stale pre-SOM pages (preserving all 42 legacy URLs, retitling `/uang/saldo-dan-penarikan/` to read-only `Riwayat saldo (sebelum 1 Des 2026)`, correcting refund ownership, removing fixed defect workarounds, moving cautions before irreversible `<Steps>`, fixing Kamus `T` order).
+  - Captured 24 clean zero-PII WebP screenshots from an isolated temporary test DB (`tokophi_docs_capture_test`, subsequently dropped; shared `tokophi` DB untouched); removed 4 obsolete pre-SOM screenshots (`seller-cod-1200`, `seller-jasa-kirim-1170`, `seller-saldo-1600`, `storefront-checkout-cod-780`).
+- **Verification:**
+  - `npm run check -w @tokophi/docs`: **PASS** (`check-routes: ok — 139 routes`, Astro static build `54 page(s)`, `check-seo: ok — 53 pages, 32 images`, `check-links: ok — 54 pages`).
+  - `ui-audit check` across 6 routes (`/`, `/tampilan/plugin/`, `/afiliasi/panduan-afiliator/`, `/akun-pembeli/cara-pakai/`, `/pesanan/tab-dan-status/`, `/referensi/kamus/`): **0 FAIL** on every route.
+  - Playwright behavior checks (1440px & 390px, light & dark): theme toggle + reload persistence, Pagefind search (`afiliasi`, `autolaris`), `<dialog>` lightbox open/image/Esc-close, Home `<details>` mobile menu, and Starlight 0.42 `button.sl-menu-button` popover drawer — **all PASS**, 0 console/page errors, 0 broken images, 0 horizontal overflow.
+  - Independent visual review (`ai-ask claude`, `design-taste` §5): Round 5 (`REVISE` on V1/V2/V4/V6/S1–S5) → all fixed & re-rendered → Round 5b **PASS**.
+
 ### [2026-12-08 12:55 UTC] — DEPLOY `5709abfd` (PR #553 Super Admin Update Log v1.14.0 → v1.16.2) live · Main Session
 - CI 7/7; dump `/tmp/pre-ulog-*.dump` (1017 entries); Coolify `9ldtkmjhrksycgxju14krzpi` finished 12:50 UTC; every app container on
   `5709abfd`, healthy; migrate/seed `Exited (0)`; the live Super Admin bundle contains the v1.16.2 entry; `/update-log` gates to sign-in

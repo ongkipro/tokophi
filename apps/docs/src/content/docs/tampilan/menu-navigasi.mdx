@@ -3,12 +3,16 @@ title: "Atur menu header dan footer"
 seoTitle: "Atur Menu Header dan Footer Toko lewat Navigasi"
 description: "Buat menu header dan footer di Navigasi, tambah item dan sub-menu, lalu pahami kenapa sebuah item bisa tidak tampil di toko Anda."
 routes: ["/navigasi"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import navigasiScreen from "../../../assets/screens/seller-navigasi-1440.webp";
 
 Menu di bagian atas (header) dan bawah (footer) toko diatur di **Navigasi**. Setelah mengikuti artikel ini, header toko menampilkan menu buatan Anda dan footer menampilkan tautan informasi yang Anda pilih.
+
+<Shot src={navigasiScreen} alt="Halaman Navigasi di Dashboard Seller menampilkan Menu Utama, Menu Footer, dan susunan item serta sub-menu." caption="Halaman Toko Online → Navigasi untuk menyusun item header, sub-menu, dan tautan footer." />
 
 ## Yang Anda perlukan
 
@@ -41,6 +45,10 @@ Kalau belum ada menu header, atau menunya masih kosong, header memakai menu bawa
 
 ### Tambah dan susun item
 
+:::caution[Penting sebelum berpindah menu]
+Perubahan baru tersimpan setelah Anda mengklik **Simpan menu**, dan tombol tersebut hanya menyimpan menu yang sedang terbuka. Simpan dulu sebelum berpindah ke menu lain; tombol **Batal** mengembalikan seluruh menu ke kondisi tersimpan terakhir.
+:::
+
 <Steps>
 
 1. Pilih menu di daftar kiri, lalu klik **Tambah item menu**.
@@ -50,10 +58,6 @@ Kalau belum ada menu header, atau menunya masih kosong, header memakai menu bawa
 5. Klik **Simpan menu**. Muncul pesan *"Menu disimpan"*.
 
 </Steps>
-
-:::caution[Penting]
-Perubahan baru tersimpan setelah **Simpan menu**, dan tombol itu hanya menyimpan menu yang sedang terbuka. Simpan sebelum pindah ke menu lain. **Batal** mengembalikan semua menu ke kondisi terakhir yang tersimpan.
-:::
 
 :::note[Catatan]
 Pilihan **Tautan ke** tidak mengisi alamat untuk Anda. Ketik alamatnya sendiri di **Tujuan / URL**. Item induk yang punya sub-menu menjadi pembuka daftar di header, bukan tautan.

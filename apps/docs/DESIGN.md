@@ -4,21 +4,21 @@ Owner of visual and UX decisions for the Seller help center. Product scope, cont
 fact base live in [`specs/docs/PANDUAN_SPEC.md`](../../specs/docs/PANDUAN_SPEC.md) (Task 8.37);
 this file was split out of its §6 on 2026-10-12 so the `design-taste` gate has one design owner.
 
-**Owner rulings recorded here (2026-10-12):** own UI, not the landing's; search not in the header —
+**Owner rulings recorded here (2026-10-12 & 2026-12-09):** own UI, not the landing's; search not in the header —
 a large Shopify-Help-style field on the home page and the sidebar elsewhere; header = "Toko" + Φ as
 the logo glyph with no box, nav, Daftar gratis / Masuk; theme as one icon (auto by default), no
 dropdown; minimal link states ("biar gak card bold"); topic groups with icons and no section title,
 centred; a hero with a background ornament; footer and header refined with the dotfiles rules.
+On 2026-12-09 the owner broadened Panduan to cover **Plugin (AutoLaris & Kelola CRM), Promo & Pemasaran, Program Afiliasi (Seller & afiliator), and Akun Pembeli (Akun TokoΦ)**, and directed screenshots to eliminate **frame-in-frame** borders.
 
 
 ## Reader, job, sequence
 
-- **Reader:** the same person as the landing's (Indonesian seller, mostly on a phone), but *after*
-  signing up, usually with the Dashboard Seller open in another tab, mid-task.
+- **Reader:** primarily Indonesian Sellers using Dashboard Seller (`app.tokophi.com`) mid-task on phone or desktop; secondarily store affiliates (`affiliate.tokophi.com`) and buyers who optionally save orders via Akun TokoΦ (`account.tokophi.com`, disclosed honestly as not yet open to the public).
 - **Job:** find the one article for the screen they are stuck on, follow it step by step, get back to
-  work. Secondary: a new Seller walks the 7-step tutorial once, start to finish.
-- **Sequence:** home (search, or the 7 steps, or a reference page) → article (lead → prerequisites →
-  steps → trouble) → next step via pagination. No marketing CTA anywhere: the reader already bought.
+  work. Secondary: a new Seller walks the 7-step tutorial once, start to finish, or an affiliate sets up tracking links and checks commission rules.
+- **Sequence:** home (search, or the 10 topic chapters, or a reference page) → article (breadcrumb → lead → prerequisites →
+  steps → trouble) → next step via pagination. No marketing CTA anywhere: the reader already uses or evaluates the manual.
 
 ## Reference evidence
 
@@ -45,16 +45,14 @@ Type is the system UI stack — legible Bahasa Indonesia at small sizes, no web-
 
 ## Composition contract
 
-- **C1 — Header** (override `SiteHeader.astro`; owner ruling 2026-10-12: *"search tidak di header … jangan hanya logo phi namun tokophi (phinya logo)"*): clean wordmark "Toko" + Φ as the logo glyph (accent colour, serif, no box or background — owner 2026-10-12), a divider, "Panduan"; nav Mulai · Referensi · FAQ with an underline for the current section; right: a **single theme icon button** (moon/sun; follows the device by default, a click switches, switching back to the device's preference clears the stored choice — `ThemeToggle.astro`, replaces Starlight's dropdown, which is also removed from the mobile menu), **Daftar gratis** (outline), **Masuk** (solid) to `app.tokophi.com`. Below 50rem: wordmark, theme icon, Masuk and Starlight's menu button. **No search in the header.**
-- **C2 — Home** (Shopify Help transfer): centred question "Bantuan apa yang Anda perlukan?", one sentence, one large search field (full hero width, label visible on phones), "Sering dicari" links; then "Telusuri berdasarkan topik" (`TopicGroups.astro`): a 2-column grid (1 column on phones) of one group per chapter — six since phase 2 (Mulai, Produk, Tampilan toko, Pesanan, Uang, Tim), each = Lucide icon (list-checks, package, palette, truck, wallet, users) + linked heading + one-line description, a hairline, then the pages as a list with a caret marker. No cards, no fills.
-- **C2b — Search on article pages** sits at the top of the sidebar (and so at the top of the mobile menu drawer). One Search instance per page; Ctrl/⌘ K opens it everywhere. UI strings and Pagefind's result text are translated (`src/content/i18n/id.json`).
+- **C1 — Header** (override `SiteHeader.astro`; owner ruling 2026-10-12 & 2026-12-09: *"search tidak di header … jangan hanya logo phi namun tokophi (phinya logo)"*): clean wordmark "Toko" + Φ as the logo glyph (accent colour, serif, no box or background), a divider, "Panduan"; nav **Mulai · Afiliasi · Referensi · FAQ** (4 items; Akun Pembeli stays in the Home grid, sidebar, and footer until `BUYER-ACCOUNT-ENABLE`) with an underline for the current section; right: a **single theme icon button** (`ThemeToggle.astro`, moon/sun, follows device by default), **Daftar gratis** (outline), **Masuk** (solid) to `app.tokophi.com`. Below 56rem: wordmark, theme icon, Masuk, and a clean flat menu icon (native `<details>` on Home; unified flat `button.sl-menu-button` on article pages — no floating dark circle). **No search in the header.**
+- **C2 — Home** (Shopify Help transfer, updated 2026-12-09): centred question "Bantuan apa yang Anda perlukan?", one sentence, one large search field (full hero width, label visible on phones), "Sering dicari" links; then `TopicGroups.astro`: **10 chapters in one borderless 2×5 grid** (1 column on phones) — Mulai di sini, Produk, Tampilan & Plugin, Promo & Pemasaran, Pesanan, Uang & Biaya, Tim & Akses, Referensi Cepat, Program Afiliasi, Akun Pembeli (Akun TokoΦ). Each group has one functional Lucide icon + linked `<h2>` heading + muted one-line description, a hairline, and accent-coloured page links (`font-weight: 500`, underline on hover) without repetitive list carets. **No cards, no tinted fills.**
+- **C2b — Search on article pages** sits at the top of the sidebar (and so at the top of the mobile menu drawer, matching `var(--sl-text-sm)`). One Search instance per page; Ctrl/⌘ K opens it everywhere. UI strings and Pagefind's result text are translated (`src/content/i18n/id.json`).
 - **C2c — Link states are minimal** (owner: *"active hover link … biar gak card bold"*): the current sidebar item is accent text + a 2px left rule, weight 500, no filled block; hover only changes text colour; TOC current item is colour only. Asides are a 35% tint + 3px rule instead of a solid colour block.
-- **C3 — Steps are the spine.** Every procedure is a `<Steps>` list (numbered circles + rail).
+- **C3 — Steps are the spine.** Every procedure is a `<Steps>` list (numbered circles + rail). Cautions always appear *before* irreversible steps.
 - **C4 — Callouts** are Starlight asides with an Indonesian title; max three per page.
-- **C5 — Screenshots** sit in a 1px frame with a 12px radius and one soft shadow (white panel on a
-  white page needs an edge); phone captures are capped at 20rem and centred; every one has a caption.
-- **C6 — Glossary** is a dictionary: one `##` per letter (so the TOC is an A–Z index) and a `<dl>`
-  per letter with anchored terms that other pages link to.
+- **C5 — Screenshots** sit edge-to-edge with **zero frame-in-frame**: captures are cropped cleanly inside outer page/card wrappers, displayed with one subtle inset hairline (`outline: 1px solid rgb(15 23 42 / 0.1)`, 8px radius, no drop-shadow card frame) and an accessible caption + `"Perbesar"` trigger opening a native `<dialog id="tp-shot-lightbox">` full-size viewer (progressive enhancement over the full-size image link). Phone captures are capped at `21rem` and centred with no artificial device bezel.
+- **C6 — Glossary** is a dictionary: one `##` per letter (so the TOC is an A–Z index) and `h3.tp-term` entries so Pagefind returns the term itself.
 - **Do not substitute:** illustrations or stock art; a marketing hero image; tracked uppercase
   eyebrows; emoji as icons; a chat widget.
 
@@ -78,7 +76,7 @@ Type is the system UI stack — legible Bahasa Indonesia at small sizes, no web-
 
 | Rule | How it is met | Check |
 |---|---|---|
-| Icons: inline Lucide SVG, functional only | `src/components/lucide-icons.ts` generated from `lucide-react` 1.29.0 nodes; `Lucide.astro`; icons: list-checks, package, wallet, book-open, moon, sun, chevron-right, search, file-text | source |
+| Icons: inline Lucide SVG, functional only | `src/components/lucide-icons.ts` extracted from installed `lucide-react` 1.29.0 nodes; `Lucide.astro`; functional icons only (no decorative list carets) | source |
 | Section transitions: whitespace / background shift, not rules | Hero and footer are tinted full-bleed bands; no `border-top` on the footer | render |
 | Title 55–70 chars, `{page} - {brand}`, no `\|`/`—`; description 120–155 ending "."; meta author + publisher | `titleDelimiter: "-"`, `seoTitle` per page, `src/routeData.ts`, `head` meta | `npm run check -w @tokophi/docs` (`scripts/check-seo.mjs`, mutation-proved) |
 | Images WebP, ALT 10–125 chars | `Shot.astro` + `astro:assets` WebP | same check |
@@ -179,3 +177,15 @@ Not changed, with evidence:
   menu ☰ dulu)".
 - **C2 still said four groups** → C2 rewritten for one group per chapter (six) with the Lucide icons.
 Renders recaptured after these edits.
+
+### Review round 5 (claude, REVISE → fixed; 2026-12-09 post-SOM overhaul) — response
+
+Independent visual review (`ai-ask claude`) inspected 8 renders (`home-1440`, `home-390`, `home-dark-1440`, `plugin-1440`, `akun-1440`, `pesanan-390`, `lightbox-1440`, `mobile-drawer-390`) against `DESIGN.md` and returned **REVISE** on 2 blocking items (`V1`, `V2`), 1 round-1 regression (`S4`), and `DESIGN.md` drift (`S1`–`S3`, `S5`), plus 4 non-blocking polish items (`V3`, `V4`, `V6`, hero tagline & drawer search font size). All addressed:
+- **V1 (frame-in-frame on `seller-plugin-1440.webp`)**: re-cropped strictly inside the outer page card (`x=34..1118`, `y=96..548`) so the faded header strip and outer border are gone; `Shot.astro`'s subtle hairline is the only edge both inline and in the `<dialog>` lightbox.
+- **V2 (dark-mode tinted slab & gap before footer)**: removed `.tp-eco-band` tint and merged Program Afiliasi + Akun Pembeli into one clean borderless **2×5 grid** (10 groups, zero fills, zero dead gap above footer).
+- **S4 ("Mulai di sini" regression)**: restored `"Lihat ketujuh langkah"` (`/mulai/`) and aligned link labels to exact sidebar titles.
+- **V3 (dormant Akun Pembeli in header)**: kept top nav to 4 live sections (`Mulai · Afiliasi · Referensi · FAQ`); Akun Pembeli remains in Home 2×5 grid, sidebar, and footer with honest dormant disclosure.
+- **V4 (`account-*.webp` legibility & mid-card clip)**: cropped out repeated top bar, left sidebar, 245px dead bottom on `account-orders`, and the half-clipped bottom card on `account-privasi` (text ~25% larger in column).
+- **V6 (Home link affordance)**: muted group descriptions (`gray-3`, `0.9375rem`) and styled topic links in brand accent (`font-weight: 500`, hover underline) so every link reads clearly without adding caret icon noise.
+- **Minor polish**: shortened hero tagline to a balanced single/two-line phrase without orphan wrap; used `--sl-color-accent` (`#818cf8`) for dark-mode Home topic links so link affordance stays unmistakable in both themes; matched mobile drawer search font size (`--sl-text-sm`); updated `DESIGN.md` Reader/C1/C2/C5 to match the shipped design.
+Renders re-captured and independently re-verified by `claude` (`ai-ask claude`, Round 5b): **Verdict: PASS** (V1 outer border gone, V4 all three Akun shots end cleanly without cut-off cards, V6 dark-mode topic links render crisp `#818cf8` accent and single-line tagline with zero orphan wrap).

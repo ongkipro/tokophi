@@ -1,24 +1,24 @@
 ---
 title: Peran tim
 seoTitle: "Peran Tim di Dashboard Seller dan Hak Akses Tiap Peran"
-description: Enam peran anggota tim di Dashboard Seller, dari Pemilik sampai Customer Service, dan menu apa saja yang bisa dibuka dan diubah oleh masing-masing peran.
+description: Enam peran anggota tim di Dashboard Seller, dari Pemilik sampai Customer Service, beserta menu dan aksi yang diizinkan untuk tiap peran.
 routes: ["/pengaturan"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
-Pemilik toko mengundang anggota dari **Pengaturan → Pengguna → Undang pengguna**. Lihat [Masuk dan amankan akun](/mulai/amankan-akun/#beri-akses-ke-tim).
+Pemilik toko mengundang anggota dari **Pengaturan → Pengguna → Undang pengguna**. Lihat [Undang anggota tim](/tim/undang-anggota/). Sidebar tetap menampilkan menu toko secara konsisten; pembatasan hak akses diberlakukan pada tombol simpan/aksi dan tab khusus.
 
-| Peran | Bisa mengubah |
+| Peran | Bisa mengubah / mengakses |
 |---|---|
-| **Pemilik** | Semuanya, termasuk pengaturan toko, rekening, langganan, penarikan saldo, dan HTML landing page. |
-| **Admin** | Semua kecuali pengaturan toko, integrasi, dan HTML landing page. |
-| **Staf** | Produk, diskon, konten, pesanan, pelanggan, CRM, media, dan obrolan. Tidak bisa menghapus produk atau mengubah stok dan pembelian. |
-| **Staf Gudang** | Stok dan pesanan pembelian saja. |
-| **Advertiser** | Diskon, konten, media, dan integrasi pixel iklan. |
-| **Customer Service** | Pesanan, pelanggan, CRM, dan obrolan. |
+| **Pemilik** | Akses penuh: semua operasional toko, **Pengaturan** (profil, pengiriman, domain, rekening, pajak, tim, layanan pembeli), **Langganan**, **Plugin** (AutoLaris & Kelola CRM), **Pelacakan** (Pixel/CAPI), **Gratis ongkir otomatis**, **Landing HTML Custom**, dan hapus produk. |
+| **Admin** | Semua operasional toko (produk termasuk hapus, inventori, pembelian, pesanan, pelanggan, promo, afiliasi, tema, halaman, blog, navigasi, files) **kecuali** Pengaturan toko, Plugin, Pelacakan (Pixel/CAPI), Langganan, dan Landing HTML Custom. |
+| **Staf** | Produk (tanpa hapus), voucher/flash sale/promo reguler, konten (halaman/blog/navigasi), pesanan, pelanggan, dan files. Tidak bisa mengubah inventori, pembelian, tema, afiliasi, pengaturan, plugin, atau pelacakan. |
+| **Staf Gudang** | **Produk → Inventori** dan **Produk → Pembelian** saja. |
+| **Advertiser** | Promo (voucher, flash sale, landing reguler), **Affiliate**, konten (halaman/blog/navigasi), files, dan **Pemasaran → Pelacakan** (Pixel & CAPI). Tidak bisa mengubah produk, pesanan, pengaturan, plugin, atau Landing HTML Custom. |
+| **Customer Service** | **Pesanan** dan **Pelanggan** (daftar pelanggan, keranjang ditinggal, segmen, ulasan). |
 
-Semua peran bisa membuka menu **Bantuan**.
+Semua peran dapat membuka dan membuat tiket di menu **Bantuan**.
 
-:::tip
-Beri peran yang paling sempit tapi cukup. Pemilik toko tidak bisa diubah perannya atau dikeluarkan.
+:::tip[Tips keamanan akses]
+Berikan peran paling sempit yang cukup untuk pekerjaan tiap anggota tim. Akun **Pemilik** tidak dapat diubah perannya atau dikeluarkan.
 :::

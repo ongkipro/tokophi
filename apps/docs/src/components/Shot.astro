@@ -1,7 +1,9 @@
 ---
-// A real Dashboard Seller / storefront screenshot with a caption. Never a drawn mock (spec §6.5).
+// A real surface screenshot with a single clean hairline edge (no frame-in-frame) and a native
+// <dialog> lightbox so readers can inspect wide captures without leaving the article.
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
+import Lucide from "./Lucide.astro";
 
 interface Props {
   src: ImageMetadata;
@@ -11,10 +13,112 @@ interface Props {
 }
 const { src, alt, caption, phone = false } = Astro.props;
 ---
-<figure class={phone ? "shot-phone" : undefined}>
-  {/* The link opens the full-size original: wide panel captures are hard to read on a phone. */}
-  <a href={src.src} aria-label={`Buka gambar ukuran penuh: ${alt}`}>
-    <Image src={src} alt={alt} widths={phone ? [320, 640] : [480, 736, 1200]} sizes={phone ? "20rem" : "(min-width: 72rem) 46rem, 100vw"} />
+<figure class:list={["tp-shot", phone && "shot-phone"]}>
+  <a
+    class="tp-shot-link"
+    href={src.src}
+    data-shot-zoom
+    data-shot-alt={alt}
+    data-shot-caption={caption ?? ""}
+    aria-label={`Perbesar gambar: ${alt}`}
+  >
+    <Image
+      src={src}
+      alt={alt}
+      widths={phone ? [360, 720] : [560, 900, 1440]}
+      sizes={phone ? "21rem" : "(min-width: 72rem) 46rem, 100vw"}
+    />
   </a>
-  <figcaption>{caption && <span>{caption} </span>}<span class="tp-zoom">Ketuk atau klik gambar untuk memperbesar.</span></figcaption>
+  <figcaption>
+    {caption && <span class="tp-shot-cap">{caption}</span>}
+    <button
+      type="button"
+      class="tp-zoom-btn"
+      data-shot-trigger
+      data-shot-src={src.src}
+      data-shot-alt={alt}
+      data-shot-caption={caption ?? ""}
+    >
+      <Lucide name="maximize-2" size={13} />
+      <span>Perbesar</span>
+    </button>
+  </figcaption>
 </figure>
+
+<script>
+  const DIALOG_ID = "tp-shot-lightbox";
+  let lastTrigger: HTMLElement | null = null;
+
+  function ensureDialog(): HTMLDialogElement {
+    let dlg = document.getElementById(DIALOG_ID) as HTMLDialogElement | null;
+    if (dlg) return dlg;
+    dlg = document.createElement("dialog");
+    dlg.id = DIALOG_ID;
+    dlg.className = "tp-lightbox";
+    dlg.setAttribute("aria-label", "Pratinjau gambar penuh");
+    const bar = document.createElement("div");
+    bar.className = "tp-lightbox-bar";
+    const capEl = document.createElement("p");
+    capEl.className = "tp-lightbox-cap";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "tp-lightbox-close";
+    closeBtn.setAttribute("aria-label", "Tutup pratinjau");
+    closeBtn.textContent = "Tutup";
+    closeBtn.addEventListener("click", () => dlg?.close());
+    bar.append(capEl, closeBtn);
+
+    const stage = document.createElement("div");
+    stage.className = "tp-lightbox-stage";
+    const imgEl = document.createElement("img");
+    stage.appendChild(imgEl);
+    dlg.append(bar, stage);
+    dlg.addEventListener("click", (ev) => {
+      if (ev.target === dlg || (ev.target as HTMLElement)?.classList.contains("tp-lightbox-stage")) {
+        dlg?.close();
+      }
+    });
+    dlg.addEventListener("close", () => {
+      lastTrigger?.focus();
+      lastTrigger = null;
+    });
+    document.body.appendChild(dlg);
+    return dlg;
+  }
+
+  function openLightbox(src: string, alt: string, caption: string, trigger: HTMLElement) {
+    const dlg = ensureDialog();
+    const img = dlg.querySelector("img");
+    const cap = dlg.querySelector(".tp-lightbox-cap");
+    if (img) {
+      img.src = src;
+      img.alt = alt;
+    }
+    if (cap) cap.textContent = caption || alt;
+    lastTrigger = trigger;
+    dlg.showModal();
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>("[data-shot-zoom]").forEach((a) => {
+    if (a.dataset.bound) return;
+    a.dataset.bound = "1";
+    a.addEventListener("click", (ev) => {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+      ev.preventDefault();
+      openLightbox(a.href, a.dataset.shotAlt || "", a.dataset.shotCaption || "", a);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-shot-trigger]").forEach((btn) => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+      openLightbox(
+        btn.dataset.shotSrc || "",
+        btn.dataset.shotAlt || "",
+        btn.dataset.shotCaption || "",
+        btn,
+      );
+    });
+  });
+</script>

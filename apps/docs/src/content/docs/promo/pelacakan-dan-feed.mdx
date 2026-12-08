@@ -1,0 +1,57 @@
+---
+title: "Feed katalog iklan, Pixel, dan CAPI"
+seoTitle: "Pasang Meta Pixel, CAPI, Google Ads, dan Feed Produk"
+description: "Cara mengambil URL feed katalog XML untuk Google, Meta, dan TikTok serta memasang pelacakan Meta Pixel + CAPI, GA4/Google Ads, dan TikTok Events API."
+routes: ["/pemasaran"]
+storefrontRoutes: ["/feed/google.xml", "/feed/tiktok.xml"]
+verified: 2026-12-09
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import pemasaranScreen from "../../../assets/screens/seller-pemasaran-1440.webp";
+
+Menu **Pemasaran** menyediakan feed katalog produk siap pakai untuk iklan katalog (Google Shopping, Meta Advantage+ Catalog, TikTok Catalog) serta integrasi pelacakan konversi sisi browser dan server (Pixel + Conversions API / Events API).
+
+<Shot src={pemasaranScreen} alt="Halaman Pemasaran di Dashboard Seller menampilkan Feed Produk katalog iklan dan tab Pelacakan." caption="Halaman Pemasaran memuat tautan feed katalog XML, ringkasan saluran iklan, dan pengaturan Pixel/CAPI." />
+
+## Yang Anda perlukan
+
+- Untuk melihat **Feed Produk** dan **Saluran Iklan**: semua peran yang dapat membuka menu **Pemasaran**.
+- Untuk membuka dan mengubah tab **Pelacakan** (Pixel, CAPI, Access Token): hanya **Pemilik** dan **Advertiser** (`integrations:write`). Lihat [Peran tim](/referensi/peran-tim/).
+
+## Mengambil URL Feed Produk (Katalog Iklan)
+
+Di halaman **Pemasaran**, bagian **Feed Produk (Katalog Iklan)** menyediakan dua tautan XML yang selalu diperbarui otomatis mengikuti produk berstatus **Aktif** di toko Anda:
+
+- **Google & Meta**: `https://<alamat-toko>/feed/google.xml` — ditempelkan ke Google Merchant Center atau Meta Commerce Manager.
+- **TikTok**: `https://<alamat-toko>/feed/tiktok.xml` — ditempelkan ke TikTok Business Center Catalog.
+
+:::tip[Lengkapi Kategori Google di editor produk]
+Untuk hasil persetujuan katalog yang lebih rapi di Google dan Meta, isi kolom **Kategori Google** dan atribut opsional (**Gender**, **Usia**, **Bahan / Material**) saat mengedit produk.
+:::
+
+## Memasang Pixel dan Conversions API (Tab Pelacakan)
+
+<Steps>
+
+1. Buka **Pemasaran**, lalu pindah ke tab **Pelacakan** (hanya muncul untuk **Pemilik** dan **Advertiser**).
+2. Pilih kanal yang Anda gunakan:
+   - **Meta Pixel & Conversions API (CAPI)**: isi **Pixel ID** dan **Access Token** (opsional: **Test Event Code** saat menguji di Meta Events Manager, hapus kembali setelah uji coba selesai).
+   - **Google (GA4 / Google Ads)**: isi **Measurement ID** (`G-...`) dan/atau ID konversi Google Ads serta API Secret Measurement Protocol bila digunakan.
+   - **TikTok Pixel & Events API**: isi **Pixel ID** dan **Access Token** dari TikTok Events Manager.
+3. Nyalakan saklar pelacakan yang diinginkan, lalu klik **Simpan**. Token disimpan terenkripsi di server dan tidak ditampilkan ulang.
+
+</Steps>
+
+Peristiwa konversi penting seperti *PageView*, *ViewContent*, *AddToCart*, *InitiateCheckout*, dan *Purchase* dikirim dengan deduplikasi *event ID* agar sinyal browser dan server tidak terhitung ganda.
+
+## Membaca tab Saluran Iklan
+
+Tab **Saluran Iklan** menampilkan jumlah pesanan dan nilai penjualan berdasarkan sumber atribusi (**Organik**, **Meta Ads**, **Google Ads**, **TikTok Ads**, dan **Lainnya**). TokoΦ tidak menarik data pengeluaran iklan (*ad spend*) dari akun iklan Anda, sehingga kolom belanja iklan dan ROAS dibiarkan kosong.
+
+## Kalau ada masalah
+
+- **Tab Pelacakan tidak terlihat.** Pastikan Anda login sebagai **Pemilik** atau **Advertiser**. Peran lain tidak memiliki izin membuka atau mengubah token pelacakan.
+- **Produk belum masuk ke feed XML.** Hanya produk berstatus **Aktif** yang dimasukkan ke feed. Produk **Draft** tidak ikut tampil.
+- **Event uji coba Meta masih masuk ke tab Test Events.** Hapus kolom **Test Event Code** di tab **Pelacakan** lalu simpan setelah selesai pengujian.

@@ -1,76 +1,74 @@
 ---
 title: "Pesan kurir: satu per satu atau massal"
 seoTitle: "Pesan Kurir Satuan atau Lewat Pengiriman Massal"
-description: "Kapan memesan kurir lewat Pengiriman Massal dan kapan dari detail pesanan, berapa pesanan sekali jalan, kapan kurir menjemput, dan kapan resi terbit."
+description: "Kapan memesan kurir Mengantar lewat Pengiriman Massal dan kapan dari detail pesanan, batas 50 pesanan sekali jalan, jadwal jemput, dan terbitnya resi."
 routes: ["/pesanan/massal", "/pesanan/[id]"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 import massal from "../../../assets/screens/seller-pengiriman-massal-1600.webp";
 
-Ada dua cara memesan kurir lewat akun Mengantar toko: banyak pesanan sekaligus di **Pengiriman Massal**, atau satu pesanan dari halaman detailnya. Setelah membaca ini Anda tahu kapan memakai yang mana dan apa yang terjadi setelah tombolnya ditekan. Untuk alur lengkap pertama kali, lihat [Proses pesanan pertama](/mulai/pesanan-pertama/).
-
+Ada dua cara memesan kurir lewat akun Mengantar toko Anda: memproses banyak pesanan sekaligus di **Pengiriman Massal**, atau memesan satu per satu dari halaman detail pesanan. Untuk panduan langkah pertama, lihat [Proses pesanan pertama](/mulai/pesanan-pertama/).
 
 ## Yang Anda perlukan
 
-- Alamat jemput dan jasa kirim yang sudah disimpan ([langkah 3](/mulai/profil-dan-alamat/) dan [langkah 4](/mulai/pengiriman-dan-cod/)).
-- Pesanan di tab **Perlu Dikirim**, yaitu yang sudah dibayar atau COD. Lihat [Tab dan status pesanan](/pesanan/tab-dan-status/).
+- Alamat gudang dan layanan kurir yang sudah tersimpan di **Pengaturan → Pengiriman** ([langkah 3](/mulai/profil-dan-alamat/) dan [langkah 4](/mulai/pengiriman-dan-cod/)).
+- Pesanan di tab **Perlu Dikirim** (sudah lunas atau COD) serta saldo cukup di **akun Mengantar** toko (untuk pesanan non-COD).
 
-## Pilih caranya
+## Perbandingan dua cara
 
-| | Pengiriman Massal | Detail pesanan |
+| Aspek | Pengiriman Massal | Detail pesanan |
 |---|---|---|
-| Layanan kurir | Otomatis sama dengan pilihan pembeli | Boleh memilih layanan lain lewat **Cek Ongkir** |
-| Jumlah | Maksimal 50 pesanan sekali jalan | Satu pesanan |
-| Asuransi | Tidak | Bisa dicentang |
-| Selisih ongkir | Tidak ada | Ada kalau tarifnya berbeda |
+| Layanan kurir | Otomatis sama dengan pilihan pembeli | Bisa memilih layanan lain lewat **Cek Ongkir** |
+| Kapasitas sekali jalan | Maksimal 50 pesanan | Satu pesanan |
+| Asuransi pengiriman | Tidak | Dapat dicentang |
+| Batas tarif ongkir | Sama persis dengan ongkir pembeli | Sistem menolak layanan yang lebih mahal dari ongkir pembeli |
 
-Pakai **Pengiriman Massal** untuk pekerjaan harian. Pakai detail pesanan kalau layanan pilihan pembeli sudah tidak tersedia atau paketnya perlu asuransi.
+Gunakan **Pengiriman Massal** untuk operasional harian. Gunakan halaman detail jika layanan pilihan pembeli sedang tidak tersedia atau paket memerlukan asuransi.
 
 ## Langkah: Pengiriman Massal
 
 <Steps>
 
-1. Buka **Pesanan → Pengiriman Massal**. Empat kartu di atas menghitung **Perlu dikirim**, **Sudah dibooking**, **Resi terbit**, dan **Sudah dicetak**.
-2. Persempit daftar bila perlu dengan filter **Layanan**, **Jasa kirim**, **Status cetak**, atau **Isi** (**Bijian** untuk satu jenis barang, **Bundling** untuk beberapa).
-3. Centang pesanan yang ingin dikirim. Kotak paling atas memilih semua pesanan di daftar.
-4. Klik **Generate resi**. Angka di tombol menunjukkan berapa pesanan terpilih yang belum dibooking. Kalau Anda memilih lebih dari 50, sisanya tetap tercentang. Klik tombolnya lagi untuk melanjutkan.
-5. Kolom **Resi** berubah dari **Belum dibooking** menjadi **Menunggu resi**. TokoΦ mengambil resi otomatis setiap 15 menit. Klik **Ambil resi** kalau tidak ingin menunggu.
-6. Setelah nomor resi muncul, lanjutkan ke [Cetak label](/pesanan/cetak-label/).
+1. Buka **Pesanan → Pengiriman Massal**. Empat kartu atas merangkum jumlah **Perlu dikirim**, **Sudah dibooking**, **Resi terbit**, dan **Sudah dicetak**.
+2. Saring daftar bila perlu menurut **Layanan**, **Jasa kirim**, **Status cetak**, atau **Isi** (**Bijian** untuk satu jenis produk, **Bundling** untuk lebih dari satu).
+3. Centang pesanan yang ingin dipesan kurirnya (kotak paling atas memilih semua baris).
+4. Klik **Generate resi**. Maksimal **50 pesanan** diproses sekali klik; bila Anda mencentang lebih dari 50, sisanya tetap tercentang dan tinggal klik lagi.
+5. Kolom **Resi** berubah menjadi **Menunggu resi**. TokoΦ menarik nomor resi otomatis setiap 15 menit, atau Anda dapat mengklik **Ambil resi**.
+6. Begitu nomor resi tampil, lanjutkan ke [Cetak label pengiriman](/pesanan/cetak-label/).
 
 </Steps>
 
-<Shot src={massal} alt="Halaman Pengiriman Massal dengan kartu hitungan, filter, serta tombol Generate resi, Ambil resi, dan Cetak resi." caption="Pengiriman Massal. Nama pembeli diburamkan pada gambar ini." />
+<Shot src={massal} alt="Halaman Pengiriman Massal di Dashboard Seller dengan empat kartu hitungan, filter, dan tombol Generate resi." caption="Halaman Pengiriman Massal untuk memesan kurir, mengambil resi, dan mencetak label banyak pesanan sekaligus." />
 
 ## Langkah: satu pesanan dari detail
 
 <Steps>
 
-1. Buka pesanan dengan mengklik nomornya, atau klik **Atur Pengiriman** untuk pesanan berstatus Diproses.
-2. Klik **Cek Ongkir**. Pada pesanan QRIS atau VA yang belum dibayar, tombol ini bertuliskan **Menunggu pembayaran** dan tidak bisa diklik.
-3. Daftar layanan muncul dengan **Estimasi** dan **Ongkir**. Centang **Asuransi** bila perlu, lalu klik **Pilih** pada layanan yang diinginkan.
-4. Jendela **Konfirmasi biaya pengiriman** membandingkan ongkir yang **Dibayar pembeli** dengan tarif layanan pilihan Anda. Ongkir dibayar langsung dari saldo akun Mengantar toko Anda; layanan yang tarifnya lebih mahal dari ongkir yang dibayar pembeli akan ditolak.
-5. Klik **Konfirmasi & booking**. Muncul pesan *"Pengiriman dibooking ke kurir."* dan kartu **Pengiriman** bertuliskan **Dibooking — belum ada resi**. Klik **Lacak** untuk mengambil resi lebih cepat.
+1. Buka detail pesanan (atau klik **Atur Pengiriman** pada pesanan berstatus **Diproses**).
+2. Klik **Cek Ongkir**. Pada pesanan **Transfer Bank**, **QRIS**, atau **Virtual Account** yang belum lunas, tombol bertuliskan **Menunggu pembayaran** dan terkunci.
+3. Pilih layanan dari daftar tarif yang muncul (centang **Asuransi** bila perlu), lalu klik **Pilih**.
+4. Jendela **Konfirmasi biaya pengiriman** membandingkan ongkir yang **Dibayar pembeli** dengan tarif layanan terpilih. Ongkir dibayar dari saldo akun Mengantar toko Anda; layanan yang lebih mahal dari ongkir pembeli akan ditolak.
+5. Klik **Konfirmasi & booking**. Kartu **Pengiriman** menampilkan **Dibooking — belum ada resi**; klik **Lacak** untuk menarik nomor resi lebih cepat.
 
 </Steps>
 
 ## Setelah kurir dipesan
 
-- Pesanan berstatus **Baru** otomatis pindah ke **Diproses**. Status menjadi **Dikirim** saat kurir melaporkan paket sudah dijemput.
-- Kurir dijadwalkan menjemput **besok pukul 10.00 WIB** di alamat jemput Anda, baik dari Pengiriman Massal maupun dari detail pesanan.
-- Untuk membatalkan, klik **Batalkan** di kartu **Pengiriman** pada detail pesanan. Pembatalan butuh nomor resi dan tidak bisa dilakukan lagi setelah pesanan Selesai, Batal, atau Retur. Pesan *"Permintaan pembatalan dikirim. Resi tetap tercatat sampai kurir mengonfirmasi."* berarti permintaan masih menunggu jawaban kurir.
+- Pesanan **Baru** otomatis berpindah ke **Diproses**, lalu menjadi **Dikirim** saat kurir mencatat penjemputan.
+- Kurir dijadwalkan menjemput **besok pukul 10.00 WIB** di alamat gudang Anda.
+- Untuk membatalkan pengiriman sebelum paket dijemput, klik **Batalkan** di kartu **Pengiriman** pada detail pesanan (memerlukan nomor resi asli dan mengembalikan status pesanan ke **Diproses**).
 
-:::note[Catatan]
-**Menunggu resi** tepat setelah booking itu normal, bukan gagal. Resi terbit setelah kurir menerima permintaan jemput.
+:::note[Catatan Menunggu resi]
+Status **Menunggu resi** tepat setelah booking itu normal. Nomor resi terbit beberapa menit kemudian setelah kurir menerima permintaan penjemputan.
 :::
 
 ## Kalau ada masalah
 
-- *"Alamat pengirim belum lengkap: … Lengkapi di Pengaturan → Alamat sebelum membuat pengiriman."* Lengkapi alamat jemput, termasuk kecamatan, di **Pengaturan → Alamat**.
-- *"Layanan … tidak tersedia lagi untuk tujuan ini."* atau *"Pesanan tidak punya kurir/layanan tersimpan."* (Pengiriman Massal) Pesan dari detail pesanan lewat **Cek Ongkir**.
-- *"Tarif berubah menjadi Rp…. Periksa dan konfirmasi ulang sebelum booking."* Buka **Cek Ongkir** lagi dan pilih ulang.
-- *"Tarif layanan melebihi ongkir yang dibayar pembeli."* Pilih layanan yang tarifnya sama atau lebih murah dari yang dibayar pembeli.
-- *"Nomor resi belum terbit dari kurir, dan pembatalan butuh nomor resi. …"* Klik **Lacak** sampai resi muncul, lalu batalkan.
-- Peringatan *"Tujuan pengiriman ditebak dari nama kota"*. Pesanan lama ini tidak menyimpan kecamatan tujuan. Periksa kecamatan yang disebut di pesan itu, dan batalkan pengiriman sebelum kurir menjemput kalau salah.
+- **Alamat gudang belum lengkap.** Lengkapi nama pengirim, nomor HP, alamat, dan kecamatan di langkah **1 Alamat gudang** pada **Pengaturan → Pengiriman**.
+- *"Layanan … tidak tersedia lagi untuk tujuan ini."* Pesan lewat **Cek Ongkir** di halaman detail pesanan dengan memilih layanan pengganti yang tersedia.
+- *"Tarif layanan melebihi ongkir yang dibayar pembeli."* Pilih layanan yang tarifnya sama atau lebih murah dari ongkir yang dibayar pembeli.
+- **Saldo Mengantar tidak cukup saat booking.** Isi saldo akun Mengantar toko Anda, lalu klik tautan **Bayar ongkir (saldo Mengantar)** di kartu Pengiriman detail pesanan.
+- *"Nomor resi belum terbit dari kurir, dan pembatalan butuh nomor resi."* Klik **Lacak** sampai nomor resi terbit, lalu klik **Batalkan**.
