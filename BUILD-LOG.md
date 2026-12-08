@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 12:55 UTC] — DEPLOY `5709abfd` (PR #553 Super Admin Update Log v1.14.0 → v1.16.2) live · Main Session
+- CI 7/7; dump `/tmp/pre-ulog-*.dump` (1017 entries); Coolify `9ldtkmjhrksycgxju14krzpi` finished 12:50 UTC; every app container on
+  `5709abfd`, healthy; migrate/seed `Exited (0)`; the live Super Admin bundle contains the v1.16.2 entry; `/update-log` gates to sign-in
+  without a session (307). Probe exit 0. Cleanup: kept `5709abfd` + rollback `ef20d8ee`; disk 31 %.
+
 ### [2026-12-08 UTC] — SUPER ADMIN · Update Log brought up to date: v1.14.0 → v1.16.2 (branch `feat/update-log-1208`) · Main Session
 - Owner: "di super admin dashboard coba kamu buat update log nya". `/update-log` (rich.tokophi.com) read `apps/super-admin/lib/data/dev-logs.ts`,
   whose newest entry was v1.13.5 (2026-11-25); everything shipped since was missing.

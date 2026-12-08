@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-08 12:55 UTC — Production = `5709abfd`** (PR #553): Super Admin → Update Log now lists every live release up to v1.16.2 (was v1.13.5), guarded by `dev-logs.test.ts`. No migration (137). Probe exit 0.
+>
 > **2026-12-08 12:00 UTC — Production = `ef20d8ee`** (PRs #550 + #551, OPS-3-SLIM), 137 migrations. Production images are multi-stage: Seller 324 MB, Super Admin 307 MB, storefront 475 MB, landing 441 MB, account/affiliate 604 MB, migrate/seed (new db-jobs image) 377 MB — was 1.3–2.9 GB each. Every app container and the seed run as `node`. Operator scripts (`verify-ledger`) run on the db-jobs image (`DEPLOY.md` "Image shape"). Probe exit 0, disk 31 %.
 >
 > **2026-12-08 06:49 UTC — Production = `b26d9c86`** (PR #548), **137 migrations `0000`–`0136`** (`0136_affiliate_password_resets`). Affiliate self-service password reset by email (`/lupa-sandi` → one-time 30-min link → `/atur-sandi`) and affiliate notices (approved / rejected / commission paid) are LIVE: Cloudflare Email Sending from `noreply@tokophi.com`, `CF_EMAIL_ACCOUNT_ID` + `CF_EMAIL_TOKEN` set in Coolify on `affiliate` + `admin`. DMARC `p=none` + `rua` (monitoring). Probe exit 0, disk 40 %.
