@@ -29,7 +29,11 @@
   `rounded-[12px]`, `text-[10.5px]`, `bg-[linear-gradient]`, `rounded-2xl` in a lib file, Button `size-7`, `import("antd/es/button")`,
   side-effect radix CSS, `require("react-icons/fa")`, Base UI outside packages/ui; product-text: slice copy, no short grandfather, no trim,
   `owned` not passed. False positives stay green: `bg-primary-foreground` box, commented import.
-- Verification: `test:db` **308 files / 2753 tests**; tsc + eslint clean; standalone builds swept (Seller 6 + Super Admin 3 affected routes
+- CI caught one more on the first push: the AST guard read the v1.17.1 Update Log PROSE ("…rounded-[12px]…") as classes. Class strings
+  are now only strings with no sentence punctuation or capitalised word; bracketed variants (`data-[state=open]:rounded-2xl`) are
+  stripped before the check — both proven (prose green, variant red). The local run had predated the dev-logs edit; rerun on the final
+  tree before pushing.
+- Verification: `test:db` **308 files / 2753 tests** (rerun on the final tree); tsc + eslint clean; standalone builds swept (Seller 6 + Super Admin 3 affected routes
   × 390/1366, 0 failures); inventori pills rendered with a product set to 0 on the clone and restored exactly (diffed). Super Admin Update
   Log v1.17.1.
 

@@ -51,9 +51,14 @@ function stringsOf(file: string, src: string): string[] {
   walk(sf);
   return out;
 }
-const STRINGS = new Map([...RAW].map(([f, src]) => [f, stringsOf(f, src)]));
+// Only strings that ARE class lists: prose (an Update Log entry naming "rounded-[12px]" in a sentence)
+// is copy, not markup. A class list has no sentence punctuation between tokens and no capitalised
+// word; a sentence always has one of the two.
+const isClassList = (s: string) => !/[,;]\s|\.\s|[A-Z][a-z]/.test(s);
+const STRINGS = new Map([...RAW].map(([f, src]) => [f, stringsOf(f, src).filter(isClassList)]));
 /** Class tokens of one string, with variant prefixes (`md:`, `dark:`, `hover:`) stripped. */
-const tokens = (s: string) => s.split(/\s+/).filter(Boolean).map((t) => t.replace(/^(?:[\w-]+:)+/, ""));
+// A variant may carry brackets (`data-[state=open]:`, `[&_svg]:`, `has-[>svg]:`) — strip those too.
+const tokens = (s: string) => s.split(/\s+/).filter(Boolean).map((t) => t.replace(/^(?:(?:[\w-]*\[[^\]]*\][\w-]*|[\w-]+)(?:\/[\w-]+)?:)+/, ""));
 
 function tokenOffenders(bad: (tok: string) => boolean): string[] {
   const out: string[] = [];
