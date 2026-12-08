@@ -8,6 +8,27 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 UTC] — AFFILIATE-PW-RESET + AFFILIATE-NOTIFY · email via Cloudflare (branch `feat/affiliate-email-1207`) · Main Session
+- **Setup (owner + agent, 2026-12-07):** Workers Paid; Cloudflare Email Sending onboarded for `tokophi.com` (`cf-bounce.` MX/SPF/DKIM;
+  apex Google Workspace MX/SPF unchanged); DMARC changed by the agent from Cloudflare's `p=reject` to
+  `v=DMARC1; p=none; rua=mailto:ongkiardiansyah@gmail.com` (monitor 2–4 weeks, then raise). Send-only token in `secrets-env`
+  (`TOKOPHI_CF_ACCOUNT_ID`, `TOKOPHI_CF_EMAIL_TOKEN`); a live test send returned `success:true`.
+- **Code:** `packages/lib/src/mail.ts` (+ `./mail` export, 5 tests) — REST sender, dormant without env, never throws, header-injection
+  refused; migration `0136_affiliate_password_resets` (idempotent, RLS on/no policy; schema + journal); `apps/affiliate`
+  `data/auth.ts` (`requestPasswordReset`, `resetTokenLive`, `resetPassword`), `lib/password-reset.ts`, pages `/lupa-sandi`,
+  `/atur-sandi`, `ForgotPassword.astro` switches to the self-service link when the sender is configured; Seller
+  `lib/affiliate-notify.ts` + `after()` in `setAffiliateStatus` / `markCommissionPaid` (notice only on a real status change);
+  `docker-compose.coolify.yml` forwards `CF_EMAIL_ACCOUNT_ID` / `CF_EMAIL_TOKEN` (empty default) to `affiliate` + `admin`.
+- **Tests (mutation-proved):** `apps/affiliate/src/data/password-reset.test.ts` 5 (red with `used_at is null` removed: 2 fail; red when an
+  unknown address gets a different answer: 1 fails); `apps/admin/lib/actions/affiliates.test.ts` +2 (red when the
+  `changed` check is removed); `apps/admin/lib/affiliate-notify.test.ts` 4; `test/compose-affiliate.test.ts` +3.
+- **DB:** verify-migrations ✓ (137); clone `tokophi_aff1207` migrated to 0136, `verify-rls` ✅, `tokophi_app` sees 0 rows of the new
+  table; clone dropped. Shared `tokophi` untouched.
+- **Browser (clone, real sender):** sign up → `/masuk` "Lupa kata sandi?" is a link → `/lupa-sandi` same "Cek email Anda" for an unknown
+  and a known address (real email sent to the owner's `+afftest` alias) → `/atur-sandi` headers `no-referrer` + `no-store`, short
+  password refused, new password set, reused link refused, sign-in with the new password works; 0 console errors, 390 + 1280 px.
+- Docs: SCHEMA/CODE_MAP/STATUS/AGENTS counts → 100 tables · 137 migrations; PAGE_MAP regenerated. No independent review run.
+
 ### [2026-12-07 10:30 UTC] — DEPLOY · `9ba3efab` (PR #546 UI-1207) live; server cleanup · Main Session
 - CI 7/7; dump `/tmp/pre-ui1207-20261207T095637Z.dump` (`pg_restore --list` 1008 entries); Coolify `ur1cluuqtxghblub3hglwfhz`
   finished 10:25 UTC; every app container on `9ba3efab` + healthy, migrate/seed `Exited (0)`; cron-tracking `ok:true`.

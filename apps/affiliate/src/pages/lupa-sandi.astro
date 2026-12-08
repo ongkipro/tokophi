@@ -1,0 +1,66 @@
+---
+// "Lupa kata sandi?" (AFFILIATE-PW-RESET, 0136): email → a one-time link, if that address has an account.
+// The answer is the same either way (lib/password-reset.ts). The link's origin is AFFILIATE_APP_URL —
+// never the request's Host header, which an attacker could set to send a victim a link to their own site.
+// Without a configured sender the page keeps the support route instead of a form that would do nothing.
+import Layout from "../layouts/Layout.astro";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { Button } from "@tokophi/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
+import { Input } from "@tokophi/ui/input";
+import { Label } from "@tokophi/ui/label";
+import { db } from "@tokophi/db";
+import { mailConfigured } from "@tokophi/lib/mail";
+import { requestReset } from "../lib/password-reset";
+import { affiliateOrigin } from "../lib/availability";
+import { clientIp } from "../lib/session";
+import { SUPPORT_EMAIL } from "../lib/view";
+import { RESET_TTL_MIN } from "../data/auth";
+
+const enabled = mailConfigured();
+let sent = false;
+let error = "";
+let email = "";
+if (enabled && Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  email = String(f.get("email") ?? "").slice(0, 254);
+  const origin = affiliateOrigin() ?? Astro.url.origin;
+  const r = await requestReset(db, { ip: clientIp(Astro.request, Astro.clientAddress), email, origin });
+  if (r.ok) sent = true;
+  else error = r.error;
+}
+---
+<Layout title="Lupa kata sandi">
+  <div class="mx-auto flex max-w-md flex-col gap-5">
+    <header class="flex flex-col gap-2">
+      <h1>Lupa kata sandi</h1>
+      <p class="text-sm text-muted-foreground">Masukkan email akun affiliate Anda. Kami kirim link untuk membuat kata sandi baru.</p>
+    </header>
+    <Card>
+      <CardContent>
+        {!enabled ? (
+          <p class="text-sm text-muted-foreground">
+            Hubungi <a class="font-medium text-foreground underline underline-offset-4 wrap-anywhere" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Lupa kata sandi Affiliate TokoΦ")}`}>{SUPPORT_EMAIL}</a> dari email akun Anda untuk meminta kata sandi sementara.
+          </p>
+        ) : sent ? (
+          <Alert variant="success" role="status">
+            <AlertTitle>Cek email Anda</AlertTitle>
+            <AlertDescription>
+              Jika <span class="font-medium wrap-anywhere">{email}</span> terdaftar, link untuk mengatur kata sandi baru sudah kami kirim. Link berlaku {RESET_TTL_MIN} menit. Tidak ada di kotak masuk? Cek folder Spam.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <form method="post" novalidate class="flex flex-col gap-4">
+            {error && <Alert variant="destructive" id="form-err"><AlertTitle>{error}</AlertTitle></Alert>}
+            <div class="flex min-w-0 flex-col gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required defaultValue={email} className="h-11" aria-describedby={error ? "form-err" : undefined} autoFocus />
+            </div>
+            <Button type="submit" className="min-h-11">Kirim link</Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+    <p class="text-center text-sm text-muted-foreground"><a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href="/masuk">Kembali ke halaman masuk</a></p>
+  </div>
+</Layout>

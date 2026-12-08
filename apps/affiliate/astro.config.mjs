@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 // Read with `process.env` at runtime (Docker configures the container); Vite only puts `.env` into
 // `import.meta.env`, so surface the few this app reads for `astro dev`. `??=` — real env wins.
 const env = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
-for (const key of ["DATABASE_URL", "AFFILIATE_APP_URL", "STOREFRONT_BASE_DOMAIN"]) {
+for (const key of ["DATABASE_URL", "AFFILIATE_APP_URL", "STOREFRONT_BASE_DOMAIN", "CF_EMAIL_ACCOUNT_ID", "CF_EMAIL_TOKEN"]) {
   if (env[key]) process.env[key] ??= env[key];
 }
 

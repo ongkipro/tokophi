@@ -3561,7 +3561,30 @@
           ],
           "setHtml": false,
           "tests": [],
-          "whatItIs": "'Akun' — who is signed in, change password (revokes every other session), sign out. No reset by email (no mail provider)."
+          "whatItIs": "'Akun' — who is signed in, change password (rate-limited, revokes every other session), sign out."
+        },
+        {
+          "url": "/atur-sandi",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/affiliate/src/pages/atur-sandi.astro",
+          "layout": [
+            "Layout"
+          ],
+          "data": [
+            "auth"
+          ],
+          "lib": [
+            "session"
+          ],
+          "locals": false,
+          "db": true,
+          "gate": [
+            "rate-limit"
+          ],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "Set a new password from an emailed one-time link (?t=, 30 min, sha256 stored, one conditional UPDATE); revokes every session (AFFILIATE-PW-RESET, 0136)."
         },
         {
           "url": "/belum-dibuka",
@@ -3710,6 +3733,30 @@
           "setHtml": false,
           "tests": [],
           "whatItIs": "'Komisi' — one commission ledger across MY programmes, filterable by state; order number and money only, no buyer data."
+        },
+        {
+          "url": "/lupa-sandi",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/affiliate/src/pages/lupa-sandi.astro",
+          "layout": [
+            "Layout"
+          ],
+          "data": [
+            "auth"
+          ],
+          "lib": [
+            "availability",
+            "password-reset",
+            "session",
+            "view"
+          ],
+          "locals": false,
+          "db": true,
+          "gate": [],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "'Lupa kata sandi' — request a reset link by email; same answer for every address; per-IP + per-address caps; support fallback when the mail sender is off."
         },
         {
           "url": "/masuk",
