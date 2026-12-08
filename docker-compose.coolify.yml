@@ -22,7 +22,8 @@ services:
   migrate:
     build:
       context: .
-      dockerfile: apps/admin/Dockerfile
+      # OPS-3: the db-jobs image (packages/db + tooling, ~0.1 GB), not the Seller server image.
+      dockerfile: packages/db/Dockerfile
     restart: "no"
     depends_on:
       postgres:
@@ -70,7 +71,8 @@ services:
   seed:
     build:
       context: .
-      dockerfile: apps/admin/Dockerfile
+      # OPS-3: the db-jobs image (packages/db + tooling, ~0.1 GB), not the Seller server image.
+      dockerfile: packages/db/Dockerfile
     restart: "no"
     depends_on:
       postgres:

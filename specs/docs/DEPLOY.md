@@ -442,6 +442,34 @@ on — nothing started them, nothing told us. The watchdog is the automatic reco
 - **Still open:** L2 (off-box probe incl. a DB-touching endpoint) + L3 (Coolify deploy-failure alarm) +
   an alert channel — see BACKLOG P1.8. They are blocked on the user's alert-channel decision (Telegram/SMTP).
 
+## Image shape (OPS-3, 2026-12-08) — multi-stage, built output only
+
+Every app image used to BE its build stage: the whole monorepo, every workspace's dev dependencies and the
+npm cache, 1.3–2.9 GB per service per deploy (`docker system df -v`, 2026-12-08). Now each Dockerfile builds
+in one stage and ships a fresh `node:24-alpine` runtime stage with only the built output, as `USER node`:
+
+| Image | Before | After | Runtime content |
+|---|---|---|---|
+| Seller (`apps/admin`) | 2.88 GB | 0.32 GB | Next `output: "standalone"` traced server + `.next/static` + `public/`; `CMD node apps/admin/server.js` |
+| Super Admin | 2.72 GB | 0.31 GB | same, `apps/super-admin/server.js` |
+| `migrate` / `seed` (`packages/db/Dockerfile`, new) | 2.88 GB (the Seller image) | 0.38 GB | `packages/db` + `packages/lib` + drizzle-kit, tsx, sharp, seed source images |
+| Storefront / Landing | 2.33 GB | 0.59 / 0.56 GB | `dist/` + prod deps of that workspace only |
+| Account / Affiliate | 1.28 GB | 0.72 GB | same (already multi-stage; `--legacy-peer-deps` now drops the unused `next` peer) |
+
+What to know when operating it:
+- **No `tsx`, `npm` or source in the Seller container any more.** Operator scripts (`verify-ledger`,
+  `verify-rls`) run on the db-jobs image (the `migrate-*` container's image) — the exact command is in
+  `specs/docs/rules/order-ledger.md`. Node one-liners (`docker exec <admin> node -e …`) still work.
+- **Next standalone binds `HOSTNAME`.** The Dockerfiles set `HOSTNAME=::` (dual-stack): the compose
+  healthcheck calls `wget http://localhost:…` and busybox tries `::1` first; with the standalone default
+  `0.0.0.0` that probe fails. Guarded by `test/dockerfiles-slim.test.ts`.
+- **Uploads**: the Seller server still runs from `/app/apps/admin` (standalone `chdir`), so the
+  `tokophi-uploads` volume path is unchanged; it runs as uid 1000, which already owns the volume's files.
+  The 4 files the old root process had written (2026-12-07) were `chown`ed to 1000:1000 before the first
+  slim deploy (2026-12-08), so `deleteMedia` can unlink every file on the volume.
+- **Rollback**: Coolify keeps the previous sha's images; redeploying the previous commit restores the old
+  image shape exactly.
+
 ## L1b disk-cleanup safety-net (LIVE since 2026-07-18)
 
 On 2026-07-18 the storefront 503'd for ~2h while admin/super-admin/landing stayed up. Root cause was

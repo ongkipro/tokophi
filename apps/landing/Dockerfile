@@ -36,11 +36,26 @@ ENV PUBLIC_LEGAL_ADDRESS=${PUBLIC_LEGAL_ADDRESS}
 ENV PUBLIC_CONTACT_EMAIL=${PUBLIC_CONTACT_EMAIL}
 ENV PUBLIC_CONTACT_WHATSAPP=${PUBLIC_CONTACT_WHATSAPP}
 RUN npm run build -w @tokophi/landing
-ENV NODE_ENV=production
+
+# ── deps / runtime (OPS-3, 2026-12-08): production dependencies of THIS workspace only + the built
+#    output, non-root. The image used to be the build stage (2.3 GB) for a fully prerendered site.
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY . .
+# `--legacy-peer-deps`: @tokophi/ui declares `next` as a PEER (the Seller's composed widgets import
+# next/link); npm 7+ installs peers, so every Astro app carried ~300 MB of Next it never imports
+# (measured: dist/server has 0 imports of `next`). Prod deps are still resolved from the lockfile.
+RUN npm ci --omit=dev --legacy-peer-deps --workspace @tokophi/landing --include-workspace-root=false --ignore-scripts --no-audit --no-fund
+
+FROM node:24-alpine
+WORKDIR /app
 # @astrojs/node standalone reads HOST/PORT from the env and binds IPv4 only —
 # the container healthcheck MUST use http://127.0.0.1:4328/ (busybox `wget localhost`
 # resolves ::1 first and would report a false 'unhealthy'). See specs/docs/DEPLOY.md.
-ENV HOST=0.0.0.0
-ENV PORT=4328
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4328
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=build /app/apps/landing/package.json ./apps/landing/package.json
+COPY --from=build /app/apps/landing/dist ./apps/landing/dist
+USER node
 EXPOSE 4328
 CMD ["node", "apps/landing/dist/server/entry.mjs"]

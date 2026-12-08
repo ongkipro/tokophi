@@ -504,4 +504,6 @@ Cloudflare API — procedure in `CLOUDFLARE-PERF.md` §4.
 
 ⚠️ **`verify-rls` and `verify-ledger` default to the LOCAL DEV database.** To check production, run
 them where the credential already lives rather than exporting it:
-`docker exec -w /app/packages/db <admin-container> /app/node_modules/.bin/tsx src/verify-ledger.ts`.
+the db-jobs image (`packages/db/Dockerfile`, used by `migrate`/`seed`; since OPS-3 the Seller image has no
+`tsx`) with the admin container's `DATABASE_URL` passed by `--env-file` — exact command in
+`specs/docs/rules/order-ledger.md` (`verify-ledger`).

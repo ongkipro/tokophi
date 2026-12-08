@@ -71,8 +71,10 @@
   **The rollback was CONFIRMED, not assumed**: `select count(*) from stores where slug like
   'fk-probe-%'` afterwards → **0**.
   ⚠️ Run it where the credential already lives, so it never lands in a shell history or a transcript —
-  the admin container carries both `DATABASE_URL` and the monorepo source:
-  `docker exec -w /app/packages/db $(docker ps --format '{{.Names}}' | grep -m1 '^admin-') /app/node_modules/.bin/tsx src/verify-ledger.ts`
+  since OPS-3 (2026-12-08) the Seller image is a traced Next server with NO `tsx` or db sources, so run it
+  on the **db-jobs image** (`packages/db/Dockerfile`, the one `migrate`/`seed` use), with the admin
+  container's own `DATABASE_URL` handed over by `--env-file`, never typed:
+  `A=$(docker ps --format '{{.Names}}' | grep -m1 '^admin-'); I=$(docker inspect -f '{{.Config.Image}}' $(docker ps -a --format '{{.Names}}' | grep -m1 '^migrate-')); docker exec "$A" env | grep '^DATABASE_URL=' > /tmp/db.env; docker run --rm --network "$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$A")" --env-file /tmp/db.env -e DATABASE_RUNTIME_ROLE=owner -w /app/packages/db "$I" /app/node_modules/.bin/tsx src/verify-ledger.ts; rm -f /tmp/db.env`
 - **A GUESS MUST NEVER SUCCEED QUIETLY, and "we flag it" is a claim to grep before trusting.** The
   comment above `createShipment`'s destination fallback said the guess "is flagged as a guess" while
   `destinationGuessed` existed **nowhere in the repo** — 77 orders carry no `ship_district_id`, so the

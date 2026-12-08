@@ -21,6 +21,11 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Self-contained server (OPS-3, 2026-12-08): `next build` traces exactly the files the server needs into
+  // `.next/standalone`, so the image ships that instead of the monorepo's whole `node_modules` (~1.1 GB).
+  // Tracing starts at the monorepo root so the workspace packages and hoisted deps are found.
+  output: "standalone",
+  outputFileTracingRoot: path.resolve(__dirname, "../../"),
   turbopack: {
     root: path.resolve(__dirname, "../../"),
   },

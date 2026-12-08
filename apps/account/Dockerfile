@@ -21,7 +21,10 @@ RUN npm run build -w @tokophi/account
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY . .
-RUN npm ci --omit=dev --workspace @tokophi/account --ignore-scripts
+# `--legacy-peer-deps`: @tokophi/ui declares `next` as a PEER (the Seller's composed widgets import
+# next/link); npm 7+ installs peers, so every Astro app carried ~300 MB of Next it never imports
+# (measured: dist/server has 0 imports of `next`). Prod deps are still resolved from the lockfile.
+RUN npm ci --omit=dev --legacy-peer-deps --workspace @tokophi/account --include-workspace-root=false --ignore-scripts --no-audit --no-fund
 
 # ── runtime: non-root, built output + pruned node_modules, no source and no build tooling.
 FROM node:24-alpine

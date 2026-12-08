@@ -8,6 +8,27 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 UTC] — OPS-3-SLIM · multi-stage production images (branch `ops/slim-images`) · Main Session
+- **Why:** each deploy shipped 1.3–2.9 GB per service (the build stage itself: monorepo + all dev deps + npm cache); the VPS
+  disk hit 69–74 % on multi-deploy days. Measured on production 2026-12-08 (`docker system df -v`): Seller/migrate/seed
+  2.88 GB, storefront/landing 2.33 GB, super-admin 2.72 GB, account/affiliate 1.28 GB.
+- **Change:** `apps/admin` + `apps/super-admin` → `output: "standalone"` + `outputFileTracingRoot` (next.config.ts), runtime
+  stage = traced server + static + public, `USER node`, `HOSTNAME=::`; new `packages/db/Dockerfile` (db-jobs image) for
+  `migrate` + `seed` (compose `dockerfile:` switched); storefront + landing get deps/runtime stages; Astro apps install
+  prod deps with `--legacy-peer-deps` (drops the unused `next` peer from `@tokophi/ui`). Docs: DEPLOY.md "Image shape",
+  verify-ledger command moved to the db-jobs image (`rules/order-ledger.md`, SECURITY.md, SLA-DRP.md).
+- **Local proof (built with `docker build`, run as containers):** sizes Seller 324 MB, Super Admin 307 MB, db-jobs 377 MB,
+  storefront 593 MB, landing 559 MB, account/affiliate 721 MB. db-jobs: `migrate` on an empty DB → 137 migrations; the
+  compose seed chain verbatim → rc 0, 8 stores / 24 products / 25 media / 7,030 areas / 78,764 kelurahan, uploads written
+  as uid 1000; `verify-ledger` ✅ and `verify-rls` ✅ from the same image. All six app containers HEALTHY with the exact
+  compose healthcheck commands (found + fixed: standalone's default `0.0.0.0` failed the `localhost` probe → `HOSTNAME=::`;
+  db-jobs WORKDIR must stay `/app` for `cd packages/db`), all run as `node`, 0 errors in logs. Seller: 11 screens 200,
+  upload via the browser → WebP written + resized variants served (sharp in the traced bundle); Super Admin `/`, `/toko`,
+  `/pengiriman`, `/analitik` 200, 0 console errors; storefront home/PDP/checkout/promo/search 200; `/api/public/ongkir` 200.
+  Clones `tokophi_slim`, `tokophi_slimjobs` and the test volume removed.
+- **Guard:** `test/dockerfiles-slim.test.ts` (16) — red when landing's old single-stage Dockerfile is restored (2 fail) and
+  when compose points migrate/seed back at the Seller image (1 fails).
+
 ### [2026-12-08 06:55 UTC] — DEPLOY · `b26d9c86` (PR #548 AFFILIATE-PW-RESET + AFFILIATE-NOTIFY) live · Main Session
 - Workstation IP changed to 182.253.122.67: Vultr firewall rule #14 (SSH /32) added; rule #13 (118.99.113.0) left for the owner to decide.
 - Coolify env `CF_EMAIL_ACCOUNT_ID` + `CF_EMAIL_TOKEN` created via the API straight from `secrets-env` (value never printed);
