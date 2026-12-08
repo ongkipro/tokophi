@@ -5,13 +5,14 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Plus, MoreHorizontal, Eye, PackageCheck, XCircle, Undo2,
-  ClipboardList, Wallet, Truck, PackageOpen, ChevronDown, Trash2,
+  PackageOpen, ChevronDown, Trash2,
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { IDR, num } from "@tokophi/lib/format";
 import { type PurchaseOrder, type POStatus } from "@/lib/types/domain";
 import { type POProduct } from "@/lib/data/purchases";
@@ -76,23 +77,6 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "diterima", label: "Diterima" },
 ];
 
-function StatCard({ icon, label, value, accent, hint }: {
-  icon: React.ReactNode; label: string; value: string; accent: string; hint?: string;
-}) {
-  return (
-    <Card className="py-0">
-      <CardContent className="flex items-center gap-3 p-4">
-        <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", accent)}>{icon}</div>
-        <div className="min-w-0">
-          <p className="truncate text-xs text-muted-foreground">{label}</p>
-          <p className="text-lg font-semibold tabular-nums tracking-tight">{value}</p>
-          {hint && <p className="truncate text-[11px] text-muted-foreground">{hint}</p>}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 function RowActions({ po }: { po: PurchaseOrder }) {
   const router = useRouter();
   const canWrite = useCan("purchases:write");
@@ -149,7 +133,7 @@ function RowActions({ po }: { po: PurchaseOrder }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {/* No PO detail route/query exists — honest disabled rather than a no-op click. */}
-          <DropdownMenuItem disabled className="opacity-60"><Eye /> Lihat<span className="ml-auto text-[10px] text-muted-foreground">segera</span></DropdownMenuItem>
+          <DropdownMenuItem disabled className="opacity-60"><Eye /> Lihat<span className="ml-auto text-xs text-muted-foreground">segera</span></DropdownMenuItem>
           {canWrite && <DropdownMenuItem disabled={pending || received} onClick={receive}><PackageCheck /> Tandai diterima</DropdownMenuItem>}
           {canWrite && received && <DropdownMenuItem disabled={pending} onClick={unreceive}><Undo2 /> Batalkan penerimaan</DropdownMenuItem>}
           {canWrite && <DropdownMenuSeparator />}
@@ -159,7 +143,7 @@ function RowActions({ po }: { po: PurchaseOrder }) {
           {canWrite && (
             <DropdownMenuItem variant="destructive" disabled={pending || received} onClick={() => setConfirmOpen(true)}>
               <XCircle /> Batalkan
-              {received && <span className="ml-auto text-[10px] font-normal text-muted-foreground">sudah diterima</span>}
+              {received && <span className="ml-auto text-xs font-normal text-muted-foreground">sudah diterima</span>}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -343,27 +327,9 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
 
       {/* Stat cards */}
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard
-          icon={<ClipboardList className="size-4" />}
-          label="Pesanan aktif"
-          value={num(stats.aktif)}
-          hint="Draf, dipesan & sebagian"
-          accent="bg-primary/10 text-primary"
-        />
-        <StatCard
-          icon={<Wallet className="size-4" />}
-          label="Nilai dipesan"
-          value={IDR(stats.nilaiDipesan, { compact: true })}
-          hint="Belum diterima"
-          accent="bg-info/10 text-info"
-        />
-        <StatCard
-          icon={<Truck className="size-4" />}
-          label="Akan tiba minggu ini"
-          value={num(stats.tibaMingguIni)}
-          hint="Estimasi 0–7 hari"
-          accent="bg-warning/10 text-warning"
-        />
+        <KpiTile label="Pesanan aktif" value={num(stats.aktif)} caption="Draf, dipesan & sebagian" />
+        <KpiTile label="Nilai dipesan" value={IDR(stats.nilaiDipesan, { compact: true })} caption="Belum diterima" />
+        <KpiTile label="Akan tiba minggu ini" value={num(stats.tibaMingguIni)} caption="Estimasi 0–7 hari" />
       </div>
 
       {/* Status tabs */}
@@ -378,7 +344,7 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
             )}
           >
             {t.label}
-            <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", tab === t.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{counts[t.key]}</span>
+            <span className={cn("rounded-full px-1.5 text-xs tabular-nums", tab === t.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{counts[t.key]}</span>
           </button>
         ))}
       </div>
@@ -412,7 +378,7 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
                 const eta = etaLabel(po.etaDays);
                 return (
                   <TableRow key={po.id} className="cursor-pointer">
-                    <TableCell className="font-mono text-xs font-medium tabular-nums">{po.id}</TableCell>
+                    <TableCell className="font-mono text-sm font-medium tabular-nums">{po.id}</TableCell>
                     <TableCell className="font-medium">{po.supplier}</TableCell>
                     <TableCell><StatusBadge status={po.status} /></TableCell>
                     <TableCell className="hidden text-right tabular-nums text-muted-foreground sm:table-cell">{num(po.items)}</TableCell>

@@ -19,9 +19,7 @@ export default function PlatformError({ error, reset }: { error: Error & { diges
     <div className="mx-auto flex max-w-2xl items-center justify-center py-16">
       <Card className="w-full">
         <CardContent className="space-y-4 py-8 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/12">
-            <AlertTriangle className="size-6 text-destructive" aria-hidden="true" />
-          </div>
+          <AlertTriangle className="mx-auto size-8 text-destructive" aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="text-lg font-semibold">Halaman ini gagal dimuat</h1>
             <p className="text-sm text-muted-foreground">

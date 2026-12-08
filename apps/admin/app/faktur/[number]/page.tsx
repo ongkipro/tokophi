@@ -53,7 +53,7 @@ export default async function FakturPage({ params }: { params: Promise<{ number:
 
         {/* unpaid → continue payment (VA / QRIS) */}
         {inv.status === "menunggu" && (
-          <div className="rounded-xl border bg-background p-4 shadow-sm print:hidden">
+          <div className="rounded-lg border bg-background p-4 shadow-sm print:hidden">
             <p className="mb-2 text-sm font-semibold">Lanjutkan pembayaran</p>
             {payment && (payment.virtualAccount || payment.qrImage || payment.paymentUrl) ? (
               <PaymentView detail={payment} />
@@ -65,7 +65,7 @@ export default async function FakturPage({ params }: { params: Promise<{ number:
         )}
 
         {/* faktur sheet */}
-        <div className="rounded-xl border bg-background p-8 shadow-sm print:border-0 print:shadow-none sm:p-10">
+        <div className="rounded-lg border bg-background p-8 shadow-sm print:border-0 print:shadow-none sm:p-10">
           {/* header */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-6">
             <div>

@@ -8,6 +8,36 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 20:30 UTC] — VOLUM-UI-1208 · Seller + Super Admin on the volum-admin contract, product text limits (branch `feat/volum-ui-1208`) · Main Session
+- Owner: "review lalu sempurnakan" (volum-admin look for pages, menus, columns, sidebar, headlines), icons without "AI slop", then
+  "judul produk maksimal 70 karakter termasuk spasi, short deskripsi maksimal 180".
+- Contract: `design/admin-contract.json` (volum-default from dotfiles `admin-dashboard` size contracts + TokoΦ notes/exemptions); rules
+  `specs/docs/rules/admin-ui-contract.md`; AGENTS.md Design line points at both. Components stay `@tokophi/ui` (shadcn `base-nova`, Base UI;
+  `npx shadcn@latest info --json`: base `base`, icons `lucide`) — volum's Radix components were NOT copied.
+- Shared: button sm/xs 32, default 36, lg 40, icon 32/36; input 36 `rounded-md`; card `rounded-lg`; badge `rounded-md`; table head
+  `text-xs` muted; `KpiTile` renders no icon (label 14/500 · value 24/700 · caption); EmptyState plain `size-8` glyph; dialog/pipeline
+  `rounded-*-lg`. Every `rounded-xl+` → `rounded-lg` and every `text-[10px|11px|0.8rem]` → `text-xs` outside the Store Builder canvas.
+- Icons: removed every tinted icon tile (live activity, feed card, toggle rows, profil, CRM stats + funnel, follow-up, segment cards,
+  pembelian/inventori stat cards, Super Admin analitik, pengaturan, saldo, pencairan, activity disc, error/404/route-denied); hand-made
+  stat cards on pelanggan, keranjang, CRM, follow-up, pemasaran, inventori, pembelian, Super Admin pencairan/refund/saldo now `KpiTile` or
+  icon-free; dead icon fields and imports deleted.
+- Shell: Seller + Super Admin nav rows `min-h-8 rounded-md px-2`, active `bg-muted font-medium`, sentence-case group labels; topbar
+  `size-4` icons, no backdrop blur; PageHeader `mb-6`, `-0.02em` tracking. Tables: mono ids 14px (`font-mono text-sm tabular-nums`);
+  every native `<select>` `text-base md:text-sm`; update-log chips `h-8 rounded-md`.
+- Product text: `apps/admin/lib/product-text.ts` (70 / 180, `String#length` like `maxLength`), enforced in `createProduct` +
+  `updateProduct` (digest error, so the editor toasts the sentence), editor counter + `maxLength`, `duplicateProduct` uses `copyTitle()`
+  (cuts the original, keeps " (Salinan)"). Grandfather: a stored title >70 (11 rows on the local prod copy, max 100) saves only UNCHANGED.
+- Guards: `packages/ui/src/admin-contract.test.ts` (9: radius, text floor, literal + variable icon tiles, gradients, KpiTile, control
+  heights, selects), `packages/ui/src/ui-primitive-library.test.ts` (6: one primitive library, Base UI only in packages/ui, lucide only,
+  no app `components/ui`, no such dependency), `apps/admin/lib/product-text.test.ts` (7). Each proven red on a mutated copy
+  (Radix + react-icons import, rounded-2xl, text-[11px], tinted tile literal and via `cn(…, tint)`, gradient, KpiTile `<Icon/>`, button
+  `h-7`, `text-sm` select, removed `assertProductText`, limit 100).
+- Verification: rendered geometry sweep (volum `judge` with a cookie wrapper) on standalone production builds against a clone
+  `tokophi_volum`: **Seller 38 routes × 390/1366 and Super Admin 12 routes × 390/1366 — 0 contract failures** (baseline had failures on
+  most Seller routes). Screenshots reviewed (dashboard, pelanggan, CRM, produk/baru, Super Admin dashboard/pencairan/toko/update-log).
+  `tsc` clean both apps; eslint on all changed files 0 errors; `npm run test:db` **308 files / 2752 tests passed**; PAGE_MAP regenerated;
+  Super Admin Update Log v1.17.0. No migration (137). No independent review run yet.
+
 ### [2026-12-08 12:55 UTC] — DEPLOY `5709abfd` (PR #553 Super Admin Update Log v1.14.0 → v1.16.2) live · Main Session
 - CI 7/7; dump `/tmp/pre-ulog-*.dump` (1017 entries); Coolify `9ldtkmjhrksycgxju14krzpi` finished 12:50 UTC; every app container on
   `5709abfd`, healthy; migrate/seed `Exited (0)`; the live Super Admin bundle contains the v1.16.2 entry; `/update-log` gates to sign-in

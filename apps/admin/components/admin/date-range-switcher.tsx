@@ -30,7 +30,7 @@ export function DateRangeSwitcher({ value, onChange }: { value: RangeKey; onChan
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled className="justify-between">
           Rentang khusus…
-          <span className="text-[10px] text-muted-foreground">segera</span>
+          <span className="text-xs text-muted-foreground">segera</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

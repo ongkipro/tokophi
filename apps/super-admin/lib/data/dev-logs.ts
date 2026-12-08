@@ -27,6 +27,18 @@ export type DevLogEntry = {
 
 export const DEV_LOGS: DevLogEntry[] = [
   {
+    id: "v1.17.0-volum-admin-contract",
+    version: "v1.17.0",
+    date: "2026-12-08",
+    title: "Seller and Super Admin on one admin contract: calmer screens, no icon tiles, product text limits",
+    category: "feature",
+    surfaces: ["Seller Admin", "Super Admin"],
+    summary: "Both panels now follow one measured size contract (adopted from volum-admin): buttons 32/36/40 px, inputs 36 px, text never below 12 px, corners at most 10 px, table cells 14 px. KPI cards show label, value and one comparison with no icon; coloured icon tiles are gone. Product titles are limited to 70 characters and short descriptions to 180.",
+    problem: "Sizes had drifted screen by screen: 28 px buttons, 10–11 px text, 14 px card corners, 12 px order numbers in tables, 14 px selects that make iPhones zoom on focus, and tinted icon squares beside almost every number. A geometry sweep of 39 Seller routes found failures on most pages. Product titles reached 100 characters, which made the catalogue list heavy.",
+    solution: "The shared components in @tokophi/ui were resized once (button, input, card, badge, KpiTile, EmptyState, table head), every page was swept for off-contract classes, and repeated hand-made stat cards were replaced by the shared KpiTile. The sidebar uses sentence-case group labels and compact rows. Product limits are enforced in the editor (counter + input stop) and on the server (create, update, duplicate); a title already longer than 70 is accepted only when saved unchanged, so no existing product is blocked. Two guards pin it: admin-contract.test.ts (radius, text floor, icon tiles, gradients, KPI, control heights, select font) and ui-primitive-library.test.ts (one component library: shadcn on Base UI, lucide icons).",
+    verification: "Rendered geometry sweep on production builds: Seller 38 routes and Super Admin 12 routes at 390 and 1366 px, zero contract failures. test:db 308 files / 2752 tests passed; type check and lint clean for both apps. Each new guard was proven red against a mutated copy.",
+  },
+  {
     id: "v1.16.2-slim-production-images",
     version: "v1.16.2",
     date: "2026-12-08",

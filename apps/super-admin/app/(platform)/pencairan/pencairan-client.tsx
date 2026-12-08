@@ -5,16 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Banknote,
-  Clock,
   CircleCheck,
   Send,
   Landmark,
-  Wallet,
   Ban,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Card, CardContent } from "@tokophi/ui/card";
+import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
@@ -30,6 +28,7 @@ import type { PayoutRow, PayoutStatus, PayoutSummary, PayoutPolicy } from "@/lib
 import { processPayout, markPayoutPaid, rejectPayout } from "@/lib/actions";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 
 const STATUS_UI: Record<PayoutStatus, { label: string; variant: "warning" | "info" | "success" | "destructive" }> = {
   menunggu: { label: "Menunggu", variant: "warning" },
@@ -167,29 +166,21 @@ export function PencairanClient({
       label: "Menunggu diproses",
       value: IDR(summary.pendingAmount),
       hint: `${num(summary.pendingCount)} permintaan`,
-      icon: Clock,
-      tint: "bg-warning/10 text-warning dark:bg-warning/20",
     },
     {
       label: "Sedang diproses",
       value: IDR(summary.processingAmount),
       hint: `${num(summary.processingCount)} transfer berjalan`,
-      icon: Send,
-      tint: "bg-info/10 text-info dark:bg-info/20",
     },
     {
       label: "Total dicairkan",
       value: IDR(summary.paidAmount),
       hint: `${num(summary.paidCount)} pencairan lunas`,
-      icon: CircleCheck,
-      tint: "bg-success/10 text-success dark:bg-success/20",
     },
     {
       label: "Kebijakan platform",
       value: policy.releaseOn === "selesai" ? "Rilis: Selesai" : "Rilis: Dikirim",
       hint: `Min. tarik ${IDR(policy.minPayoutIdr)}`,
-      icon: Wallet,
-      tint: policy.releaseOn === "selesai" ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive dark:bg-destructive/20",
     },
   ];
 
@@ -198,18 +189,7 @@ export function PencairanClient({
       {/* SUMMARY STRIP */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label}>
-            <CardContent className="flex items-center gap-3">
-              <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", s.tint)}>
-                <s.icon className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <div className="truncate text-xs text-muted-foreground">{s.label}</div>
-                <div className="truncate text-lg font-bold tabular-nums">{s.value}</div>
-                <div className="truncate text-xs text-muted-foreground">{s.hint}</div>
-              </div>
-            </CardContent>
-          </Card>
+          <KpiTile key={s.label} label={s.label} value={s.value} caption={s.hint} />
         ))}
       </div>
 
@@ -220,7 +200,7 @@ export function PencairanClient({
               {TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5 max-md:min-h-11 max-md:flex-none">
                   {t.label}
-                  <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{count(t.key)}</span>
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{count(t.key)}</span>
                 </TabsTrigger>
               ))}
             </TabsList>

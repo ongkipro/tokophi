@@ -197,7 +197,7 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
             <TableBody>
               {invoices.map((inv) => (
                 <TableRow key={inv.id}>
-                  <TableCell className="font-mono text-xs">{inv.id}</TableCell>
+                  <TableCell className="font-mono text-sm tabular-nums">{inv.id}</TableCell>
                   <TableCell className="font-medium">{inv.store}</TableCell>
                   <TableCell className="text-right tabular-nums">{IDR(inv.amount)}</TableCell>
                   <TableCell><InvoiceBadge status={inv.status} /></TableCell>

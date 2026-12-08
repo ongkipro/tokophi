@@ -224,7 +224,6 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
                   maxLength={TITLE_LIMIT}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Contoh: 5 Tips Belanja Online yang Aman"
-                  className="md:text-base"
                 />
               </div>
 

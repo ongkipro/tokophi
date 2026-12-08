@@ -123,7 +123,7 @@ export function ItemFormDialog({
             <Label htmlFor="nav-item-target">Tujuan / URL</Label>
             <Input
               id="nav-item-target"
-              className="font-mono text-[0.8rem]"
+              className="font-mono text-xs"
               placeholder={TARGET_PLACEHOLDER[type]}
               value={target}
               onChange={(e) => setTarget(e.target.value)}

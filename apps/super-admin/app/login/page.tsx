@@ -34,7 +34,7 @@ export default function LoginPage() {
           </a>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground lg:mt-6">Super Admin · control plane</p>
+            <p className="mt-4 font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground lg:mt-6">Super Admin · control plane</p>
             {/* The page's only h1. */}
             <h1 className="mt-2 text-[clamp(1.75rem,3.4vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.035em]">Masuk ke panel platform</h1>
             <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted-foreground">Kelola semua toko, tagihan, pencairan, dan tiket dari satu tempat.</p>
@@ -76,7 +76,7 @@ export default function LoginPage() {
       <aside className="relative hidden overflow-hidden bg-[oklch(0.21_0.035_265)] px-14 py-16 text-white lg:flex lg:flex-col lg:justify-center">
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
         <div className="relative">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/40">Yang berlaku di balik pintu ini</p>
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/40">Yang berlaku di balik pintu ini</p>
           <p className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.03em]">Setiap tindakan di sini menjangkau semua toko — dan tercatat.</p>
           <ul className="mt-9 space-y-5 text-[0.9375rem] leading-relaxed text-white/70">
             {/* Every line is a property of the code, not a promise. */}
@@ -94,7 +94,7 @@ export default function LoginPage() {
 function Rule({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <li className="grid grid-cols-[5.5rem_1fr] gap-4">
-      <span className="pt-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-white/40">{k}</span>
+      <span className="pt-0.5 font-mono text-xs uppercase tracking-[0.16em] text-white/40">{k}</span>
       <span>{children}</span>
     </li>
   );

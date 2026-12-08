@@ -34,7 +34,7 @@ export const dynamic = "force-dynamic";
  * `select` styling mirrors `Input` (same tokens) so the row reads as one control group.
  */
 const SELECT =
-  "h-11 md:h-9 rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-11 md:h-9 rounded-md border border-input bg-background px-3 text-base md:text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default async function LogSistemPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // SEC-9: the rank floor for this route group, BEFORE a single privileged read.

@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowDownToLine, CalendarDays, ChevronDown, Clock, Info, Loader2, Undo2, Wallet } from "lucide-react";
+import { ArrowDownToLine, CalendarDays, ChevronDown, Clock, Info, Loader2, Wallet } from "lucide-react";
 import { Alert } from "@tokophi/ui/alert";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -282,11 +282,9 @@ export function SaldoClient({
 
       {/* ── Ringkasan riwayat ─────────────────────────────────────────────── */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="border-primary/30">
+        <Card>
           <CardContent className="space-y-1 pt-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Wallet className="size-4 text-primary" /> Saldo tersedia (riwayat)
-            </div>
+            <div className="text-sm font-medium text-muted-foreground">Saldo tersedia (riwayat)</div>
             <div className="text-2xl font-semibold tabular-nums">{IDR(balance.available)}</div>
             <p className="text-xs text-muted-foreground">Catatan saldo platform terdahulu.</p>
           </CardContent>
@@ -294,9 +292,7 @@ export function SaldoClient({
 
         <Card>
           <CardContent className="space-y-1 pt-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="size-4" /> Dana dalam proses
-            </div>
+            <div className="text-sm font-medium text-muted-foreground">Dana dalam proses</div>
             <div className="text-2xl font-semibold tabular-nums text-muted-foreground">{IDR(balance.pending)}</div>
             <p className="text-xs text-muted-foreground">
               Menunggu {counts.pending} pesanan selesai.{" "}
@@ -313,9 +309,7 @@ export function SaldoClient({
 
         <Card>
           <CardContent className="space-y-1 pt-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ArrowDownToLine className="size-4" /> Sudah ditarik
-            </div>
+            <div className="text-sm font-medium text-muted-foreground">Sudah ditarik</div>
             <div className="text-2xl font-semibold tabular-nums">{IDR(balance.withdrawn)}</div>
             <p className="text-xs text-muted-foreground">Total pencairan historis.</p>
           </CardContent>
@@ -323,9 +317,7 @@ export function SaldoClient({
 
         <Card>
           <CardContent className="space-y-1 pt-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Undo2 className="size-4" /> Ditarik kembali (retur)
-            </div>
+            <div className="text-sm font-medium text-muted-foreground">Ditarik kembali (retur)</div>
             <div className="text-2xl font-semibold tabular-nums">{IDR(balance.returned)}</div>
             <p className="text-xs text-muted-foreground">Paket yang kembali (historis).</p>
           </CardContent>
@@ -432,14 +424,14 @@ export function SaldoClient({
                                     )}
                                   </span>
                                   {m.orderNumber && (
-                                    <span className="block max-w-[11rem] truncate font-mono text-[11px] leading-4 text-muted-foreground" title={m.orderNumber}>{m.orderNumber}</span>
+                                    <span className="block max-w-[11rem] truncate font-mono text-xs leading-4 text-muted-foreground" title={m.orderNumber}>{m.orderNumber}</span>
                                   )}
-                                  <Badge variant="secondary" className={`mt-1 h-5 border-transparent px-1.5 text-[10px] sm:hidden ${s.cls}`}>
+                                  <Badge variant="secondary" className={`mt-1 h-5 border-transparent px-1.5 text-xs sm:hidden ${s.cls}`}>
                                     {s.label}
                                   </Badge>
                                 </TableCell>
                                 <TableCell className="hidden sm:table-cell">
-                                  <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-[10px] ${s.cls}`}>
+                                  <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-xs ${s.cls}`}>
                                     {s.label}
                                   </Badge>
                                 </TableCell>
@@ -527,7 +519,7 @@ export function SaldoClient({
                                 {p.number}
                               </button>
                               {p.isCod && (
-                                <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px]">
+                                <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-xs">
                                   COD
                                 </Badge>
                               )}
@@ -620,7 +612,7 @@ export function SaldoClient({
                                 <DateTimeCell value={p.requestedAt} />
                                 <div className="mt-1 flex flex-col items-start gap-1 sm:hidden">
                                   <span className="text-xs text-foreground">{p.bankName} · <span className="tabular-nums">{p.bankAccount}</span></span>
-                                  <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-[10px] ${s.cls}`}>{s.label}</Badge>
+                                  <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-xs ${s.cls}`}>{s.label}</Badge>
                                 </div>
                               </TableCell>
                               <TableCell className="hidden py-3.5 text-muted-foreground md:table-cell">
@@ -642,7 +634,7 @@ export function SaldoClient({
                                 )}
                               </TableCell>
                               <TableCell className="hidden sm:table-cell">
-                                <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-[10px] ${s.cls}`}>
+                                <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-xs ${s.cls}`}>
                                   {s.label}
                                 </Badge>
                               </TableCell>

@@ -201,7 +201,7 @@ export function DaftarForm({
         {STEPS.map((label, i) => (
           <div key={label} className="flex flex-1 flex-col gap-1">
             <span className={`h-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
-            <span className={`text-[11px] ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}>{label}</span>
+            <span className={`text-xs ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}>{label}</span>
           </div>
         ))}
       </div>
@@ -366,7 +366,7 @@ export function DaftarForm({
               <Label htmlFor="kelurahan">Kelurahan / desa</Label>
               <select
                 id="kelurahan"
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-base md:text-sm"
                 value={kel}
                 onChange={(e) => pickKelurahan(e.target.value)}
               >

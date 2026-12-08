@@ -85,7 +85,7 @@ function RowActions({ c, storefrontBase }: { c: Collection; storefrontBase: stri
         ) : (
           <DropdownMenuItem disabled className="opacity-60">
             <ExternalLink /> Lihat di toko
-            <span className="ml-auto text-[10px] text-muted-foreground">{c.published ? "—" : "draft"}</span>
+            <span className="ml-auto text-xs text-muted-foreground">{c.published ? "—" : "draft"}</span>
           </DropdownMenuItem>
         )}
         {canWrite && <DropdownMenuSeparator />}

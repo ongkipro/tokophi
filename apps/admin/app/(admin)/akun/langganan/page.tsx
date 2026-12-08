@@ -78,7 +78,7 @@ export default async function LanggananPage() {
                   <p className="text-xs text-muted-foreground">Tagihan berikutnya</p>
                   <p className="mt-0.5 font-medium tabular-nums">{IDR(subscriptionCharge(bill.nextAmount, ppnOn).total)}</p>
                   {bill.codeDiscountIdr > 0 && (
-                    <p className="text-[11px] text-success tabular-nums text-success">Potongan kode {owed.code} −{IDR(bill.codeDiscountIdr)} (tagihan pertama)</p>
+                    <p className="text-xs text-success tabular-nums text-success">Potongan kode {owed.code} −{IDR(bill.codeDiscountIdr)} (tagihan pertama)</p>
                   )}
                   {/* The line that shows the arithmetic behind the total above it: two amounts,
                       59,66px of ink movement at 1440px, under a total that was already tabular. */}
@@ -86,7 +86,7 @@ export default async function LanggananPage() {
                       price — any PPN sentence, even a reassuring one, is a caption about a tax that
                       does not apply. The arithmetic line exists only when there is arithmetic. */}
                   {ppnOn && (
-                    <p className="text-[11px] text-muted-foreground tabular-nums">{IDR(bill.nextAmount)} + PPN 11% ({IDR(subscriptionCharge(bill.nextAmount, true).taxIdr)})</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{IDR(bill.nextAmount)} + PPN 11% ({IDR(subscriptionCharge(bill.nextAmount, true).taxIdr)})</p>
                   )}
                 </div>
               </div>
@@ -121,9 +121,9 @@ export default async function LanggananPage() {
               <Row label={ppnOn ? "Total bulanan (termasuk PPN)" : "Total bulanan"} value={IDR(subscriptionCharge(BILLING.MONTHLY_IDR, ppnOn).total)} />
             </div>
             {ppnOn ? (
-              <p className="text-[11px] text-muted-foreground tabular-nums">Harga di atas belum termasuk PPN 11% — ditambahkan saat pembayaran. Bayar tahunan {IDR(subscriptionCharge(BILLING.ANNUAL_IDR, true).total)} (termasuk PPN) · langsung dari trial dapat 13 bulan (1 gratis).</p>
+              <p className="text-xs text-muted-foreground tabular-nums">Harga di atas belum termasuk PPN 11% — ditambahkan saat pembayaran. Bayar tahunan {IDR(subscriptionCharge(BILLING.ANNUAL_IDR, true).total)} (termasuk PPN) · langsung dari trial dapat 13 bulan (1 gratis).</p>
             ) : (
-              <p className="text-[11px] text-muted-foreground tabular-nums">Bayar tahunan {IDR(BILLING.ANNUAL_IDR)} · langsung dari trial dapat 13 bulan (1 gratis).</p>
+              <p className="text-xs text-muted-foreground tabular-nums">Bayar tahunan {IDR(BILLING.ANNUAL_IDR)} · langsung dari trial dapat 13 bulan (1 gratis).</p>
             )}
             <div className="border-t pt-3 space-y-1.5 text-xs text-muted-foreground">
               {["Semua fitur (produk, order, diskon, CRM, analitik, dll)", "Kurir & pembayaran terintegrasi", "Storefront + custom domain"].map((f) => (

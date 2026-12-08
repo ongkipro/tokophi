@@ -65,14 +65,14 @@ function RecordCard({ type, name, value, note }: { type: string; name: string; v
     <div className="rounded-lg border bg-background p-3">
       <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
         <div className="flex items-center gap-2">
-          <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">{type}</span>
+          <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-primary">{type}</span>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <CopyField label="Nama / Host" value={name} />
           <CopyField label="Nilai / Value" value={value} />
         </div>
       </div>
-      {note && <p className="mt-2 text-[11px] text-muted-foreground">{note}</p>}
+      {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
     </div>
   );
 }
@@ -210,10 +210,10 @@ export function DomainCard() {
         {/* System domain — always on, assigned by the platform, NOT editable by the merchant.
             This is <slug>.tokophi.id, derived from the store slug (see systemDomainFor). */}
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             Domain bawaan
           </p>
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/30 p-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-4">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <ShieldCheck className="h-5 w-5 shrink-0 text-success" />
               <div className="min-w-0">
@@ -244,7 +244,7 @@ export function DomainCard() {
         </div>
 
         <div className="border-t pt-5">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">
             Domain kustom
           </p>
           <p className="mb-3 text-xs text-muted-foreground">
@@ -295,7 +295,7 @@ export function DomainCard() {
               const meta = STATUS[d.status];
               const rowBusy = busy && busyId === d.id;
               return (
-                <li key={d.id} className="rounded-xl border p-4">
+                <li key={d.id} className="rounded-lg border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
                       <span className="truncate font-medium">{d.host}</span>
@@ -352,23 +352,23 @@ export function DomainCard() {
         )}
 
         {/* Shopify-style step-by-step tutorial */}
-        <div className="mt-4 rounded-xl border bg-muted/20 p-4">
+        <div className="mt-4 rounded-lg border bg-muted/20 p-4">
           <p className="mb-3 text-sm font-medium">Cara menghubungkan domain</p>
           <ol className="space-y-2.5 text-xs text-muted-foreground">
             <li className="flex gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">1</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
               <span>Ketik domainmu di kolom atas (mis. <span className="font-mono">namadomaintokomu.com</span> atau <span className="font-mono">www.namadomaintokomu.com</span>), lalu klik <span className="font-medium text-foreground">Tambah</span>.</span>
             </li>
             <li className="flex gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">2</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
               <span>Buka panel DNS di penyedia domainmu, lalu buat dua record yang kami tampilkan: satu <span className="font-medium text-foreground">CNAME</span> mengarah ke <span className="font-mono">{cnameTarget}</span>, dan satu <span className="font-medium text-foreground">TXT</span> untuk bukti kepemilikan.</span>
             </li>
             <li className="flex gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">3</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">3</span>
               <span>Klik <span className="font-medium text-foreground">Verifikasi</span>. Setelah kepemilikan terbukti, sertifikat keamanan (SSL) diterbitkan otomatis — biasanya beberapa menit. Perubahan DNS bisa perlu waktu hingga 24 jam.</span>
             </li>
             <li className="flex gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">4</span>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">4</span>
               <span>Saat statusnya <span className="font-medium text-foreground">Aktif</span>, klik <span className="font-medium text-foreground">Jadikan utama</span> agar semua pengunjung diarahkan ke domainmu.</span>
             </li>
           </ol>

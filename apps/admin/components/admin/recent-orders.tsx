@@ -34,7 +34,7 @@ export function RecentOrders({ orders }: { orders: Order[] }) {
             <TableCell>
               <div className="flex items-center gap-2.5">
                 <Avatar className="size-8">
-                  <AvatarFallback className="bg-muted text-[11px] font-medium">
+                  <AvatarFallback className="bg-muted text-xs font-medium">
                     {o.customer.split(" ").map((n) => n[0]).slice(0, 2).join("")}
                   </AvatarFallback>
                 </Avatar>
@@ -48,7 +48,7 @@ export function RecentOrders({ orders }: { orders: Order[] }) {
                 </div>
               </div>
             </TableCell>
-            <TableCell className="hidden font-mono text-xs text-muted-foreground sm:table-cell">{o.id}</TableCell>
+            <TableCell className="hidden font-mono text-sm text-muted-foreground tabular-nums sm:table-cell">{o.id}</TableCell>
             <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{o.channel}</TableCell>
             <TableCell><OrderStatusBadge status={o.status} /></TableCell>
             <TableCell className="text-right font-medium tabular-nums">{IDR(o.total)}</TableCell>

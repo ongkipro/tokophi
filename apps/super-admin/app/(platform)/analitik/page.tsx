@@ -175,7 +175,7 @@ export default async function AnalitikPage() {
           <CardContent className="space-y-2.5">
             {integrations.map((i) => (
               <div key={i.label} className="flex items-center gap-3 rounded-lg border p-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><i.icon className="size-4" /></span>
+                <i.icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{i.label}</p>
                   <p className="text-xs text-muted-foreground">{i.note}</p>
@@ -198,7 +198,7 @@ export default async function AnalitikPage() {
               const Icon = c.state === "ok" ? CircleCheck : c.state === "unknown" ? CircleHelp : CircleAlert;
               return (
                 <div key={c.job} className={`flex items-center gap-3 rounded-lg border p-2.5 ${bad ? "border-destructive/40 bg-destructive/5" : ""}`}>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><Timer className="size-4" /></span>
+                  <Timer aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
                       {c.label} <span className="font-normal text-muted-foreground">· {c.what}</span>

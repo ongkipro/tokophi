@@ -118,7 +118,7 @@ export function AffiliateClient({ program }: { program: AffiliateProgram }) {
 function Banner({ tone, title, action, children }: { tone: "amber" | "indigo"; title: string; action: React.ReactNode; children: React.ReactNode }) {
   const cls = tone === "amber" ? "border-warning/40 bg-warning/5" : "border-primary/30 bg-primary/5";
   return (
-    <div role="status" className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${cls}`}>
+    <div role="status" className={`flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${cls}`}>
       <div className="min-w-0 text-sm">
         <p className="font-semibold">{title}</p>
         <p className="mt-0.5 text-muted-foreground">{children}</p>
@@ -702,7 +702,7 @@ function ProductRatesCard({ program }: { program: AffiliateProgram }) {
               <Label htmlFor="aff-product">Produk</Label>
               <select
                 id="aff-product"
-                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                className="h-9 w-full rounded-md border bg-background px-2 text-base md:text-sm"
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
               >

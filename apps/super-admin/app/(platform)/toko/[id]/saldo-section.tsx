@@ -11,11 +11,11 @@
 
 import Link from "next/link";
 import {
-  Wallet, Clock, Banknote, Undo2, ArrowRight, Landmark, TriangleAlert, CircleCheck,
-  ReceiptText,
+  ArrowRight, Landmark, TriangleAlert, CircleCheck, ReceiptText,
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Alert, AlertDescription } from "@tokophi/ui/alert";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
@@ -142,10 +142,10 @@ export function SaldoSection({
   signals: StoreMoneySignals;
 }) {
   const cards = [
-    { label: "Saldo tersedia", value: IDR(balance.available), hint: "Bisa ditarik merchant", icon: Wallet, tint: "bg-success/10 text-success dark:bg-success/20" },
-    { label: "Dana dalam proses", value: IDR(balance.pending), hint: "Tertahan sampai pesanan selesai", icon: Clock, tint: "bg-warning/10 text-warning dark:bg-warning/20" },
-    { label: "Total sudah dicairkan", value: IDR(balance.withdrawn), hint: "Seluruh penarikan tercatat", icon: Banknote, tint: "bg-info/10 text-info dark:bg-info/20" },
-    { label: "Ditarik kembali (retur)", value: IDR(balance.returned), hint: "Dipotong dari saldo karena retur", icon: Undo2, tint: "bg-destructive/10 text-destructive dark:bg-destructive/20" },
+    { label: "Saldo tersedia", value: IDR(balance.available), hint: "Bisa ditarik merchant" },
+    { label: "Dana dalam proses", value: IDR(balance.pending), hint: "Tertahan sampai pesanan selesai" },
+    { label: "Total sudah dicairkan", value: IDR(balance.withdrawn), hint: "Seluruh penarikan tercatat" },
+    { label: "Ditarik kembali (retur)", value: IDR(balance.returned), hint: "Dipotong dari saldo karena retur" },
   ];
   const items = buildSignals(signals, balance);
   const { page, total, perPage, rows } = movements;
@@ -173,18 +173,7 @@ export function SaldoSection({
       {/* BALANCE */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
-          <Card key={c.label}>
-            <CardContent className="flex items-center gap-3">
-              <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", c.tint)}>
-                <c.icon className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <div className="truncate text-xs text-muted-foreground">{c.label}</div>
-                <div className="truncate text-lg font-bold tabular-nums">{c.value}</div>
-                <div className="truncate text-xs text-muted-foreground">{c.hint}</div>
-              </div>
-            </CardContent>
-          </Card>
+          <KpiTile key={c.label} label={c.label} value={c.value} caption={c.hint} />
         ))}
       </div>
 
@@ -276,7 +265,7 @@ export function SaldoSection({
                               </div>
                             )}
                           </TableCell>
-                          <TableCell className="font-mono text-xs text-muted-foreground">{m.orderNumber ?? "—"}</TableCell>
+                          <TableCell className="font-mono text-sm tabular-nums text-muted-foreground">{m.orderNumber ?? "—"}</TableCell>
                           <TableCell>
                             <Badge variant={st.variant}>{st.label}</Badge>
                           </TableCell>

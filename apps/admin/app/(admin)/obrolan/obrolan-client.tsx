@@ -164,14 +164,14 @@ export function ObrolanClient({ threads: initialThreads, thread: initialThread }
                       <span className="flex items-center gap-1.5">
                         <span className="truncate text-sm font-medium">{t.visitorName ?? "Tamu"}</span>
                         {t.isCustomer && <User className="size-3 shrink-0 text-muted-foreground" />}
-                        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground tabular-nums">{timeAgo(t.minutesAgo)}</span>
+                        <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{timeAgo(t.minutesAgo)}</span>
                       </span>
                       <span className="mt-0.5 flex items-center gap-1.5">
                         <span className="truncate text-xs text-muted-foreground">{t.preview ?? "—"}</span>
                         {t.unread > 0 && <span className="ml-auto size-2 shrink-0 rounded-full bg-primary" aria-label={`${t.unread} belum dibaca`} />}
                       </span>
                       {t.status !== "open" && (
-                        <span className="mt-1 inline-block text-[10px] text-muted-foreground">{STATUS_LABEL[t.status]}</span>
+                        <span className="mt-1 inline-block text-xs text-muted-foreground">{STATUS_LABEL[t.status]}</span>
                       )}
                     </span>
                   </button>

@@ -27,7 +27,7 @@ import { pct } from "@tokophi/lib/format";
  *
  * ── AND THE HIERARCHY, three roles and three steps ───────────────────────────────────────────────
  *   value    24px / 700 / tabular-nums   ← the one thing the tile exists to say
- *   label    12px / 500 / muted          ← what the figure IS
+ *   label    14px / 500 / muted          ← what the figure IS (no icon beside it — volum contract)
  *   caption  12px / 400 / muted at 75%   ← what it is measured against
  * The label used to be 14px, i.e. only 1,7× smaller than the figure and the SAME colour as the
  * caption, so a tile read as three near-equal lines. 12/500 against 12/400-at-75% separates label
@@ -90,9 +90,11 @@ export function DeltaBadge({ delta }: { delta: number | null }) {
 }
 
 export function KpiTile({
-  icon: Icon, label, badge, value, caption, aside, children,
+  label, badge, value, caption, aside, children,
 }: {
-  icon: LucideIcon;
+  /** Accepted for call-site compatibility and NOT rendered (volum contract 2026-12-08: a KPI is label,
+   *  value, one comparison — the label already names the figure; an icon beside it is ornament). */
+  icon?: LucideIcon;
   label: string;
   /** The pill on the right of the header — `<DeltaBadge>` or a worded verdict built on `pillClass`.
    *  Optional: a count with nothing to compare against has no verdict to show (Super Admin's tiles). */
@@ -106,19 +108,16 @@ export function KpiTile({
   children?: ReactNode;
 }) {
   return (
-    <Card className="gap-0 p-5">
+    <Card className="gap-0 px-4 py-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Icon aria-hidden className="size-3.5 shrink-0" />
-          <span className="truncate">{label}</span>
-        </span>
+        <span className="min-w-0 truncate text-sm font-medium text-muted-foreground">{label}</span>
         {badge}
       </div>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           {/* leading-none, so the 4px caption gap is 4px of ink rather than 4px plus half a line box
               of the 24px figure's leading — the group was reading looser than it measured. */}
-          <div className="text-2xl leading-none font-bold tracking-tight tabular-nums">{value}</div>
+          <div className="text-2xl leading-none font-bold tracking-[-0.02em] tabular-nums">{value}</div>
           {caption ? <div className="mt-1 text-xs text-muted-foreground/75">{caption}</div> : null}
         </div>
         {aside}

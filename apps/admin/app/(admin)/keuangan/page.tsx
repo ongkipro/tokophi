@@ -70,7 +70,7 @@ export default async function KeuanganPage() {
         <Stat icon={<Truck className="size-4" />} label="Ongkir dibayar pembeli" value={IDR(f.shippingIn)}
           hint="Sudah termasuk dalam omzet; dipakai membayar kurir." />
         {/* SOM-6a: the old platform balance, frozen 1 Des 2026. One quiet row, never a headline. */}
-        <Link href="/saldo" className="rounded-xl border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
+        <Link href="/saldo" className="rounded-lg border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Clock className="size-3.5" /> Riwayat saldo platform (sebelum 1 Des 2026)
           </p>

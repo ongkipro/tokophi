@@ -13,7 +13,7 @@ const TABS = [
 export function AkunNav() {
   const pathname = usePathname();
   return (
-    <div className="flex flex-wrap gap-1 rounded-xl border bg-muted/40 p-1">
+    <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/40 p-1">
       {TABS.map((t) => {
         const active = pathname === t.href || pathname.startsWith(t.href + "/");
         return (

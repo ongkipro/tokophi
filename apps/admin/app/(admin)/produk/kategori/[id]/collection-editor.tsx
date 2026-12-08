@@ -766,7 +766,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
               ) : (
                 <>
                   {isEdit && collection?.emoji && (
-                    <div className="flex size-24 items-center justify-center rounded-xl bg-muted text-5xl ring-1 ring-foreground/10">
+                    <div className="flex size-24 items-center justify-center rounded-lg bg-muted text-5xl ring-1 ring-foreground/10">
                       {collection.emoji}
                     </div>
                   )}
@@ -782,13 +782,13 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                       if (!canWrite || imgBusy) return;
                       void pickImage(e.dataTransfer.files?.[0]);
                     }}
-                    className={cn("rounded-xl transition-colors", drag && "bg-primary/5 ring-2 ring-primary")}
+                    className={cn("rounded-lg transition-colors", drag && "bg-primary/5 ring-2 ring-primary")}
                   >
                     <button
                       type="button"
                       disabled={!canWrite || imgBusy}
                       onClick={() => imgInputRef.current?.click()}
-                      className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center text-muted-foreground transition-colors hover:border-primary hover:bg-muted/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-10 text-center text-muted-foreground transition-colors hover:border-primary hover:bg-muted/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <ImageUp className="size-6" />
                       <span className="text-sm">

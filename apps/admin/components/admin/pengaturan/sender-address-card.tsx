@@ -177,7 +177,7 @@ export function SenderAddressCard() {
                 value={kelName}
                 onChange={(e) => pickKelurahan(e.target.value)}
                 disabled={!loaded || kelLoading}
-                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-base md:text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
               >
                 <option value="">{kelLoading ? "Memuat…" : "Pilih kelurahan…"}</option>
                 {kelChoices.map((k) => (
@@ -206,7 +206,7 @@ export function SenderAddressCard() {
             the EXACT string request_pickup will carry (same composePickupAddress the booking uses),
             so what the rider will read is on screen instead of being taken on trust. */}
         {kecId && (
-          <div className="rounded-xl border bg-muted/30 p-4">
+          <div className="rounded-lg border bg-muted/30 p-4">
             <p className="mb-2 text-xs font-medium text-muted-foreground">Ringkasan alamat jemput</p>
             <dl className="space-y-1.5 text-sm">
               <div className="flex gap-2">
@@ -229,7 +229,7 @@ export function SenderAddressCard() {
                 </dd>
               </div>
             </dl>
-            <p className="mt-2.5 border-t pt-2.5 text-[11px] text-muted-foreground">
+            <p className="mt-2.5 border-t pt-2.5 text-xs text-muted-foreground">
               Inilah yang diterima kurir saat kamu membuat resi. Kecamatan dipakai untuk rute; kelurahan
               &amp; kode pos ikut tertulis di alamat agar titik jemputnya tepat.
             </p>

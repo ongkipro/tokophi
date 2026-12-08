@@ -93,16 +93,16 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
       onClick={onNavigate}
       aria-current={active && (!activeChild || !expanded) ? "page" : undefined}
       className={cn(
-        "flex min-h-9 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
-        active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        "flex min-h-8 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
+        active ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-muted hover:text-foreground",
       )}
     >
-      <item.icon className="size-[18px] shrink-0" aria-hidden />
+      <item.icon className={cn("size-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")} aria-hidden />
       <span className="flex-1">{item.label}</span>
       {/* Real count, server-fetched (was the literal string "7"). Hidden at zero: a badge means
           "there is work here" — a grey 0 is noise that trains the eye to skip the row. */}
       {badgeCount ? (
-        <Badge variant={active ? "default" : "secondary"} className="h-5 px-1.5 text-[11px] tabular-nums">
+        <Badge variant={active ? "default" : "secondary"} className="h-5 px-1.5 text-xs tabular-nums">
           {num(badgeCount)}
         </Badge>
       ) : null}
@@ -120,13 +120,13 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
           onClick={() => setOpen(!expanded)}
           aria-label={expanded ? `Tutup ${item.label}` : `Buka ${item.label}`}
           aria-expanded={expanded}
-          className="ml-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:size-11 pointer-coarse:size-11"
+          className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:size-11 pointer-coarse:size-11"
         >
           <ChevronRight className={cn("size-4 transition-transform", expanded && "rotate-90")} />
         </button>
       </div>
       {expanded && (
-        <div className="mt-0.5 ml-[26px] flex flex-col gap-0.5 border-l pl-3">
+        <div className="mt-0.5 ml-4 flex flex-col gap-0.5 border-l pl-2.5">
           {item.children.map((c) => {
             const cActive = c.href === activeChild;
             return (
@@ -136,13 +136,13 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
                 onClick={onNavigate}
                 aria-current={cActive ? "page" : undefined}
                 className={cn(
-                  "flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
-                  cActive ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  "flex min-h-8 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
+                  cActive ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-muted hover:text-foreground",
                 )}
               >
                 {c.label}
                 {c.badgeKey && counts?.[c.badgeKey] ? (
-                  <Badge variant={cActive ? "default" : "secondary"} className="h-5 px-1.5 text-[11px] tabular-nums">
+                  <Badge variant={cActive ? "default" : "secondary"} className="h-5 px-1.5 text-xs tabular-nums">
                     {num(counts[c.badgeKey] ?? 0)}
                   </Badge>
                 ) : null}
@@ -162,11 +162,11 @@ export type NavCounts = Partial<Record<NavBadgeKey, number>>;
 export function NavLinks({ onNavigate, counts }: { onNavigate?: () => void; counts?: NavCounts }) {
   const groups = navGroupsFor(useStoreSlug(), { buyerAccounts: useBuyerAccountsEnabled() });
   return (
-    <nav aria-label="Navigasi Seller" className="flex flex-col gap-4 px-3">
+    <nav aria-label="Navigasi Seller" className="flex flex-col gap-3 px-3">
       {groups.map((group, gi) => (
-        <div key={gi} className="flex flex-col gap-1">
+        <div key={gi} className="flex flex-col gap-0.5">
           {group.label && (
-            <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</p>
+            <p className="px-2 pb-1 pt-1 text-xs font-medium text-muted-foreground">{group.label}</p>
           )}
           {group.items.map((item) => (
             <Item counts={counts} key={item.href} item={item} onNavigate={onNavigate} />

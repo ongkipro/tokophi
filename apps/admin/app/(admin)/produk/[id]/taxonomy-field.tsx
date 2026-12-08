@@ -19,7 +19,7 @@ const leafOf = (path: string) => path.split(" > ").at(-1) || path;
 
 /** Marks a value the editor filled from the Google catalogue, until the merchant confirms or changes it. */
 export function AutoTag() {
-  return <span className="ml-1 rounded-sm bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">otomatis</span>;
+  return <span className="ml-1 rounded-sm bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground">otomatis</span>;
 }
 
 export function GoogleCategoryField({
@@ -81,7 +81,7 @@ export function GoogleCategoryField({
     <div className="grid gap-1.5">
       <Label>
         Kategori Google <span className="font-normal text-muted-foreground">(opsional)</span>
-        {auto && <span className="ml-1 rounded-sm bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">otomatis</span>}
+        {auto && <span className="ml-1 rounded-sm bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground">otomatis</span>}
       </Label>
 
       {value ? (
@@ -121,7 +121,7 @@ export function GoogleCategoryField({
         </div>
       )}
 
-      <p className="text-[11px] leading-4 text-muted-foreground">Taxonomy baku untuk feed Google, Meta, dan TikTok.</p>
+      <p className="text-xs leading-4 text-muted-foreground">Taxonomy baku untuk feed Google, Meta, dan TikTok.</p>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">

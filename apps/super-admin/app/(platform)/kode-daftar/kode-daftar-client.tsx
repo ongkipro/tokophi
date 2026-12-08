@@ -172,7 +172,7 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
                 <TableBody>
                   {codes.map((c) => (
                     <TableRow key={c.code} data-signup-code={c.code}>
-                      <TableCell className="font-mono text-xs">{c.code}</TableCell>
+                      <TableCell className="font-mono text-sm tabular-nums">{c.code}</TableCell>
                       <TableCell className="text-right tabular-nums">{c.discountIdr > 0 ? `−${IDR(c.discountIdr)}` : "—"}</TableCell>
                       <TableCell>
                         <Badge variant={c.active ? "default" : "outline"}>{c.active ? "Aktif" : "Nonaktif"}</Badge>

@@ -237,7 +237,7 @@ export function AnalitikClient({
                         </span>
                       </div>
                       <div className="h-7 overflow-hidden rounded-lg bg-muted">
-                        <div className="flex h-full items-center rounded-lg bg-primary/85 px-2 text-[11px] font-medium tabular-nums text-primary-foreground" style={{ width: `${width}%` }}>
+                        <div className="flex h-full items-center rounded-lg bg-primary/85 px-2 text-xs font-medium tabular-nums text-primary-foreground" style={{ width: `${width}%` }}>
                           {width > 14 && share(width, 0)}
                         </div>
                       </div>

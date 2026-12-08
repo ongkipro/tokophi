@@ -35,7 +35,7 @@ const GROUP_LABEL: Record<string, string> = {
 // the filters sit above a table the merchant selects rows in.
 function Filter({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
-    <Button size="sm" variant={active ? "secondary" : "ghost"} className="h-7 shrink-0" onClick={onClick}>
+    <Button size="sm" variant={active ? "secondary" : "ghost"} className="shrink-0" onClick={onClick}>
       {label}
     </Button>
   );

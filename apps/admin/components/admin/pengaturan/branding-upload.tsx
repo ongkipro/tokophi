@@ -76,7 +76,7 @@ export function BrandingUpload({ label, hint, value, accept, disabled, onUpload,
         {value ? (
           preview(value)
         ) : (
-          <div className="grid size-16 shrink-0 place-items-center rounded-lg border border-dashed text-[10px] text-muted-foreground">
+          <div className="grid size-16 shrink-0 place-items-center rounded-lg border border-dashed text-xs text-muted-foreground">
             Belum ada
           </div>
         )}

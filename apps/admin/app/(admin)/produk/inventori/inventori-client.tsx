@@ -9,16 +9,11 @@ import { toast } from "sonner";
 import { updateStock } from "@/lib/actions/inventory";
 import { useCan } from "@/components/admin/permissions";
 import {
-  Boxes,
-  Minus,
-  Plus,
-  AlertTriangle,
-  PackageX,
-  Warehouse,
-  Download,
+  Boxes, Minus, Plus, Download,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { ProductThumb } from "@/components/admin/product-thumb";
 import { IDR, num } from "@tokophi/lib/format";
 import { type Product } from "@/lib/types/domain";
@@ -61,39 +56,6 @@ function StockStatusBadge({ qty }: { qty: number }) {
     <Badge className="border-success/30 bg-success/10 text-success">
       Tersedia
     </Badge>
-  );
-}
-
-function StatCard({
-  icon,
-  label,
-  value,
-  accent,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  accent?: string;
-}) {
-  return (
-    <Card className="py-0">
-      <CardContent className="flex items-center gap-3 p-4">
-        <div
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg",
-            accent ?? "bg-muted text-muted-foreground",
-          )}
-        >
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-xs text-muted-foreground">{label}</p>
-          <p className="text-lg font-semibold tabular-nums tracking-tight">
-            {value}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -312,28 +274,10 @@ export function InventoriClient({
 
       {/* Stat cards */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
-          icon={<Boxes className="size-4" />}
-          label="Total SKU"
-          value={num(stats.total)}
-        />
-        <StatCard
-          icon={<AlertTriangle className="size-4" />}
-          label="Stok menipis"
-          value={num(stats.low)}
-          accent="bg-warning/10 text-warning"
-        />
-        <StatCard
-          icon={<PackageX className="size-4" />}
-          label="Stok habis"
-          value={num(stats.out)}
-          accent="bg-destructive/10 text-destructive"
-        />
-        <StatCard
-          icon={<Warehouse className="size-4" />}
-          label="Nilai inventori"
-          value={IDR(stats.value, { compact: true })}
-        />
+        <KpiTile label="Total SKU" value={num(stats.total)} />
+        <KpiTile label="Stok menipis" value={num(stats.low)} />
+        <KpiTile label="Stok habis" value={num(stats.out)} />
+        <KpiTile label="Nilai inventori" value={IDR(stats.value, { compact: true })} />
       </div>
 
       {/* Status tabs */}
@@ -352,7 +296,7 @@ export function InventoriClient({
             {t.label}
             <span
               className={cn(
-                "rounded-full px-1.5 text-[11px] tabular-nums",
+                "rounded-full px-1.5 text-xs tabular-nums",
                 tab === t.key
                   ? "bg-primary/10 text-primary"
                   : "bg-muted text-muted-foreground",
@@ -488,7 +432,7 @@ export function InventoriClient({
                                   : next,
                               );
                             }}
-                            className="h-7 w-14 px-1 text-center text-sm tabular-nums"
+                            className="h-8 w-16 px-1 text-center text-base tabular-nums md:text-sm"
                             aria-label={`Stok tersedia ${p.name}`}
                           />
                           <Button
@@ -585,7 +529,7 @@ export function InventoriClient({
                                   : next,
                               );
                             }}
-                            className="h-7 w-14 px-1 text-center text-sm tabular-nums"
+                            className="h-8 w-16 px-1 text-center text-base tabular-nums md:text-sm"
                             aria-label={`Stok tersedia ${p.name} ${vName}`}
                           />
                           <Button
