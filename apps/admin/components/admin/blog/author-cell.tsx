@@ -5,7 +5,7 @@ export function AuthorCell({ name }: { name: string }) {
   return (
     <div className="flex items-center gap-2">
       <Avatar size="sm">
-        <AvatarFallback className="text-[10px] font-medium">
+        <AvatarFallback className="text-xs font-medium">
           {initials(name)}
         </AvatarFallback>
       </Avatar>

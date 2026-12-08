@@ -236,7 +236,7 @@ export function PengaturanClient({
                       active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted",
                     )}
                   >
-                    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md [&_svg]:size-4", active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
+                    <span aria-hidden className={cn("shrink-0 [&_svg]:size-4", active ? "text-primary" : "text-muted-foreground")}>
                       {s.icon}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -334,7 +334,7 @@ export function PengaturanClient({
                   </div>
                   <Switch id="fin-ppn" checked={ppnOn} disabled={ppnSaving} onCheckedChange={flipPpn} />
                 </div>
-                <p className="mt-3 text-[11px] text-muted-foreground">
+                <p className="mt-3 text-xs text-muted-foreground">
                   Harga langganan: {IDR(BILLING.MONTHLY_IDR)}/bln (DPP). {ppnOn ? `Dengan PPN: ${IDR(subscriptionCharge(BILLING.MONTHLY_IDR, true).total)}/bln.` : `Saat ini seller membayar flat ${IDR(BILLING.MONTHLY_IDR)}/bln.`}
                 </p>
               </CardContent>
@@ -464,11 +464,11 @@ function ChannelGroup({
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">{group.icon}</span>
+        <span aria-hidden className="shrink-0 text-muted-foreground [&_svg]:size-4">{group.icon}</span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="text-sm font-medium">{group.label}</span>
-            <Badge variant="secondary" className="border-transparent bg-muted text-[11px] text-muted-foreground">{activeCount}/{rows.length} aktif</Badge>
+            <Badge variant="secondary" className="border-transparent bg-muted text-xs text-muted-foreground">{activeCount}/{rows.length} aktif</Badge>
           </span>
           <span className="block truncate text-xs text-muted-foreground">{group.desc}</span>
         </span>
@@ -489,7 +489,7 @@ function ChannelGroup({
                       <Badge variant="secondary" className="border-transparent bg-muted text-muted-foreground">Belum aktif · Sync</Badge>
                     )}
                   </div>
-                  <p className="text-[11px] uppercase text-muted-foreground">{c.key}</p>
+                  <p className="text-xs uppercase text-muted-foreground">{c.key}</p>
                 </div>
                 {/* can't offer a channel AutoLaris rejects (rc≠00) — locked until Sync marks it active */}
                 <Switch id={`ch-${c.key}`} checked={c.active && c.enabled} disabled={!c.active} onCheckedChange={(v) => onToggle(c.key, v)} />
@@ -570,17 +570,17 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
                 <tr key={r.code} className="border-b last:border-0 align-top">
                   <td className="px-3 py-2">
                     <span className="font-medium">{r.label}</span>
-                    <span className="block text-[11px] uppercase text-muted-foreground">{r.code}</span>
+                    <span className="block text-xs uppercase text-muted-foreground">{r.code}</span>
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtFee(r.ours)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">
                     {fmtFee(r.theirs)}
-                    <span className="block text-[11px] text-muted-foreground">{r.theirs.raw}</span>
+                    <span className="block text-xs text-muted-foreground">{r.theirs.raw}</span>
                   </td>
                   <td className="px-3 py-2">
                     {/* WCAG 1.4.1 — the verdict is a WORD, the colour is only the second signal. */}
                     <Badge variant={v.variant}>{v.word}</Badge>
-                    <span className="mt-1 block max-w-[24rem] text-[11px] text-muted-foreground">{r.note}</span>
+                    <span className="mt-1 block max-w-[24rem] text-xs text-muted-foreground">{r.note}</span>
                   </td>
                 </tr>
               );

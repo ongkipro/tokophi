@@ -56,8 +56,8 @@ export function ThreadClient({ ticket }: { ticket: TicketDetail }) {
             const mine = m.sender === "merchant";
             return (
               <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-muted")}>
-                  <div className={cn("mb-0.5 text-[11px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{mine ? "Anda" : "TokoΦ Support"} · {time(m.createdAt)}</div>
+                <div className={cn("max-w-[80%] rounded-lg px-3.5 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-muted")}>
+                  <div className={cn("mb-0.5 text-xs", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{mine ? "Anda" : "TokoΦ Support"} · {time(m.createdAt)}</div>
                   <div className="whitespace-pre-wrap">{m.body}</div>
                 </div>
               </div>

@@ -128,9 +128,7 @@ export function FeedCard({ feed }: { feed: FeedStatus }) {
     <Card className="mb-4 border-primary/20 bg-primary/[0.03]">
       <CardContent className="flex flex-col gap-4 p-5">
         <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Rss className="size-5" />
-          </div>
+          <Rss aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             {/* h2, not h3 — /pemasaran renders no other heading between this and the page `<h1>`,
                 so an h3 skipped a level. Tag only; `text-sm` still sets the size. */}

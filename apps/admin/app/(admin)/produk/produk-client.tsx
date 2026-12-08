@@ -106,7 +106,7 @@ function GoogleCatBadge({ path }: { path?: string }) {
 function WeightWarning() {
   return (
     <span
-      className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-warning"
+      className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-warning"
       title="Berat produk belum diisi — ongkir dihitung dengan asumsi 500 g dan bisa salah. Isi berat di editor produk."
     >
       <AlertTriangle className="h-3 w-3 shrink-0" /> Berat belum diisi
@@ -298,7 +298,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
             {TABS.map((t) => (
               <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
                 {t.label}
-                <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">
+                <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">
                   {num(t.count)}
                 </span>
               </TabsTrigger>
@@ -477,7 +477,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
             const isSel = selected.has(p.id);
             return (
               <Card key={p.id} className={cn("group relative overflow-hidden py-0 transition-colors hover:border-foreground/20", isSel && "ring-2 ring-primary")}>
-                <Link href={`/produk/${p.number ?? p.id}`} aria-label={p.name} className="absolute inset-0 z-[1] rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" />
+                <Link href={`/produk/${p.number ?? p.id}`} aria-label={p.name} className="absolute inset-0 z-[1] rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" />
                 {/* image */}
                 <div className={cn("relative aspect-square", p.status === "draft" && "opacity-70")}>
                   <ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="absolute inset-0 size-full rounded-none" emojiClassName="text-5xl" />
@@ -485,7 +485,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                     <Checkbox checked={isSel} onCheckedChange={() => toggle(p.id)} aria-label={`Pilih ${p.name}`} className="border-2 bg-background/90 shadow-sm" />
                   </div>
                   <div className="absolute right-1.5 top-1.5 z-[2]"><RowActions id={p.id} number={p.number} /></div>
-                  {p.status === "draft" && <Badge variant="outline" className="absolute bottom-1.5 left-1.5 z-[2] bg-background/85 text-[10px]">Draft</Badge>}
+                  {p.status === "draft" && <Badge variant="outline" className="absolute bottom-1.5 left-1.5 z-[2] bg-background/85 text-xs">Draft</Badge>}
                 </div>
                 {/* body */}
                 <div className="space-y-1 p-2.5">

@@ -1006,6 +1006,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/form-labels.test.tsx",
+            "apps/admin/lib/product-text.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "Product editor — variants grid, media (upload/drag), dimensions (they price ongkir), taxonomy."
@@ -1146,6 +1147,7 @@
             "apps/admin/lib/actions/inventory.test.ts",
             "apps/admin/lib/actions/menus.test.ts",
             "apps/admin/lib/form-labels.test.tsx",
+            "apps/admin/lib/product-text.test.ts",
             "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"

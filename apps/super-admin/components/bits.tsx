@@ -76,20 +76,20 @@ export function HealthBadge({ verdict, className }: { verdict: HealthVerdict; cl
 }
 
 const ACTIVITY_META: Record<PActivity["kind"], { icon: LucideIcon; tint: string }> = {
-  signup: { icon: UserPlus, tint: "bg-primary/10 text-primary" },
-  upgrade: { icon: ArrowUpRight, tint: "bg-info/10 text-info dark:bg-info/20" },
-  payment: { icon: CreditCard, tint: "bg-success/10 text-success dark:bg-success/20" },
-  churn: { icon: TrendingDown, tint: "bg-destructive/10 text-destructive dark:bg-destructive/20" },
-  support: { icon: LifeBuoy, tint: "bg-warning/10 text-warning dark:bg-warning/20" },
-  admin: { icon: ShieldCheck, tint: "bg-info/10 text-info dark:bg-info/20" },
+  signup: { icon: UserPlus, tint: "text-primary" },
+  upgrade: { icon: ArrowUpRight, tint: "text-info" },
+  payment: { icon: CreditCard, tint: "text-success" },
+  churn: { icon: TrendingDown, tint: "text-destructive" },
+  support: { icon: LifeBuoy, tint: "text-warning" },
+  admin: { icon: ShieldCheck, tint: "text-info" },
 };
 
 export function ActivityIcon({ kind }: { kind: PActivity["kind"] }) {
   const { icon: Icon, tint } = ACTIVITY_META[kind];
   return (
-    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", tint)}>
-      <Icon className="size-4" />
-    </span>
+    // A coloured glyph, not a tinted disc (volum contract: no icon tiles). The colour still separates
+    // kinds in a dense log; the row's own words say what happened.
+    <Icon aria-hidden className={cn("size-4 shrink-0", tint)} />
   );
 }
 
@@ -117,7 +117,7 @@ function riskLabel(r: RiskReason): { text: string; variant: BadgeTone } {
 export function RiskReasonChip({ reason }: { reason: RiskReason }) {
   const { text, variant } = riskLabel(reason);
   return (
-    <Badge variant={variant} className="text-[11px] font-medium">
+    <Badge variant={variant} className="text-xs font-medium">
       {text}
     </Badge>
   );

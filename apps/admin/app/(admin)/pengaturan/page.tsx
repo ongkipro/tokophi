@@ -116,7 +116,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
           <label className="flex flex-col gap-1.5 text-sm font-medium lg:hidden">
             Bagian pengaturan
             <select
-              className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               value={section}
               onChange={(event) => pick(event.target.value)}
             >
@@ -141,12 +141,8 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
                     ].join(" ")}
                   >
                     <span
-                      className={[
-                        "flex size-8 shrink-0 items-center justify-center rounded-md [&_svg]:size-4",
-                        active
-                          ? "bg-primary/15 text-primary"
-                          : "bg-muted text-muted-foreground",
-                      ].join(" ")}
+                      aria-hidden
+                      className={["shrink-0 [&_svg]:size-4", active ? "text-foreground" : "text-muted-foreground"].join(" ")}
                     >
                       {s.icon}
                     </span>

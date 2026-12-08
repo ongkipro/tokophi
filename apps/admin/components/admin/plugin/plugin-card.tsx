@@ -113,7 +113,7 @@ export function PluginCard() {
           {card.plugins.map((p) => {
             const switchId = `plugin-${p.id}-aktif`;
             return (
-              <div key={p.id} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-start sm:justify-between">
+              <div key={p.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{p.name}</span>

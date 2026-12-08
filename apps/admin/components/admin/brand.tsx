@@ -10,7 +10,7 @@ export function Brand({ className }: { className?: string }) {
   return (
     <div className={cn("leading-tight", className)}>
       <BrandWordmark className="text-[15px]" />
-      <div className="text-[11px] text-muted-foreground">Dashboard Seller</div>
+      <div className="text-xs text-muted-foreground">Dashboard Seller</div>
     </div>
   );
 }

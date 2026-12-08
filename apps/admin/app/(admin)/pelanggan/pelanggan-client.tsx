@@ -6,12 +6,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
-  Users,
-  Crown,
-  Wallet,
-  UserCheck,
   UserPlus,
-  Download,ArrowUpDown,
+  Download,
+  ArrowUpDown,
   MoreHorizontal,
   Eye,
   MessageCircle,
@@ -315,13 +312,11 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
     {
       label: "Total Pelanggan",
       value: num(total),
-      icon: Users,
       delta: `${num(registeredCount)} terdaftar · ${num(guestCount)} tamu`,
     },
     {
       label: "Pelanggan VIP",
       value: num(vipCount),
-      icon: Crown,
       // `share()`, not a hand-rolled `Math.round(...) + "%"`. Same figure, one formatter — and the
       // `customers.length` guard is the denominator rule: 0/0 is NaN, never "0%".
       delta: customers.length
@@ -331,13 +326,11 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
     {
       label: "Rata-rata Belanja",
       value: IDR(avgSpent, { compact: true }),
-      icon: Wallet,
       delta: "per pelanggan",
     },
     {
       label: "Pelanggan Aktif",
       value: num(activeCount),
-      icon: UserCheck,
       delta: "pernah bertransaksi",
     },
   ];
@@ -361,13 +354,10 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
       {/* stat cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
+          <Card key={s.label} className="gap-0 px-4 py-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-muted-foreground">
                 {s.label}
-              </span>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <s.icon className="size-4" />
               </span>
             </div>
             <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">
@@ -393,7 +383,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
               {SEGMENT_TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
                   {t.label}
-                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[t.key]}
                   </span>
                 </TabsTrigger>
@@ -414,7 +404,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                 ).map(([k, label]) => (
                   <TabsTrigger key={k} value={k} className="gap-1.5">
                     {label}
-                    <span className="rounded-full bg-muted-foreground/15 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                    <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                       {accountCounts[k]}
                     </span>
                   </TabsTrigger>
@@ -502,7 +492,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                     <TableCell>
                       <div className="flex items-center gap-2.5">
                         <Avatar className="size-8">
-                          <AvatarFallback className="bg-muted text-[11px] font-medium">
+                          <AvatarFallback className="bg-muted text-xs font-medium">
                             {initials(c.name)}
                           </AvatarFallback>
                         </Avatar>

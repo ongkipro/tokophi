@@ -6,11 +6,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   Download,
-  ShoppingCart,
-  TrendingUp,
   Info,
   Plug,
-  Ban,
   Loader2,
   CheckCircle2,
   ShieldCheck,
@@ -110,20 +107,16 @@ function StatCard({
   label,
   value,
   helper,
-  icon: Icon,
   muted,
 }: {
   label: string;
   value: string;
   helper: string;
-  icon: React.ElementType;
   muted?: boolean;
 }) {
   return (
     <Card className="gap-0 p-5">
-      <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <Icon className="size-4" /> {label}
-      </span>
+      <span className="text-sm font-medium text-muted-foreground">{label}</span>
       <div
         className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${
           muted ? "text-muted-foreground" : ""
@@ -269,19 +262,16 @@ function SaluranTab({
           label="Pesanan dari saluran iklan"
           value={num(totals.orders)}
           helper="Dihitung dari pesanan (tidak termasuk yang dibatalkan)"
-          icon={ShoppingCart}
         />
         <StatCard
           label="Pendapatan dari saluran iklan"
           value={IDR(totals.revenue, { compact: true })}
           helper="Nilai pesanan yang tercatat berasal dari iklan"
-          icon={TrendingUp}
         />
         <StatCard
           label="Belanja iklan & ROAS"
           value="Tidak tersedia"
           helper="Hanya ada di platform iklannya — TokoΦ tidak menariknya"
-          icon={Ban}
           muted
         />
       </div>

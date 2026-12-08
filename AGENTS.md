@@ -360,7 +360,7 @@ every deploy, and a hardcoded one fails with "No such container" the moment anyt
 - **Product images:** products have `p.image` (`/products/<slug>.webp`, AI-generated fashion photos in `public/products/`) + `p.emoji`. Render via `<ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="<size>" />` (image + emoji fallback) — don't hardcode emoji tiles. Demo niche is women's fashion.
 - **Toasts:** use `import { toast } from "sonner"` for save/delete feedback (`toast.success(...)`). `<Toaster>` is mounted in `app/(admin)/layout.tsx`.
 - **Storefront slugs are Indonesian:** `/produk/`, `/kategori/`, `/blog/`, `/halaman/` (not `/products//collections/…`).
-- Design: modern SaaS, `text-muted-foreground` for secondary text, indigo `--primary` accent, rounded-xl, soft shadows, responsive, AA. Keep it **console-clean**.
+- Design: the **volum-admin contract** (`design/admin-contract.json`, since 2026-12-08) — buttons 32/36/40, inputs 36 (16px below `md`), text ≥12px, radius ≤10 (`rounded-lg` cards), table cells 14px, KPI = label·value·comparison with no icon, **no tinted icon tiles, no gradients**; `text-muted-foreground` secondary, indigo `--primary`, AA, **console-clean**. Guards `packages/ui/src/admin-contract.test.ts` + `ui-primitive-library.test.ts` → `specs/docs/rules/admin-ui-contract.md`.
 - After changes: `npm run build` must pass, and the dev-overlay must show **0 issues** (check the browser console).
 - ⚠️ **`next build` does NOT run ESLint.** `npm run lint -w @tokophi/admin` is a separate gate that
   nothing runs — no CI, no build step, no doc asked for it — so it rotted quietly to **28 errors** by

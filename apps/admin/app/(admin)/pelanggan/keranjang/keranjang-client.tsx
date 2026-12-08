@@ -6,7 +6,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ShoppingCart, TrendingDown, RotateCcw, Phone, MessageCircle,Check } from "lucide-react";
+import {
+  ShoppingCart,
+  MessageCircle,
+  Check,
+} from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -102,13 +106,11 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
     {
       label: "Keranjang ditinggal",
       value: num(metrics.abandoned),
-      icon: ShoppingCart,
       sub: `${IDR(metrics.abandonedValue, { compact: true })} nilai belum jadi · ${metrics.windowDays} hari terakhir`,
     },
     {
       label: "Tingkat ditinggal",
       value: share(metrics.abandonRate * 100),
-      icon: TrendingDown,
       sub: `${num(metrics.abandoned)} ditinggal ÷ ${num(metrics.abandoned + metrics.orders)} checkout (${num(metrics.orders)} jadi pesanan)`,
     },
     {
@@ -117,13 +119,11 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
       // Only sessions that actually went quiet first (abandoned_at) and then converted count here.
       label: "Diselamatkan",
       value: num(metrics.rescued),
-      icon: RotateCcw,
       sub: `${share(metrics.recoveryRate * 100)} dari ${num(metrics.abandoned + metrics.rescued)} keranjang yang sempat ditinggal · ${IDR(metrics.rescuedValue, { compact: true })} kembali`,
     },
     {
       label: "Punya nomor WA",
       value: num(metrics.withPhone),
-      icon: Phone,
       sub: `dari ${num(metrics.abandoned)} keranjang — sisanya anonim, tak bisa dihubungi`,
     },
   ];
@@ -254,12 +254,9 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
+          <Card key={s.label} className="gap-0 px-4 py-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <s.icon className="size-4" />
-              </span>
             </div>
             <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{s.value}</div>
             {/* The caption is where this card keeps its ARITHMETIC — "632 ditinggal ÷ 798 checkout
@@ -287,7 +284,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
               ).map(([k, label]) => (
                 <TabsTrigger key={k} value={k} className="gap-1.5">
                   {label}
-                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[k]}
                   </span>
                 </TabsTrigger>

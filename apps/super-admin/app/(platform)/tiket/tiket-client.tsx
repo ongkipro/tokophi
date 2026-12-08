@@ -38,7 +38,7 @@ export function TiketClient({ tickets }: { tickets: PTicket[] }) {
             {TABS.map((t) => (
               <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
                 {t.label}
-                <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{count(t.key)}</span>
+                <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">{count(t.key)}</span>
               </TabsTrigger>
             ))}
           </TabsList>

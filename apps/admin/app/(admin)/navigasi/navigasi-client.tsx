@@ -240,7 +240,7 @@ function ItemRow({
                 {item.title}
               </p>
               {hasChildren && (
-                <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px]">
+                <Badge variant="outline" className="h-5 shrink-0 px-1.5 text-xs">
                   Sub-menu
                 </Badge>
               )}
@@ -694,7 +694,7 @@ export function NavigasiClient({ menus: initialMenus }: { menus: NavMenu[] }) {
                           {m.title}
                         </span>
                         {m.isDefault && (
-                          <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px]">
+                          <Badge variant="outline" className="h-5 shrink-0 px-1.5 text-xs">
                             Utama
                           </Badge>
                         )}
@@ -729,7 +729,7 @@ export function NavigasiClient({ menus: initialMenus }: { menus: NavMenu[] }) {
                 <div className="flex items-center gap-2">
                   <Label htmlFor="menu-judul">Judul menu</Label>
                   {activeMenu.isDefault && (
-                    <Badge variant="outline" className="h-4 px-1 text-[10px]">
+                    <Badge variant="outline" className="h-5 px-1.5 text-xs">
                       Utama
                     </Badge>
                   )}

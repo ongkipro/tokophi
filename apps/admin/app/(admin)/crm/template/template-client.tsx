@@ -203,7 +203,7 @@ function TemplateCard({ t }: { t: WaTemplate }) {
 
       {/* WhatsApp-style chat preview */}
       <div className="bg-muted/30 p-4">
-        <div className="relative max-w-[92%] rounded-2xl rounded-tl-sm bg-success/10 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground shadow-sm">
+        <div className="relative max-w-[92%] rounded-lg rounded-tl-sm bg-success/10 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground shadow-sm">
           {/* bubble tail */}
           <span className="absolute -left-1 top-0 size-3 rotate-45 rounded-sm bg-success/10" aria-hidden />
           {renderBody(filled)}
@@ -294,7 +294,7 @@ function TemplateDialog({
                   key={v.token}
                   type="button"
                   onClick={() => setBody((b) => b + v.token)}
-                  className="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                  className="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                 >
                   {v.token}
                 </button>
@@ -352,7 +352,7 @@ export function TemplateClient({ templates }: { templates: WaTemplate[] }) {
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {VARIABLES.map((v) => (
               <span key={v.token} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <code className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground shadow-sm">
+                <code className="rounded bg-background px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
                   {v.token}
                 </code>
                 {v.gloss}

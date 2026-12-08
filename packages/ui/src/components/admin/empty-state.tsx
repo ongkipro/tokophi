@@ -21,9 +21,8 @@ import { cn } from "../../lib/utils";
  *  - `galat`   — the read failed. Say so, and offer the retry. Never dress a failure as emptiness —
  *    "belum ada" over a database that is down is a lie the merchant acts on.
  *
- * The plinth's border carries the distinction, so the three read apart before the text is read:
- * dashed = a slot waiting to be filled · solid = nothing is wrong, the net is narrow · tinted =
- * something broke.
+ * The three read apart by glyph and title (and a destructive-coloured glyph for `galat`); no
+ * plinth box behind the icon — the volum contract forbids colour-filled icon tiles.
  */
 export type EmptyStateKind = "kosong" | "filter" | "galat";
 
@@ -41,10 +40,12 @@ const DEFAULT_ICON: Record<EmptyStateKind, React.ComponentType<{ className?: str
   galat: TriangleAlert,
 };
 
-const PLINTH: Record<EmptyStateKind, string> = {
-  kosong: "border-2 border-dashed border-border text-muted-foreground",
-  filter: "border border-border bg-muted text-muted-foreground",
-  galat: "border border-destructive/30 bg-destructive/10 text-destructive",
+// A plain glyph, no plinth box (volum contract: no colour-filled icon tiles). The kind still reads by
+// icon + title; an error keeps the destructive colour on the glyph only.
+const GLYPH_TONE: Record<EmptyStateKind, string> = {
+  kosong: "text-muted-foreground",
+  filter: "text-muted-foreground",
+  galat: "text-destructive",
 };
 
 function ActionButton({
@@ -106,9 +107,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className={cn("flex size-12 items-center justify-center rounded-xl", PLINTH[kind])}>
-        <Glyph className="size-5" />
-      </div>
+      <Glyph aria-hidden className={cn("size-8", GLYPH_TONE[kind])} />
 
       <div className="space-y-1.5">
         <p className="text-sm font-medium">{title}</p>

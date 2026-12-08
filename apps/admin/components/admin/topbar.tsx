@@ -55,7 +55,7 @@ function SaldoChip({ balance }: { balance: TopbarData["balance"] }) {
       aria-label={`Riwayat saldo ${IDR(balance.available)} — buka riwayat saldo`}
       title={`Riwayat saldo (sebelum 1 Des 2026): ${IDR(balance.available)}. Penjualan baru langsung masuk ke rekening atau akun Mengantar Anda.`}
     >
-      <Wallet className="size-[18px] text-muted-foreground" />
+      <Wallet className="size-4 text-muted-foreground" />
       {/* Below 360px the AMOUNT gives way, never the access: a real balance ("Rp214 jt", seeded
           batiknusantara) is ~70px this bar does not have at 320px — it was the single overflow the
           responsive audit flagged on all 24 seller routes. The chip stays (wallet icon → /saldo)
@@ -140,7 +140,7 @@ export function Topbar({
     ...notifs,
   ];
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
       {/* mobile menu — CONTROLLED so a nav tap closes the drawer. It was uncontrolled, so tapping a
           link navigated the page UNDERNEATH but left the drawer covering it: "diklik tidak tampil
           halaman". onNavigate (fired on every nav Link, not the expand chevron) now closes it. */}
@@ -170,7 +170,7 @@ export function Topbar({
         <DropdownMenuTrigger
           render={
             <Button variant="outline" className={`${HIT} min-w-0 shrink gap-2 font-medium`}>
-              <span className="flex size-5 shrink-0 items-center justify-center rounded bg-primary/15 text-[10px] font-bold text-primary">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded bg-primary/15 text-xs font-bold text-primary">
                 {store.name.slice(0, 2).toUpperCase()}
               </span>
               {/* The name is the only thing in this row big enough to give up. It is `hidden` below
@@ -191,7 +191,7 @@ export function Topbar({
           <DropdownMenuLabel>Toko aktif</DropdownMenuLabel>
           {storeList.map((s) => (
             <DropdownMenuItem key={s.id} onClick={() => pickStore(s)} className="gap-2">
-              <span className="flex size-6 items-center justify-center rounded bg-muted text-[10px] font-bold">
+              <span className="flex size-6 items-center justify-center rounded bg-muted text-xs font-bold">
                 {s.name.slice(0, 2).toUpperCase()}
               </span>
               <span className="flex-1">{s.name}</span>
@@ -225,7 +225,7 @@ export function Topbar({
           aria-label="Lihat toko (tab baru)"
           title={storefrontHost}
         >
-          <Store className="size-[18px]" />
+          <Store className="size-4" />
           <span className="hidden text-sm lg:inline">Lihat toko</span>
         </Button>
       )}
@@ -250,11 +250,11 @@ export function Topbar({
                 // colour. `obrolan-client.tsx` already does it right; this is the same fix.
                 aria-label={items.length > 0 ? `Notifikasi — ${items.length} perlu ditindak` : "Notifikasi"}
               >
-                <Bell className="size-[18px]" />
+                <Bell className="size-4" />
                 {/* A count, not a bare dot: "3" says how much is waiting, a dot only that something is.
                     aria-hidden — the label above already says it in words. */}
                 {items.length > 0 && (
-                  <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold tabular-nums leading-none text-primary-foreground ring-2 ring-background">
+                  <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold tabular-nums leading-none text-primary-foreground ring-2 ring-background">
                     {items.length > 9 ? "9+" : items.length}
                   </span>
                 )}
@@ -292,7 +292,7 @@ export function Topbar({
             <DropdownMenuLabel className="font-normal">
               <div className="flex items-center gap-2">
                 <div className="text-sm font-medium">{name}</div>
-                {roleLabel && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{roleLabel}</Badge>}
+                {roleLabel && <Badge variant="secondary" className="h-5 px-1.5 text-xs">{roleLabel}</Badge>}
               </div>
               <div className="text-xs text-muted-foreground">{email}</div>
             </DropdownMenuLabel>

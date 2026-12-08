@@ -33,7 +33,7 @@ export function ToggleRow({
       )}
     >
       {icon != null && (
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:size-4.5">
+        <div aria-hidden className="mt-0.5 shrink-0 text-muted-foreground [&_svg]:size-4">
           {icon}
         </div>
       )}

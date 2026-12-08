@@ -184,7 +184,7 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
               {STATUS_TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
                   {t.label}
-                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[t.key]}
                   </span>
                 </TabsTrigger>
@@ -255,7 +255,7 @@ function ReviewRow({ review: r }: { review: Review }) {
   return (
     <div className="flex gap-4 p-4 sm:p-5">
       {/* product emoji tile */}
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-xl">
+      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-xl">
         {r.emoji}
       </div>
 

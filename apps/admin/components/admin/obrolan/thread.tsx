@@ -52,11 +52,11 @@ export function Thread({
           <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
             <div
               className={cn(
-                "max-w-[80%] rounded-2xl px-3.5 py-2 text-sm",
+                "max-w-[80%] rounded-lg px-3.5 py-2 text-sm",
                 mine ? "bg-primary text-primary-foreground" : "bg-muted",
               )}
             >
-              <div className={cn("mb-0.5 text-[11px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
+              <div className={cn("mb-0.5 text-xs", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
                 {labels[m.sender] ?? m.sender} ·{" "}
                 <time dateTime={m.createdAt} suppressHydrationWarning>
                   {time(m.createdAt)}

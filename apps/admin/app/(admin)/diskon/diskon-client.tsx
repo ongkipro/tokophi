@@ -212,7 +212,7 @@ function RowActions({ id }: { id: string }) {
           <DropdownMenuItem disabled className="opacity-60">
             <PauseCircle />
             Nonaktifkan
-            <span className="ml-auto text-[10px] text-muted-foreground">segera</span>
+            <span className="ml-auto text-xs text-muted-foreground">segera</span>
           </DropdownMenuItem>
         )}
         {canWrite && <DropdownMenuSeparator />}

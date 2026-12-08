@@ -300,7 +300,7 @@ export function StoreProfileCard() {
                           autoComplete="off"
                           spellCheck={false}
                           disabled={!canWrite}
-                          className="h-7 rounded-none border-0 bg-transparent pl-0 focus-visible:border-0 focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100"
+                          className="h-8 rounded-none border-0 bg-transparent pl-0 focus-visible:border-0 focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100"
                         />
                       </div>
                     </div>

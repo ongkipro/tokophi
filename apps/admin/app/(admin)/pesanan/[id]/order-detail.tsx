@@ -1166,12 +1166,12 @@ export function OrderDetail({
                     <AlertTriangle className="size-4 shrink-0" /> Kendala
                     pengiriman
                   </div>
-                  <p className="text-[11px] leading-snug text-foreground">
+                  <p className="text-xs leading-snug text-foreground">
                     {shipment.problemNote ??
                       "Kurir melaporkan kendala pengiriman."}
                   </p>
                   {shipment.problemAtLabel && (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Dilaporkan kurir sejak {shipment.problemAtLabel}. Tanda
                       ini hilang sendiri begitu paket bergerak lagi.
                     </p>
@@ -1211,7 +1211,7 @@ export function OrderDetail({
               {shipment.kaOrderId && (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Ref. booking</span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {shipment.kaOrderId}
                   </span>
                 </div>
@@ -1219,7 +1219,7 @@ export function OrderDetail({
               {shipment.pickupNumber && (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">No. penjemputan</span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {shipment.pickupNumber}
                   </span>
                 </div>
@@ -1333,7 +1333,7 @@ export function OrderDetail({
                     )}
                   </div>
                   {!hasResi && (
-                    <p className="text-[11px] leading-snug text-muted-foreground">
+                    <p className="text-xs leading-snug text-muted-foreground">
                       Kurir menerbitkan nomor resi setelah paket
                       dijemput/diproses. Klik{" "}
                       <span className="font-medium text-foreground">Lacak</span>{" "}
@@ -1878,12 +1878,12 @@ export function OrderDetail({
                       <td className="px-3 py-2 font-medium">
                         {r.service}
                         {r.cod && (
-                          <span className="ml-1.5 rounded bg-success/12 px-1 py-0.5 text-[10px] font-medium text-success">
+                          <span className="ml-1.5 rounded bg-success/12 px-1 py-0.5 text-xs font-medium text-success">
                             COD
                           </span>
                         )}
                         {codFee && (
-                          <div className="text-[11px] font-normal text-muted-foreground">
+                          <div className="text-xs font-normal text-muted-foreground">
                             {codFee}
                           </div>
                         )}
@@ -1930,7 +1930,7 @@ export function OrderDetail({
               </tbody>
             </table>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {rates.length} layanan · tarif real-time · dikelola TokoΦ.
           </p>
         </DialogContent>

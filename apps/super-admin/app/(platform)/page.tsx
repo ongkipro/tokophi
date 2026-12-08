@@ -13,7 +13,6 @@ import {
   Receipt,
   TriangleAlert,
   Clock,
-  DatabaseBackup,
   type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
@@ -181,17 +180,14 @@ export default async function PlatformDashboard() {
         <CardContent>
           <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {QUEUE.map((q) => {
-              const box = `flex h-full flex-col gap-0.5 rounded-xl border px-3 py-2.5 ${
+              const box = `flex h-full flex-col gap-0.5 rounded-lg border px-3 py-2.5 ${
                 q.alert ? (q.tone === "danger" ? "border-destructive/40 bg-destructive/5" : "border-warning/40 bg-warning/5") : "border-border"
               }`;
               const body = (
                 <>
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    {q.key === "backup" && <DatabaseBackup className="size-3.5" aria-hidden="true" />}
-                    {q.label}
-                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">{q.label}</span>
                   <span className={`text-lg font-bold tabular-nums ${q.alert ? (q.tone === "danger" ? "text-destructive" : "text-warning") : ""}`}>{q.value}</span>
-                  <span className="text-[11px] leading-snug text-muted-foreground">{q.sub}</span>
+                  <span className="text-xs leading-snug text-muted-foreground">{q.sub}</span>
                 </>
               );
               return q.href ? (
@@ -209,7 +205,7 @@ export default async function PlatformDashboard() {
               stops being read. Oldest first, and the wait is stated in hours, because "3 jam" and
               "31 jam" are the same word ("menunggu") until you write the number. */}
           {pending.length > 0 && (
-            <ul className="mb-3 divide-y rounded-xl border border-warning/40 bg-warning/5">
+            <ul className="mb-3 divide-y rounded-lg border border-warning/40 bg-warning/5">
               {pending.slice(0, 5).map((p) => (
                 <li key={p.id}>
                   <Link href={`/toko/${p.id}`} className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-warning/10">
@@ -255,7 +251,7 @@ export default async function PlatformDashboard() {
               ))}
             </ul>
           ) : (
-            <div className="flex min-h-24 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
+            <div className="flex min-h-24 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
               {pending.length ? "Tidak ada risiko langganan — sisanya antrean pendaftaran di atas." : "Tidak ada toko yang butuh tindakan"}
             </div>
           )}
@@ -294,7 +290,7 @@ export default async function PlatformDashboard() {
                 {IDR(BILLING.MONTHLY_IDR)}
                 <span className="text-sm font-normal text-muted-foreground">/bln</span>
               </p>
-              <p className="text-[11px] text-muted-foreground">{BILLING.TRIAL_DAYS} hari trial → {IDR(BILLING.MONTHLY_IDR)}/bln · tahunan {IDR(BILLING.ANNUAL_IDR)} (hemat {BILLING.ANNUAL_DISCOUNT_PCT}%)</p>
+              <p className="text-xs text-muted-foreground">{BILLING.TRIAL_DAYS} hari trial → {IDR(BILLING.MONTHLY_IDR)}/bln · tahunan {IDR(BILLING.ANNUAL_IDR)} (hemat {BILLING.ANNUAL_DISCOUNT_PCT}%)</p>
             </div>
             {[
               { label: "Pelanggan berbayar", value: `${num(subStats.active)} · ${IDR(subStats.mrr, { compact: true })} MRR`, cls: "text-success" },
@@ -316,7 +312,7 @@ export default async function PlatformDashboard() {
                   {num(conv.converted)} dari {num(conv.trialsEnded)}
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {conv.trialsEnded ? `${Math.round(conv.rate * 100)}% toko yang trialnya berakhir pernah membayar` : "Belum ada trial yang berakhir"}
               </p>
             </div>
@@ -333,7 +329,7 @@ export default async function PlatformDashboard() {
                 <Landmark className="size-4 text-muted-foreground" /> Uang Merchant yang Kami Pegang
               </CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
-                Kewajiban platform, bukan pendapatan. Sumber: <code className="font-mono text-[11px]">ledger_entries</code> + <code className="font-mono text-[11px]">payouts</code>.
+                Kewajiban platform, bukan pendapatan. Sumber: <code className="font-mono text-xs">ledger_entries</code> + <code className="font-mono text-xs">payouts</code>.
               </p>
             </div>
             <Link href="/pencairan" className="inline-flex shrink-0 items-center gap-1 text-sm text-primary hover:underline">
@@ -341,32 +337,32 @@ export default async function PlatformDashboard() {
             </Link>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border p-4">
+            <div className="rounded-lg border p-4">
               <div className="text-xs text-muted-foreground">Tersedia (bisa ditarik)</div>
               <div className="mt-1 text-xl font-bold tabular-nums">{IDR(float.available)}</div>
-              <p className="mt-1 text-[11px] text-muted-foreground">Merchant boleh menariknya kapan saja.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Merchant boleh menariknya kapan saja.</p>
             </div>
-            <div className="rounded-xl border p-4">
+            <div className="rounded-lg border p-4">
               <div className="text-xs text-muted-foreground">Dalam proses (belum settle)</div>
               <div className="mt-1 text-xl font-bold tabular-nums">{IDR(float.pending)}</div>
-              <p className="mt-1 text-[11px] text-muted-foreground">Cair saat pesanan selesai.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Cair saat pesanan selesai.</p>
             </div>
-            <div className={`rounded-xl border p-4 ${float.payoutPendingCount ? "border-warning/40 bg-warning/5" : ""}`}>
+            <div className={`rounded-lg border p-4 ${float.payoutPendingCount ? "border-warning/40 bg-warning/5" : ""}`}>
               <div className="text-xs text-muted-foreground">Wajib ditransfer</div>
               <div className={`mt-1 text-xl font-bold tabular-nums ${float.payoutPendingCount ? "text-warning" : ""}`}>
                 {IDR(float.payoutObligation)}
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">{num(float.payoutPendingCount)} permintaan pencairan menunggu kami.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{num(float.payoutPendingCount)} permintaan pencairan menunggu kami.</p>
             </div>
             {/* Task 8.31 — the BUYERS' side of the counter: prepaid orders cancelled after payment.
                 Kept apart from the payout tile, which is money owed to MERCHANTS out of the ledger. */}
-            <div className={`rounded-xl border p-4 sm:col-span-3 ${float.refundPendingCount ? "border-destructive/40 bg-destructive/5" : ""}`}>
+            <div className={`rounded-lg border p-4 sm:col-span-3 ${float.refundPendingCount ? "border-destructive/40 bg-destructive/5" : ""}`}>
               <div className="text-xs text-muted-foreground">Refund ke pembeli</div>
               <div className={`mt-1 text-xl font-bold tabular-nums ${float.refundPendingCount ? "text-destructive" : ""}`}>
                 {IDR(float.refundObligation)}
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {num(float.refundPendingCount)} pesanan prabayar dibatalkan setelah dibayar — uang pembeli yang masih kami pegang. Sumber: <code className="font-mono text-[11px]">refunds</code>.
+              <p className="mt-1 text-xs text-muted-foreground">
+                {num(float.refundPendingCount)} pesanan prabayar dibatalkan setelah dibayar — uang pembeli yang masih kami pegang. Sumber: <code className="font-mono text-xs">refunds</code>.
               </p>
             </div>
           </CardContent>

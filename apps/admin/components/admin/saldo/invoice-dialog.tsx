@@ -69,7 +69,7 @@ export function InvoiceDialog({
             <p className="text-xs text-muted-foreground">Dipesan {dt(data.placedAt)}</p>
 
             {/* Pembeli + tujuan */}
-            <div className="grid gap-3 rounded-xl border p-3 text-sm sm:grid-cols-2">
+            <div className="grid gap-3 rounded-lg border p-3 text-sm sm:grid-cols-2">
               <div className="flex gap-2.5">
                 <User className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">

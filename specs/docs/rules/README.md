@@ -7,6 +7,7 @@ keeps a digest of the load-bearing rules and points here for the reasoning and i
 
 | File | Read it before… |
 |---|---|
+| [`admin-ui-contract.md`](./admin-ui-contract.md) | Seller/Super Admin UI: sizes, radius, icons, KPI tiles, tables, the one-library rule, product title/short-desc limits |
 | [`billing.md`](./billing.md) | billing, suspension, invoices, payouts, payment channels |
 | [`checkout-validation.md`](./checkout-validation.md) | `checkout.astro`, `@tokophi/lib/validate`, any checkout field |
 | [`dashboard-analytics.md`](./dashboard-analytics.md) | a dashboard / analytics number, KPI or delta |

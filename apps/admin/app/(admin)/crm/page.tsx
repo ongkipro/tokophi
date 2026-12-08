@@ -1,9 +1,5 @@
 import Link from "next/link";
 import {
-  MessagesSquare,
-  Clock,
-  Wallet,
-  Trophy,
   Send,
   ArrowRight,
   ShoppingCart,
@@ -29,37 +25,31 @@ import { cn } from "@tokophi/ui/lib/utils";
 // ---- follow-up type presentation ----
 const FU_META: Record<
   FollowupType,
-  { label: string; icon: typeof ShoppingCart; cls: string }
+  { label: string; icon: typeof ShoppingCart }
 > = {
   keranjang: {
     label: "Keranjang",
     icon: ShoppingCart,
-    cls: "bg-warning/10 text-warning",
   },
   pembayaran: {
     label: "Pembayaran",
     icon: CreditCard,
-    cls: "bg-destructive/10 text-destructive",
   },
   konfirmasi: {
     label: "Konfirmasi",
     icon: CheckCircle2,
-    cls: "bg-info/10 text-info",
   },
   pascabeli: {
     label: "Pasca-beli",
     icon: BadgeCheck,
-    cls: "bg-success/10 text-success",
   },
   repeat: {
     label: "Repeat",
     icon: Repeat,
-    cls: "bg-primary/10 text-primary",
   },
   ulasan: {
     label: "Ulasan",
     icon: Star,
-    cls: "bg-primary/10 text-primary",
   },
 };
 
@@ -112,31 +102,21 @@ export default async function CrmPage() {
     {
       label: "Perlu follow-up hari ini",
       value: num(dueToday.length),
-      icon: Clock,
-      iconCls:
-        "bg-warning/10 text-warning",
       hint: "menunggu dikirim",
     },
     {
       label: "Prospek aktif",
       value: num(activeLeads.length),
-      icon: MessagesSquare,
-      iconCls: "bg-muted text-muted-foreground",
       hint: "belum menang/kalah",
     },
     {
       label: "Nilai pipeline",
       value: IDR(pipelineValue, { compact: true }),
-      icon: Wallet,
-      iconCls: "bg-muted text-muted-foreground",
       hint: "estimasi prospek aktif",
     },
     {
       label: "Menang bulan ini",
       value: num(wonThisMonth),
-      icon: Trophy,
-      iconCls:
-        "bg-success/10 text-success",
       hint: "prospek jadi pembeli",
     },
   ];
@@ -171,18 +151,10 @@ export default async function CrmPage() {
       {/* stat cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 p-5">
+          <Card key={s.label} className="gap-0 px-4 py-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-muted-foreground">
                 {s.label}
-              </span>
-              <span
-                className={cn(
-                  "flex size-8 items-center justify-center rounded-lg",
-                  s.iconCls,
-                )}
-              >
-                <s.icon className="size-4" />
               </span>
             </div>
             <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">
@@ -213,9 +185,7 @@ export default async function CrmPage() {
 
           {dueToday.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-4 py-14 text-center">
-              <span className="flex size-11 items-center justify-center rounded-full bg-success/10 text-success">
-                <CheckCircle2 className="size-5" />
-              </span>
+              <CheckCircle2 aria-hidden className="size-8 text-success" />
               <p className="text-sm font-medium">Semua sudah ditindaklanjuti</p>
               <p className="text-xs text-muted-foreground">
                 Tidak ada follow-up yang tertunda hari ini.
@@ -247,23 +217,13 @@ export default async function CrmPage() {
                     key={f.id}
                     className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
                   >
-                    <span
-                      className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                        meta.cls,
-                      )}
-                    >
-                      <meta.icon className="size-4" />
-                    </span>
+                    <meta.icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="truncate text-sm font-medium">
                           {f.customer}
                         </span>
-                        <Badge
-                          variant="secondary"
-                          className={cn("border-transparent", meta.cls)}
-                        >
+                        <Badge variant="secondary">
                           {meta.label}
                         </Badge>
                         <span
