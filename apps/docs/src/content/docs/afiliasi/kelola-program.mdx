@@ -1,0 +1,84 @@
+---
+title: "Kelola program afiliasi (Seller)"
+seoTitle: "Cara Mengaktifkan dan Kelola Program Afiliasi Seller"
+description: "Aktifkan program afiliasi toko di Pelanggan → Affiliate, atur komisi standar dan per produk, setujui pendaftar, lalu catat pembayaran komisi."
+routes: ["/affiliate", "/pengaturan"]
+storefrontRoutes: ["/affiliate"]
+verified: 2026-12-09
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import sellerAff from "../../../assets/screens/seller-affiliate-1440.webp";
+
+Anda bisa menjalankan program afiliasi langsung dari toko Anda tanpa layanan pihak ketiga. Setelah membaca panduan ini, Anda bisa mengaktifkan program, menentukan tarif komisi, menyetujui pendaftar, dan memantau pembayaran komisi dari satu halaman di **Pelanggan → Affiliate**.
+
+<Shot src={sellerAff} alt="Halaman Pelanggan → Affiliate di Dashboard Seller menampilkan daftar afiliator, kode, status, dan tab komisi." caption="Kelola pendaftar, kode link, riwayat komisi, dan aturan program di Pelanggan → Affiliate." />
+
+## Yang Anda perlukan
+
+- Login sebagai **Pemilik**, **Admin**, atau **Advertiser** (ketiga peran ini memiliki izin mengelola afiliasi). Lihat [Peran tim](/referensi/peran-tim/).
+- Produk aktif di toko yang siap dipromosikan.
+
+## Aktifkan dan atur aturan komisi
+
+<Steps>
+
+1. Buka **Pelanggan → Affiliate**, lalu pilih tab **Pengaturan** (saklar aktif/nonaktif cepat juga tersedia di **Pengaturan → Affiliate**).
+2. Nyalakan **Aktifkan program affiliate**. Saat aktif, halaman pendaftaran publik `<alamat-toko>/affiliate` terbuka, pelacakan `?ref=` berjalan, dan kolom kode afiliasi tampil di checkout.
+3. Isi **Komisi standar (%)** antara `0` sampai `100` (bisa memakai dua angka desimal, misalnya `10` atau `12,5`).
+4. Tentukan **Masa tahan setelah pesanan selesai (hari)** antara `0` sampai `90` hari (bawaan **3 hari**) untuk memberi jeda bila paket diretur. Isi `0` bila komisi boleh langsung siap dibayar begitu pesanan **Selesai**.
+5. Opsional: atur **Komisi per produk** jika ada produk dengan margin khusus. Isi `0` untuk produk yang tidak memberi komisi, atau klik **Hapus** agar produk kembali memakai komisi standar.
+6. Klik **Simpan**.
+
+</Steps>
+
+## Menyetujui pendaftar atau menambah afiliator manual
+
+Buka tab **Affiliate** untuk melihat semua pendaftar beserta statusnya (**Menunggu persetujuan**, **Aktif**, **Nonaktif**, atau **Ditolak**).
+
+<Steps>
+
+1. Untuk pendaftar baru dari `<alamat-toko>/affiliate` yang berstatus **Menunggu persetujuan**, periksa catatan promosi dan rekeningnya, lalu klik **Setujui** atau **Tolak**. Pendaftar yang ditolak tetap bisa Anda setujui di lain waktu.
+2. Untuk mendaftarkan mitra secara langsung, klik **Tambah affiliate**. Isi nama, nomor WhatsApp, email (opsional), kode afiliasi khusus 3–20 huruf/angka (kosongkan agar dibuatkan otomatis), dan data rekening bank atau e-wallet. Afiliator manual langsung berstatus **Aktif**.
+3. Agar afiliator manual bisa memantau komisinya sendiri di **affiliate.tokophi.com**, klik **Undang ke akun** di baris afiliator tersebut, lalu kirimkan link undangannya (berlaku **7 hari** dan sekali pakai).
+4. Gunakan **Salin link** (`https://<alamat-toko>/?ref=<KODE>`) atau **WhatsApp** untuk langsung membagikan link promosi, atau klik **Ubah data** bila perlu memperbarui rekening afiliator.
+
+</Steps>
+
+Untuk menghentikan sementara afiliator yang sedang aktif, klik **Nonaktifkan**. Komisi lama tidak hilang, namun pesanan baru dari link atau kode tersebut tidak lagi dihitung. Anda bisa menyalakannya kembali dengan **Aktifkan lagi**.
+
+## Memantau dan membayar komisi
+
+Buka tab **Komisi** untuk memeriksa semua pesanan yang masuk lewat afiliator. Setiap baris memiliki salah satu dari lima status berikut:
+
+| Status komisi | Artinya |
+|---|---|
+| **Pesanan berjalan** | Pesanan belum berstatus **Selesai**. |
+| **Masa retur** | Pesanan sudah **Selesai**, masih menunggu masa tahan hari berakhir. |
+| **Siap dibayar** | Masa tahan lewat dan komisi siap Anda transfer ke rekening afiliator. |
+| **Dibayar** | Sudah Anda transfer dan tandai lunas. |
+| **Batal** | Pesanan dibatalkan atau diretur sebelum komisi dibayar (`Rp0`). |
+
+:::caution[Penting]
+Menandai komisi sebagai **Dibayar** bersifat permanen dan tidak bisa dibatalkan. Pastikan transfer ke rekening atau e-wallet afiliator benar-benar berhasil terlebih dahulu sebelum menekan tombol konfirmasi.
+:::
+
+<Steps>
+
+1. Saring tab **Komisi** ke status **Siap dibayar** dan periksa data rekening afiliator di tab **Affiliate**.
+2. Transfer nominal komisi langsung dari rekening bank atau e-wallet toko Anda (di luar TokoΦ).
+3. Kembali ke tab **Komisi**, klik **Tandai dibayar** pada baris terkait, lalu konfirmasi di jendela yang muncul.
+4. Untuk pembukuan bulanan atau pencatatan pajak, klik **Unduh CSV komisi** berdasarkan rentang tanggal pesanan (WIB).
+
+</Steps>
+
+:::note[Catatan pajak komisi]
+TokoΦ hanya mencatat nilai komisi. Pemotongan dan pelaporan pajak (seperti PPh) atas pembayaran komisi ke afiliator menjadi tanggung jawab toko Anda.
+:::
+
+## Kalau ada masalah
+
+- **Halaman `<toko>/affiliate` tampil 404.** Pastikan saklar **Aktifkan program affiliate** di tab **Pengaturan** sudah dinyalakan dan disimpan.
+- **Afiliator mengirim pesanan sendiri tetapi komisi tidak muncul.** Sistem menolak *self-referral*: jika nomor HP pembeli sama dengan nomor WhatsApp afiliator, pesanan tidak diberi komisi.
+- **Pembeli mengeluh lupa memakai link afiliasi.** Pembeli tetap bisa mengetik kode afiliasi secara manual di kolom kode pada halaman checkout sebelum menekan bayar.

@@ -1,58 +1,47 @@
 ---
 title: Biaya dan harga
-seoTitle: "Biaya Langganan, Biaya Transaksi, dan Penarikan Saldo"
-description: Harga langganan TokoΦ, biaya transaksi yang dibayar pembeli untuk QRIS, Virtual Account, dan COD, serta aturan penarikan saldo ke rekening Anda.
-verified: 2026-10-12
+seoTitle: "Biaya Langganan TokoΦ, Transfer Bank, dan Biaya COD"
+description: Harga langganan bulanan dan tahunan TokoΦ, komisi transaksi Rp0 untuk penjualan toko, aturan plugin AutoLaris, serta biaya COD 3,33% termasuk PPN.
+verified: 2026-12-09
 ---
 
 ## Langganan
 
-Satu paket bernama **TokoΦ** dengan semua fitur terbuka. Tidak ada batas jumlah produk.
+Satu paket bernama **TokoΦ** dengan semua fitur terbuka tanpa tingkatan tier dan tanpa batas jumlah produk.
 
-| | Harga |
+| Item | Ketentuan |
 |---|---|
-| Uji coba | Gratis 3 hari sejak mendaftar |
-| Bulanan | Rp178.500 per bulan, sejak tagihan pertama |
+| Uji coba gratis | 3 hari sejak mendaftar |
+| Bulanan | Rp178.500 per bulan |
 | Tahunan | Rp1.713.600 per tahun (setara Rp142.800 per bulan, hemat 20%) |
-| Dengan kode referral | Kode yang membawa potongan memotong tagihan langganan **pertama** Anda, sekali. Tagihan berikutnya harga normal. |
+| Bonus tahunan pertama | Bayar tahunan langsung dari masa uji coba berlaku **13 bulan** (1 bulan gratis) |
+| Kode Daftar | Kode yang membawa potongan memotong tagihan langganan **pertama** saja; tagihan berikutnya kembali normal |
 
-- Kalau Anda langsung membayar tahunan setelah uji coba, pembayaran pertama itu berlaku **13 bulan**.
-- Harga di atas adalah DPP (sebelum pajak). Rincian pajak, bila ada, tercantum di faktur.
-- Bayar dari **Akun → Langganan → Lanjutkan pembayaran**. Hanya pemilik toko yang bisa membayar. Langganan aktif otomatis setelah pembayaran diterima.
-- Setelah jatuh tempo ada **masa tenggang 3 hari**. Lewat dari itu Dashboard Seller menjadi baca-saja sampai tagihan dibayar, tetapi toko Anda tetap online untuk pembeli.
+- Harga di atas adalah DPP (sebelum PPN). Jika tagihan dikenai PPN 11%, rinciannya tercantum di faktur.
+- Bayar dari **Akun → Langganan → Lanjutkan pembayaran** (khusus **Pemilik** toko). Langganan aktif otomatis begitu pembayaran diterima.
+- Setelah jatuh tempo tersedia **masa tenggang 3 hari** dengan akses penuh. Lewat 3 hari, Dashboard Seller masuk mode baca-saja sampai tagihan dilunasi, sedangkan toko online Anda tetap dapat diakses pembeli.
 
-## Biaya yang dibayar pembeli
+## Biaya transaksi penjualan
 
-Pembeli transfer langsung ke rekening Anda tanpa biaya admin. QRIS & Virtual Account tersedia lewat plugin AutoLaris (akun Anda sendiri) atau kanal gateway yang aktif. Biaya transaksi non-transfer ditambahkan ke total belanja pembeli — Anda tidak menanggungnya.
+TokoΦ mengenakan **Rp0 komisi dan Rp0 biaya admin** untuk seluruh pesanan di toko Anda. Dana penjualan mengalir langsung ke rekening bank, akun AutoLaris, atau saldo Mengantar milik toko Anda sendiri.
 
-| Metode | Biaya |
-|---|---|
-| Transfer Bank (rekening toko) | Rp0 (tanpa biaya admin; pembeli transfer langsung ke rekening Anda) |
-| QRIS (plugin AutoLaris / gateway) | 0,7% dari harga barang |
-| Virtual Account BNI, BRI, Mandiri, Permata | Rp3.000 per transaksi |
-| Virtual Account BCA | Rp6.500 per transaksi |
-| COD (bayar di tempat) | 3,33% termasuk PPN dari harga barang + ongkir, minimal Rp2.775 |
+| Metode pembayaran | Biaya di checkout TokoΦ | Aliran dana |
+|---|---|---|
+| **Transfer Bank** (rekening toko) | **Rp0** | Pembeli transfer langsung ke rekening bank toko Anda |
+| **QRIS, VA, E-Wallet, Retail** (plugin AutoLaris) | **Rp0** dari TokoΦ | Settlement langsung ke akun AutoLaris toko Anda; biaya MDR mengikuti tarif akun AutoLaris Anda |
+| **COD (Bayar di Tempat)** | **3,33% termasuk PPN**, minimal **Rp2.775** (dari harga barang setelah diskon + ongkir) | Ditagih kurir, masuk saldo akun Mengantar toko Anda (Mengantar memotong ongkir & biaya COD-nya) |
 
-Ongkir juga dibayar pembeli sesuai tarif layanan kurir yang dipilihnya.
+Ongkir juga dibayar oleh pembeli sesuai tarif layanan kurir yang dipilih saat checkout.
 
-:::note[Ongkir dengan kurir pilihan Anda]
-Kalau Anda memesan layanan yang **lebih mahal** dari yang dibayar pembeli (lewat **Cek Ongkir** di detail pesanan), selisihnya dipotong dari hasil pesanan atau dari saldo Anda. Memesan lewat **Pengiriman Massal** selalu memakai layanan yang dibayar pembeli, jadi tidak ada selisih.
+:::note[Ongkir saat memesan kurir]
+Saat memesan kurir dari **Pengiriman Massal** maupun **Cek Ongkir** di detail pesanan, ongkos kirim booking dibayar dari **saldo akun Mengantar** milik toko Anda. Sistem menolak layanan yang tarifnya lebih mahal dari ongkir yang dibayar pembeli agar Anda tidak merugi secara tidak sengaja.
 :::
 
-## Yang masuk ke saldo Anda
+## Pencairan dana penjualan
 
-Untuk pesanan **Transfer Bank**, uang masuk langsung ke rekening bank toko Anda dan **tidak** masuk ke Saldo TokoΦ. Untuk pesanan yang melalui riwayat saldo platform, yang masuk ke saldo adalah harga barang (termasuk PPN barang bila Anda mengaktifkannya); ongkir dan biaya transaksi tidak masuk ke saldo.
+Sejak **1 Desember 2026**, TokoΦ tidak lagi menahan dana hasil penjualan maupun membuka penarikan saldo baru:
 
-## Penarikan saldo
-
-Berlaku untuk saldo yang masih tercatat di halaman **Saldo** (bukan pesanan Transfer Bank langsung ke rekening Anda).
-
-| | |
-|---|---|
-| Minimum penarikan | Rp200.000 |
-| Biaya penarikan | Gratis |
-| Waktu proses | 1–2 hari kerja, diperiksa tim TokoΦ |
-| Siapa yang bisa menarik | Pemilik toko |
-| Syarat | Rekening sudah diisi di **Pengaturan → Rekening** |
-
-Penarikan yang sudah diajukan tidak bisa dibatalkan.
+- **Transfer Bank**: dana sudah berada langsung di rekening bank toko Anda.
+- **AutoLaris Payment Gateway**: pencairan dilakukan langsung di dashboard **seller.autolaris.com**.
+- **COD**: pencairan dana COD dan isi saldo ongkir dilakukan langsung di aplikasi/dashboard **Mengantar** milik toko Anda.
+- **Arsip lama sebelum 1 Des 2026**: lihat [Riwayat saldo (sebelum 1 Des 2026)](/uang/saldo-dan-penarikan/).

@@ -1,0 +1,47 @@
+---
+title: "Pelanggan, keranjang ditinggal, dan ulasan"
+seoTitle: "Kelola Pelanggan, Keranjang Ditinggal, dan Ulasan"
+description: "Cara mengelola daftar pelanggan di Dashboard Seller, menindaklanjuti keranjang ditinggal lewat WhatsApp, memoderasi ulasan, dan membaca Analitik."
+routes: ["/pelanggan", "/pelanggan/keranjang", "/pelanggan/segmen", "/pelanggan/ulasan", "/analitik"]
+verified: 2026-12-09
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import keranjangScreen from "../../../assets/screens/seller-keranjang-1440.webp";
+
+Menu **Pelanggan** menghimpun data pembeli yang pernah memesan maupun calon pembeli yang sudah mengisi nomor WhatsApp di checkout tetapi belum menyelesaikan pembayaran. Anda juga dapat memoderasi ulasan produk dan membaca performa penjualan di **Analitik**.
+
+<Shot src={keranjangScreen} alt="Halaman Pelanggan → Keranjang Ditinggal di Dashboard Seller menampilkan ringkasan dan tombol follow-up WhatsApp." caption="Menu Pelanggan → Keranjang Ditinggal memudahkan tim CS menghubungi calon pembeli yang berhenti di checkout." />
+
+## Daftar pelanggan dan segmen
+
+Buka **Pelanggan** untuk melihat seluruh pembeli toko Anda.
+
+- **Tamu vs Terdaftar**: sebagian besar pembeli berstatus **Tamu** karena belanja di TokoΦ tidak pernah mewajibkan akun.
+- **Segmen otomatis** (**Pelanggan → Segmen**): mengelompokkan pelanggan ke segmen **Baru**, **Reguler**, **Loyal**, dan **VIP** berdasarkan riwayat belanja mereka.
+
+## Menindaklanjuti Keranjang Ditinggal lewat WhatsApp
+
+Setiap calon pembeli yang sudah mengetik nomor WhatsApp di halaman checkout lalu berhenti sebelum memesan akan tercatat di **Pelanggan → Keranjang Ditinggal**.
+
+<Steps>
+
+1. Buka **Pelanggan → Keranjang Ditinggal**.
+2. Lihat empat metrik ringkasan di bagian atas: **Keranjang ditinggal**, **Tingkat ditinggal**, **Diselamatkan**, dan **Punya nomor WA** (sesi yang masih aktif di checkout tidak dihitung sebagai ditinggal).
+3. Pada baris calon pembeli yang memiliki nomor WhatsApp, klik tombol tindak lanjut WhatsApp untuk membuka `wa.me` berisi pengingat pesanan.
+4. Status baris akan berubah menjadi **WA dibuka** (bukan "terkirim", karena pengiriman pesan tetap dilakukan dari aplikasi WhatsApp Anda). Jika calon pembeli kemudian menyelesaikan pesanan, keranjang tersebut otomatis tercatat sebagai **Diselamatkan**.
+
+</Steps>
+
+:::tip[Integrasi otomatis ke Kelola CRM]
+Jika tim penjualan Anda memakai **Kelola**, Anda dapat menyalakan opsi **Kirim keranjang yang ditinggal** di [Toko Online → Plugin](/tampilan/plugin/#kelola-crm) agar kontak calon pembeli diteruskan otomatis ke daftar **Data tertinggal** di Kelola.
+:::
+
+## Memoderasi ulasan pembeli
+
+Buka **Pelanggan → Ulasan** untuk melihat ulasan masuk dari pembeli. Anda dapat menyaring status **Terbit** atau **Menunggu**, menerbitkan ulasan, membalas langsung di bawah ulasan pembeli, atau menghapus ulasan yang tidak relevan.
+
+## Membaca laporan Analitik
+
+Buka **Analitik** untuk memantau empat KPI utama (**Penjualan**, **Pesanan**, **Pengunjung**, dan **Nilai Order Rata-rata**), corong konversi (*funnel*), sebaran wilayah pembeli, perangkat (ponsel vs desktop), performa kategori, serta tombol ekspor CSV.

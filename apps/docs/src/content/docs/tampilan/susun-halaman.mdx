@@ -1,9 +1,9 @@
 ---
-title: "Susun beranda, kategori, dan produk dengan Store Builder"
+title: "Susun halaman dengan Store Builder"
 seoTitle: "Store Builder: Template Beranda, Kategori, Produk"
 description: "Buat template beranda, kategori, dan produk di Store Builder, pilih template default, pasang ke kategori tertentu, lalu atur font dan warna toko."
 routes: ["/tema", "/tema/[id]"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -31,6 +31,10 @@ Template berlabel **Default** dipakai untuk semua halaman sejenis yang tidak pun
 
 ### Buat template dan jadikan default
 
+:::caution[Penting sebelum menekan Publish]
+**Publish** adalah satu-satunya tombol simpan di builder. Tidak ada draft — template yang sedang menjadi **Default** langsung berubah untuk pembeli. Menghapus template lewat ⋯ → **Hapus** juga permanen (kategori atau produk yang memakainya otomatis kembali ke template Default).
+:::
+
 <Steps>
 
 1. Buka **Tema** di grup menu **Toko Online**, lalu pilih tab **Beranda**, **Kategori**, atau **Produk**.
@@ -42,10 +46,6 @@ Template berlabel **Default** dipakai untuk semua halaman sejenis yang tidak pun
 </Steps>
 
 <Shot src={builder} alt="Store Builder TokoΦ: daftar bagian seperti Kolom Ikon, FAQ, Hero, dan Grid Produk di kiri, pratinjau beranda di kanan." caption="Builder template beranda. Seret bagian dari kiri ke kanvas." />
-
-:::caution[Penting]
-**Publish** adalah satu-satunya tombol simpan di builder. Tidak ada draft, dan template yang sedang dipakai langsung berubah untuk pembeli. Menghapus template lewat ⋯ → **Hapus** juga permanen. Kategori atau produk yang memakainya kembali ke template Default.
-:::
 
 ### Pasang template ke kategori atau produk tertentu
 
@@ -91,5 +91,5 @@ Ketiga pengaturan ini punya tombol simpan sendiri dan langsung berlaku untuk sel
 - *"Akses ditolak — peran Anda tidak bisa mengubah tema toko"*: minta Pemilik atau Admin yang mengubah.
 - Bagian **Grid Produk** tidak bisa ditambah lagi: satu halaman maksimal berisi 2 Grid Produk.
 - Kartu template kategori bertuliskan *"Template ini belum punya seksi Daftar Produk"*: tambahkan bagian **Daftar Produk**, kalau tidak halaman kategori tampil tanpa produk.
-- Saat mengunggah gambar muncul *"Melebihi 5MB"*: batas sebenarnya 2 MB. Perkecil gambar sampai di bawah 2 MB.
+- Saat mengunggah gambar muncul *"Melebihi 2MB"*: perkecil ukuran gambar sampai di bawah 2 MB sebelum diunggah.
 - Perubahan belum terlihat di toko: pastikan Anda sudah menekan **Publish** pada template yang berlabel **Default** atau yang dipasang ke kategori/produk itu, lalu muat ulang halaman toko setelah beberapa detik.

@@ -1,69 +1,72 @@
 ---
-title: "Lengkapi profil toko, alamat jemput, dan rekening"
+title: "Profil toko, alamat, dan rekening"
 seoTitle: "Atur Profil Toko, Alamat Jemput Kurir, dan Rekening"
-description: "Isi profil yang tampil di toko, alamat jemput yang jadi titik hitung ongkir, dan rekening bank untuk menerima transfer pembeli di menu Pengaturan."
+description: "Isi profil yang tampil di toko, alamat gudang jemput kurir untuk hitung ongkir, dan rekening bank penerima Transfer Bank di menu Pengaturan."
 routes: ["/pengaturan"]
-verified: 2026-12-01
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
+import pengirimanScreen from "../../../assets/screens/seller-pengaturan-pengiriman-1440.webp";
+import rekeningScreen from "../../../assets/screens/seller-pengaturan-rekening-1440.webp";
 
-
-Tiga hal di **Pengaturan** ini menentukan apa yang dilihat pembeli, dari mana ongkir dihitung, dan ke mana pembeli mentransfer pembayaran pesanan. Kalau alamat jemput kosong, kurir tidak bisa dipesan. Kalau rekening kosong, pilihan Transfer Bank belum tampil di checkout.
+Tiga bagian di menu **Pengaturan** ini menentukan identitas toko di mata pembeli, titik asal perhitungan ongkir, dan rekening tujuan Transfer Bank. Tanpa alamat gudang, kurir tidak dapat dipesan; tanpa rekening, pilihan **Transfer Bank** belum muncul di checkout.
 
 ## Yang Anda perlukan
 
-- Toko yang sudah disetujui. Selama toko masih menunggu tinjauan, tombol simpan ditolak ([langkah 1](/mulai/daftar-toko/)).
+- Toko yang sudah disetujui ([langkah 1](/mulai/daftar-toko/)).
 - Logo toko (PNG, JPG, WebP, atau SVG, maksimal 2 MB).
-- Data rekening bank atas nama pemilik usaha.
+- Rekening bank aktif untuk menerima transfer pembeli.
 
-## Langkah
-
-### Profil toko
+## Profil toko
 
 <Steps>
 
-1. Buka **Pengaturan → Profil Toko**. Semua isian di bagian ini tampil publik di toko Anda.
-2. Isi **Nama toko** (wajib), **Logo toko**, **Favicon**, **Deskripsi singkat** (maksimal 160 karakter), **No. WhatsApp**, **No. telepon publik**, **Email publik**, **Alamat toko (publik)**, dan **Media sosial** (cukup username).
+1. Buka **Pengaturan → Profil Toko**. Seluruh isian di sini tampil publik di toko online Anda.
+2. Isi **Nama toko** (wajib), **Logo toko**, **Favicon**, **Deskripsi singkat** (maksimal 160 karakter), **No. WhatsApp**, **No. telepon publik**, **Email publik**, **Alamat toko (publik)**, dan akun **Media sosial** (cukup username).
 3. Klik **Simpan Perubahan**. Muncul pesan *"Profil toko tersimpan."*
 
 </Steps>
 
 :::tip[Tips]
-Kosongkan **No. WhatsApp** kalau Anda tidak ingin tombol WhatsApp muncul di toko. **Email publik** juga terpisah dari email yang Anda pakai untuk masuk.
+Kosongkan **No. WhatsApp** bila tidak ingin tombol WhatsApp muncul di toko. **Email publik** terpisah dari email login akun Seller Anda.
 :::
 
-### Alamat jemput
+## Alamat gudang (jemput kurir)
 
 <Steps>
 
-1. Buka **Pengaturan → Pengiriman**. Kartu **1 Alamat gudang** adalah titik jemput kurir dan titik awal perhitungan ongkir.
-2. Isi **Nama pengirim**, **No. HP pengirim**, dan **Alamat lengkap** (jalan, nomor, RT/RW).
-3. Di **Kecamatan (area pengiriman)** ketik nama kecamatan atau kota, lalu klik **Cari** dan pilih hasil yang benar.
-4. Pilih **Kelurahan / Desa**. Kode pos terisi sendiri.
-5. Periksa kotak **Ringkasan alamat jemput**, lalu klik **Simpan alamat**. Tombol ini baru aktif setelah kecamatan dipilih.
+1. Buka **Pengaturan → Pengiriman**, lalu isi kartu **1 Alamat gudang**.
+2. Lengkapi **Nama pengirim**, **No. HP pengirim**, dan **Alamat lengkap** (jalan, nomor, RT/RW).
+3. Pada **Kecamatan (area pengiriman)**, ketik nama kecamatan atau kota lalu klik **Cari** dan pilih hasil yang sesuai.
+4. Pilih **Kelurahan / Desa** (kode pos otomatis terisi mengikuti kelurahan).
+5. Periksa kotak **Ringkasan alamat jemput**, lalu klik **Simpan alamat**.
 
 </Steps>
 
+<Shot src={pengirimanScreen} alt="Kartu 1 Alamat gudang di Pengaturan → Pengiriman dengan kolom kecamatan dan ringkasan alamat jemput." caption="Langkah 1 Alamat gudang di Pengaturan → Pengiriman menjadi titik penjemputan kurir dan hitung ongkir." />
+
 :::caution[Penting]
-Tanpa alamat jemput, ongkir di checkout hanya ditaksir dari kota toko, dan pesanan tidak bisa dikirim. Sistem menolak membuat pengiriman sampai alamat gudang di **Pengaturan → Pengiriman** lengkap.
+Tanpa alamat gudang yang tersimpan, ongkir di checkout tidak bisa dihitung akurat dan sistem menolak membuat pengiriman kurir.
 :::
 
-### Rekening untuk menerima transfer pembeli
+## Rekening penerima Transfer Bank
 
 <Steps>
 
 1. Buka **Pengaturan → Rekening**.
 2. Isi **Nama bank**, **Nomor rekening**, dan **Nama pemilik rekening**.
-3. Pastikan tombol **Terima Transfer Bank di checkout** menyala, lalu klik **Simpan rekening**.
+3. Pastikan saklar **Terima Transfer Bank di checkout** menyala, lalu klik **Simpan rekening**.
 
 </Steps>
 
-Sampai rekening diisi, Dashboard Seller menampilkan pengingat agar Anda melengkapi rekening untuk menerima pembayaran transfer langsung dari pembeli.
+<Shot src={rekeningScreen} alt="Halaman Pengaturan → Rekening dengan kolom nama bank, nomor rekening, atas nama, dan saklar Transfer Bank." caption="Rekening yang Anda simpan di Pengaturan → Rekening langsung dipakai saat pembeli memilih Transfer Bank di checkout." />
+
+Jika juga ingin menerima **QRIS** dan **Virtual Account** otomatis ke akun AutoLaris milik toko Anda sendiri, lanjutkan nanti ke [Plugin: AutoLaris dan Kelola CRM](/tampilan/plugin/).
 
 ## Kalau ada masalah
 
-- *"Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxxx."* Tulis nomor seluler Indonesia. Format `0812…`, `62812…`, dan `+62 812-…` diterima semua.
-- *"Data kelurahan belum tersedia untuk kecamatan ini — tulis saja di Alamat lengkap."* Lanjutkan saja dan tulis nama kelurahan di **Alamat lengkap**.
-- *"Ukuran logo maksimal 2 MB."* Perkecil gambar sebelum diunggah.
+- *"Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxxx."* Tulis nomor ponsel Indonesia (format `0812…`, `62812…`, dan `+62 812-…` semuanya diterima).
+- *"Data kelurahan belum tersedia untuk kecamatan ini — tulis saja di Alamat lengkap."* Lanjutkan dan tulis nama kelurahan di kolom **Alamat lengkap**.
+- *"Ukuran logo maksimal 2 MB."* Perkecil ukuran gambar sebelum diunggah.

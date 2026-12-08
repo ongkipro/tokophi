@@ -1,84 +1,54 @@
 ---
-title: "Saldo dan penarikan"
-seoTitle: "Saldo Toko: Uang Masuk dan Cara Menariknya"
-description: "Baca halaman Saldo, pahami kapan hasil penjualan masuk dan bisa ditarik, isi rekening pencairan, lalu ajukan penarikan ke rekening bank Anda."
+title: "Riwayat saldo (sebelum 1 Des 2026)"
+seoTitle: "Riwayat Saldo Platform Lama dan Pengaturan Rekening"
+description: "Sejak 1 Des 2026, dana penjualan langsung masuk ke rekening toko, AutoLaris, atau Mengantar Anda. Pelajari arsip baca-saja Saldo (Riwayat) di sini."
 routes: ["/saldo", "/pengaturan"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
-import saldo from "../../../assets/screens/seller-saldo-1600.webp";
+import saldoRiwayat from "../../../assets/screens/seller-saldo-riwayat-1440.webp";
 
-Setelah membaca ini Anda tahu arti setiap angka di halaman **Saldo**, cara mengisi rekening untuk menerima transfer langsung dari pembeli, dan cara mencairkan saldo yang masih tercatat ke rekening bank Anda.
+Sejak **1 Desember 2026**, TokoΦ tidak lagi menahan dana hasil penjualan pembeli maupun membuka pengajuan penarikan saldo baru. Seluruh uang penjualan toko Anda mengalir langsung ke kanal milik Anda sendiri, sementara halaman **Riwayat → Saldo (Riwayat)** disimpan dalam **mode baca-saja** untuk toko yang memiliki catatan transaksi platform sebelum tanggal tersebut.
 
-:::note[Transfer Bank langsung ke rekening Anda]
-Pembeli yang memilih **Transfer Bank** di checkout mentransfer langsung ke rekening yang Anda isi di **Pengaturan → Rekening** — dananya tidak masuk ke Saldo TokoΦ dan tidak perlu ditarik. Setelah menerima bukti transfer dari pembeli lewat WhatsApp, buka detail pesanan lalu klik **Tandai lunas**.
-:::
+<Shot src={saldoRiwayat} alt="Halaman Riwayat → Saldo (Riwayat) di Dashboard Seller dalam mode riwayat baca-saja." caption="Halaman Riwayat → Saldo (Riwayat) menampilkan arsip mutasi dan pencairan lama dalam mode baca-saja." />
 
-## Yang Anda perlukan
+## Aliran uang penjualan saat ini
 
-- Login sebagai **Pemilik** toko. Hanya pemilik yang bisa mengisi rekening dan menarik saldo. Peran lain bisa melihat halaman ini, tetapi tidak bisa mengubah rekening atau menarik saldo. Lihat [Peran tim](/referensi/peran-tim/).
-- Pesanan yang sudah berstatus **Selesai**. Lihat [Proses pesanan pertama](/mulai/pesanan-pertama/).
+Anda tidak perlu lagi menarik saldo dari TokoΦ untuk penjualan baru:
 
-## Membaca halaman Saldo
-
-Buka **Keuangan → Saldo Saya**, atau klik ikon dompet dan angka saldo di bilah atas Dashboard Seller.
-
-<Shot src={saldo} alt="Halaman Saldo dengan empat kartu: Saldo tersedia, Dana dalam proses, Sudah ditarik, dan Ditarik kembali (retur)." caption="Empat kartu di bagian atas halaman Saldo, dari toko demo." />
-
-- **Saldo tersedia**: uang yang sudah bisa ditarik ke rekening.
-- **Dana dalam proses**: uang dari pesanan yang belum selesai. Klik **Lihat rincian** untuk melihat pesanan mana yang menahannya.
-- **Sudah ditarik**: total penarikan yang pernah Anda ajukan.
-- **Ditarik kembali (retur)**: hasil penjualan yang ditarik lagi karena paketnya kembali atau pesanannya dibatalkan.
-
-### Kapan uang masuk
-
-| Jenis pesanan | Masuk **Dana dalam proses** | Pindah ke **Saldo tersedia** |
+| Metode pembayaran | Ke mana uang masuk | Cara mengelola dana |
 |---|---|---|
-| Transfer Bank (rekening toko) | Tidak lewat Saldo | Langsung masuk ke rekening bank Anda (konfirmasi lewat **Tandai lunas**) |
-| QRIS atau Virtual Account (gateway platform) | Begitu pembayaran berhasil | Saat pesanan berstatus **Selesai** |
-| COD (riwayat platform) | Tidak lewat tahap ini | Langsung saat pesanan berstatus **Selesai** |
+| **Transfer Bank** | Langsung ke rekening bank toko Anda | Atur rekening di **Pengaturan → Rekening**, cek mutasi bank, lalu klik **Tandai lunas** di detail pesanan |
+| **QRIS, VA, E-Wallet, Retail** (plugin AutoLaris) | Langsung ke akun AutoLaris milik toko Anda | Kelola dan cairkan langsung dari dashboard **seller.autolaris.com** |
+| **COD (Bayar di Tempat)** | Langsung ke saldo akun **Mengantar** toko Anda | Kelola saldo ongkir dan pencairan COD langsung dari aplikasi/dashboard **Mengantar** |
 
-Untuk COD, pembeli baru membayar ke kurir saat paket tiba, jadi uangnya baru dicatat setelah pesanan selesai. Yang dicatat adalah harga barang setelah diskon, ditambah PPN barang kalau Anda mengaktifkannya. Ongkir dan biaya transaksi tidak masuk ke saldo. Rinciannya ada di [Biaya dan harga](/referensi/biaya/#yang-masuk-ke-saldo-anda).
+## Mengatur rekening penerima Transfer Bank
 
-Kalau pesanan yang sudah dibayar kemudian **Batal** atau **Retur**, jumlah yang sama dicatat keluar sebagai **Retur**, jadi saldo kembali seperti sebelum pesanan itu.
-
-### Tab di bawah kartu
-
-- **Mutasi**: semua uang masuk dan keluar, dikelompokkan per hari. Klik baris **Penjualan** untuk melihat isi pesanan dan rinciannya.
-- **Dana dalam proses**: daftar pesanan yang uangnya masih ditahan, lengkap dengan status pesanannya.
-- **Penarikan**: riwayat penarikan Anda dan statusnya.
-- **Rekening**: rekening tujuan pencairan.
-
-## Langkah
+Meski penarikan saldo platform sudah ditutup, data rekening toko tetap dipakai agar pembeli bisa membayar lewat **Transfer Bank** di checkout.
 
 <Steps>
 
-1. Isi rekening sekali saja. Buka tab **Rekening** di halaman Saldo, atau **Pengaturan → Rekening**. Isi **Nama bank**, **Nomor rekening**, dan **Nama pemilik rekening**, lalu klik **Simpan rekening**. Kedua tempat itu menyimpan data yang sama.
-2. Di kartu **Tarik saldo**, pastikan baris **Rekening** menampilkan rekening yang benar. Minimum penarikan tertulis di kartu ini.
-3. Ketik angkanya di **Jumlah penarikan**, lalu klik **Tarik**.
-4. Periksa jumlah dan rekening di jendela **Tarik saldo?**, lalu klik **Ya, tarik**. Muncul pesan *"Penarikan diajukan. Dana diproses dalam 1–2 hari kerja."*
-5. Pantau di tab **Penarikan**. Statusnya berjalan dari **Menunggu** ke **Diproses**, lalu **Selesai**. Saat **Selesai**, kolom **Cair** berisi tanggal transfer, dan nomor referensi transfer tampil sebagai *Ref: …* di bawah rekening. Cocokkan nomor itu dengan mutasi rekening bank Anda.
+1. Buka **Pengaturan → Rekening** (atau tab **Rekening** di halaman **Riwayat → Saldo (Riwayat)** — keduanya menyimpan data yang sama).
+2. Isi **Nama bank**, **Nomor rekening**, dan **Nama pemilik rekening**.
+3. Nyalakan saklar **Terima Transfer Bank di checkout**, lalu klik **Simpan rekening**.
 
 </Steps>
 
-Tim TokoΦ memeriksa setiap penarikan secara manual. Tidak ada biaya penarikan.
+## Membaca dan mengekspor arsip transaksi lama
 
-:::caution[Penting]
-Penarikan yang sudah diajukan **tidak bisa dibatalkan**, dan jumlahnya langsung berkurang dari **Saldo tersedia**. Rekening harus atas nama pemilik toko. Rekening atas nama pihak lain akan ditolak saat pencairan.
-:::
+Buka **Riwayat → Saldo (Riwayat)** (chip saldo di bilah atas hanya muncul bagi toko yang memang memiliki catatan mutasi lama; toko baru tidak melihat chip tersebut). Empat tab yang tersedia:
 
-:::note[Catatan]
-Mengubah rekening tidak mengubah riwayat. Setiap penarikan menyimpan salinan rekening pada saat diajukan, jadi penarikan yang sedang berjalan tetap dikirim ke rekening lama.
-:::
+- **Mutasi**: seluruh catatan masuk/keluar historis sebelum 1 Desember 2026.
+- **Dana dalam proses**: catatan pesanan historis lama yang dulu pernah ditahan.
+- **Penarikan**: riwayat pencairan lama beserta status dan nomor referensi transfernya.
+- **Rekening**: pintasan pengaturan rekening toko (sama dengan **Pengaturan → Rekening**).
+
+Untuk mengunduh arsip ke pembukuan, pilih tab **Mutasi** atau **Penarikan**, atur **Periode**, lalu klik **Ekspor CSV**.
 
 ## Kalau ada masalah
 
-- *"Lengkapi rekening bank dulu sebelum menarik saldo."* Isi tab **Rekening** seperti langkah 1.
-- *"Nama bank, nomor rekening, dan nama pemilik wajib diisi."* Ketiga kolom rekening harus terisi.
-- *"Minimum penarikan Rp…"* Jumlahnya di bawah batas minimum. Tunggu sampai saldo cukup.
-- *"Saldo tersedia tidak mencukupi."* Jumlah yang diminta lebih besar dari **Saldo tersedia**. Uang di **Dana dalam proses** belum bisa ditarik.
-- Tombol **Tarik** abu-abu. Rekening belum diisi, kolom jumlah masih kosong, atau Anda tidak login sebagai Pemilik.
-- Status penarikan **Gagal**. Alasannya tampil sebagai *Alasan: …* di bawah rekening. Jumlahnya dikembalikan ke **Saldo tersedia** dan tercatat sebagai **Penyesuaian** di tab **Mutasi**.
-- Toko sedang ditinjau atau langganan ditangguhkan. Selama Dashboard Seller dalam mode baca-saja, penarikan tidak bisa diajukan. Rekening tetap bisa disimpan. Lihat [Langganan dan faktur](/uang/langganan-dan-faktur/).
+- **Saya tidak menemukan tombol Tarik saldo.** Penarikan saldo baru memang sudah ditutup sejak 1 Desember 2026 karena dana penjualan kini langsung masuk ke rekening bank, akun AutoLaris, atau akun Mengantar toko Anda.
+- **Masih ada pertanyaan terkait transaksi atau pencairan lama sebelum 1 Des 2026.** Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) dan sertakan nomor pesanan atau tanggal penarikannya.
+- **Peran selain Pemilik tidak bisa menyimpan rekening.** Hanya **Pemilik** toko yang memiliki izin mengubah data rekening. Lihat [Peran tim](/referensi/peran-tim/).

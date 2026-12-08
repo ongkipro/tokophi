@@ -3,12 +3,16 @@ title: "Undang anggota tim"
 seoTitle: "Undang Anggota Tim ke Dashboard Seller TokoΦ"
 description: "Tambahkan anggota tim ke Dashboard Seller, pilih perannya, lalu serahkan kata sandi sementara sendiri karena TokoΦ tidak mengirim email undangan."
 routes: ["/pengaturan", "/akun/keamanan", "/login"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import timScreen from "../../../assets/screens/seller-tim-1440.webp";
 
 Setelah langkah ini, anggota tim Anda punya akun sendiri untuk masuk ke Dashboard Seller dengan peran yang Anda pilih. Anda tidak perlu lagi berbagi kata sandi pemilik toko.
+
+<Shot src={timScreen} alt="Halaman Pengaturan → Pengguna di Dashboard Seller menampilkan kartu Pengguna & Peran dan tombol Undang pengguna." caption="Kartu Pengguna & Peran di Pengaturan → Pengguna merangkum enam peran tim dan tombol Undang pengguna." />
 
 ## Yang Anda perlukan
 
@@ -17,6 +21,10 @@ Setelah langkah ini, anggota tim Anda punya akun sendiri untuk masuk ke Dashboar
 - Cara menghubungi anggota di luar TokoΦ, misalnya WhatsApp.
 
 ## Langkah
+
+:::caution[Penting sebelum menutup dialog undangan]
+Untuk email baru, kata sandi sementara **hanya ditampilkan satu kali**. Setelah Anda klik **Selesai**, kata sandi tidak dapat dilihat lagi dan Dashboard Seller tidak punya tombol reset mandiri — selalu salin sebelum menutup jendela.
+:::
 
 <Steps>
 
@@ -32,10 +40,6 @@ Setelah langkah ini, anggota tim Anda punya akun sendiri untuk masuk ke Dashboar
 </Steps>
 
 Sampai anggota masuk untuk pertama kali, namanya di daftar berlabel **Belum pernah masuk**. Label itu hilang setelah login pertamanya berhasil.
-
-:::caution[Penting]
-Kata sandi sementara hanya ditampilkan sekali. Setelah Anda klik **Selesai**, Anda tidak bisa melihatnya lagi, dan Dashboard Seller tidak punya tombol untuk membuat kata sandi baru bagi anggota. Salin sebelum menutup dialog. Kalau terlanjur hilang, hubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/).
-:::
 
 :::note[Catatan]
 Tidak ada email undangan. TokoΦ tidak mengirim email apa pun ke anggota, jadi anggota tidak akan tahu dirinya diundang sampai Anda memberi tahu sendiri.

@@ -1,65 +1,62 @@
 ---
 title: "Masuk dan amankan akun"
 seoTitle: "Masuk Dashboard Seller dan Aktifkan 2FA Akun Toko"
-description: "Masuk ke Dashboard Seller, aktifkan autentikasi 2 langkah dengan aplikasi authenticator, dan beri anggota tim akses dengan peran yang tepat."
+description: "Masuk ke Dashboard Seller, aktifkan autentikasi 2 langkah (2FA) dengan aplikasi authenticator, dan beri anggota tim akses sesuai perannya."
 routes: ["/login", "/akun/keamanan", "/akun/profil", "/pengaturan"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
+import keamanan2fa from "../../../assets/screens/seller-keamanan-2fa-1440.webp";
 
-
-Akun Dashboard Seller memegang pesanan, data pembeli, dan saldo toko Anda. Langkah ini mengunci akun dengan kode dari ponsel dan memberi tim Anda akun masing-masing, bukan satu kata sandi yang dipakai bersama.
+Akun Dashboard Seller mengendalikan pesanan, data pelanggan, rekening penerima transfer, dan integrasi toko Anda. Langkah ini melindungi akun dengan **Autentikasi 2 Langkah (2FA)** dan memberi setiap anggota tim akunnya sendiri.
 
 ## Yang Anda perlukan
 
 - Toko yang sudah didaftarkan ([langkah 1](/mulai/daftar-toko/)).
-- Aplikasi authenticator di ponsel, misalnya Google Authenticator atau Authy.
+- Aplikasi authenticator di ponsel, seperti Google Authenticator atau Authy.
 
-## Langkah
+:::caution[Penting sebelum mengaktifkan 2FA]
+TokoΦ belum menyediakan kode cadangan 2FA maupun tombol lupa kata sandi mandiri untuk akun Seller. Jangan hapus entri TokoΦ dari aplikasi authenticator Anda sebelum menonaktifkan 2FA terlebih dahulu. Jika ponsel hilang atau lupa kata sandi, hubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/) untuk pemulihan akses.
+:::
+
+## Mengaktifkan 2FA
 
 <Steps>
 
-1. Buka **app.tokophi.com/login**, isi **Email** dan **Kata sandi**, lalu klik **Masuk**.
+1. Buka **app.tokophi.com/login**, isi **Email** dan **Kata sandi** lalu klik **Masuk** (atau pilih **Masuk dengan Google** bila aktif di layar).
 2. Klik avatar di kanan atas, lalu pilih **Keamanan**.
-3. Di kartu **Autentikasi 2 Langkah** klik **Aktifkan 2FA**.
-4. Scan kode QR yang muncul dengan aplikasi authenticator. Kalau tidak bisa scan, masukkan kunci manual yang tertera di bawahnya.
-5. Ketik 6 digit kode dari aplikasi, lalu klik **Verifikasi & Aktifkan**. Status berubah menjadi **Aktif**.
+3. Di kartu **Autentikasi 2 Langkah**, klik **Aktifkan 2FA**.
+4. Pindai kode QR dengan aplikasi authenticator Anda (atau masukkan kunci manual di bawah QR).
+5. Ketik 6 digit kode yang muncul di aplikasi, lalu klik **Verifikasi & Aktifkan**. Status berubah menjadi **Aktif**.
 
 </Steps>
 
-Mulai sekarang, setelah memasukkan kata sandi, Anda akan diminta **Kode autentikasi (2FA)**. Ketik kode dari aplikasi, lalu klik **Verifikasi**.
+<Shot src={keamanan2fa} alt="Halaman Akun → Keamanan di Dashboard Seller menampilkan kartu Ubah Kata Sandi dan Autentikasi 2 Langkah." caption="Halaman Akun → Keamanan untuk mengganti kata sandi dan mengaktifkan 2FA dengan aplikasi authenticator." />
 
-:::caution[Penting]
-TokoΦ belum menyediakan kode cadangan 2FA atau tombol "lupa kata sandi". Kalau ponsel hilang atau kata sandi terlupa, hubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/) supaya akses Anda dipulihkan. Jangan hapus akun authenticator sebelum 2FA dinonaktifkan.
-:::
+Mulai saat itu, setiap login akan meminta **Kode autentikasi (2FA)** setelah kata sandi.
 
 ## Beri akses ke tim
 
-Hanya pemilik toko yang bisa menambah anggota tim.
+Hanya **Pemilik** toko yang dapat menambah anggota tim. Jangan berbagi satu kata sandi bersama banyak orang.
 
 <Steps>
 
 1. Buka **Pengaturan → Pengguna**, lalu klik **Undang pengguna**.
-2. Isi **Nama**, **Email**, dan **Peran**. Pilih peran yang paling sempit tapi cukup untuk pekerjaannya:
-   - **Admin**: hampir semua, kecuali pengaturan toko, integrasi, dan HTML landing page.
-   - **Staf**: produk, diskon, konten, pesanan, pelanggan, CRM, media, dan obrolan.
-   - **Staf Gudang**: stok dan pesanan pembelian saja.
-   - **Advertiser**: diskon, konten, media, dan pixel iklan.
-   - **Customer Service**: pesanan, pelanggan, CRM, dan obrolan.
-3. TokoΦ membuat akun anggota dan menampilkan **kata sandi sementara sekali saja**. Salin dan kirim lewat WhatsApp. Tidak ada email undangan.
-4. Minta anggota mengganti kata sandinya di **Akun → Keamanan** setelah masuk pertama kali. Sampai mereka masuk, namanya berlabel **Belum pernah masuk**.
+2. Isi **Nama**, **Email**, dan pilih **Peran** yang paling sempit tapi cukup (rincian lengkap ada di [Peran tim](/referensi/peran-tim/)).
+3. Untuk email baru, TokoΦ menampilkan **kata sandi sementara satu kali saja**. Salin dan kirim langsung lewat WhatsApp sebelum menutup jendela (tidak ada email undangan).
+4. Minta anggota mengganti kata sandinya di **Akun → Keamanan** setelah masuk pertama kali. Sebelum mereka login, baris namanya bertanda **Belum pernah masuk**.
 
 </Steps>
 
-:::tip[Tips]
-Ganti kata sandi Anda sendiri di **Akun → Keamanan → Ubah Kata Sandi**. Semua sesi lain akan keluar otomatis, jadi ini cara cepat mengeluarkan perangkat yang tidak Anda kenal.
+:::tip[Keluarkan perangkat asing sekaligus]
+Mengganti kata sandi di **Akun → Keamanan → Ubah Kata Sandi** otomatis mencabut semua sesi login di perangkat dan browser lain.
 :::
 
 ## Kalau ada masalah
 
-- *"Email atau kata sandi salah."* Periksa ejaan email. Kata sandi membedakan huruf besar dan kecil.
+- *"Email atau kata sandi salah."* Periksa ejaan email; kata sandi membedakan huruf besar dan kecil.
 - *"Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit."* Tunggu 15 menit sebelum mencoba lagi.
-- *"Kode 2FA salah."* Pastikan jam di ponsel diatur otomatis. Kode authenticator bergantung pada waktu yang tepat.
-- *"Akun ini tidak punya akses ke toko mana pun."* Pemilik toko perlu mengundang Anda lagi.
+- *"Kode 2FA salah."* Pastikan pengaturan jam di ponsel dalam mode otomatis karena kode TOTP bergantung pada waktu akurat.
+- *"Akun ini tidak punya akses ke toko mana pun."* Minta Pemilik toko mengundang akun Anda kembali.

@@ -1,59 +1,57 @@
 ---
 title: "Daftar dan tunggu persetujuan toko"
 seoTitle: "Daftar Toko di TokoΦ dan Tunggu Persetujuan Tim"
-description: "Cara mendaftarkan toko di TokoΦ: isi tiga langkah formulir, dapat alamat toko .tokophi.id, lalu tunggu tim TokoΦ meninjau toko Anda."
+description: "Cara mendaftarkan toko di TokoΦ: isi tiga langkah formulir, dapatkan alamat .tokophi.id, lalu tunggu tim TokoΦ meninjau dan mengaktifkan toko."
 routes: ["/daftar", "/akun/langganan"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 import daftar from "../../../assets/screens/seller-daftar-mobile-780.webp";
 
-
-Di akhir langkah ini Anda punya akun Dashboard Seller dan alamat toko sendiri, misalnya `batiknusantara.tokophi.id`. Toko baru ditinjau dulu oleh tim TokoΦ sebelum bisa diubah.
+Di akhir langkah ini Anda memiliki akun Dashboard Seller dan alamat toko sendiri, misalnya `batiknusantara.tokophi.id`. Setiap toko baru ditinjau terlebih dahulu oleh tim TokoΦ sebelum penyimpanan dibuka.
 
 ## Yang Anda perlukan
 
-- Email aktif (dipakai untuk masuk, bukan untuk notifikasi).
+- Email aktif (dipakai untuk masuk, bukan untuk email notifikasi).
 - Nama toko, minimal 3 dan maksimal 60 karakter.
-- Nomor WhatsApp dan alamat jemput paket. Keduanya boleh menyusul.
+- Nomor WhatsApp dan alamat gudang penjemputan (boleh menyusul setelah masuk).
 
 ## Langkah
 
 <Steps>
 
-1. Buka **app.tokophi.com/daftar**. Formulirnya punya tiga langkah: **Buat akun**, **Profil pemilik**, dan **Alamat penjemputan**.
-2. Di langkah pertama isi **Nama toko**, **Email**, dan **Kata sandi** (minimal 8 karakter). Di bawah nama toko langsung terlihat alamat toko Anda nanti, `nama-toko.tokophi.id`. Klik **Lanjut**.
-3. Di langkah kedua isi **Nama lengkap**. Kolom ini wajib. **WhatsApp** boleh dikosongkan, tapi kurir memakai nomor ini saat menjemput paket. Klik **Lanjut**, atau **Lewati** kalau ingin langsung membuat toko.
-4. Di langkah ketiga cari **Kecamatan** dengan mengetik satu kata, misalnya `Gubeng`, lalu pilih **Kelurahan / desa**, **Kode pos**, dan **Alamat lengkap**. Semua kolom di langkah ini boleh diisi nanti di **Pengaturan → Alamat**.
-5. Klik **Selesai & buat toko**. Anda langsung masuk ke Dashboard Seller.
+1. Buka **app.tokophi.com/daftar**. Formulir terdiri dari tiga langkah: **Buat akun**, **Profil pemilik**, dan **Alamat penjemputan** (Anda juga dapat memilih **Daftar dengan Google** jika tersedia di layar).
+2. Di langkah pertama, isi **Nama toko**, **Email**, dan **Kata sandi** minimal 8 karakter. Di bawah nama toko langsung tampil pratinjau alamat `nama-toko.tokophi.id`. Jika email login Anda sudah pernah dipakai di Mengantar, isi kolom **Email akun Mengantar (opsional)**; jika punya kode promo tagihan pertama, isi **Kode (opsional)**. Klik **Lanjut**.
+3. Di langkah kedua, isi **Nama lengkap** (wajib) dan **WhatsApp** (opsional, dipakai kurir saat penjemputan). Klik **Lanjut**, atau **Lewati** untuk langsung membuat toko.
+4. Di langkah ketiga, cari **Kecamatan** dengan mengetik satu kata (misalnya `Gubeng`), pilih **Kelurahan / desa**, **Kode pos**, dan **Alamat lengkap**. Bagian ini boleh diisi nanti di **Pengaturan → Pengiriman** (**1 Alamat gudang**).
+5. Klik **Selesai & buat toko**. Pendaftaran sekaligus menyetujui pembuatan akun Mengantar toko, lalu Anda langsung masuk ke Dashboard Seller.
 
 </Steps>
 
-<Shot src={daftar} phone alt="Formulir daftar toko TokoΦ: Nama toko dengan pratinjau alamat .tokophi.id, Email, Kata sandi, dan tombol Lanjut." caption="Langkah pertama di app.tokophi.com/daftar. Alamat toko terlihat di bawah nama toko." />
+<Shot src={daftar} phone alt="Formulir daftar toko TokoΦ di ponsel: Nama toko, Email, Kata sandi, dan tombol Lanjut." caption="Langkah pertama di app.tokophi.com/daftar dengan pratinjau alamat .tokophi.id." />
 
-:::note[Catatan]
-Alamat toko dibuat otomatis dari nama toko dan tidak bisa dipilih sendiri. Kalau nama itu sudah dipakai toko lain, sistem menambahkan angka di belakangnya, misalnya `nama-toko-2`. Kalau ingin alamat yang lebih rapi, Anda bisa memasang domain sendiri nanti.
+:::note[Catatan alamat bawaan]
+Alamat `.tokophi.id` dibuat otomatis dari nama toko dan tidak bisa diubah. Jika nama tersebut sudah dipakai toko lain, sistem menambahkan angka di belakangnya (`nama-toko-2`). Anda bisa menghubungkan domain sendiri nanti di [Pasang domain sendiri](/tampilan/domain-sendiri/).
 :::
 
 ## Selama menunggu persetujuan
 
-Toko baru selalu ditinjau dulu, biasanya dalam 1×24 jam. Selama itu:
+Toko baru ditinjau oleh tim TokoΦ, biasanya dalam 1×24 jam. Selama menunggu:
 
-- Di bagian atas Dashboard muncul pesan kuning *"Menunggu persetujuan tim TokoΦ … Kamu bisa melihat-lihat dulu — penyimpanan aktif setelah disetujui."*, dan menu samping menampilkan label **Menunggu review**.
-- Anda bisa membuka semua menu, tetapi setiap tombol simpan akan ditolak.
-- Halaman **Akun → Langganan** menampilkan status **Ditangguhkan**. Ini status menunggu tinjauan, bukan karena tagihan Anda terlambat.
+- Di bagian atas Dashboard muncul spanduk kuning *"Menunggu persetujuan tim TokoΦ … Kamu bisa melihat-lihat dulu — penyimpanan aktif setelah disetujui."*, sementara sidebar dan halaman **Akun → Langganan** menampilkan status **Menunggu review**.
+- Anda dapat membuka seluruh menu, tetapi tombol simpan akan ditolak sampai toko disetujui.
 
 :::caution[Penting]
-TokoΦ belum mengirim email apa pun, termasuk pemberitahuan bahwa toko sudah disetujui. Masuk lagi ke Dashboard Seller untuk mengecek. Toko Anda sudah aktif kalau pesan kuning dan label **Menunggu review** sudah hilang.
+TokoΦ belum mengirim email pemberitahuan saat toko disetujui. Masuk kembali ke Dashboard Seller untuk mengecek — toko sudah aktif begitu spanduk kuning dan label **Menunggu review** hilang.
 :::
 
-Masa uji coba gratis 3 hari dihitung sejak Anda mendaftar, bukan sejak toko disetujui. Setelah itu Rp178.500 per bulan, atau Rp1.713.600 per tahun. Punya kode referral atau kode dari tim TokoΦ? Isi kolom **Kode** di langkah pertama; kode yang membawa potongan memotong tagihan langganan pertama Anda.
+Masa uji coba gratis **3 hari** dihitung sejak mendaftar. Setelah itu biaya langganan Rp178.500/bulan atau Rp1.713.600/tahun (hemat 20%, dan 13 bulan untuk pembayaran tahunan pertama langsung dari uji coba).
 
 ## Kalau ada masalah
 
-- *"Email sudah terdaftar. Silakan masuk."* Email ini sudah punya akun. Masuk lewat **app.tokophi.com/login**.
-- *"Nama toko itu baru saja dipakai. Coba nama lain sedikit."* Ubah nama toko sedikit.
-- *"Terlalu banyak percobaan pendaftaran. Coba lagi dalam beberapa menit."* Tunggu beberapa menit, lalu coba lagi.
-- *"Alamat penjemputan terlalu pendek — tulis jalan, nomor, RT/RW."* Lengkapi alamatnya, atau kosongkan dulu dan isi nanti.
+- *"Email sudah terdaftar. Silakan masuk."* Email tersebut sudah memiliki akun — masuk lewat **app.tokophi.com/login**.
+- *"Nama toko itu baru saja dipakai. Coba nama lain sedikit."* Ubah nama toko sedikit lalu lanjutkan.
+- *"Terlalu banyak percobaan pendaftaran. Coba lagi dalam beberapa menit."* Tunggu beberapa menit sebelum mencoba lagi.
+- *"Alamat penjemputan terlalu pendek — tulis jalan, nomor, RT/RW."* Lengkapi alamatnya atau klik **Lewati** untuk diisi nanti di **Pengaturan → Pengiriman**.
