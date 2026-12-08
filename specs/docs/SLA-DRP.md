@@ -242,7 +242,9 @@ first app deploy — the compose stack runs `migrate` + `seed` on deploy.
 
 **Verify after any recovery:** `verify-ledger` against production — it is the check that once found
 Rp810.000 of withdrawable money with no order behind it. Run it where the credential already lives:
-`docker exec -w /app/packages/db <admin-container> /app/node_modules/.bin/tsx src/verify-ledger.ts`.
+the db-jobs image (`packages/db/Dockerfile`, used by `migrate`/`seed`; since OPS-3 the Seller image has no
+`tsx`) with the admin container's `DATABASE_URL` passed by `--env-file` — exact command in
+`specs/docs/rules/order-ledger.md` (`verify-ledger`).
 
 ---
 
