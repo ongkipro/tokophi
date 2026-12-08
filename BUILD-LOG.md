@@ -8,6 +8,18 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 UTC] — SUPER ADMIN · Update Log brought up to date: v1.14.0 → v1.16.2 (branch `feat/update-log-1208`) · Main Session
+- Owner: "di super admin dashboard coba kamu buat update log nya". `/update-log` (rich.tokophi.com) read `apps/super-admin/lib/data/dev-logs.ts`,
+  whose newest entry was v1.13.5 (2026-11-25); everything shipped since was missing.
+- Added 5 entries, one per release that is LIVE (from BUILD-LOG deploy records): v1.14.0 Seller-owned money + Mengantar only (SOM,
+  2026-12-01), v1.15.0 shipping/COD consolidation + COD 3,33 % (2026-12-07), v1.16.0 Seller/affiliate polish (UI-1207), v1.16.1 affiliate
+  email reset + notices (0136), v1.16.2 slim production images (OPS-3). Same shape as the existing entries (summary, problem, solution,
+  verification), with measured numbers only.
+- New guard `apps/super-admin/lib/data/dev-logs.test.ts` (2): newest-first by date and version, unique ids/versions, ISO dates, no empty
+  field — red when the top version is set below the next one.
+- Browser on a clone (`tokophi_ulog`, dropped), Super Admin dev :3018 (PID-killed): header shows "Terbaru v1.16.2 · 8 Des 2026 · 57 catatan",
+  entries expand, no horizontal overflow at 390 or 1440 px, 0 console errors.
+
 ### [2026-12-08 12:00 UTC] — DEPLOY `ef20d8ee` (PR #551 OPS-3-SLIM review fixes) live · Main Session
 - CI 7/7; dump `/tmp/pre-slimfix-20261208T113628Z.dump` (1017 entries); Coolify `qtcbppyfuwkoavylgg2uae3e` finished 11:56 UTC.
 - Server image sizes now: admin 324 MB, super-admin 307 MB, storefront **475 MB**, landing **441 MB**, account/affiliate
