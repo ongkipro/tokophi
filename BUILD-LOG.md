@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 21:56 UTC] — DEPLOY `43199dd0` (PR #559 VOLUM-UI-1208 review fixes) live · Main Session
+- CI 7/7 (second push; the first failed on the guard reading Update Log prose — fixed, see the entry below). Dump
+  `/tmp/pre-volumfix-20261208T213631Z.dump` (1017 entries); Coolify `w1tpoxagn5tez2eiyswsntll` finished 21:54 UTC. Every app container on
+  `43199dd0` and healthy; migrate + seed `Exited (0)`; no migration (137). Live Seller bundle carries the worded stock pills, live Super
+  Admin bundle carries Update Log v1.17.1. Probe exit 0.
+- Cleanup: kept `43199dd0` + rollback `7907ebe5` (removed `5709abfd` and a stale `95f5ddc0` set no container used), image + builder prune,
+  removed `/tmp/pre-volum-*.dump`; disk 29 %.
+
 ### [2026-12-08 22:10 UTC] — VOLUM-UI-1208 review fixes (Gemini 4 Neon xhigh) (branch `fix/volum-review-1208`) · Main Session
 - Independent review by **Gemini 4 Neon xhigh** (`agy --sandbox --mode plan --model gemini-4-neon-xhigh`, diffs inline; first run
   failed on a headless tool prompt, rerun with "no tools"). 9 findings, all verified against code/data and fixed:
