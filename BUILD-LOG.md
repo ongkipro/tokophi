@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 12:00 UTC] — DEPLOY `ef20d8ee` (PR #551 OPS-3-SLIM review fixes) live · Main Session
+- CI 7/7; dump `/tmp/pre-slimfix-20261208T113628Z.dump` (1017 entries); Coolify `qtcbppyfuwkoavylgg2uae3e` finished 11:56 UTC.
+- Server image sizes now: admin 324 MB, super-admin 307 MB, storefront **475 MB**, landing **441 MB**, account/affiliate
+  **604 MB**, migrate/seed 377 MB, docs 80 MB. All app containers healthy, running as `node`, 0 errors in logs; migrate + seed
+  `Exited (0)` — the seed now runs as `node` and the uploads volume holds **0 root-owned files** (392 files). Probe exit 0;
+  app/rich/landing/storefront home + checkout/affiliate/panduan 200.
+- Cleanup: kept `ef20d8ee` + rollback `e7d875ee`; older dumps removed. Disk **31 % / 62 GB free** (was 69 % before the day's
+  first cleanup on 2026-12-07). OPS-3-SLIM done.
+
 ### [2026-12-08 11:10 UTC] — DEPLOY `e7d875ee` (PR #550 OPS-3-SLIM) live + self-review fixes (branch `ops/slim-images-review`) · Main Session
 - **Deploy:** CI 7/7; dump `/tmp/pre-slim-20261208T103804Z.dump` (1017 entries); Coolify `wlggllwntg4vzlqo2ajifa8j` finished
   11:02 UTC. Image sizes ON THE SERVER: admin 324 MB, super-admin 307 MB, storefront 593 MB, landing 559 MB, account/affiliate
