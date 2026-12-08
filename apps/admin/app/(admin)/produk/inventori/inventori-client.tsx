@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
-import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { KpiTile, pillClass } from "@tokophi/ui/admin/kpi-tile";
 import { ProductThumb } from "@/components/admin/product-thumb";
 import { IDR, num } from "@tokophi/lib/format";
 import { type Product } from "@/lib/types/domain";
@@ -275,8 +275,9 @@ export function InventoriClient({
       {/* Stat cards */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiTile label="Total SKU" value={num(stats.total)} />
-        <KpiTile label="Stok menipis" value={num(stats.low)} />
-        <KpiTile label="Stok habis" value={num(stats.out)} />
+        {/* The old tiles said "warning" and "danger" by colour alone; the pill says it in words. */}
+        <KpiTile label="Stok menipis" value={num(stats.low)} badge={stats.low ? <span className={pillClass("warn")}>perlu restok</span> : undefined} />
+        <KpiTile label="Stok habis" value={num(stats.out)} badge={stats.out ? <span className={pillClass("bad")}>tidak bisa dibeli</span> : undefined} />
         <KpiTile label="Nilai inventori" value={IDR(stats.value, { compact: true })} />
       </div>
 

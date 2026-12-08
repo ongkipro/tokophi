@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireCapability } from "@/lib/rbac";
 import { productFields } from "@/lib/product-fields";
 import { productNumberProblem } from "@/lib/product-numbers";
-import { copyTitle, productTextProblem } from "@/lib/product-text";
+import { copyTitle, fitText, PRODUCT_SHORT_DESC_MAX, productTextProblem } from "@/lib/product-text";
 import { withTenant } from "@/lib/tenant";
 import { allocateProductNumber, allocateVariantSeq } from "@/lib/catalog-numbering";
 import { defaultInventoryLevelId, defaultLocationId } from "@/lib/inventory-location";
@@ -120,8 +120,8 @@ function assertProductNumbers(input: ProductInput): void {
 
 // The 70/180 listing limits (lib/product-text.ts). Thrown with a digest like STOCK_CHANGED, so the
 // editor's `refusalOr` shows the sentence in production instead of "Gagal menyimpan produk".
-function assertProductText(input: ProductInput, storedTitle?: string | null): void {
-  const bad = productTextProblem(input, storedTitle);
+function assertProductText(input: ProductInput, stored?: { title: string | null; shortDescription: string | null }): void {
+  const bad = productTextProblem(input, stored);
   if (bad) throw Object.assign(new Error(bad), { digest: gateDigest(bad) });
 }
 
@@ -180,9 +180,9 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
     // action delete+rewrite another store's rows — the `products` UPDATE below silently no-ops under
     // RLS but the child writes are keyed on the raw id. Read the parent under RLS first and bail if it
     // isn't ours (the pattern duplicateProduct already uses).
-    const [owned] = await db.select({ id: schema.products.id, number: schema.products.number, title: schema.products.title }).from(schema.products).where(eq(schema.products.id, id)).limit(1);
+    const [owned] = await db.select({ id: schema.products.id, number: schema.products.number, title: schema.products.title, shortDescription: schema.products.shortDescription }).from(schema.products).where(eq(schema.products.id, id)).limit(1);
     if (!owned) return null;
-    assertProductText(input, owned.title);
+    assertProductText(input, owned);
     await db.update(schema.products).set({ ...(await taxonomySafe(db, productFields(input), input)), hasVariants: usesVariants(input), updatedAt: new Date() }).where(eq(schema.products.id, id));
     // Default location, not just any: new inventory rows must land where the merchant actually stocks.
     const locId = await defaultLocationId(db, sid);
@@ -326,7 +326,7 @@ export async function duplicateProduct(id: string): Promise<{ ok: boolean; id?: 
     // variant set is identical, and `variantSeqNext` rides along as the right high-water mark.)
     const number = await allocateProductNumber(db, sid);
     const [copy] = await db.insert(schema.products)
-      .values({ ...omit(orig, ["id", "createdAt", "number"]), number, storeId: sid, title: copyTitle(orig.title), handle, status: "draft", archivedAt: null } as typeof schema.products.$inferInsert)
+      .values({ ...omit(orig, ["id", "createdAt", "number"]), number, storeId: sid, title: copyTitle(orig.title), shortDescription: orig.shortDescription == null ? null : fitText(orig.shortDescription, PRODUCT_SHORT_DESC_MAX) || null, handle, status: "draft", archivedAt: null } as typeof schema.products.$inferInsert)
       .returning({ id: schema.products.id });
 
     const options = await db.select().from(schema.productOptions).where(eq(schema.productOptions.productId, id));

@@ -21,10 +21,10 @@ export const productFields = (i: ProductInput) => {
       ? suggestGoogleCategory(i.name, i.category, i.description)
       : null;
   return {
-  title: i.name,
+  title: i.name.trim(),
   handle: i.handle,
   description: i.description || null,
-  shortDescription: i.shortDescription || null,
+  shortDescription: i.shortDescription?.trim() || null,
   status: i.status,
   category: i.category?.trim().slice(0, 100) || null,
   productType: i.productType || null,

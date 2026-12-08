@@ -125,9 +125,11 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const [name, setName] = React.useState(product?.name ?? "");
   const [description, setDescription] = React.useState(product?.description ?? "");
   const [shortDescription, setShortDescription] = React.useState(product?.shortDescription ?? "");
-  // 70 (lib/product-text.ts). A listing saved before the limit keeps its longer title editable down
-  // to 70 — the input never truncates what is already there; the server accepts it only unchanged.
+  // 70 / 180 (lib/product-text.ts). A listing saved before the limit keeps its longer text: the INPUT
+  // stop grows to fit it (never truncating what is there), but the COUNTER always shows the real
+  // limit and turns red above it — the server accepts an over-limit value only unchanged.
   const titleMax = Math.max(PRODUCT_TITLE_MAX, product?.name.length ?? 0);
+  const shortMax = Math.max(PRODUCT_SHORT_DESC_MAX, product?.shortDescription?.length ?? 0);
 
   const [price, setPrice] = React.useState(String(product?.price ?? ""));
   const [compareAt, setCompareAt] = React.useState(product?.compareAt ? String(product.compareAt) : "");
@@ -358,7 +360,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
       toast.error("Nama produk wajib diisi");
       return;
     }
-    const textProblem = productTextProblem({ name: name.trim(), shortDescription: shortDescription.trim() }, product?.name);
+    const textProblem = productTextProblem({ name, shortDescription }, { title: product?.name, shortDescription: product?.shortDescription });
     if (textProblem) {
       toast.error(textProblem);
       return;
@@ -669,8 +671,8 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               <div className="grid gap-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="p-judul">Judul</Label>
-                  <span className={`text-xs tabular-nums ${counterClass(name.length, titleMax)}`}>
-                    {num(name.length)}/{titleMax}
+                  <span className={`text-xs tabular-nums ${counterClass(name.length, PRODUCT_TITLE_MAX)}`}>
+                    {num(name.length)}/{PRODUCT_TITLE_MAX}
                   </span>
                 </div>
                 <Input
@@ -695,7 +697,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                 <Textarea
                   id="p-short-desc"
                   value={shortDescription}
-                  maxLength={PRODUCT_SHORT_DESC_MAX}
+                  maxLength={shortMax}
                   onChange={(e) => setShortDescription(e.target.value)}
                   placeholder="Satu kalimat pemikat — tampil di dekat harga."
                   className="min-h-16"
