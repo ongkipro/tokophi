@@ -70,6 +70,9 @@ export type Product = {
   category: string;
   categoryHandle: string;
   image: string;
+  /** Every product_media url after the primary, in `position` order (mediaUrl'd). Empty for a
+   *  product with one photo. Seeded `/products/*` paths keep their `-2..-5` naming convention. */
+  gallery: string[];
   description: string; // the full story — PDP "Deskripsi Produk" section, below the buy box
   shortDescription?: string; // one-line hook shown next to the price, above the fold
   googleCategoryPath?: string; // standard Google category (ADR 0011) — for the product feed
@@ -461,6 +464,22 @@ async function loadCatalog(store: StoreInfo): Promise<Catalog> {
     // variant is which. The tiebreaker stays so rendering is at least deterministic.
     .orderBy(asc(schema.productVariants.position), asc(schema.productVariants.id));
 
+  // The rest of the gallery: every product_media row after position 0, in order. The PDP read only the
+  // seed's `-2..-5` filename convention, so a merchant who uploaded 3 photos saw ONE on the shop, and
+  // the product feed published one image (owner 2026-12-09, demo catalogue refresh).
+  const mediaRows = await db
+    .select({ productId: schema.productMedia.productId, url: schema.productMedia.url })
+    .from(schema.productMedia)
+    .innerJoin(schema.products, eq(schema.products.id, schema.productMedia.productId))
+    .where(and(eq(schema.products.storeId, storeId), sql`${schema.productMedia.position} > 0`))
+    .orderBy(asc(schema.productMedia.position), asc(schema.productMedia.id));
+  const galleryById = new Map<string, string[]>();
+  for (const m of mediaRows) {
+    const l = galleryById.get(m.productId) ?? [];
+    l.push(mediaUrl(m.url));
+    galleryById.set(m.productId, l);
+  }
+
   const optNamesById = new Map<string, string[]>();
   for (const o of optRows) {
     const l = optNamesById.get(o.productId) ?? [];
@@ -572,6 +591,7 @@ async function loadCatalog(store: StoreInfo): Promise<Catalog> {
       // media and the guessed files happen to exist) and guaranteed on the first real merchant.
       // Callers render a placeholder instead — never fabricate a URL you have not been given.
       image: r.image ? mediaUrl(r.image) : "",
+      gallery: r.image ? (galleryById.get(r.id) ?? []) : [],
       description: r.description ?? "",
       shortDescription: r.shortDescription?.trim() || undefined,
       googleCategoryPath: r.googleCategoryPath ?? undefined,
@@ -752,16 +772,8 @@ export async function getCatalog(store: StoreInfo): Promise<Catalog> {
 // It never counted anything — it manufactured a histogram. Use `catalog.ratingHistogram(product)`,
 // which counts the real review rows.
 
-// Seeded products have a 5-image gallery by convention (base + -2..-5). Merchant-uploaded images
-// (absolute /api/uploads/) have no such siblings, so show just the primary.
-export const productImages = (p: Product): string[] =>
-  // No photo at all → no gallery. Returning [""] would render <img src=""> which the browser
-  // resolves against the PAGE url, downloads the HTML, and shows as a broken image.
-  !p.image
-    ? []
-    : p.image.includes("/products/")
-      ? [p.image, ...[2, 3, 4, 5].map((n) => p.image.replace(/\.webp$/, `-${n}.webp`))]
-      : [p.image];
+// Moved to the pure module so it can be tested without a database; re-exported for every caller.
+export { productImages } from "./product-images";
 
 // Newest first — for the Grid Produk "terbaru" mode.
 export const recentProducts = (list: Product[]) => [...list].sort((a, b) => b.createdAt - a.createdAt);

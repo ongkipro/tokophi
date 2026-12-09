@@ -8,6 +8,7 @@
 // TYPE-only import: `data/catalog` pulls in @tokophi/db at module scope, and this builder must stay a
 // pure function of its inputs so it can be exercised without a database.
 import type { Product } from "../data/catalog";
+import { productImages } from "../data/product-images";
 import { retailerId, itemGroupId, type CatalogIdScheme } from "@tokophi/lib/tracking-ids";
 import { feedAgeGroup, feedGender } from "@tokophi/lib/taxonomy-suggest";
 
@@ -81,17 +82,13 @@ function extraImages(urls: string[], profile: FeedProfile): string[] {
 }
 
 /**
- * The EXTRA images, beyond the primary one.
- *
- * Only the seeded demo products have a gallery, and it is a naming convention (`-2.webp` … `-5.webp`)
- * rather than data — so it is derived only for those paths. A merchant-uploaded image has no siblings,
- * and inventing URLs for it would publish 404s, which is a disapproval at every provider. Mirrors
- * `productImages()` in data/catalog.ts, minus that module's database import.
+ * The EXTRA images, beyond the primary one: the product's own product_media rows, or the seed's
+ * `-2..-5` filename convention for a seeded image with no rows. A merchant upload with no extra rows
+ * gets none — inventing sibling URLs would publish 404s, a disapproval at every provider.
  */
-const gallery = (p: Product): string[] =>
-  p.image && p.image.includes("/products/")
-    ? [2, 3, 4, 5].map((n) => p.image.replace(/\.webp$/, `-${n}.webp`))
-    : [];
+// Everything after the primary — the same rule the PDP renders (data/product-images.ts, pure, so this
+// module still takes no database import).
+const gallery = (p: Product): string[] => productImages(p).slice(1);
 
 /** Providers document `in stock` / `out of stock` WITH a space; Google's own RSS example uses it too. */
 const availability = (stock: number) => (stock > 0 ? "in stock" : "out of stock");
