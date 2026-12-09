@@ -3,7 +3,7 @@
 // AND its FAQPage JSON-LD, so the structured data can never say something the page does not
 // (Google: "markup must match visible content").
 //
-// Every figure is read from the module that enforces it (lib/offer.ts → @tokophi/lib), never retyped.
+// Every figure is read from the module that enforces it (lib/offer.ts -> @tokophi/lib), never retyped.
 import { COD, COURIER_COUNT, COURIER_NAMES, FEES, PRICE, VA_BANKS } from "./offer";
 
 export type Faq = { q: string; a: string };
@@ -11,35 +11,35 @@ export type Faq = { q: string; a: string };
 export const FAQ: readonly Faq[] = [
   {
     q: "Apa itu TokoΦ?",
-    a: `TokoΦ adalah platform toko online untuk penjual di Indonesia. Anda mendapat toko di alamat sendiri, checkout dengan Transfer Bank langsung ke rekening Anda dan COD, ongkir otomatis dari ${COURIER_COUNT} kurir, serta Dashboard Seller untuk pesanan, produk, dan pelanggan.`,
+    a: `TokoΦ adalah platform toko online untuk penjual di Indonesia. Anda mendapat toko di alamat sendiri, checkout dengan Transfer Bank langsung ke rekening Anda dan COD, ongkir otomatis dari ${COURIER_COUNT} kurir ekspedisi, program afiliasi bawaan, serta Dashboard Seller untuk mengelola pesanan, produk, dan tim.`,
   },
   {
     q: "Berapa biaya TokoΦ per bulan?",
-    a: `Satu paket dengan semua fitur: ${PRICE.monthly} per bulan atau ${PRICE.annual} per tahun (setara ${PRICE.annualPerMonth} per bulan, hemat ${PRICE.annualDiscountPct}). Ada uji coba gratis ${PRICE.trialDays} hari tanpa kartu kredit, dan TokoΦ tidak memotong komisi dari penjualan.`,
+    a: `Satu paket dengan semua fitur terbuka: ${PRICE.monthly} per bulan atau ${PRICE.annual} per tahun (setara ${PRICE.annualPerMonth} per bulan, hemat ${PRICE.annualDiscountPct}). Tersedia uji coba gratis ${PRICE.trialDays} hari tanpa kartu kredit, dan TokoΦ tidak memotong komisi dari hasil penjualan Anda.`,
   },
   {
     q: "Apakah toko online di TokoΦ bisa COD?",
-    a: `Bisa. COD tersedia untuk ${COD.provinces.length} provinsi (${COD.provinces.join(", ")}) dengan nilai pesanan sampai ${COD.cap}. ${COD.courier} menyala sebagai bawaan, dan kurir COD lain bisa Anda nyalakan sendiri. Pilihan COD hanya muncul di checkout bila rute tujuan didukung kurir.`,
+    a: `Bisa. COD tersedia untuk ${COD.provinces.length} provinsi (${COD.provinces.join(", ")}) dengan nilai pesanan sampai ${COD.cap}. ${COD.courier} menyala sebagai bawaan, dan kurir COD lain bisa Anda nyalakan sendiri di Pengaturan → Pengiriman. Pilihan COD hanya tampil di checkout bila rute tujuan didukung kurir.`,
   },
   {
     q: "Apakah perlu mendaftar payment gateway sendiri?",
-    a: "Tidak wajib. Pembeli bisa membayar dengan Transfer Bank langsung ke rekening Anda, lalu Anda menandai pesanan lunas dengan satu klik. Kalau ingin QRIS dan Virtual Account otomatis, aktifkan plugin payment gateway dengan akun Anda sendiri.",
+    a: "Tidak wajib. Pembeli bisa langsung membayar lewat Transfer Bank ke rekening toko Anda tanpa biaya admin, lalu Anda menandai pesanan lunas satu klik. Jika ingin menerima QRIS dan Virtual Account otomatis, Anda tinggal menyalakan plugin payment gateway memakai akun Anda sendiri dengan biaya Rp0 dari TokoΦ.",
   },
   {
     q: "Kurir apa saja yang tersedia?",
-    a: `Ada ${COURIER_COUNT} kurir: ${COURIER_NAMES.join(", ")}. Ongkir dihitung otomatis dari alamat penjemputan Anda ke kecamatan pembeli, dan resi terisi sendiri setelah kurir menerima paket.`,
+    a: `Ada ${COURIER_COUNT} kurir ekspedisi yang siap dijemput: ${COURIER_NAMES.join(", ")}. Ongkir dihitung otomatis dari alamat penjemputan toko Anda ke kecamatan pembeli, dan nomor resi terisi sendiri setelah kurir menerima permintaan jemput.`,
   },
   {
     q: "Apakah uang penjualan ditahan oleh TokoΦ?",
-    a: "Tidak. Pembayaran Transfer Bank masuk langsung ke rekening bank toko Anda, dan uang COD dikelola lewat akun kurir agregator milik toko Anda. TokoΦ hanya menagih biaya langganan.",
+    a: "Tidak. Pembayaran Transfer Bank masuk langsung ke rekening bank toko Anda, pembayaran plugin QRIS/VA cair langsung ke akun payment gateway milik Anda, dan dana COD cair ke saldo akun pengiriman milik toko Anda. TokoΦ hanya menagih biaya langganan.",
   },
   {
     q: "Apakah pembeli harus membuat akun untuk belanja?",
-    a: "Tidak. Pembeli cukup mengisi nama, nomor WhatsApp, dan alamat lengkap sampai kecamatan dan kode pos; ongkir langsung tampil dan pesanan masuk ke Dashboard Seller.",
+    a: "Tidak. Pembeli cukup mengisi nama, nomor WhatsApp, dan alamat pengiriman lengkap sampai kecamatan dan kode pos; ongkir langsung muncul di halaman yang sama dan pesanan langsung tercatat di Dashboard Seller.",
   },
   {
-    q: "Apakah bisa memakai domain sendiri?",
-    a: "Bisa. Setiap toko langsung mendapat alamat namatoko.tokophi.id, dan Anda dapat menyambungkan domain milik Anda sendiri dari Dashboard Seller.",
+    q: "Apakah bisa memakai domain sendiri dan membuka program afiliasi?",
+    a: "Bisa keduanya. Setiap toko langsung mendapat alamat namatoko.tokophi.id sekaligus bisa menyambungkan domain milik Anda sendiri. Anda juga bisa mengaktifkan program afiliasi toko sehingga reseller atau kreator mendapat link rujukan dan komisi otomatis.",
   },
 ] as const;
 
@@ -50,27 +50,27 @@ export const FAQ: readonly Faq[] = [
 export const PAYMENT_FAQ: readonly Faq[] = [
   {
     q: "Bagaimana cara membuat toko online yang bisa COD?",
-    a: `Di TokoΦ, nyalakan COD di Pengaturan → Pengiriman setelah alamat penjemputan disimpan. ${COD.courier} aktif sebagai kurir COD bawaan dan kurir COD lain bisa ditambahkan. COD berlaku untuk ${COD.provinces.length} provinsi (${COD.provinces.join(", ")}) dengan nilai pesanan sampai ${COD.cap}.`,
+    a: `Di TokoΦ, simpan alamat penjemputan toko lalu nyalakan COD di Pengaturan → Pengiriman. ${COD.courier} aktif sebagai kurir COD bawaan dan kurir COD lain bisa ditambahkan. COD berlaku untuk ${COD.provinces.length} provinsi (${COD.provinces.join(", ")}) dengan nilai pesanan sampai ${COD.cap}.`,
   },
   {
     q: "Berapa biaya COD di TokoΦ dan siapa yang membayar?",
-    a: `Biaya COD dibayar pembeli: ${FEES.cod}. Biaya ini tampil terpisah di checkout sebelum pembeli memesan, jadi penjual tidak menanggungnya.`,
+    a: `Biaya COD dibayar pembeli: ${FEES.cod}. Biaya ini tampil terpisah di checkout sebelum pembeli menekan tombol pesan, sehingga penjual tidak menanggung biaya tersebut.`,
   },
   {
     q: "Ke mana uang hasil penjualan masuk?",
-    a: "Pembayaran Transfer Bank masuk langsung ke rekening bank toko Anda tanpa ditampung TokoΦ. Uang COD ditagih kurir lalu masuk ke saldo akun pengiriman milik toko Anda. TokoΦ tidak memotong komisi dari penjualan.",
+    a: "Pembayaran Transfer Bank masuk langsung ke rekening bank toko Anda tanpa mampir ke TokoΦ. Transaksi plugin QRIS dan Virtual Account cair langsung ke akun payment gateway milik Anda, sementara dana COD cair ke saldo akun pengiriman milik toko Anda.",
   },
   {
     q: "Bisakah pembeli membayar dengan QRIS atau Virtual Account?",
-    a: `Bisa, lewat plugin payment gateway dengan akun Anda sendiri. Virtual Account tersedia untuk ${VA_BANKS.join(", ")}; tarif standarnya QRIS ${FEES.qris} dan Virtual Account ${FEES.va}. Tanpa plugin, pembeli tetap bisa membayar dengan Transfer Bank langsung ke rekening Anda.`,
+    a: `Bisa, lewat plugin payment gateway memakai akun Anda sendiri di menu Toko Online → Plugin. Channel seperti QRIS dan Virtual Account (${VA_BANKS.join(", ")}) dapat dinyalakan sesuai akun gateway Anda, dengan biaya Rp0 dari TokoΦ; tarif transaksi mengikuti penyedia gateway Anda.`,
   },
   {
     q: "Bagaimana ongkos kirim dihitung?",
-    a: `Ongkir dihitung otomatis dari alamat penjemputan toko ke kecamatan pembeli, untuk setiap layanan kurir yang Anda nyalakan dari ${COURIER_COUNT} kurir yang tersedia. Pembeli memilih layanan dan melihat ongkirnya di checkout sebelum memesan.`,
+    a: `Ongkir dihitung otomatis dari alamat penjemputan toko ke kecamatan pembeli untuk setiap kurir yang Anda nyalakan dari ${COURIER_COUNT} kurir ekspedisi yang tersedia. Pembeli memilih layanan dan melihat ongkir pastinya di checkout sebelum memesan.`,
   },
   {
     q: "Apakah penjual perlu punya akun di setiap kurir?",
-    a: "Tidak. Booking penjemputan, nomor resi, pelacakan, dan label pengiriman diurus dari Dashboard Seller lewat satu akun pengiriman toko, jadi Anda tidak perlu mendaftar ke tiap kurir.",
+    a: "Tidak. Booking penjemputan, nomor resi otomatis, pelacakan status paket, dan cetak label pengiriman semuanya diurus dari Dashboard Seller lewat satu akun pengiriman milik toko, sehingga Anda tidak perlu mendaftar terpisah ke tiap kurir.",
   },
 ] as const;
 

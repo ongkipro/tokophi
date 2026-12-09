@@ -1,12 +1,11 @@
 @import "tailwindcss";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   TokoΦ — platform front door (tokophi.com).
-   Cool indigo paper, serif display (matches the serif Φ mark), mono utility.
-   Every colour is a token so the dark scheme is a real design, not an inversion.
+   TokoΦ — Borderless Gallery front door (tokophi.com).
+   Pure white gallery canvas + soft indigo-tinted porcelain tiles (#f4f5fb, 0px border)
+   + crisp floating product surfaces + Source Serif 4 display matching the Φ mark.
+   Full dark scheme support without colour inversion.
    ────────────────────────────────────────────────────────────────────────── */
-/* Display serif, self-hosted (OFL, public/fonts/OFL.txt) so the headline renders the same on every
-   device — the old system-serif stack fell back to Georgia or Noto Serif depending on the OS. */
 @font-face {
   font-family: "Source Serif 4";
   src: url("/fonts/source-serif-4-latin-wght.woff2") format("woff2");
@@ -20,35 +19,36 @@
   --font-serif: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  --color-canvas: #fbfbfe;
+  --color-canvas: #ffffff;
+  --color-tile: #f4f5fb;
   --color-surface: #ffffff;
   --color-ink: #14152a;
-  --color-muted: #575c7c;
-  --color-ink-muted: #575c7c;
-  --color-line: #e3e5f2;
-  --color-hairline: #ccd0ea;
+  --color-muted: #525775;
+  --color-ink-muted: #525775;
+  --color-slate-soft: #555b7a;
+  --color-line: #e4e6f2;
+  --color-hairline: #cfd3eb;
 
   --color-primary: #4f46e5;
   --color-primary-hover: #4338ca;
-  --color-primary-ink: #4338ca; /* indigo used AS text — AA on canvas */
-  --color-primary-soft: #eef1ff;
+  --color-primary-ink: #4338ca;
+  --color-primary-soft: #eef0ff;
   --color-on-primary: #ffffff;
 }
 
 :root {
   color-scheme: light;
   --radius-md: 0.75rem;
-  --glow: rgba(79, 70, 229, 0.14);
-  --grid: rgba(20, 21, 42, 0.028);
-  --plate-fill: rgba(79, 70, 229, 0.05);
+  --radius-tile: 1.5rem;
+  --hairline-soft: 1px solid rgb(20 21 42 / 0.07);
+  --shadow-float: 0 22px 50px -14px rgb(20 21 42 / 0.11), 0 3px 8px -2px rgb(20 21 42 / 0.04);
+  --wash: rgb(238 240 255 / 0.65);
 
-  /* Type scale (DESIGN.md "Type"): roughly 1.33 between display, section and item headings, fluid
-     between 390px and 1440px. Components use these instead of their own clamp() values. */
-  --fs-display: clamp(2.4rem, 1.7rem + 2.4vw, 3.5rem);
-  --fs-h2: clamp(1.85rem, 1.4rem + 1.6vw, 2.625rem);
-  --fs-h3: clamp(1.25rem, 1.12rem + 0.45vw, 1.5rem);
-  --fs-lede: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-  --fs-item: 1.0625rem;
+  --fs-display: clamp(2.35rem, 1.65rem + 2.3vw, 3.4rem);
+  --fs-h2: clamp(1.85rem, 1.38rem + 1.55vw, 2.55rem);
+  --fs-h3: clamp(1.2rem, 1.1rem + 0.4vw, 1.42rem);
+  --fs-lede: clamp(1.0625rem, 1rem + 0.25vw, 1.16rem);
+  --fs-item: 1.03rem;
   --fs-small: 0.875rem;
 }
 
@@ -56,25 +56,25 @@
   :root {
     color-scheme: dark;
 
-    --color-canvas: #080913;
-    --color-surface: #12142a;
-    --color-ink: #eceefc;
-    --color-muted: #a2a8cc;
-    --color-ink-muted: #a2a8cc;
-    --color-line: #262a4a;
-    --color-hairline: #3a3f6b;
+    --color-canvas: #090a14;
+    --color-tile: #13152a;
+    --color-surface: #1a1d38;
+    --color-ink: #eef0fd;
+    --color-muted: #a6accf;
+    --color-ink-muted: #a6accf;
+    --color-slate-soft: #9ba2c9;
+    --color-line: #262a4b;
+    --color-hairline: #3b4070;
 
-    /* primary stays dark enough to carry white label text (6.4:1); a lighter
-       tint does the work wherever indigo is used as text or as a hairline. */
     --color-primary: #4f46e5;
-    --color-primary-hover: #5b53ee;
+    --color-primary-hover: #5c54f0;
     --color-primary-ink: #a9b0ff;
-    --color-primary-soft: #1b1e3d;
+    --color-primary-soft: #1d2045;
     --color-on-primary: #ffffff;
 
-    --glow: rgba(99, 91, 255, 0.2);
-    --grid: rgba(255, 255, 255, 0.028);
-    --plate-fill: rgba(129, 122, 255, 0.07);
+    --hairline-soft: 1px solid rgb(238 240 253 / 0.09);
+    --shadow-float: 0 24px 54px -14px rgb(0 0 0 / 0.55), 0 2px 8px -2px rgb(0 0 0 / 0.35);
+    --wash: rgb(79 70 229 / 0.14);
   }
 }
 
@@ -84,53 +84,31 @@ html {
 
 body {
   background-color: var(--color-canvas);
+  background-image: radial-gradient(ellipse 62% 520px at 50% 0, var(--wash), transparent 76%);
+  background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
-  overflow-x: hidden;
-}
-
-/* Fixed backdrop as a layer (not background-attachment: fixed — that stutters on
-   mobile Safari). Soft indigo glow overhead + a hairline grid: the page sits on
-   graph paper, which is what an admin panel is. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(58rem 34rem at 50% -10rem, var(--glow), transparent 72%);
+  overflow-x: clip;
 }
 
 *:focus-visible {
   outline: 2px solid var(--color-primary-ink);
-  outline-offset: 3px;
-  border-radius: 0.75rem;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
 }
 
-/* ── Shell: one screen where it fits, a scroll where it does not ──────────────
-   min-height, NOT height + overflow:hidden. It used to be a hard 100dvh box that
-   clipped: at 200% zoom (WCAG 1.4.4) and on a short laptop the tail of the page
-   simply was not reachable — no scrollbar, no keyboard route, nothing. The layout
-   still targets a single screen (fluid vertical values, hero takes the slack);
-   when the content genuinely does not fit, the page scrolls instead of cutting.
-   100dvh not 100vh — mobile browser chrome would otherwise force a scroll. */
+/* ── Shell ────────────────────────────────────────────────────────────────── */
 .shell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: clamp(0.75rem, 2.2vh, 2rem);
-  padding: 0 clamp(1.25rem, 5vw, 4.5rem) clamp(0.9rem, 2.6vh, 2.5rem);
+  padding: 0 clamp(1.25rem, 4.5vw, 3.5rem);
   margin-inline: auto;
   width: 100%;
-  max-width: 82rem;
+  max-width: 78rem;
 }
 
-/* Homepage only: section components own their layout while the main landmark fills the shell. */
-.home-main {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
+.home-main,
 .marketing-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -140,82 +118,52 @@ body::before {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
-  border-radius: 0.75rem;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
 }
 
 .wordmark-text {
-  /* Sedikit lebih besar dari sebelumnya: ubinnya hilang, jadi katanya sendiri yang harus memegang
-     sudut itu. ⚠️ `line-height: 1.2`, bukan 1 — Φ (U+03A6) naik melewati tinggi kapital Latin dan
-     line-height tepat 1 memotong ujung atasnya. */
-  font-size: 1.1875rem;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .wordmark-phi {
-  color: var(--color-primary);
-}
-
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background-color: var(--color-surface);
-  color: var(--color-muted);
-  box-shadow: 0 1px 2px rgba(20, 21, 42, 0.04);
-}
-
-.dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 999px;
-  background-color: var(--color-primary-ink);
+  font-family: var(--font-serif);
+  font-weight: 500;
+  color: var(--color-primary-ink);
 }
 
 .cta {
-  margin-top: clamp(1.1rem, 2.6vh, 1.85rem);
+  margin-top: clamp(1.25rem, 2.6vh, 1.85rem);
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
-/* Same rule as the page intros: stacked buttons share one width on a phone. */
 @media (max-width: 479px) { .cta .btn { flex: 1 1 100%; } }
 
-/* ── Document pages (privasi, kontak, 404) ────────────────────────────────────
-   Long-form, scrolling, measured for reading. Nothing here is height-constrained:
-   a legal notice that does not fit is a legal notice nobody read. */
+/* ── Document pages (privasi, kontak, 404) ────────────────────────────────── */
 .doc {
   flex: 1 1 auto;
   max-width: 46rem;
-  padding-block: clamp(1.5rem, 5vh, 3.5rem);
+  padding-block: clamp(2rem, 5vh, 4rem);
 }
 
 .doc h1 {
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.75rem);
-  line-height: 1.12;
-  letter-spacing: -0.018em;
+  font-size: clamp(2rem, 1.4rem + 1.8vw, 2.85rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .doc h2 {
-  margin-top: 2.25rem;
+  margin-top: 2.35rem;
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: clamp(1.15rem, 1.05rem + 0.4vw, 1.375rem);
+  font-size: clamp(1.18rem, 1.05rem + 0.4vw, 1.4rem);
   line-height: 1.25;
   letter-spacing: -0.012em;
 }
@@ -223,14 +171,14 @@ body::before {
 .doc h3 {
   margin-top: 1.5rem;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .doc p,
 .doc li {
   margin-top: 0.75rem;
-  font-size: 0.9375rem;
-  line-height: 1.68;
+  font-size: 0.96875rem;
+  line-height: 1.7;
   color: var(--color-muted);
   text-wrap: pretty;
 }
@@ -240,17 +188,9 @@ body::before {
   padding-left: 1.15rem;
   list-style: disc;
 }
-.doc li {
-  margin-top: 0.4rem;
-}
-.doc li::marker {
-  color: var(--color-hairline);
-}
-
-.doc strong {
-  color: var(--color-ink);
-  font-weight: 600;
-}
+.doc li { margin-top: 0.4rem; }
+.doc li::marker { color: var(--color-hairline); }
+.doc strong { color: var(--color-ink); font-weight: 600; }
 
 .doc a {
   color: var(--color-primary-ink);
@@ -267,111 +207,55 @@ body::before {
   color: var(--color-primary-ink);
 }
 
-.doc .eyebrow {
-  margin-bottom: 1rem;
-}
-.doc .cta {
-  margin-top: 1.75rem;
-}
-/* A button that happens to be an <a> is not prose. `.doc a` (0,2,0) outranks `.btn-primary`
-   (0,1,0), so without this the primary CTA rendered indigo-on-indigo and both were underlined. */
-.doc .btn {
-  text-decoration: none;
-}
-.doc .btn-primary {
-  color: var(--color-on-primary);
-}
-.doc .btn-ghost {
-  color: var(--color-ink);
-}
+.doc .cta { margin-top: 1.75rem; }
+.doc .btn { text-decoration: none; }
+.doc .btn-primary { color: var(--color-on-primary); }
+.doc .btn-ghost { color: var(--color-ink); }
+.doc dl { margin-top: 0.75rem; }
+.doc .doc-note { margin-top: 1rem; color: var(--color-muted); font-size: 0.875rem; }
+.doc dt { margin-top: 0.95rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-muted); }
+.doc dd { margin-top: 0.2rem; font-size: 0.96875rem; line-height: 1.6; }
 
-.doc dl {
-  margin-top: 0.75rem;
-}
-.doc .doc-note {
-  margin-top: 1rem;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-.doc dt {
-  margin-top: 0.9rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-muted);
-}
-.doc dd {
-  margin-top: 0.2rem;
-  font-size: 0.9375rem;
-  line-height: 1.6;
-}
-
-/* The lede under a document title reads as body copy, not as a subtitle. */
 .doc-lede {
-  margin-top: 0.85rem;
-  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem) !important;
-  line-height: 1.6;
+  margin-top: 0.9rem;
+  font-size: clamp(1.03rem, 0.98rem + 0.2vw, 1.1rem) !important;
+  line-height: 1.65;
 }
 
-/* ⚠️ The "this document is not finished" callout. It is deliberately loud and deliberately
-   specific: a legal page missing its publisher's identity must SAY so, because a reader (and an
-   ads reviewer) cannot tell an incomplete notice from a reviewed one by looking. It disappears by
-   itself the moment PUBLIC_LEGAL_NAME / PUBLIC_LEGAL_ADDRESS / a contact channel are set at build. */
 .notice {
   margin-top: 1.75rem;
-  padding: 0.95rem 1.1rem;
-  border: 1px solid var(--color-hairline);
-  border-left-width: 3px;
-  border-left-color: var(--color-primary);
-  border-radius: 0.75rem;
-  background-color: var(--color-primary-soft);
+  padding: 1rem 1.2rem;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 0.75rem 0.75rem 0;
+  background-color: var(--color-tile);
 }
-.notice p {
-  margin-top: 0;
-  color: var(--color-ink);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-.notice p + p {
-  margin-top: 0.5rem;
-  color: var(--color-muted);
-}
-
-@media (max-height: 460px) {
-  .cta {
-    margin-top: 0.85rem;
-  }
-  .pill {
-    padding: 0.3rem 0.7rem;
-  }
-  .btn {
-    height: 2.625rem;
-  }
-}
+.notice p { margin-top: 0; color: var(--color-ink); font-size: 0.9rem; line-height: 1.6; }
+.notice p + p { margin-top: 0.5rem; color: var(--color-muted); }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 2.875rem;
+  gap: 0.45rem;
+  min-height: 2.875rem;
   padding-inline: 1.375rem;
-  border-radius: 0.75rem;
+  border-radius: 999px;
   font-size: 0.9375rem;
   font-weight: 600;
-  letter-spacing: -0.006em;
-  transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.18s ease;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .btn-primary {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow: 0 10px 24px -12px rgba(79, 70, 229, 0.75);
+  box-shadow: 0 10px 24px -10px rgb(79 70 229 / 0.55);
 }
 .btn-primary:hover {
   background-color: var(--color-primary-hover);
+  box-shadow: 0 14px 28px -10px rgb(67 56 202 / 0.62);
 }
 
 .btn-ghost {
@@ -381,47 +265,33 @@ body::before {
 }
 .btn-ghost:hover {
   border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-line));
-  background-color: var(--color-primary-soft);
+  background-color: var(--color-tile);
 }
-.btn-primary:active { box-shadow: 0 4px 12px -8px rgba(79, 70, 229, 0.75); }
+.btn-lg { min-height: 3.125rem; padding-inline: 1.6rem; font-size: 0.96875rem; }
 
 @media (hover: hover) {
-  .btn:hover {
-    transform: translateY(-1px);
-  }
+  .btn:hover { transform: translateY(-1px); }
 }
+.btn:active { transform: translateY(0) scale(0.98); }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn {
-    transition: none;
-  }
-  .btn:hover {
-    transform: none;
-  }
+  .btn { transition: none; }
+  .btn:hover { transform: none; }
 }
 
-/* ── Sales-page primitives (homepage + /harga, DESIGN.md) ─────────────────────────────────────────
-   Sections live inside `.shell` (max 82rem). A `.band` breaks out to the full viewport width for a
-   background shift; its content re-centres on the same column. */
+/* ── Gallery bands & section typography ───────────────────────────────────── */
 .band {
   margin-inline: calc(50% - 50vw);
-  padding-inline: max(clamp(1.25rem, 5vw, 4.5rem), calc((100vw - 82rem) / 2 + clamp(1.25rem, 5vw, 4.5rem)));
+  padding-inline: max(clamp(1.25rem, 4.5vw, 3.5rem), calc((100vw - 78rem) / 2 + clamp(1.25rem, 4.5vw, 3.5rem)));
 }
-.band-white { background: var(--color-surface); }
-/* Ink band (pricing): the one dark section of a page. The golden spiral sits low on the left, under
-   the price panel's edge, in white at very low contrast. */
-.band-ink { position: relative; isolation: isolate; overflow: hidden; background: #14152a; color: #fff; }
-.band-ink > .band-phi {
-  position: absolute;
-  z-index: -1;
-  left: max(-6rem, -8vw);
-  bottom: -14rem;
-  width: min(54rem, 90vw);
-  rotate: -90deg;
-  color: #a9b0ff;
-  opacity: 0.12;
+.band-tile { background: var(--color-tile); }
+.band-white { background: var(--color-canvas); }
+
+.section {
+  padding-block: clamp(3.75rem, 7.5vw, 6.25rem);
+  scroll-margin-top: 4.75rem;
 }
-.section { padding-block: clamp(4rem, 9vw, 7.5rem); scroll-margin-top: 4.5rem; }
+
 .h2 {
   font-family: var(--font-serif);
   font-size: var(--fs-h2);
@@ -430,55 +300,51 @@ body::before {
   line-height: 1.08;
   text-wrap: balance;
 }
-/* Avoid one-word last lines in running text (review 2026-10-12: "bulan.", "ongkir."). */
 p, li, td { text-wrap: pretty; }
+
 .lede {
-  margin-top: 1rem;
+  margin-top: 0.9rem;
   max-width: 40rem;
   color: var(--color-muted);
   font-size: var(--fs-lede);
-  line-height: 1.7;
+  line-height: 1.68;
   text-wrap: pretty;
 }
+
 .text-link {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  min-height: 2rem;
   color: var(--color-primary-ink);
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 0.25em;
+  text-decoration: none;
+  transition: color 0.16s ease;
 }
-.text-link { transition: color 0.18s ease, text-decoration-color 0.18s ease; }
-.text-link:hover { color: var(--color-ink); text-decoration-color: currentColor; }
-.btn-lg { height: 3.125rem; padding-inline: 1.5rem; font-size: 1rem; }
+.text-link::after {
+  content: "→";
+  transition: transform 0.16s ease;
+}
+.text-link:hover { color: var(--color-ink); }
+.text-link:hover::after { transform: translateX(3px); }
 
-/* A page that opens on a full-bleed band (/harga) starts it flush under the sticky header instead of
-   leaving the shell's row gap as a pale strip between the two. */
-.marketing-main > .band:first-child { margin-top: calc(-1 * clamp(0.75rem, 2.2vh, 2rem)); }
+@media (prefers-reduced-motion: reduce) {
+  .text-link, .text-link::after { transition: none; }
+  .text-link:hover::after { transform: none; }
+}
 
-/* Pressed state last, so it outranks the hover lift: the button settles under the finger or click. */
-.btn:active { transform: translateY(0) scale(0.98); }
-
-/* ── Motion (DESIGN.md "Motion concept", revised 2026-10-12) ─────────────────────────────────────
-   No animation library: GSAP + ScrollTrigger cost 115 KB (45 KB gzip) for two effects. Product
-   screenshots below the fold settle in with a CSS scroll-driven animation, which runs off the main
-   thread and needs no JavaScript. Browsers without `animation-timeline` and visitors who ask for
-   reduced motion simply see the screenshots in place. Nothing above the fold animates, so the
-   largest paint is never held back. In-page anchors scroll smoothly; native scrolling is untouched. */
+/* ── Subtle below-fold settle (zero JS, native CSS view timeline) ─────────── */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   @supports (animation-timeline: view()) {
     [data-settle] {
       animation: settle linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 70%;
+      animation-range: entry 0% entry 55%;
     }
   }
 }
 @keyframes settle {
-  from { opacity: 0; transform: translateY(3rem) scale(0.97); }
+  from { opacity: 0.01; transform: translateY(1.75rem); }
   to { opacity: 1; transform: none; }
 }
-

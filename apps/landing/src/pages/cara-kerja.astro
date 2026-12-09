@@ -6,68 +6,67 @@ import Screen from "../components/Screen.astro";
 import { PRICE } from "../lib/offer";
 import { PANDUAN_URL } from "../lib/navigation";
 
-// Two sequences a new seller asks about before signing up: how a store goes live (signup wizard in
-// apps/admin/app/daftar, review queue in apps/admin/lib/provision.ts), and what they pay when
-// (packages/lib/src/billing.ts). The daily work in between is shown once, on the homepage.
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
 const title = "Cara Kerja TokoΦ: dari Daftar sampai Pesanan Pertama Terkirim";
 const description = "Alur membuka toko di TokoΦ: daftar tanpa kartu kredit, ditinjau tim, siapkan produk dan pengiriman, lalu terima pesanan. Plus jadwal tagihan langganannya.";
 
 const start = [
-  { title: "Daftar", body: "Isi nama toko, email, dan kata sandi. Profil pemilik dan alamat penjemputan paket bisa diisi sekarang atau nanti. Tanpa kartu kredit." },
-  { title: "Ditinjau tim TokoΦ", body: "Setiap toko baru diperiksa lebih dulu. Selama menunggu, Dashboard Seller sudah bisa dibuka, tetapi belum bisa diubah." },
-  { title: "Siapkan toko", body: "Setelah disetujui, tambahkan produk, susun tampilan toko, pilih kurir, dan isi rekening bank untuk menerima transfer pembeli." },
-  { title: "Bagikan dan terima pesanan", body: "Bagikan alamat toko di bio, chat, atau iklan. Pesanan, pembayaran, dan pengiriman tercatat di Dashboard Seller." },
+  { title: "Daftar tanpa kartu kredit", body: "Isi nama toko, email, dan kata sandi. Profil pemilik dan alamat penjemputan paket bisa dilengkapi sekarang atau setelah masuk." },
+  { title: "Ditinjau tim TokoΦ", body: "Setiap toko baru diperiksa lebih dulu. Selama menunggu, Dashboard Seller sudah bisa dibuka, namun belum bisa diubah." },
+  { title: "Siapkan katalog & rekening", body: "Setelah disetujui, tambah produk, atur tampilan di Store Builder, isi rekening bank penerima transfer, dan hubungkan pengiriman toko." },
+  { title: "Bagikan dan terima pesanan", body: "Bagikan alamat toko di bio, WhatsApp, iklan, atau lewat program afiliasi. Pesanan dan pengiriman dikelola dari satu Dashboard Seller." },
 ] as const;
 
 const billing = [
-  { when: `Hari 1–${PRICE.trialDays}`, what: "Uji coba gratis", body: "Semua fitur terbuka. Tidak ada tagihan selama uji coba." },
-  { when: "Setelah uji coba", what: `${PRICE.monthly}/bulan`, body: `Dibayar lewat Virtual Account. Atau bayar tahunan ${PRICE.annual} (setara ${PRICE.annualPerMonth}/bulan, hemat ${PRICE.annualDiscountPct}). Bayar tahunan langsung setelah uji coba berlaku 13 bulan.` },
-  { when: "Dengan kode referral", what: "Potongan tagihan pertama", body: "Mendaftar dengan kode yang membawa potongan memotong tagihan langganan pertama Anda, sekali. Tagihan berikutnya harga normal." },
-  { when: "Bila terlambat bayar", what: `${PRICE.graceDays} hari masa tenggang`, body: "Setelah itu Dashboard Seller menjadi baca-saja sampai tagihan dibayar. Toko Anda tetap tampil untuk pembeli." },
+  { when: `Hari 1–${PRICE.trialDays}`, what: "Uji coba gratis", body: "Semua fitur terbuka. Tidak ada tagihan selama masa uji coba." },
+  { when: "Setelah uji coba", what: `${PRICE.monthly}/bulan`, body: `Dibayar lewat Virtual Account. Atau bayar tahunan ${PRICE.annual} (setara ${PRICE.annualPerMonth}/bulan, hemat ${PRICE.annualDiscountPct}); bayar tahunan langsung setelah uji coba berlaku 13 bulan.` },
+  { when: "Dengan kode referral", what: "Potongan tagihan pertama", body: "Mendaftar dengan kode referral yang membawa diskon memotong tagihan langganan pertama Anda sekali." },
+  { when: "Bila terlambat bayar", what: `${PRICE.graceDays} hari masa tenggang`, body: "Setelah lewat masa tenggang, Dashboard Seller menjadi baca-saja sampai tagihan dibayar. Toko tetap tampil untuk pembeli." },
 ] as const;
 ---
 
 <MarketingLayout {title} {description} path="/cara-kerja/">
   <PageIntro
     title="Dari daftar sampai pesanan pertama."
-    lede="Membuka toko di TokoΦ tidak butuh jasa pembuat website. Isi rekening bank untuk menerima transfer langsung, lalu sambungkan pengiriman dari satu Dashboard Seller."
+    lede="Membuka toko di TokoΦ tidak butuh jasa pembuat website. Isi rekening bank untuk menerima transfer langsung, sambungkan pengiriman, dan mulai terima pesanan."
     primary={{ href: signupUrl, label: `Coba gratis ${PRICE.trialDays} hari` }}
     secondary={{ href: "/harga/", label: "Lihat harga" }}
   />
 
-  <section class="band band-white" aria-labelledby="start-title">
+  <section class="band band-tile" aria-labelledby="start-title">
     <div class="section start-wrap">
       <h2 id="start-title" class="h2">Membuka toko, empat langkah.</h2>
       <ol class="start">
         {start.map((s, i) => (
           <li>
-            <span class="start-num" aria-hidden="true">{i + 1}</span>
+            <span class="start-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
             <h3>{s.title}</h3>
             <p>{s.body}</p>
           </li>
         ))}
       </ol>
       <div class="start-media" data-settle>
-        <Screen name="seller-daftar-mobile" kind="phone" alt="Formulir daftar TokoΦ di ponsel: tiga langkah, lalu nama toko, email, dan kata sandi" sizes="(min-width: 1024px) 336px, 96vw" />
+        <Screen name="seller-daftar-mobile" kind="phone" bare alt="Formulir daftar TokoΦ di ponsel: nama toko, email, dan kata sandi" sizes="(min-width: 1024px) 320px, 82vw" />
       </div>
     </div>
   </section>
 
   <section class="section daily" aria-labelledby="daily-title">
-    <h2 id="daily-title" class="h2">Setelah toko berjalan.</h2>
-    <p class="lede">Pekerjaan hariannya lima: susun katalog, rancang tampilan, terima checkout, konfirmasi transfer, kirim pesanan. Semuanya di Dashboard Seller, dengan screenshot aslinya di beranda.</p>
-    <p class="daily-links">
-      <a class="text-link" href="/#cara-kerja">Lihat lima pekerjaan harian</a>
-      <a class="text-link" href="/fitur/">Rincian setiap fitur</a>
-      <a class="text-link" href={`${PANDUAN_URL}/mulai/`}>Panduan memulai toko</a>
-    </p>
+    <div class="daily-copy">
+      <h2 id="daily-title" class="h2">Setelah toko berjalan.</h2>
+      <p class="lede">Operasional harian berjalan dari satu Dashboard Seller: susun katalog, atur tampilan, terima pesanan, konfirmasi pembayaran, booking kurir massal, hingga pantau iklan dan afiliasi.</p>
+    </div>
+    <ul class="daily-links">
+      <li><a class="text-link" href="/#cara-kerja">Lihat galeri tampilan Seller</a><span>Store Builder, pesanan, pengiriman massal, dan afiliasi</span></li>
+      <li><a class="text-link" href="/fitur/">Rincian setiap fitur</a><span>Daftar lengkap 5 kelompok fitur yang sudah termasuk</span></li>
+      <li><a class="text-link" href={`${PANDUAN_URL}/mulai/`}>Panduan memulai toko</a><span>Langkah persiapan rekening, pengiriman, dan pesanan pertama</span></li>
+    </ul>
   </section>
 
-  <section class="band band-white" aria-labelledby="billing-title">
+  <section class="band band-tile" aria-labelledby="billing-title">
     <div class="section">
       <h2 id="billing-title" class="h2">Kapan Anda mulai membayar.</h2>
-      <p class="lede">Satu paket dengan semua fitur. Tagihan dikirim ke Dashboard Seller dan dibayar lewat Virtual Account, tanpa potongan dari hasil penjualan.</p>
+      <p class="lede">Satu paket dengan semua fitur terbuka. Tagihan dikirim ke Dashboard Seller dan dibayar lewat Virtual Account, tanpa potongan dari hasil penjualan.</p>
       <ol class="timeline">
         {billing.map((b) => (
           <li>
@@ -81,11 +80,10 @@ const billing = [
     </div>
   </section>
 
-  <Closing {signupUrl} />
+  <Closing {signupUrl} showSteps={false} />
 </MarketingLayout>
 
 <style>
-  /* Steps on the left (a real sequence, so numbered), the signup form they start with on the right. */
   .start-wrap {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
@@ -94,58 +92,78 @@ const billing = [
     align-items: start;
   }
   .start-wrap .h2 { grid-area: head; }
-  .start { grid-area: list; }
-  .start-media { grid-area: media; display: flex; justify-content: center; }
-  .start-media { position: sticky; top: 6rem; }
-  .start-media :global(.screen-phone) { width: min(21rem, 100%); }
-  .daily-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.75rem; margin-top: 1.5rem; }
   .start {
+    grid-area: list;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem clamp(1.5rem, 3vw, 2.5rem);
-    margin-top: clamp(2.25rem, 4vw, 3rem);
+    gap: 1.5rem;
+    margin-top: clamp(2rem, 4vw, 2.75rem);
   }
-  .start li { padding-top: 1.25rem; border-top: 2px solid var(--color-ink); }
+  .start li {
+    padding: 1.35rem;
+    border-radius: 1.15rem;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
   .start-num {
-    display: inline-grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 0.6rem;
     border-radius: 999px;
-    background: var(--color-primary);
-    color: #fff;
-    font-size: 0.9375rem;
-    font-weight: 700;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-ink);
+    font: 700 0.8125rem/1 var(--font-mono);
   }
   .start h3, .timeline h3 {
-    margin-top: 0.9rem;
+    margin-top: 0.85rem;
     font-family: var(--font-serif);
     font-size: var(--fs-h3);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     line-height: 1.2;
   }
-  .start p { margin-top: 0.5rem; color: var(--color-muted); font-size: 0.9375rem; line-height: 1.65; text-wrap: pretty; }
+  .start p { margin-top: 0.45rem; color: var(--color-muted); font-size: 1rem; line-height: 1.62; }
+  .start-media { grid-area: media; position: sticky; top: 5.5rem; }
+
+  .daily {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+  .daily-links { list-style: none; margin: 0; padding: 0; border-top: var(--hairline-soft); }
+  .daily-links li {
+    display: grid;
+    gap: 0.25rem;
+    padding-block: 1rem;
+    border-bottom: var(--hairline-soft);
+  }
+  .daily-links span { font-size: 0.9rem; color: var(--color-muted); line-height: 1.5; }
 
   .timeline {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2rem clamp(1.5rem, 3vw, 2.5rem);
-    margin-top: clamp(2.25rem, 4vw, 3rem);
+    gap: 1.25rem;
+    margin-top: clamp(2rem, 4vw, 2.75rem);
   }
-  .timeline li { padding-top: 1.1rem; border-top: 1px solid var(--color-line); }
-  .tl-when { color: var(--color-primary-ink); font-size: 0.875rem; font-weight: 650; }
+  .timeline li {
+    padding: 1.35rem;
+    border-radius: 1.15rem;
+    background: var(--color-surface);
+  }
+  .tl-when { color: var(--color-primary-ink); font-size: 0.8125rem; font-weight: 700; }
   .timeline h3 { margin-top: 0.35rem; }
-  .tl-body { margin-top: 0.5rem; color: var(--color-muted); font-size: 0.9375rem; line-height: 1.65; text-wrap: pretty; }
-  .more { margin-top: 2rem; }
+  .tl-body { margin-top: 0.45rem; color: var(--color-muted); font-size: 1rem; line-height: 1.62; }
+  .more { margin-top: 1.75rem; }
 
   @media (max-width: 1023px) {
-    /* Narrow: the signup form sits right under the heading, next to step 1 "Daftar". */
     .start-wrap { grid-template-columns: 1fr; grid-template-areas: "head" "media" "list"; }
-    .start-media { position: static; justify-content: center; margin-top: 2rem; }
+    .start-media { position: static; margin-top: 1.75rem; }
+    .daily { grid-template-columns: 1fr; }
     .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 599px) {
-    .start, .timeline { grid-template-columns: 1fr; gap: 1.75rem; }
+    .start, .timeline { grid-template-columns: 1fr; }
   }
 </style>

@@ -8,89 +8,86 @@ import { COD, COURIER_COUNT, COURIER_NAMES, FEES, PRICE, VA_BANKS } from "../lib
 import { PAYMENT_FAQ, faqJsonLd } from "../lib/faq";
 import FaqList from "../components/FaqList.astro";
 
-// The money and parcel path end to end, every figure imported from the module that charges it
-// (lib/offer.ts). Fees were withheld from this page until the policy shipped; they are published
-// since 2026-10-11 (specs/docs/LANDING_PRD.md).
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
-const title = "Pembayaran Transfer Bank, Plugin QRIS/VA, COD & 10 Kurir - TokoΦ";
-const description = "Pembeli transfer langsung ke rekening Anda, QRIS & Virtual Account lewat plugin akun sendiri, COD, dan 10 kurir lengkap dengan rincian biayanya.";
+const title = `Pembayaran Transfer Bank, Plugin QRIS/VA, COD & ${COURIER_COUNT} Kurir - TokoΦ`;
+const description = `Pembeli transfer langsung ke rekening Anda, QRIS & Virtual Account lewat plugin akun sendiri, COD, dan ${COURIER_COUNT} kurir lengkap dengan rincian biayanya.`;
 
 const payment = [
-  { title: "Transfer bank langsung ke rekening Anda", body: "Metode bawaan tanpa biaya admin: pembeli mentransfer langsung ke rekening toko dan mengirim bukti lewat WhatsApp, lalu Anda menandai pesanan lunas di Dashboard Seller." },
-  { title: "QRIS & Virtual Account lewat plugin", body: `Tersedia lewat plugin payment gateway dengan akun Anda sendiri (${VA_BANKS.join(", ")}, QRIS ${FEES.qris}, Virtual Account ${FEES.va} bila diaktifkan).` },
-  { title: "Konfirmasi sesuai metode", body: "Transfer bank dikonfirmasi satu klik oleh Anda lewat tombol Tandai lunas; transaksi plugin payment gateway terkonfirmasi otomatis lewat callback." },
-  { title: "Tanpa potongan dari TokoΦ", body: "Hasil penjualan transfer bank langsung masuk ke rekening Anda tanpa ditampung TokoΦ dan tanpa komisi penjualan." },
+  { title: "Transfer Bank langsung ke rekening Anda", body: "Metode bawaan dengan Rp0 biaya admin: pembeli mentransfer langsung ke rekening toko dan mengirim konfirmasi lewat WhatsApp, lalu Anda menandai pesanan lunas di Dashboard Seller." },
+  { title: "QRIS & Virtual Account lewat plugin", body: `Aktifkan plugin payment gateway memakai akun Anda sendiri di Toko Online → Plugin untuk menerima QRIS dan Virtual Account (${VA_BANKS.join(", ")}) dengan Rp0 biaya dari TokoΦ.` },
+  { title: "Konfirmasi sesuai metode", body: "Transfer Bank dikonfirmasi satu klik lewat tombol Tandai lunas; pembayaran melalui plugin payment gateway terkonfirmasi otomatis lewat callback." },
+  { title: "0% potongan dari TokoΦ", body: "TokoΦ tidak memotong komisi penjualan dan tidak menampung uang hasil transaksi Anda." },
 ] as const;
 
 const cod = [
-  { title: `Semua kurir COD (${COD.courier} bawaan)`, body: `${COD.courier} menyala sebagai bawaan; Anda dapat menyalakan atau mematikan kurir COD lain sendiri di Pengaturan → Pengiriman.` },
-  { title: `${COD.provinces.length} provinsi`, body: `${COD.provinces.join(", ")}.` },
-  { title: `Maksimal ${COD.cap}`, body: "Dihitung dari total yang dibayar pembeli, termasuk ongkir dan biaya COD. Di atas batas ini, pilihan COD tidak muncul di checkout." },
-  { title: "Biaya & pencairan COD", body: `Biaya COD ${FEES.cod}, dibayar pembeli. Dana COD dari kurir, termasuk biaya itu, cair langsung ke saldo akun pengiriman toko Anda.` },
-  { title: "Bisa dimatikan", body: "COD adalah pilihan toko. Aktifkan bila Anda siap menerima pesanan bayar di tempat." },
+  { title: `Berbagai kurir COD (${COD.courier} bawaan)`, body: `${COD.courier} aktif sebagai kurir COD bawaan; Anda dapat menyalakan atau mematikan kurir COD lain sendiri di Pengaturan → Pengiriman.` },
+  { title: `${COD.provinces.length} provinsi di Pulau Jawa`, body: `${COD.provinces.join(", ")}.` },
+  { title: `Maksimal ${COD.cap} per pesanan`, body: "Dihitung dari total yang dibayar pembeli, termasuk ongkir dan biaya COD. Di atas batas ini, pilihan COD otomatis disembunyikan di checkout." },
+  { title: "Biaya & pencairan COD", body: `Biaya COD ${FEES.cod}, dibayar pembeli dan tampil terpisah sebelum pesan. Dana COD dari kurir cair langsung ke saldo akun pengiriman toko Anda.` },
+  { title: "Dapat dinyalakan atau dimatikan kapan saja", body: "COD adalah opsi per toko — nyalakan bila alur pengemasan Anda sudah siap menerima pesanan bayar di tempat." },
 ] as const;
 
 const shipping = [
-  { title: `${COURIER_COUNT} kurir`, body: `${COURIER_NAMES.join(", ")}.` },
-  { title: "Ongkir dari alamat toko", body: "Tarif dihitung dari alamat penjemputan toko ke kecamatan pembeli, dan pembeli memilih layanannya di checkout." },
-  { title: "Pilih layanan sendiri", body: "Nyalakan atau matikan setiap layanan kurir, dikelompokkan dari yang tercepat sampai kargo. Hanya yang menyala yang muncul di checkout." },
-  { title: "Booking massal", body: "Pesan penjemputan kurir untuk banyak pesanan sekaligus dari Dashboard Seller." },
-  { title: "Resi dan label", body: "Nomor resi terisi otomatis, statusnya diperbarui berkala, dan label thermal siap dicetak." },
+  { title: `${COURIER_COUNT} kurir ekspedisi`, body: `${COURIER_NAMES.join(", ")}.` },
+  { title: "Ongkir otomatis dari alamat toko", body: "Tarif dihitung otomatis dari alamat penjemputan toko ke kecamatan tujuan, dan pembeli memilih layanannya langsung di checkout." },
+  { title: "Pilih layanan reguler & hemat sendiri", body: "Nyalakan atau matikan tiap kurir dan layanan di Pengaturan → Pengiriman. Hanya layanan yang Anda aktifkan yang muncul di checkout." },
+  { title: "Satu akun pengiriman untuk semua kurir", body: "Booking penjemputan, nomor resi, pelacakan status, dan label thermal diurus dari Dashboard Seller lewat satu akun pengiriman toko." },
+  { title: "Booking massal & cetak label thermal", body: "Pesan penjemputan puluhan paket sekaligus dan cetak label pengiriman thermal langsung begitu resi terbit." },
 ] as const;
 
 const payout = [
-  { title: "Transfer langsung ke rekening Anda", body: "Uang dari pembayaran Transfer Bank langsung diterima di rekening bank toko Anda, tanpa mampir atau menunggu pencairan platform." },
-  { title: "Dana COD cair di akun pengiriman toko", body: "Hasil penagihan COD dari kurir langsung masuk ke saldo akun pengiriman milik toko Anda; Dashboard Seller menampilkan ringkasannya secara baca-saja." },
-  { title: "Catatan pesanan & riwayat lama rapi", body: "Setiap pesanan menyimpan salinan rekening tujuan dan status pembayaran, sementara riwayat saldo transaksi lama tetap dapat dilihat secara baca-saja." },
+  { title: "Transfer Bank langsung ke rekening Anda", body: "Pembayaran pembeli masuk langsung ke rekening bank yang Anda simpan di Pengaturan → Rekening, tanpa mampir atau menunggu pencairan platform." },
+  { title: "Dana plugin & COD cair ke akun Anda", body: "Transaksi QRIS/VA cair langsung ke akun payment gateway Anda, sedangkan penagihan COD cair langsung ke saldo akun pengiriman milik toko Anda." },
+  { title: "Ringkasan Keuangan per hari", body: "Menu Keuangan menampilkan ringkasan omzet 30 hari, rincian transaksi harian, serta status langganan toko Anda langsung dari satu layar." },
+  { title: "0% komisi dari hasil penjualan", body: "Satu-satunya biaya yang Anda bayarkan ke TokoΦ adalah langganan flat bulanan atau tahunan — tanpa potongan per pesanan." },
 ] as const;
 ---
 
 <MarketingLayout {title} {description} path="/pembayaran-pengiriman/" jsonLd={{ "@context": "https://schema.org", "@graph": [faqJsonLd(PAYMENT_FAQ)] }}>
   <PageIntro
     title="Pembayaran langsung ke Anda, pengiriman tersambung."
-    lede={`Pembeli transfer langsung ke rekening Anda, atau bayar lewat plugin QRIS & Virtual Account akun Anda sendiri dan COD, lalu paket dikirim lewat ${COURIER_COUNT} kurir.`}
+    lede={`Pembeli mentransfer langsung ke rekening Anda, atau bayar lewat plugin QRIS & Virtual Account akun Anda sendiri dan COD — lalu kirim lewat ${COURIER_COUNT} kurir ekspedisi.`}
     primary={{ href: signupUrl, label: `Coba gratis ${PRICE.trialDays} hari` }}
-    secondary={{ href: "#biaya", label: "Lihat biayanya" }}
+    secondary={{ href: "#biaya", label: "Lihat rincian biaya" }}
   />
 
   <DetailSection
     id="pembayaran"
-    title="Pembeli membayar di toko Anda."
-    lede="Pilihan pembayaran tampil di checkout toko Anda sendiri, bukan di halaman pihak lain."
+    title="Pembeli membayar di toko Anda sendiri."
+    lede="Seluruh pilihan pembayaran tampil rapi di halaman checkout toko Anda tanpa perlu pembeli membuat akun."
     items={payment}
-    screen={{ name: "storefront-checkout-qris", kind: "phone", frames: ["storefront-checkout-kecamatan", "storefront-checkout-qris", "storefront-checkout-va", "storefront-checkout-cod"], alt: "Checkout toko demo di ponsel: pilih kecamatan, lalu bayar dengan QRIS, Virtual Account, atau COD" }}
-    white
+    screen={{ name: "storefront-checkout", kind: "phone", alt: "Checkout toko demo TokoΦ menampilkan pilihan kurir SPX COD, Transfer bank tanpa biaya admin, dan Bayar di Tempat (COD)" }}
+    tinted
   />
 
   <DetailSection
     id="cod"
     title="COD untuk pembeli di Pulau Jawa."
-    lede="Bayar di tempat membantu pembeli yang belum percaya pada toko baru. Aturannya jelas sejak awal."
+    lede="Bayar di tempat membantu pembeli yang baru pertama kali belanja di toko Anda. Aturan, batas nilai, dan biayanya transparan sejak awal."
     items={cod}
-    screen={{ name: "seller-cod", beside: true, alt: "Pengaturan COD di Dashboard Seller: tombol Aktifkan COD, tersedia lewat Shopee Express (SPX)" }}
+    screen={{ name: "seller-pesanan", alt: "Daftar Pesanan Saya di Dashboard Seller TokoΦ dengan metode bayar, status pengiriman, dan tombol aksi" }}
   />
 
   <DetailSection
     id="pengiriman"
-    title={`${COURIER_COUNT} kurir tanpa akun terpisah.`}
-    lede="Ongkir, booking kurir, resi, dan label pengiriman diurus dari Dashboard Seller."
+    title={`${COURIER_COUNT} kurir dalam satu akun pengiriman toko.`}
+    lede="Ongkir otomatis, booking massal, nomor resi, dan label pengiriman diurus langsung dari Dashboard Seller."
     items={shipping}
-    screen={{ name: "seller-jasa-kirim", beside: true, alt: "Pengaturan Jasa Kirim, grup Reguler: delapan layanan kurir dengan tombol nyala, SPX Standard berlabel COD" }}
-    white
+    screen={{ name: "seller-pengiriman-massal", alt: "Halaman Pengiriman Massal di Dashboard Seller untuk booking kurir, ambil resi, dan cetak label thermal" }}
+    tinted
   />
 
   <DetailSection
-    id="saldo"
-    title="Uang penjualan langsung ke rekening Anda."
-    lede="Pembeli mentransfer langsung ke rekening toko yang Anda daftarkan di Pengaturan → Rekening."
+    id="keuangan"
+    title="Uang penjualan langsung ke akun Anda."
+    lede="TokoΦ tidak menampung dana penjualan. Setiap pembayaran mengalir langsung ke rekening atau akun pilihan toko Anda."
     items={payout}
-    screen={{ name: "seller-saldo", narrow: "seller-saldo-narrow", alt: "Halaman Saldo di Dashboard Seller dengan saldo tersedia, dana dalam proses, dan riwayat mutasi" }}
   />
 
-  <section class="band band-white" id="biaya" aria-labelledby="biaya-title">
+  <section class="band band-tile" id="biaya" aria-labelledby="biaya-title">
     <div class="section">
       <h2 id="biaya-title" class="h2">Siapa membayar apa.</h2>
-      <p class="lede">Biaya pembayaran dan ongkir ditanggung pembeli dan tampil jelas di checkout. Langganan adalah satu-satunya biaya Anda.</p>
+      <p class="lede">Biaya ongkir dan COD tampil terpisah di checkout sebelum pembeli memesan. Langganan adalah satu-satunya biaya ke TokoΦ.</p>
       <div class="fees-wrap"><FeeTable /></div>
     </div>
   </section>
@@ -100,5 +97,5 @@ const payout = [
 </MarketingLayout>
 
 <style>
-  .fees-wrap { margin-top: clamp(2rem, 4vw, 2.75rem); }
+  .fees-wrap { margin-top: clamp(1.75rem, 3.5vw, 2.5rem); }
 </style>

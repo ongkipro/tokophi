@@ -1,6 +1,7 @@
 ---
 import Icon from "./Icon.astro";
 import { MARKETING_ROUTES, isCurrentRoute } from "../lib/navigation";
+import { PRICE } from "../lib/offer";
 
 interface Props {
   currentPath?: string;
@@ -13,8 +14,8 @@ const loginUrl = loginUrlProp || "https://app.tokophi.com/login";
 const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
 ---
 
-{/* Sticky header. The mobile menu is a native <dialog> (focus trap, Escape and the top layer come
-    from the browser), replacing a hydrated React Sheet that cost ~90 KB of JS on every visit. */}
+{/* Clean non-sticky gallery header (adsbook.id pattern): outlined secondary CTA so every viewport
+    has strictly one filled primary button, plus top-anchored floating mobile dropdown panel. */}
 <header class="site-header">
   <div class="site-header-inner">
     <a href="/" class="wordmark" aria-label="TokoΦ, halaman utama">
@@ -26,8 +27,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
         {MARKETING_ROUTES.map((route) => (
           <li>
             <a href={route.href} aria-current={isCurrentRoute(currentPath, route.href) ? "page" : undefined}>
-              <span class="full-label">{route.label}</span>
-              <span class="short-label">{route.shortLabel ?? route.label}</span>
+              {route.label}
             </a>
           </li>
         ))}
@@ -38,157 +38,200 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
       <a href={loginUrl} class="login-link">Masuk</a>
       <a href={signupUrl} class="header-cta">Coba gratis</a>
       <button type="button" class="menu-button" data-menu-open aria-haspopup="dialog" aria-controls="site-menu">
-        <Icon name="menu" size={22} />
+        <Icon name="menu" size={20} />
         <span class="sr-only">Buka menu</span>
       </button>
     </div>
   </div>
 
-  <dialog id="site-menu" class="site-menu" aria-label="Menu">
-    <div class="site-menu-head">
-      <span class="wordmark-text">Toko<span class="wordmark-phi">Φ</span></span>
-      <button type="button" class="menu-button" data-menu-close>
-        <Icon name="x" size={22} />
-        <span class="sr-only">Tutup menu</span>
-      </button>
-    </div>
-    <nav aria-label="Navigasi utama (seluler)">
-      <ul>
-        {MARKETING_ROUTES.map((route) => (
-          <li>
-            <a href={route.href} aria-current={isCurrentRoute(currentPath, route.href) ? "page" : undefined}>{route.label}</a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-    <div class="site-menu-actions">
-      <a href={signupUrl} class="btn btn-primary btn-lg">Coba gratis 3 hari</a>
-      <a href={loginUrl} class="btn btn-ghost btn-lg">Masuk ke Dashboard Seller</a>
+  <dialog id="site-menu" class="site-menu" aria-label="Menu navigasi">
+    <div class="site-menu-card">
+      <div class="site-menu-head">
+        <span class="wordmark-text">Toko<span class="wordmark-phi">Φ</span></span>
+        <button type="button" class="menu-button" data-menu-close>
+          <Icon name="x" size={20} />
+          <span class="sr-only">Tutup menu</span>
+        </button>
+      </div>
+      <nav aria-label="Navigasi utama (seluler)">
+        <ul>
+          {MARKETING_ROUTES.map((route, i) => (
+            <li>
+              <a href={route.href} aria-current={isCurrentRoute(currentPath, route.href) ? "page" : undefined}>
+                <span class="m-idx" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <span class="m-body">
+                  <span class="m-label">{route.label}</span>
+                  <span class="m-hint">{route.hint}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div class="site-menu-actions">
+        <a href={signupUrl} class="btn btn-primary">Coba gratis {PRICE.trialDays} hari</a>
+        <a href={loginUrl} class="btn btn-ghost">Masuk ke Dashboard Seller</a>
+      </div>
     </div>
   </dialog>
 </header>
 
 <script>
   const menu = document.getElementById("site-menu") as HTMLDialogElement | null;
-  document.querySelector("[data-menu-open]")?.addEventListener("click", () => menu?.showModal());
+  document.querySelector("[data-menu-open]")?.addEventListener("click", () => {
+    if (!menu) return;
+    menu.showModal();
+    menu.scrollTop = 0;
+  });
   document.querySelector("[data-menu-close]")?.addEventListener("click", () => menu?.close());
-  // A tap on the backdrop (the dialog element itself, outside its content box) closes it.
-  menu?.addEventListener("click", (e) => { if (e.target === menu) menu.close(); });
-  // Following an in-page anchor must not leave the modal over the section it jumped to.
+  menu?.addEventListener("click", (e) => {
+    if (e.target === menu) menu.close();
+  });
   menu?.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => menu.close()));
 </script>
 
 <style>
   .site-header {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 40;
     margin-inline: calc(50% - 50vw);
-    padding-inline: max(clamp(1.25rem, 5vw, 4.5rem), calc((100vw - 82rem) / 2 + clamp(1.25rem, 5vw, 4.5rem)));
-    background: color-mix(in srgb, var(--color-canvas) 95%, transparent);
-    backdrop-filter: saturate(1.4) blur(8px);
-    border-bottom: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+    padding-inline: max(clamp(1.25rem, 4.5vw, 3.5rem), calc((100vw - 78rem) / 2 + clamp(1.25rem, 4.5vw, 3.5rem)));
   }
   .site-header-inner {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: clamp(1rem, 2.4vw, 2.5rem);
-    min-height: 3.75rem;
+    gap: 1.25rem;
+    min-height: 4.5rem;
   }
+  .wordmark { justify-self: start; }
   .desktop-nav { justify-self: center; }
-  .desktop-nav ul { display: flex; align-items: center; gap: clamp(0.9rem, 1.6vw, 1.6rem); }
+  .desktop-nav ul { display: flex; align-items: center; gap: clamp(1.1rem, 1.9vw, 1.9rem); }
   .desktop-nav a, .login-link {
     position: relative;
-    display: inline-block;
-    padding-block: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
     color: var(--color-muted);
-    font-size: 0.9rem;
+    font-size: 0.9375rem;
     font-weight: 550;
     white-space: nowrap;
-    transition: color 0.18s ease;
-  }
-  /* One indicator for both states: a 2px bar under the label, half-strength on hover, full on the
-     current page. Weight does not change, so the row never reflows when the active page changes. */
-  .desktop-nav a::after, .login-link::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0.1rem;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--color-primary);
-    transform: scaleX(0);
-    transform-origin: left;
-    opacity: 0.4;
-    transition: transform 0.22s ease, opacity 0.22s ease;
+    text-decoration: none;
+    transition: color 0.16s ease;
   }
   .desktop-nav a:hover, .login-link:hover, .desktop-nav a[aria-current="page"] { color: var(--color-ink); }
-  .desktop-nav a:hover::after, .login-link:hover::after { transform: scaleX(1); }
-  .desktop-nav a[aria-current="page"]::after { transform: scaleX(1); opacity: 1; }
-  .short-label { display: none; }
+  .desktop-nav a[aria-current="page"] { color: var(--color-primary-ink); }
+  .desktop-nav a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0.25rem;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 999px;
+    background: var(--color-primary);
+  }
   .header-actions { display: flex; align-items: center; gap: 0.9rem; justify-self: end; }
+  /* Outlined action so the hero/section carries the single filled primary CTA per viewport. */
   .header-cta {
     display: inline-flex;
     min-height: 2.5rem;
     align-items: center;
-    padding-inline: 1rem;
-    border-radius: 0.5rem;
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+    padding-inline: 1.1rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--color-primary);
+    background: transparent;
+    color: var(--color-primary-ink);
     font-size: 0.875rem;
-    font-weight: 650;
+    font-weight: 600;
     white-space: nowrap;
-    transition: background-color 0.18s ease;
+    text-decoration: none;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
   }
-  .header-cta:hover { background: var(--color-primary-hover); }
+  .header-cta:hover { background: var(--color-primary-soft); color: var(--color-primary-ink); }
   .header-cta:active { transform: scale(0.97); }
   .menu-button {
     display: none;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.5rem;
+    height: 2.5rem;
     align-items: center;
     justify-content: center;
-    border-radius: 0.5rem;
+    border-radius: 999px;
+    border: var(--hairline-soft);
+    background: var(--color-surface);
     color: var(--color-ink);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
   }
-  .menu-button:hover { background: var(--color-primary-soft); }
+  .menu-button:hover { background: var(--color-tile); border-color: var(--color-primary); color: var(--color-primary-ink); }
 
+  /* Top-anchored floating gallery menu on mobile (never vertically clipped). */
   .site-menu {
-    width: 100%;
-    max-width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
-    margin: 0;
-    padding: 1rem clamp(1.25rem, 5vw, 2rem) 2rem;
+    position: fixed;
+    inset: 0.75rem 0.75rem auto 0.75rem;
+    width: min(27.5rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: calc(100dvh - 1.5rem);
+    margin: 0 auto;
+    padding: 0;
     border: 0;
-    background: var(--color-canvas);
+    background: transparent;
     color: var(--color-ink);
+    overflow-y: auto;
   }
-  .site-menu::backdrop { background: rgba(8, 9, 19, 0.4); }
-  .site-menu-head { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
+  .site-menu::backdrop {
+    background: rgb(20 21 42 / 0.25);
+    backdrop-filter: blur(4px);
+  }
+  .site-menu-card {
+    padding: 0.85rem;
+    border-radius: 1.35rem;
+    background: var(--color-surface);
+    border: var(--hairline-soft);
+    box-shadow: 0 24px 56px -12px rgb(20 21 42 / 0.18), 0 2px 8px -2px rgb(20 21 42 / 0.06);
+  }
+  .site-menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.2rem 0.5rem 0.65rem;
+    border-bottom: var(--hairline-soft);
+  }
   .site-menu-head .menu-button { display: inline-flex; }
-  .site-menu nav ul { margin-top: 1.5rem; display: grid; }
+  .site-menu nav ul { margin-top: 0.4rem; display: grid; gap: 0.1rem; }
   .site-menu nav a {
-    padding-block: 0.95rem;
-    border-bottom: 1px solid var(--color-line);
-    font-family: var(--font-serif);
-    font-size: 1.5rem;
-    font-weight: 600;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.85rem;
+    text-decoration: none;
+    color: var(--color-ink);
+    transition: background-color 0.15s ease;
   }
-  .site-menu nav a { display: flex; align-items: center; justify-content: space-between; }
-  .site-menu nav a[aria-current="page"] { color: var(--color-primary-ink); }
-  .site-menu nav a[aria-current="page"]::after { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: currentColor; }
-  .site-menu nav a:active { color: var(--color-primary-ink); }
-  .site-menu-actions { display: grid; gap: 0.75rem; margin-top: 2rem; }
+  .site-menu nav a:hover, .site-menu nav a[aria-current="page"] { background: var(--color-tile); }
+  .m-idx {
+    margin-top: 0.2rem;
+    font: 600 0.8125rem/1 var(--font-mono);
+    letter-spacing: 0.04em;
+    color: var(--color-slate-soft);
+  }
+  .m-body { display: grid; gap: 0.1rem; min-width: 0; }
+  .m-label { font-size: 0.96875rem; font-weight: 650; line-height: 1.25; }
+  .m-hint { font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
+  .site-menu nav a[aria-current="page"] .m-label,
+  .site-menu nav a[aria-current="page"] .m-idx { color: var(--color-primary-ink); }
+  .site-menu-actions {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: var(--hairline-soft);
+  }
 
-  @media (max-width: 1180px) {
-    .full-label { display: none; }
-    .short-label { display: inline; }
-  }
   @media (max-width: 1023px) {
-    .site-header-inner { grid-template-columns: 1fr auto; }
+    .site-header-inner { grid-template-columns: 1fr auto; min-height: 4rem; }
     .desktop-nav, .login-link { display: none; }
     .menu-button { display: inline-flex; }
   }
@@ -196,6 +239,6 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     .header-cta { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .desktop-nav a, .login-link, .header-cta, .desktop-nav a::after, .login-link::after { transition: none; }
+    .desktop-nav a, .login-link, .header-cta, .menu-button, .site-menu nav a { transition: none; }
   }
 </style>

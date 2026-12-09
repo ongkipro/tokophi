@@ -3,88 +3,86 @@ import MarketingLayout from "../layouts/MarketingLayout.astro";
 import PageIntro from "../components/PageIntro.astro";
 import DetailSection from "../components/DetailSection.astro";
 import Closing from "../components/home/Closing.astro";
-import { COD, COURIER_COUNT, COURIER_NAMES, FEES, PRICE, VA_BANKS } from "../lib/offer";
+import { COD, COURIER_COUNT, COURIER_NAMES, PRICE, VA_BANKS } from "../lib/offer";
 
-// Every item below is backed by a row of DESIGN.md "Claim sources"; anything on its "Never claim"
-// list stays off this page even where code for it exists behind a switch.
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
-const title = "Fitur Toko Online: Store Builder, Transfer Bank, COD, 10 Kurir - TokoΦ";
-const description = "Fitur TokoΦ: Store Builder, checkout tanpa akun, Transfer Bank ke rekening Anda, plugin QRIS/VA, COD, 10 kurir, pixel iklan, dan tim. Satu paket.";
+const title = `Fitur Toko Online: Store Builder, Transfer Bank, COD & ${COURIER_COUNT} Kurir - TokoΦ`;
+const description = `Fitur TokoΦ: Store Builder, checkout tanpa akun, Transfer Bank langsung, plugin QRIS/VA, COD, ${COURIER_COUNT} kurir, pixel iklan, afiliasi, dan tim. Satu paket.`;
 
 const groups = [
   {
     id: "toko",
     nav: "Toko",
     title: "Toko dengan alamat dan tampilan sendiri.",
-    lede: "Toko Anda tampil di alamat sendiri dan disusun dari Store Builder, tanpa menulis kode.",
-    screen: { name: "seller-store-builder", narrow: "seller-store-builder-narrow", alt: "Store Builder TokoΦ menampilkan beranda toko demo dengan daftar bagian yang bisa ditambahkan" },
+    lede: "Susun seluruh etalase dari Store Builder tanpa menulis kode, lalu sambungkan domain dan plugin bawaan sesuai kebutuhan toko Anda.",
+    screen: { name: "seller-store-builder" as const, narrow: "seller-store-builder-narrow" as const, alt: "Store Builder TokoΦ menampilkan beranda toko demo dengan daftar bagian yang bisa ditambahkan" },
     items: [
-      { title: "Alamat toko sendiri", body: "Setiap toko langsung punya alamat namatoko.tokophi.id. Domain milik Anda juga bisa disambungkan." },
-      { title: "Store Builder", body: "Susun beranda, halaman kategori, dan halaman produk dari 14 jenis bagian." },
-      { title: "Identitas brand", body: "Logo, warna brand, dan 5 pasangan huruf yang dipakai di seluruh halaman toko." },
-      { title: "Halaman, blog, dan menu", body: "Tambahkan halaman informasi toko, tulis artikel blog, dan atur menu navigasi." },
-      { title: "SEO bawaan", body: "Sitemap, data terstruktur produk untuk Google, dan gambar dalam beberapa ukuran agar toko cepat dibuka di ponsel." },
-      { title: "Chat di toko", body: "Pembeli bertanya langsung dari halaman toko, dan Anda membalasnya dari Dashboard Seller." },
+      { title: "Alamat toko & domain sendiri", body: "Setiap toko langsung mendapat alamat namatoko.tokophi.id. Domain milik Anda sendiri juga bisa disambungkan dengan SSL otomatis." },
+      { title: "Store Builder (14 jenis bagian)", body: "Susun beranda, halaman kategori, dan halaman produk secara visual lengkap dengan pratinjau desktop maupun ponsel." },
+      { title: "Identitas brand", body: "Atur logo, warna utama brand, dan pilih dari 5 pasangan huruf yang konsisten di seluruh halaman toko." },
+      { title: "Halaman statis, blog, dan navigasi", body: "Buat halaman informasi toko, tulis artikel blog lengkap dengan pengaturan SEO, serta susun menu header dan footer." },
+      { title: "SEO bawaan", body: "Sitemap otomatis, data terstruktur produk untuk mesin pencari, serta gambar WebP multi-ukuran agar toko ringan dibuka di ponsel." },
+      { title: "Plugin bawaan per toko", body: "Aktifkan plugin opsional langsung dari menu Toko Online → Plugin untuk payment gateway akun sendiri maupun sinkronisasi CRM tim CS." },
     ],
   },
   {
     id: "penjualan",
-    nav: "Penjualan",
-    title: "Checkout dan pembayaran langsung ke rekening Anda.",
-    lede: "Bawaan toko memakai Transfer Bank langsung ke rekening Anda tanpa biaya admin. QRIS & Virtual Account tersedia lewat plugin payment gateway akun Anda sendiri.",
-    screen: { name: "storefront-checkout-qris", kind: "phone" as const, frames: ["storefront-checkout-kecamatan", "storefront-checkout-qris", "storefront-checkout-va", "storefront-checkout-cod"] as const, alt: "Checkout toko demo di ponsel: pilih kecamatan, lalu bayar dengan QRIS, Virtual Account, atau COD" },
+    nav: "Pembayaran",
+    title: "Checkout cepat dan dana langsung ke Anda.",
+    lede: "Bawaan toko memakai Transfer Bank langsung ke rekening Anda dengan Rp0 biaya admin. QRIS & Virtual Account tersedia opsional lewat plugin payment gateway akun Anda sendiri.",
+    screen: { name: "storefront-checkout" as const, kind: "phone" as const, alt: "Checkout toko demo TokoΦ menampilkan pilihan kurir SPX COD, Transfer bank tanpa biaya admin, dan Bayar di Tempat (COD)" },
     items: [
-      { title: "Checkout tanpa akun", body: "Pembeli tidak perlu membuat akun. Begitu kecamatan tujuan dipilih, ongkir langsung tampil, dan harga selalu dihitung ulang di server." },
-      { title: "Transfer bank langsung ke rekening Anda", body: "Isi rekening bank di Pengaturan → Rekening. Pembeli melihat nomor rekening dan nominal tepat di halaman pesanan, lalu Anda menandai lunas satu klik." },
-      { title: "QRIS & Virtual Account lewat plugin", body: `Aktifkan plugin payment gateway dengan akun Anda sendiri untuk menawarkan QRIS (${FEES.qris}) dan Virtual Account ${VA_BANKS.join(", ")} (${FEES.va}).` },
-      { title: "COD di berbagai kurir", body: `Bayar di tempat untuk alamat di ${COD.provinces.length} provinsi di Pulau Jawa, sampai ${COD.cap} per pesanan (${COD.courier} aktif bawaan, kurir COD lain bisa Anda nyalakan sendiri). Dana COD cair langsung ke akun pengiriman toko Anda.` },
-      { title: "PPN toko", body: "Bila toko Anda memungut PPN, pilih apakah harga produk sudah termasuk pajak atau belum." },
-      { title: "Dana langsung milik toko", body: "Pembayaran transfer bank masuk langsung ke rekening Anda tanpa ditampung TokoΦ. Menu Riwayat Saldo tetap menampilkan catatan historis secara baca-saja." },
+      { title: "Checkout tanpa akun", body: "Pembeli tidak wajib mendaftar. Begitu kecamatan tujuan dipilih, ongkir langsung muncul dan total harga selalu dihitung ulang di server." },
+      { title: "Transfer Bank langsung ke rekening Anda", body: "Daftarkan rekening di Pengaturan → Rekening. Pembeli melihat nomor rekening dan nominal tepat di halaman pesanan, lalu Anda menandai lunas satu klik." },
+      { title: "Plugin QRIS & Virtual Account", body: `Nyalakan plugin payment gateway memakai akun Anda sendiri untuk QRIS maupun Virtual Account (${VA_BANKS.join(", ")}) dengan biaya Rp0 dari TokoΦ.` },
+      { title: "COD di berbagai kurir", body: `Bayar di tempat untuk ${COD.provinces.length} provinsi di Pulau Jawa hingga ${COD.cap} per pesanan (${COD.courier} aktif bawaan, kurir COD lain dapat Anda nyalakan sendiri).` },
+      { title: "Pengaturan PPN toko", body: "Bila toko Anda memungut PPN, pilih apakah harga produk sudah termasuk pajak atau ditambahkan saat checkout." },
+      { title: "Laporan Keuangan & riwayat rapi", body: "Pantau omzet 30 hari, estimasi hasil bersih, dan rincian harian dari menu Keuangan tanpa dana penjualan Anda ditahan platform." },
     ],
   },
   {
     id: "pengiriman",
     nav: "Pengiriman",
-    title: `${COURIER_COUNT} kurir, dipesan dari satu layar.`,
-    lede: "Ongkir dihitung dari alamat penjemputan toko Anda, dan pesanan dikirim tanpa akun kurir terpisah.",
-    screen: { name: "seller-pengiriman-massal", narrow: "seller-pengiriman-massal-narrow", alt: "Halaman Pengiriman Massal dengan filter layanan, jasa kirim, dan status cetak label (nama pembeli disamarkan)" },
+    title: `${COURIER_COUNT} kurir ekspedisi, diurus dari satu layar.`,
+    lede: "Ongkir dihitung otomatis dari alamat penjemputan toko Anda, dan seluruh booking kurir berjalan lewat satu akun pengiriman milik toko.",
+    screen: { name: "seller-pengiriman-massal" as const, alt: "Halaman Pengiriman Massal di Dashboard Seller TokoΦ untuk booking kurir, ambil resi, dan cetak label thermal" },
     items: [
-      { title: `${COURIER_COUNT} kurir`, body: `${COURIER_NAMES.join(", ")}.` },
-      { title: "Pilih layanan yang ditawarkan", body: "Tentukan sendiri kurir dan layanan mana yang muncul di checkout toko Anda." },
-      { title: "Booking massal", body: "Pesan penjemputan kurir untuk banyak pesanan sekaligus, langsung dari daftar pesanan." },
-      { title: "Resi otomatis", body: "Nomor resi terisi sendiri begitu kurir menerima paket, dan status pengirimannya diperbarui berkala." },
-      { title: "Label thermal", body: "Label pengiriman siap dicetak di printer thermal." },
-      { title: "Pembatalan dan pengembalian", body: "Pesanan yang batal atau dikembalikan kurir tercatat di riwayat pesanan." },
+      { title: `${COURIER_COUNT} kurir ekspedisi`, body: `${COURIER_NAMES.join(", ")}.` },
+      { title: "Pilih kurir yang ditawarkan", body: "Nyalakan atau matikan sendiri kurir dan layanan reguler/ekonomi yang tampil di halaman checkout toko Anda." },
+      { title: "Booking massal", body: "Pesan penjemputan kurir untuk puluhan pesanan sekaligus dengan filter Bijian atau Bundling langsung dari Dashboard Seller." },
+      { title: "Nomor resi & pelacakan otomatis", body: "Nomor resi terisi otomatis begitu kurir menerima permintaan jemput, dan status pengiriman diperbarui berkala." },
+      { title: "Label pengiriman thermal", body: "Cetak label siap tempel untuk banyak pesanan sekaligus dengan kode sortir kurir yang jelas." },
+      { title: "Pembatalan & catatan retur", body: "Pembatalan booking dan paket yang dikembalikan kurir (retur) tercatat otomatis pada riwayat pesanan." },
     ],
   },
   {
     id: "pemasaran",
-    nav: "Pemasaran",
-    title: "Iklan yang terukur sampai pesanan.",
-    lede: "Pesanan dan pendapatan per saluran iklan dihitung dari pesanan toko Anda sendiri, bukan perkiraan.",
-    screen: { name: "seller-pemasaran", narrow: "seller-pemasaran-narrow", alt: "Dashboard Seller, halaman Pemasaran: pesanan dan pendapatan yang tercatat dari Meta, Google, dan TikTok Ads", max: "56rem" },
+    nav: "Iklan & Afiliasi",
+    title: "Iklan terukur 1:1 dan program afiliasi bawaan.",
+    lede: "Pesanan dan pendapatan per platform iklan dihitung langsung dari pesanan toko Anda, dilengkapi alat promo dan program afiliasi mandiri.",
+    screen: { name: "seller-pemasaran" as const, narrow: "seller-pemasaran-narrow" as const, alt: "Dashboard Seller halaman Pemasaran: pesanan dan pendapatan terukur dari Meta, Google, dan TikTok Ads", max: "56rem" },
     items: [
-      { title: "Pixel Meta, TikTok, dan Google Ads", body: "Dipasang dari satu layar, lengkap dengan event dari server (Conversions API, Events API, GA4) agar pembelian tetap tercatat walau pixel diblokir browser." },
-      { title: "Feed katalog", body: "URL feed untuk Google Merchant Center, Meta Commerce, dan TikTok, diperbarui sendiri setiap produk berubah." },
-      { title: "Landing page dengan form COD", body: "Halaman jualan satu produk dengan form pesanan singkat, pilihan paket, dan hitung mundur." },
-      { title: "Voucher, gratis ongkir, Flash Sale", body: "Potongan persen atau nominal, dengan kuota dan minimum belanja. Flash Sale berjalan sesuai jadwal." },
-      { title: "Keranjang yang ditinggal", body: "Lihat siapa yang berhenti di checkout dan kirim tautan pemulihan lewat WhatsApp." },
-      { title: "CRM dan template WhatsApp", body: "Kelompokkan pelanggan ke dalam segmen dan tindak lanjuti dengan template pesan WhatsApp." },
+      { title: "Pixel Meta, TikTok, dan Google Ads", body: "Dipasang dari satu halaman lengkap dengan pengiriman konversi server (Conversions API, Events API, GA4) agar pembelian tetap tercatat walau pixel diblokir." },
+      { title: "Feed katalog otomatis", body: "URL feed XML siap pakai untuk Google Merchant Center, Meta Commerce, dan TikTok Catalog yang diperbarui otomatis saat produk berubah." },
+      { title: "Landing page dengan form COD", body: "Buat halaman jualan fokus satu produk dengan form pesanan singkat, pilihan paket, dan hitung mundur untuk trafik iklan." },
+      { title: "Voucher, gratis ongkir, & Flash Sale", body: "Atur voucher potongan persen atau nominal dengan jadwal aktif, gratis ongkir otomatis, serta jadwal Flash Sale." },
+      { title: "Keranjang yang ditinggal", body: "Lihat calon pembeli yang berhenti di checkout lalu kirim tautan pemulihan keranjang satu klik lewat WhatsApp." },
+      { title: "Program afiliasi & sinkronisasi CRM", body: "Aktifkan program afiliasi dengan link rujukan 30 hari dan portal afiliator mandiri, plus plugin sinkronisasi CRM opsional untuk tim CS." },
     ],
   },
   {
     id: "operasional",
     nav: "Operasional",
-    title: "Katalog, stok, dan tim di satu panel.",
-    lede: "Pekerjaan harian toko dikerjakan dari Dashboard Seller yang sama, oleh Anda dan tim Anda.",
-    screen: { name: "seller-produk", narrow: "seller-produk-narrow", alt: "Dashboard Seller TokoΦ: daftar produk toko demo Batik Nusantara dengan harga, stok, dan status" },
+    title: "Katalog, inventori, dan tim di satu panel.",
+    lede: "Pekerjaan harian toko dikerjakan dari Dashboard Seller yang sama oleh Anda dan tim dengan batas akses yang jelas.",
+    screen: { name: "seller-produk-editor" as const, narrow: "seller-produk-editor-narrow" as const, alt: "Editor produk di Dashboard Seller TokoΦ: galeri foto WebP otomatis, harga, stok, dan variasi" },
     items: [
-      { title: "Produk dan variasi", body: "Variasi ukuran dan warna, foto yang otomatis diubah ke WebP, kategori Google, dan simpan sebagai draf. Tanpa batas jumlah produk." },
-      { title: "Stok per lokasi", body: "Catat stok di beberapa gudang atau toko fisik, beserta pembelian stok dari pemasok." },
-      { title: "Pesanan dan pelanggan", body: "Semua pesanan, data pelanggan, segmen, dan ulasan di satu tempat." },
-      { title: "Analitik", body: "Penjualan, pengunjung toko, dan sumber pesanan." },
-      { title: "6 peran tim", body: "Pemilik, Admin, Staf, Gudang, Advertiser, dan CS. Masing-masing dengan hak akses yang berbeda." },
-      { title: "Verifikasi dua langkah", body: "Lapisan keamanan tambahan saat login ke Dashboard Seller." },
+      { title: "Produk dan variasi tanpa batas", body: "Atur variasi ukuran atau warna, foto yang otomatis diubah ke WebP, kategori Google, dan simpan sebagai draf tanpa batas jumlah produk." },
+      { title: "Inventori & pembelian stok (PO)", body: "Pantau stok setiap varian dari satu tabel, ubah stok cepat, dan catat pembelian stok dari pemasok." },
+      { title: "Pesanan, pelanggan, segmen, & ulasan", body: "Kelola pesanan, data pelanggan, kelompok segmen, dan moderasi ulasan produk dalam satu tempat." },
+      { title: "Analitik toko", body: "Lihat tren omzet, jumlah pesanan, pengunjung, produk terlaris, dan sumber trafik toko." },
+      { title: "6 peran tim", body: "Undang anggota tim sebagai Pemilik, Admin, Staf, Gudang, Advertiser, atau Customer Service dengan hak akses masing-masing." },
+      { title: "Keamanan akun & 2FA", body: "Tambahkan verifikasi dua langkah (aplikasi autentikator) dan kelola sesi login untuk melindungi Dashboard Seller." },
     ],
   },
 ] as const;
@@ -93,7 +91,7 @@ const groups = [
 <MarketingLayout {title} {description} path="/fitur/">
   <PageIntro
     title="Semua fitur TokoΦ, dalam satu paket."
-    lede={`Rincian setiap fitur yang termasuk dalam langganan ${PRICE.monthly}/bulan. Tidak ada tambahan berbayar per fitur dan tidak ada komisi dari penjualan.`}
+    lede={`Rincian lengkap setiap kemampuan yang sudah termasuk dalam langganan ${PRICE.monthly}/bulan. Tanpa tambahan biaya per fitur dan 0% komisi penjualan.`}
     primary={{ href: signupUrl, label: `Coba gratis ${PRICE.trialDays} hari` }}
     secondary={{ href: "/harga/", label: "Lihat harga" }}
   >
@@ -103,25 +101,27 @@ const groups = [
   </PageIntro>
 
   {groups.map((g, i) => (
-    <DetailSection id={g.id} title={g.title} lede={g.lede} items={g.items} screen={g.screen} white={i % 2 === 0} />
+    <DetailSection id={g.id} title={g.title} lede={g.lede} items={g.items} screen={g.screen} tinted={i % 2 === 0} />
   ))}
 
   <Closing {signupUrl} />
 </MarketingLayout>
 
 <style>
-  .jump { margin-top: clamp(2rem, 4vw, 2.75rem); }
+  .jump { margin-top: clamp(1.75rem, 3.5vw, 2.5rem); }
   .jump ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .jump a {
     display: inline-flex;
     align-items: center;
     min-height: 2.5rem;
-    padding-inline: 1rem;
-    border: 1px solid var(--color-line);
+    padding-inline: 1.05rem;
     border-radius: 999px;
-    background: var(--color-surface);
-    font-size: 0.9375rem;
-    font-weight: 550;
+    background: var(--color-tile);
+    color: var(--color-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.16s ease, color 0.16s ease;
   }
-  .jump a:hover { border-color: var(--color-ink); }
+  .jump a:hover { background: var(--color-primary-soft); color: var(--color-primary-ink); }
 </style>

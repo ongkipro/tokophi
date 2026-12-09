@@ -1,36 +1,126 @@
 ---
+// Centered borderless porcelain closing band (inspired by adsbook.id ClosingCta.astro):
+// clean architectural closure with the 4 real post-signup steps and one primary CTA.
 import { PRICE } from "../../lib/offer";
 import PhiOrnament from "../PhiOrnament.astro";
-interface Props { signupUrl: string; secondary?: { href: string; label: string }; tight?: boolean }
-const { signupUrl, secondary = { href: "/harga/", label: "Lihat rincian harga" }, tight = false } = Astro.props;
+
+interface Props {
+  signupUrl: string;
+  secondary?: { href: string; label: string };
+  tight?: boolean;
+  showSteps?: boolean;
+}
+const {
+  signupUrl,
+  secondary = { href: "/harga/", label: "Lihat rincian harga" },
+  tight = false,
+  showSteps = true,
+} = Astro.props;
+
+const steps = [
+  "Daftar tanpa kartu kredit",
+  "Ditinjau tim TokoΦ",
+  "Isi rekening & produk",
+  "Bagikan alamat toko",
+] as const;
 ---
 
-<section class:list={["section closing", tight && "closing-tight"]} aria-labelledby="closing-title">
-  <PhiOrnament class="closing-phi" steps={7} />
-  <h2 id="closing-title" class="h2">Daftar sekarang, mulai jualan setelah disetujui.</h2>
-  <p class="lede">Tim TokoΦ meninjau toko baru lebih dulu. Setelah itu susun produk, atur pengiriman, dan bagikan alamat toko ke pembeli. Uji coba {PRICE.trialDays} hari tanpa kartu kredit.</p>
-  <div class="closing-actions">
-    <a href={signupUrl} class="btn btn-primary btn-lg">Coba gratis {PRICE.trialDays} hari</a>
-    <a href={secondary.href} class="btn btn-ghost btn-lg">{secondary.label}</a>
+<section class:list={["section closing-wrap", tight && "closing-tight"]} aria-labelledby="closing-title">
+  <div class="closing-band">
+    <PhiOrnament class="closing-phi" steps={7} />
+    <div class="closing-inner">
+      <h2 id="closing-title" class="h2">Daftar sekarang, mulai jualan setelah disetujui.</h2>
+      <p class="lede">Uji coba {PRICE.trialDays} hari tanpa kartu kredit dan 0% komisi penjualan. Setelah toko disetujui, susun katalog dan terima pesanan langsung ke rekening Anda.</p>
+      {showSteps && (
+        <ol class="closing-steps">
+          {steps.map((s, i) => <li><span aria-hidden="true">{i + 1}</span>{s}</li>)}
+        </ol>
+      )}
+      <div class="closing-actions">
+        <a href={signupUrl} class="btn btn-primary btn-lg">Coba gratis {PRICE.trialDays} hari</a>
+        <a href={secondary.href} class="btn btn-ghost btn-lg">{secondary.label}</a>
+      </div>
+    </div>
   </div>
 </section>
 
 <style>
-  .closing { position: relative; isolation: isolate; }
-  .closing .h2 { max-width: 34rem; }
-  .closing :global(.closing-phi) {
+  .closing-tight { padding-top: clamp(1rem, 3vw, 2rem); }
+  .closing-band {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(2.75rem, 6vw, 4.5rem) clamp(1.35rem, 4vw, 3rem);
+    border-radius: 1.75rem;
+    background: var(--color-tile);
+    text-align: center;
+  }
+  .closing-inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+  .closing-inner .h2 { max-width: 34rem; }
+  .closing-inner .lede { margin-top: 0; max-width: 42rem; }
+  .closing-band > :global(.closing-phi) {
     position: absolute;
-    z-index: -1;
-    right: 0;
-    top: 50%;
-    width: min(30rem, 38%);
-    translate: 0 -50%;
+    z-index: 0;
+    right: -3.5rem;
+    bottom: -4.5rem;
+    width: min(24rem, 36%);
     rotate: 180deg;
     color: var(--color-primary);
-    opacity: 0.16;
+    opacity: 0.1;
+    pointer-events: none;
   }
-  @media (max-width: 1023px) { .closing :global(.closing-phi) { display: none; } }
-  .closing-tight { padding-top: clamp(1rem, 3vw, 2.5rem); }
-  .closing-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
-  @media (max-width: 479px) { .closing-actions :global(.btn) { flex: 1 1 100%; } }
+  .closing-steps {
+    list-style: none;
+    margin: 0.4rem 0 0.25rem;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.55rem;
+  }
+  .closing-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.42rem 0.9rem 0.42rem 0.45rem;
+    border-radius: 999px;
+    background: var(--color-surface);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    box-shadow: 0 6px 18px -8px rgb(20 21 42 / 0.12);
+  }
+  .closing-steps span {
+    display: grid;
+    place-items: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-ink);
+    font: 700 0.8125rem/1 var(--font-mono);
+  }
+  .closing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.6rem;
+  }
+  @media (max-width: 759px) {
+    .closing-band { border-radius: 1.35rem; }
+    .closing-band > :global(.closing-phi) { display: none; }
+  }
+  @media (max-width: 479px) {
+    .closing-actions { width: 100%; }
+    .closing-actions :global(.btn) { flex: 1 1 100%; }
+  }
 </style>

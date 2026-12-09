@@ -325,9 +325,18 @@ site-search button[data-open-modal] kbd { margin-inline-start: auto; flex: none;
 
 /* Full-bleed bands (hero, ecosystem band, footer) must never create horizontal scroll. */
 body { overflow-x: clip; }
-/* Drop extra padding Starlight leaves under the footer band so the footer reaches the page bottom. */
-main:has(.tp-footer) { padding-bottom: 0; }
-.content-panel:has(.tp-footer) { padding-bottom: 0; }
+/* Drop extra padding Starlight leaves under the home full-bleed footer band so it reaches the bottom. */
+body:not([data-has-sidebar]) main:has(.tp-footer),
+body:not([data-has-sidebar]) .content-panel:has(.tp-footer) { padding-bottom: 0; }
+
+/* Wide article viewports (>= 72rem): Starlight shifts .sl-container flush-right (margin-inline: auto 0)
+   next to the TOC, creating an uneven left gutter. Centre the reading column + footer symmetrically
+   between the left sidebar and right TOC at every desktop width. */
+@media (min-width: 72rem) {
+  [data-has-sidebar] .main-pane .sl-container {
+    margin-inline: auto;
+  }
+}
 
 /* Prev/next: quiet links, not heavy cards (owner: "biar gak card bold"). */
 .pagination-links a {

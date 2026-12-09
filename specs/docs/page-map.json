@@ -3096,7 +3096,8 @@
           "data": [],
           "lib": [
             "identity",
-            "navigation"
+            "navigation",
+            "offer"
           ],
           "locals": false,
           "db": false,

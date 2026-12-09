@@ -1,13 +1,34 @@
 ---
-import { FEES, MIN_PAYOUT, PRICE } from "../lib/offer";
+// Open hairline fee transparency matrix (post-SOM ADR 0023 — zero retired platform-saldo rows,
+// zero legacy buyer-paid QRIS/VA platform fees).
+import { FEES, PRICE } from "../lib/offer";
 
 const rows = [
-  { what: "Langganan TokoΦ", who: "Anda", how: `${PRICE.monthly}/bulan, atau ${PRICE.annual}/tahun. Tidak ada potongan dari hasil penjualan barang.` },
-  { what: "Transfer bank ke rekening toko", who: "Tidak ada", how: "Tanpa biaya admin. Pembeli mentransfer langsung ke rekening bank toko Anda." },
-  { what: "QRIS & Virtual Account (plugin)", who: "Sesuai akun plugin", how: `Opsional lewat plugin payment gateway milik Anda sendiri (tarif standar QRIS ${FEES.qris}, Virtual Account ${FEES.va} bila diaktifkan).` },
-  { what: "Biaya COD", who: "Pembeli", how: `${FEES.cod}.` },
-  { what: "Ongkos kirim", who: "Pembeli", how: "Sesuai tarif kurir dan layanan yang dipilih pembeli saat checkout." },
-  { what: "Pencairan saldo lama", who: "Tidak ada", how: `Penjualan transfer bank masuk langsung ke rekening Anda. Riwayat saldo yang sudah tercatat tetap bisa ditarik mulai ${MIN_PAYOUT} tanpa biaya.` },
+  {
+    what: "Langganan TokoΦ",
+    who: "Anda",
+    how: `${PRICE.monthly}/bulan, atau ${PRICE.annual}/tahun. Tidak ada potongan dari hasil penjualan barang.`,
+  },
+  {
+    what: "Transfer Bank ke rekening toko",
+    who: "Tidak ada",
+    how: "Rp0 biaya admin. Pembeli mentransfer langsung ke rekening bank toko Anda.",
+  },
+  {
+    what: "QRIS & Virtual Account (plugin)",
+    who: "Sesuai akun gateway",
+    how: "Rp0 biaya dari TokoΦ. Opsional lewat plugin payment gateway milik Anda sendiri; tarif transaksi mengikuti penyedia gateway Anda.",
+  },
+  {
+    what: "Biaya COD",
+    who: "Pembeli",
+    how: `${FEES.cod}.`,
+  },
+  {
+    what: "Ongkos kirim",
+    who: "Pembeli",
+    how: "Sesuai tarif kurir dan layanan yang dipilih pembeli saat checkout.",
+  },
 ] as const;
 ---
 
@@ -15,7 +36,7 @@ const rows = [
   <table>
     <caption class="sr-only">Siapa membayar biaya apa</caption>
     <thead>
-      <tr><th scope="col">Biaya</th><th scope="col">Dibayar oleh</th><th scope="col">Besarnya</th></tr>
+      <tr><th scope="col">Komponen biaya</th><th scope="col">Dibayar oleh</th><th scope="col">Rincian</th></tr>
     </thead>
     <tbody>
       {rows.map((r) => (
@@ -27,27 +48,54 @@ const rows = [
       ))}
     </tbody>
   </table>
-  <p class="fees-note">Pembeli transfer langsung ke rekening Anda tanpa ditampung TokoΦ. Ongkir dan biaya COD/gateway hanya dipakai untuk kurir dan penyedia pembayaran terkait.</p>
+  <p class="fees-note">TokoΦ tidak menampung dana penjualan Anda. Pembayaran Transfer Bank masuk langsung ke rekening toko, transaksi plugin masuk ke akun payment gateway Anda, dan dana COD cair ke akun pengiriman toko.</p>
 </div>
 
 <style>
-  .fees table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
-  .fees th, .fees td { padding: 1rem 1rem 1rem 0; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; line-height: 1.55; }
-  .fees thead th { padding-block: 0.6rem; border-bottom-color: var(--color-ink); color: var(--color-muted); font-size: 0.8125rem; font-weight: 600; }
-  .fees tbody th { width: 30%; font-weight: 650; }
-  .fees .who { width: 9rem; }
+  .fees table { width: 100%; border-collapse: collapse; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .fees th, .fees td {
+    padding: 1.05rem 1.1rem 1.05rem 0;
+    border-bottom: var(--hairline-soft);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.55;
+  }
+  .fees thead th {
+    padding-block: 0.65rem;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-slate-soft);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .fees tbody th { width: 30%; font-weight: 650; color: var(--color-ink); }
+  .fees .who { width: 11rem; }
   .fees td:last-child { color: var(--color-muted); }
-  .who-tag { font-weight: 600; }
-  .who-tag.is-you { color: var(--color-primary-ink); }
-  .fees-note { margin-top: 1.25rem; max-width: 46rem; color: var(--color-muted); font-size: 0.875rem; line-height: 1.65; }
+  .who-tag { font-weight: 600; color: var(--color-ink); }
+  .who-tag.is-you {
+    display: inline-flex;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-ink);
+    font-size: 0.85rem;
+  }
+  .fees-note {
+    margin-top: 1.25rem;
+    max-width: 48rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
 
   @media (max-width: 699px) {
     .fees thead { display: none; }
     .fees table, .fees tbody, .fees tr, .fees th, .fees td { display: block; width: auto; }
-    .fees tr { padding-block: 1rem; border-bottom: 1px solid var(--color-line); }
+    .fees tr { padding-block: 1rem; border-bottom: var(--hairline-soft); }
     .fees th, .fees td { padding: 0; border: 0; }
     .fees tbody th, .fees .who { width: auto; }
-    .fees .who { margin-top: 0.2rem; font-size: 0.875rem; }
+    .fees .who { margin-top: 0.25rem; font-size: 0.875rem; }
     .fees .who::before { content: "Dibayar oleh: "; color: var(--color-muted); }
     .fees td:last-child { margin-top: 0.35rem; }
   }

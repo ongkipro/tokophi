@@ -1,5 +1,7 @@
 ---
-// Footer override: Starlight's prev/next pagination + calm site footer on a tinted band (no top border).
+// Footer override: Starlight's prev/next pagination + calm site footer.
+// Home (no sidebar): full-bleed tinted band. Article pages (with sidebar): hairline rule flush with
+// the centred article column so left/right margins stay strictly symmetric at every viewport width.
 import Default from "@astrojs/starlight/components/Footer.astro";
 
 const APP = "https://app.tokophi.com";
@@ -44,15 +46,20 @@ const cols = [
     inset: 0 calc(50% - 50vw) 0;
     background: var(--sl-color-gray-7, var(--sl-color-gray-6));
   }
-  :global([data-has-sidebar]) .tp-footer::before { inset-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); }
+  :global([data-has-sidebar]) .tp-footer {
+    margin-top: 3.5rem;
+    padding-block: 2rem 2.5rem;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  :global([data-has-sidebar]) .tp-footer::before { display: none; }
   .tp-footer-inner {
     display: grid;
     gap: 2rem 1.5rem;
     grid-template-columns: 1fr 1fr;
   }
   .tp-footer-brand { grid-column: 1 / -1; }
-  @media (min-width: 40rem) {
-    .tp-footer-inner { grid-template-columns: 1.6fr repeat(3, 1fr); }
+  @media (min-width: 44rem) {
+    .tp-footer-inner { grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr)); }
     .tp-footer-brand { grid-column: auto; }
   }
   .tp-footer-word {

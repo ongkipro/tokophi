@@ -1,55 +1,70 @@
 ---
 import type { Faq } from "../lib/faq";
 
-// A question list in native <details>: every answer is in the HTML, readable by people, crawlers and
-// AI answer engines without JavaScript. The page that renders it must also emit the FAQPage JSON-LD
-// from the SAME array (`faqJsonLd(items)`), so the structured data never says what the page does not.
 interface Props {
   id: string;
   title: string;
   items: readonly Faq[];
-  white?: boolean;
-  /** Drop the top padding when the previous section shares this background. */
   tight?: boolean;
 }
-const { id, title, items, white = false, tight = false } = Astro.props;
+const { id, title, items, tight = false } = Astro.props;
 ---
 
-<section class:list={["faq-band", white && "band band-white", tight && "is-tight"]} aria-labelledby={`${id}-title`}>
-  <div class="section faq">
-    <h2 id={`${id}-title`} class="h2">{title}</h2>
-    <div class="faq-list">
-      {items.map((f) => (
-        <details>
-          <summary>{f.q}</summary>
-          <p>{f.a}</p>
-        </details>
-      ))}
-    </div>
+{/* Borderless hairline accordion rows (adsbook.id FaqList pattern): zero boxes, crisp + -> x indicator. */}
+<section class:list={["section faq-sec", tight && "faq-tight"]} id={id} aria-labelledby={`${id}-title`}>
+  <h2 id={`${id}-title`} class="h2">{title}</h2>
+  <div class="faq-list">
+    {items.map((item) => (
+      <details>
+        <summary>{item.q}</summary>
+        <p>{item.a}</p>
+      </details>
+    ))}
   </div>
 </section>
 
 <style>
-  /* After a section that already ends in padding (Harga's fee table) the top padding would double. */
-  .faq { padding-top: clamp(4rem, 9vw, 7.5rem); }
-  .is-tight .faq { padding-top: 0; }
-  .faq-list { margin-top: clamp(1.5rem, 3vw, 2.25rem); max-width: 52rem; border-top: 1px solid var(--color-line); }
-  details { border-bottom: 1px solid var(--color-line); }
-  summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    min-height: 3.25rem;
-    padding-block: 0.9rem;
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--color-ink);
-    list-style: none;
+  .faq-tight { padding-top: clamp(1rem, 3vw, 2.25rem); }
+  .faq-list {
+    margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+    max-width: 52rem;
+    border-top: var(--hairline-soft);
   }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; flex-shrink: 0; font-size: 1.25rem; line-height: 1; color: var(--color-muted); }
-  details[open] summary::after { content: "−"; }
-  summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-  details p { padding-bottom: 1.1rem; max-width: 46rem; color: var(--color-muted); line-height: 1.65; }
+  .faq-list details { border-bottom: var(--hairline-soft); }
+  .faq-list summary {
+    position: relative;
+    padding: 1.25rem 2.75rem 1.25rem 0;
+    min-height: 3rem;
+    cursor: pointer;
+    list-style: none;
+    font-size: 1.03rem;
+    font-weight: 650;
+    line-height: 1.45;
+    color: var(--color-ink);
+    transition: color 0.16s ease;
+  }
+  .faq-list summary::-webkit-details-marker { display: none; }
+  .faq-list summary::after {
+    content: "+";
+    position: absolute;
+    right: 0.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-primary-ink);
+    transition: transform 0.2s ease;
+  }
+  .faq-list details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+  .faq-list summary:hover { color: var(--color-primary-ink); }
+  .faq-list details p {
+    padding: 0 2.5rem 1.35rem 0;
+    color: var(--color-muted);
+    font-size: 1rem;
+    line-height: 1.68;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .faq-list summary, .faq-list summary::after { transition: none; }
+  }
 </style>
