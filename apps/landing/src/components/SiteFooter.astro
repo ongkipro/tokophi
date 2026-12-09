@@ -1,7 +1,7 @@
 ---
 import { IDENTITY } from "../lib/identity";
-import { MARKETING_ROUTES, PANDUAN_URL } from "../lib/navigation";
-import { PRICE } from "../lib/offer";
+import { AFFILIATE_URL, MARKETING_ROUTES, PANDUAN_URL } from "../lib/navigation";
+import { COURIER_COUNT, PRICE } from "../lib/offer";
 
 interface Props {
   class?: string;
@@ -18,17 +18,15 @@ const demoUrl = import.meta.env.PUBLIC_DEMO_URL || "https://batiknusantara.tokop
 const year = new Date().getFullYear();
 ---
 
-{/* The page ends on the same ink as the pricing band: a closed frame, so the last screen does not
-    read as one more pale section. Facts only (no invented badges, no social icons we do not run). */}
+{/* Cohesive light porcelain footer (adsbook.id borderless gallery finish): stays bright and unified with the canvas. */}
 <footer class:list={["site-footer", "band", className]}>
   <div class="footer-top">
     <div class="footer-lead">
       <a href="/" class="wordmark" aria-label="TokoΦ, halaman utama">
         <span class="wordmark-text">Toko<span class="wordmark-phi">Φ</span></span>
       </a>
-      <p>Toko online dengan transfer bank langsung ke rekening Anda, COD, plugin QRIS &amp; Virtual Account, dan 10 kurir dalam satu Dashboard Seller.</p>
-      <p class="footer-price">Uji coba {PRICE.trialDays} hari, lalu {PRICE.monthly}/bulan. Tanpa komisi penjualan.</p>
-      <a href={signupUrl} class="btn btn-primary footer-cta">Coba gratis {PRICE.trialDays} hari</a>
+      <p>Toko online dengan Transfer Bank langsung ke rekening Anda, COD, plugin QRIS &amp; Virtual Account, program afiliasi, dan {COURIER_COUNT} kurir dalam satu Dashboard Seller.</p>
+      <p class="footer-price">Uji coba {PRICE.trialDays} hari, lalu {PRICE.monthly}/bulan. 0% komisi penjualan.</p>
     </div>
 
     <nav class="footer-group" aria-label="Produk">
@@ -41,6 +39,7 @@ const year = new Date().getFullYear();
       <ul>
         <li><a href={loginUrl}>Masuk seller</a></li>
         <li><a href={signupUrl}>Daftar toko baru</a></li>
+        <li><a href={AFFILIATE_URL}>Portal afiliator</a></li>
         <li><a href={demoUrl} rel="noopener">Toko demo</a></li>
       </ul>
     </nav>
@@ -48,7 +47,7 @@ const year = new Date().getFullYear();
     <nav class="footer-group" aria-label="Informasi">
       <p>Informasi</p>
       <ul>
-        <li><a href={PANDUAN_URL}>Panduan seller</a></li>
+        <li><a href={PANDUAN_URL}>Panduan TokoΦ</a></li>
         <li><a href="/kontak/">Kontak</a></li>
         <li><a href="/privasi/">Kebijakan Privasi</a></li>
       </ul>
@@ -63,53 +62,60 @@ const year = new Date().getFullYear();
 
 <style>
   .site-footer {
-    --footer-ink: #14152a;
-    margin-top: clamp(1rem, 3vw, 2.5rem);
-    /* Flush with the viewport bottom: cancel the shell's bottom padding. */
-    margin-bottom: calc(-1 * clamp(0.9rem, 2.6vh, 2.5rem));
-    padding-block: clamp(3.5rem, 7vw, 5.5rem) 1.75rem;
-    background: var(--footer-ink);
-    color: #e7e9fb;
+    margin-top: clamp(2rem, 5vw, 4rem);
+    padding-block: clamp(3.25rem, 6vw, 4.75rem) 2rem;
+    background: var(--color-tile);
+    border-top: var(--hairline-soft);
+    color: var(--color-muted);
   }
   .footer-top {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 0.6fr));
-    gap: clamp(2rem, 5vw, 4.5rem);
+    grid-template-columns: minmax(0, 1.65fr) repeat(3, minmax(0, 0.7fr));
+    gap: clamp(2rem, 5vw, 4rem);
   }
-  .footer-lead .wordmark-text { color: #fff; }
-  .footer-lead .wordmark-phi { color: #a9b0ff; }
-  .footer-lead p { max-width: 26rem; margin-top: 1rem; color: #b9bede; font-size: 0.9375rem; line-height: 1.7; }
-  .footer-lead .footer-price { color: #e7e9fb; font-weight: 550; }
-  .footer-cta { margin-top: 1.5rem; }
+  .footer-lead p {
+    max-width: 26rem;
+    margin-top: 0.9rem;
+    color: var(--color-muted);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+  .footer-lead .footer-price {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
 
-  .footer-group > p { color: #fff; font-size: var(--fs-small); font-weight: 700; }
-  .footer-group ul { display: grid; gap: 0.15rem; margin-top: 0.75rem; }
-  .footer-group a {
-    display: inline-block;
-    padding-block: 0.35rem;
-    color: #b9bede;
-    font-size: 0.9375rem;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 0.3em;
-    transition: color 0.18s ease, text-decoration-color 0.18s ease;
+  .footer-group > p {
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
-  .footer-group a:hover { color: #fff; text-decoration-color: #a9b0ff; }
+  .footer-group ul { display: grid; gap: 0.2rem; margin-top: 0.75rem; }
+  .footer-group a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    color: var(--color-muted);
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition: color 0.16s ease;
+  }
+  .footer-group a:hover { color: var(--color-primary-ink); text-decoration: underline; text-underline-offset: 3px; }
 
   .footer-bottom {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1.5rem;
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-    padding-top: 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    color: #9298c4;
-    font-size: 0.8125rem;
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    padding-top: 1.4rem;
+    border-top: var(--hairline-soft);
+    color: var(--color-muted);
+    font-size: 0.85rem;
   }
-  .host { color: #d6d9f5; font-family: var(--font-mono); font-size: 0.8rem; }
-
-  .site-footer :global(*:focus-visible) { outline-color: #a9b0ff; }
+  .host { color: var(--color-ink); font-family: var(--font-mono); font-size: 0.8rem; }
 
   @media (max-width: 1023px) {
     .footer-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -117,7 +123,6 @@ const year = new Date().getFullYear();
   }
   @media (max-width: 559px) {
     .footer-top { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
-    .footer-cta { width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .footer-group a { transition: none; }

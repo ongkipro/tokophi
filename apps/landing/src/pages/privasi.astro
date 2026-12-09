@@ -112,7 +112,7 @@ const description =
         </li>
         <li>
           Data yang Anda isi sendiri untuk menjalankan toko: alamat penjemputan paket, nomor
-          WhatsApp toko, rekening bank untuk pencairan dana, dan isi katalog Anda.
+          WhatsApp toko, rekening bank penerima transfer pembeli, dan isi katalog Anda.
         </li>
         <li>Riwayat tagihan dan pembayaran langganan TokoΦ.</li>
       </ul>
@@ -171,12 +171,19 @@ const description =
           Anda.
         </li>
         <li>
-          <strong>Mitra agregator pengiriman</strong> yang kami tunjuk, untuk menghitung tarif dan
-          menerbitkan resi. Yang diteruskan adalah data penerima dan alamat tujuan.
+          <strong>Mitra agregator pengiriman</strong> yang terhubung dengan akun pengiriman toko,
+          untuk menghitung tarif dan menerbitkan resi. Yang diteruskan adalah data penerima dan
+          alamat tujuan.
         </li>
         <li>
-          <strong>Mitra penyedia pembayaran</strong> yang kami tunjuk, untuk menerbitkan tagihan
-          (virtual account, QRIS) dan mencatat pelunasannya.
+          <strong>Mitra penyedia pembayaran</strong> — untuk menerbitkan tagihan langganan TokoΦ,
+          dan (khusus toko yang mengaktifkan plugin payment gateway akun sendiri) untuk menerbitkan
+          tagihan QRIS atau Virtual Account pesanan beserta status pelunasannya.
+        </li>
+        <li>
+          <strong>Layanan CRM pihak ketiga</strong> hanya pada toko yang pemiliknya secara sadar
+          mengaktifkan plugin sinkronisasi CRM. Pada toko yang tidak mengaktifkannya, tidak ada data
+          pesanan atau keranjang yang diteruskan ke CRM pihak ketiga.
         </li>
         <li>
           <strong>Penyedia infrastruktur</strong> (server, jaringan pengiriman konten) yang menjadi

@@ -8,6 +8,28 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-08 21:15 UTC] — LANDING-OVERHAUL-1209 (`P0-2`) · `apps/landing` (`tokophi.com`) Borderless Gallery v2 overhaul & post-SOM alignment (branch `feat/landing-overhaul-1209`, awaiting owner commit/PR/deploy approval) · Main Session
+- **Owner request:** study `adsbook.id` main landing page and overhaul `tokophi.com` and all inner pages so the homepage has zero overlapping sections, matches `adsbook.id` craft, and reflects 100% current TokoΦ product truth (`P0-2`).
+- **Architecture & UI/UX:**
+  - Adopted Borderless Gallery v2 tokens in `apps/landing/src/styles/global.css` (`#ffffff` canvas, borderless `#f4f5fb` porcelain tiles, diffused `--shadow-float`, full dark-mode parity, `--color-slate-soft: #555b7a` for ≥5.6:1 contrast, `16px` dominant body size, zero `<12px` micro-text) while preserving TokoΦ brand identity (Source Serif 4 display, indigo `#4f46e5`/`#4338ca`, subtle `PhiOrnament`).
+  - Replaced overlapping 9-section homepage (`Hero`, `FactRow`, `WorkflowStory`, `Ads`, `FeatureIndex`, `FeeTable`, `Pricing`, `Demo`, `Closing`) with 7 non-overlapping bands (`Hero` bare screen → 6-tile asymmetric `HomeBento` → 4-tab native-radio `ProductShowcase` → asymmetric `Pricing` stage → open hairline `FeeTable` → bezel-free `Demo` → centered `Closing` + light porcelain `SiteFooter`). Deleted `FactRow.astro`, `WorkflowStory.astro`, `Ads.astro`, `FeatureIndex.astro`.
+  - Upgraded `SiteHeader.astro` (non-sticky gallery bar, single crisp labels, outlined `Coba gratis` CTA, top-anchored mobile `<dialog>` with `01`–`05` hints), `Screen.astro` (retired fake macOS dots & 6px black bezel; widened phone frames to `26rem` for crisp 1440px legibility), and inner pages (`/fitur/`, `/pembayaran-pengiriman/`, `/harga/`, `/cara-kerja/`, `/demo/`, `/privasi/`).
+- **Product truth (`P0-2`) & assets:**
+  - Updated `apps/landing/src/lib/{offer,faq,navigation,screens,icons}.ts` to post-SOM truth (ADR 0023): Transfer Bank Rp0 default, BYOK payment gateway plugin Rp0 TokoΦ fee, COD 3,33% incl. PPN (min Rp2.775) across 6 Java provinces ≤ Rp2.000.000, **8 bookable couriers** (`SiCepat`, `JNE`, `J&T Express`, `Shopee Express (SPX)`, `AnterAja`, `SAP Express`, `Lion Parcel`, `ID Express`), live Program Afiliasi (`affiliate.tokophi.com`), optional per-store plugins in ADR 0004 neutral copy (zero vendor brand strings). Removed false claims ("Chat di toko", "Stok per lokasi", built-in CRM, "tanpa akun kurir terpisah", legacy `Tarik saldo` / `Rp 200.000` / buyer QRIS-VA platform fees, Cargo).
+  - Deleted 19 stale pre-SOM captures + orphan `storefront-demo-mobile.webp`; added crisp post-SOM captures (`seller-pesanan`, `seller-pengiriman-massal`, `seller-affiliate`, live `batiknusantara.tokophi.id` `storefront-checkout` showing SPX COD + Transfer bank Rp0 + COD, live matched `storefront-beranda-mobile` & `storefront-produk-mobile`), and re-rendered unclipped `apps/landing/public/og.png` from `apps/landing/design/og.html`. Regenerated `specs/docs/PAGE_MAP.md` + `specs/docs/page-map.json`; updated `apps/landing/DESIGN.md` (Pass 18) & `specs/docs/TASKS.md`.
+- **Verification:**
+  - `npm run check:landing`: 38 files, 0 errors, 0 warnings, 0 hints.
+  - `npm run build -w @tokophi/landing`: complete in 899ms.
+  - Vitest guards (11 files / 53 tests PASS): `ai-visibility`, `no-html-comments`, `som-public-copy`, `provider-label` (ADR 0004), `astro-cookie-dep`, `page-map-fresh`, `raw-palette-ratchet`, `no-conflict-markers`, `public-repo-hygiene`, `security-headers`, `release-guards`.
+  - `ui-audit check` across all 6 routes (`/`, `/fitur/`, `/pembayaran-pengiriman/`, `/harga/`, `/cara-kerja/`, `/demo/`): **0 FAIL** on every route (`34–37 PASS`).
+  - Playwright browser verification (1440px light+dark & 390px light): `showcaseTabs`, `pricingToggle`, `mobileMenu` ALL PASS, 0 console/page errors, 0 broken images, 0 horizontal overflow.
+  - Independent visual review (`ai-ask claude`, 3 rounds): Round 1 `REVISE` (9 findings) → Round 2 `REVISE` (3 findings) → Round 3 **`Verdict: PASS`** (zero regressions).
+  - Not committed, pushed, or deployed yet (awaiting owner approval).
+
+### [2026-12-08 21:08 UTC] — DEPLOY `95f5ddc0` (PR #557 `P0-3` Panduan TokoΦ complete overhaul) live · Main Session
+- **Merged & deployed:** PR `#557` (`feat/panduan-overhaul-1209`) CI 7/7 green → squashed to `main` `95f5ddc0d3d8ffbf55a561de07b8e5b6c8b0f607`; Coolify deployment `tox1ttrk8jnxr7gkgzugjoar` finished `2026-12-08T21:07:22Z`.
+- **Live verification:** all 7 app containers (`docs`, `admin`, `super-admin`, `storefront`, `landing`, `account`, `affiliate`) running `95f5ddc0` and `(healthy)`, `migrate` + `seed` `Exited (0)`. HTTP 200 confirmed on `https://panduan.tokophi.com/`, `/tampilan/plugin/`, `/afiliasi/`, `/akun-pembeli/`, `/promo/`, `/uang/saldo-dan-penarikan/`. `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` **exit 0** (disk 33% / 60GB free, watchdog heartbeat 42s). Merged worktree `panduan-1209` removed.
+
 ### [2026-12-08 20:30 UTC] — VOLUM-UI-1208 · Seller + Super Admin on the volum-admin contract, product text limits (branch `feat/volum-ui-1208`) · Main Session
 - Owner: "review lalu sempurnakan" (volum-admin look for pages, menus, columns, sidebar, headlines), icons without "AI slop", then
   "judul produk maksimal 70 karakter termasuk spasi, short deskripsi maksimal 180".

@@ -1,0 +1,211 @@
+---
+// Interactive 4-panel product showcase replacing the repetitive 5-screen vertical wall.
+// Uses native radio inputs + CSS :has() with a tiny progressive script fallback for non-:has() browsers.
+import Icon from "../Icon.astro";
+import Screen from "../Screen.astro";
+import type { ScreenName } from "../../lib/screens";
+
+interface Panel {
+  id: string;
+  tab: string;
+  title: string;
+  desc: string;
+  points: readonly string[];
+  screen: ScreenName;
+  narrow?: ScreenName;
+  alt: string;
+}
+
+const panels: readonly Panel[] = [
+  {
+    id: "builder",
+    tab: "Store Builder",
+    title: "Rancang tampilan toko tanpa coding",
+    desc: "Atur beranda, kategori, dan halaman produk dari 14 jenis bagian dengan warna, logo, serta pasangan huruf brand Anda.",
+    points: [
+      "Pratinjau langsung tampilan desktop dan ponsel",
+      "SEO bawaan: sitemap, data terstruktur, gambar WebP otomatis",
+      "Langsung tampil di namatoko.tokophi.id atau domain sendiri",
+    ],
+    screen: "seller-store-builder",
+    narrow: "seller-store-builder-narrow",
+    alt: "Store Builder TokoΦ menampilkan susunan beranda toko demo dengan daftar bagian yang bisa ditambahkan",
+  },
+  {
+    id: "pesanan",
+    tab: "Pesanan & Keuangan",
+    title: "Pesanan, pembayaran, dan afiliasi di satu layar",
+    desc: "Setiap pesanan menampilkan metode bayar (Transfer Bank, COD, atau plugin QRIS/VA), status pengiriman, serta lencana komisi afiliasi bila ada.",
+    points: [
+      "Konfirmasi Transfer Bank satu klik lewat tombol Tandai lunas",
+      "Filter cepat berdasarkan tab status, kurir, dan metode bayar",
+      "Ringkasan omzet 30 hari dan rincian transaksi harian di menu Keuangan",
+    ],
+    screen: "seller-pesanan",
+    alt: "Halaman Pesanan Saya di Dashboard Seller TokoΦ menampilkan daftar pesanan Transfer Bank dan lencana komisi afiliasi",
+  },
+  {
+    id: "kirim",
+    tab: "Pengiriman Massal",
+    title: "Booking kurir dan cetak label sekaligus",
+    desc: "Proses puluhan pesanan siap kirim dalam sekali klik, ambil nomor resi otomatis saat kurir menerima, lalu cetak label thermal.",
+    points: [
+      "Filter pesanan satuan (Bijian) atau paket (Bundling)",
+      "Status pelacakan kurir diperbarui berkala secara otomatis",
+      "Pembatalan dan paket retur tercatat rapi di riwayat pesanan",
+    ],
+    screen: "seller-pengiriman-massal",
+    alt: "Halaman Pengiriman Massal di Dashboard Seller TokoΦ untuk booking kurir, ambil resi, dan cetak label thermal",
+  },
+  {
+    id: "iklan",
+    tab: "Pemasaran & Afiliasi",
+    title: "Pantau hasil iklan dan kelola kreator afiliasi",
+    desc: "Hitung pesanan dan omzet dari Meta, TikTok, dan Google Ads berdasarkan data pesanan toko Anda sendiri, plus buka program afiliasi toko.",
+    points: [
+      "Pixel + konversi server (CAPI, Events API, GA4) dari satu halaman",
+      "Setujui pendaftar afiliasi, atur persentase komisi, dan unduh CSV",
+      "Aktifkan plugin sinkronisasi CRM opsional untuk tim CS",
+    ],
+    screen: "seller-affiliate",
+    alt: "Halaman Affiliate di Dashboard Seller TokoΦ menampilkan ringkasan afiliator aktif, pendaftar menunggu, dan komisi siap dibayar",
+  },
+] as const;
+---
+
+<section class="section showcase" id="cara-kerja" aria-labelledby="showcase-title" data-showcase>
+  <div class="showcase-head">
+    <h2 id="showcase-title" class="h2">Lihat tampilan asli sebelum mendaftar.</h2>
+    <p class="lede">Semua layar di bawah diambil langsung dari Dashboard Seller yang sedang berjalan — pilih tab untuk melihat tiap alur kerja.</p>
+  </div>
+
+  <div class="showcase-tabs" role="radiogroup" aria-label="Pilih tampilan Dashboard Seller">
+    {panels.map((p, i) => (
+      <label class="tab">
+        <input type="radio" name="showcase-tab" value={p.id} checked={i === 0} />
+        <span>{p.tab}</span>
+      </label>
+    ))}
+  </div>
+
+  <div class="showcase-panels">
+    {panels.map((p, i) => (
+      <div class="panel" data-panel={p.id} data-active={i === 0 ? "true" : undefined}>
+        <div class="panel-copy">
+          <h3>{p.title}</h3>
+          <p class="panel-desc">{p.desc}</p>
+          <ul>
+            {p.points.map((pt) => <li><Icon name="check" size={16} /><span>{pt}</span></li>)}
+          </ul>
+        </div>
+        <div class="panel-media">
+          <Screen name={p.screen} narrow={p.narrow} alt={p.alt} sizes="(min-width: 1024px) 62vw, 94vw" />
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-showcase]")) {
+    root.addEventListener("change", (event) => {
+      const input = event.target as HTMLInputElement;
+      if (input.name !== "showcase-tab") return;
+      for (const panel of root.querySelectorAll<HTMLElement>("[data-panel]")) {
+        if (panel.dataset.panel === input.value) panel.dataset.active = "true";
+        else delete panel.dataset.active;
+      }
+    });
+  }
+</script>
+
+<style>
+  .showcase-head { max-width: 44rem; }
+
+  .showcase-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: clamp(1.75rem, 3.5vw, 2.25rem);
+    padding: 0.35rem;
+    border-radius: 1rem;
+    background: var(--color-tile);
+  }
+  .tab { position: relative; cursor: pointer; }
+  .tab input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .tab span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.45rem 1.05rem;
+    border-radius: 0.72rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-muted);
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .tab:hover span { color: var(--color-ink); }
+  .tab input:checked + span {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 2px 8px -2px rgb(20 21 42 / 0.1);
+  }
+  .tab input:focus-visible + span {
+    outline: 2px solid var(--color-primary-ink);
+    outline-offset: 2px;
+  }
+
+  .showcase-panels { margin-top: clamp(1.75rem, 3vw, 2.5rem); }
+  .panel {
+    display: none;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: clamp(1.75rem, 4.5vw, 3.5rem);
+    align-items: center;
+  }
+  .showcase:has(input[value="builder"]:checked) .panel[data-panel="builder"],
+  .showcase:has(input[value="pesanan"]:checked) .panel[data-panel="pesanan"],
+  .showcase:has(input[value="kirim"]:checked) .panel[data-panel="kirim"],
+  .showcase:has(input[value="iklan"]:checked) .panel[data-panel="iklan"] {
+    display: grid;
+  }
+  @supports not selector(:has(*)) {
+    .panel[data-active="true"] { display: grid; }
+  }
+
+  .panel-copy { display: grid; gap: 0.9rem; align-content: start; }
+  .panel-copy h3 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.4rem, 1.2rem + 0.75vw, 1.8rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+  .panel-desc { color: var(--color-muted); font-size: 1rem; line-height: 1.68; }
+  .panel-copy ul {
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 1rem 0 0;
+    border-top: var(--hairline-soft);
+    display: grid;
+    gap: 0.65rem;
+  }
+  .panel-copy li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.96875rem;
+    line-height: 1.55;
+    color: var(--color-ink);
+  }
+  .panel-copy :global(svg) { flex: none; margin-top: 0.2rem; color: var(--color-primary-ink); }
+  .panel-media { min-width: 0; }
+
+  @media (max-width: 959px) {
+    .panel { grid-template-columns: 1fr; }
+    .panel-media { order: -1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tab span { transition: none; }
+  }
+</style>

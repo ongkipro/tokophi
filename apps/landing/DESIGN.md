@@ -14,11 +14,7 @@ section.
   pixels, WhatsApp-first identity); no analytics were supplied.
 - **Job:** decide whether TokoΦ can run their store end to end, what it costs them AND their buyers,
   and whether it is safe to try.
-- **Sequence:** what is it (hero) → does it cover my workflow (real screens, step by step) → does it
-  help my ads (marketing) → what exactly is included (feature index) → what does it cost, who pays
-  which fee (fees + pricing) → can I see a real store (demo) → start trial. (A FAQ section was built
-  and removed on the owner's call, 2026-10-11: "faq sepertinya belum perlu". The facts it carried —
-  COD limits, review on signup, read-only grace — live in the fact row and the pricing panel.)
+- **Sequence (Borderless Gallery v2, 2026-12):** what is it (hero + real Seller screen) → whole store at a glance (6-tile asymmetric borderless bento covering payments, Store Builder, 8 couriers/COD, ads/WA recovery, affiliate programme, operations) → real UI proof (4-tab interactive Dashboard Seller showcase: Store Builder, Pesanan & Keuangan, Pengiriman Massal, Pemasaran & Afiliasi) → pricing (asymmetric cycle switcher + flat all-in-one value panel) → radical fee transparency ("Siapa membayar apa") → buyer experience (bezel-free demo storefront) → closing CTA with 4 post-signup steps. FAQ lives on `/harga/` (8 items) and `/pembayaran-pengiriman/` (6 items), paired 1:1 with `FAQPage` JSON-LD.
 - **One primary action:** "Coba gratis 3 hari" → `app.tokophi.com/daftar`. Secondary: "Lihat toko
   demo". No WhatsApp CTA (owner invariant). The platform number exists since 2026-10-14 and appears only as contact information on /kontak and /privasi, never as a button.
 
@@ -27,26 +23,22 @@ section.
 | Claim | Source of truth |
 |---|---|
 | Price (ADR 0020, 2026-11): 3-day trial, Rp178.500/month from the first invoice (no first-month promo), Rp1.713.600/year (= Rp142.800/month, monthly × 12 − 20%), first annual payment straight after trial = 13 months, a signup/referral code may discount the first invoice once, 3-day grace then read-only, storefront stays up | `packages/lib/src/billing.ts` (`BILLING`, `quote`) |
-| Buyer-paid fees: QRIS 0,7% of goods, VA Rp3.000 (BCA Rp6.500), COD 3% (min Rp2.500) + PPN 11% on the fee | `packages/lib/src/payment-fees.ts`, `specs/docs/FINANCE.md` |
-| Live channels: QRIS + VA BCA/BNI/BRI/Mandiri/Permata | BUILD-LOG 2026-09-23; e-wallet/minimarket exist in code but are OFF — never claimed |
-| COD: merchant opt-in, SPX only, 6 provinces, ≤ Rp2.000.000 | `apps/admin/lib/cod.ts` |
-| 10 couriers, live rates from the seller's pickup address, bulk booking, waybill auto-filled every 15 min, thermal labels | `packages/lib/src/couriers.ts`, `apps/admin/lib/actions/shipping.ts`, `api/cron/tracking` |
-| Withdrawal: min Rp200.000, no fee, reviewed by hand | `/saldo` screen (captured), FINANCE.md |
-| Pixels Meta/TikTok/Google + server-side, feeds Google/TikTok | `lib/capi.ts`, `/pemasaran` screen (captured) |
-| Store Builder 14 section types, 5 font pairings, 3 tones | `packages/sections/src/registry.ts`, `packages/lib/src/theme.ts` |
-| Custom domain, chat, landing page COD form, vouchers + flash sale, abandoned-cart WA links, CRM, 6 team roles, 2FA | feature inventory 2026-10-11 (code on `main`) |
+| Seller-owned money (post-SOM ADR 0023, 2026-12): TokoΦ holds zero sales proceeds and charges 0% sales commission. Default payment is direct Bank Transfer to the seller's own bank account (Rp0 fee); optional QRIS & Virtual Account (BCA/BNI/BRI/Mandiri/Permata) via the seller's own payment gateway plugin (Rp0 TokoΦ fee, gateway rate applies); COD settles directly into the store's own shipping account. | `specs/docs/FINANCE.md`, `apps/admin/lib/plugins/`, `apps/landing/src/lib/offer.ts`, `test/som-public-copy.test.ts` |
+| Buyer-paid COD fee: 3,33% including PPN (3% + 11% PPN), min Rp2.775, calculated on goods + shipping, shown separately before checkout submission | `apps/admin/lib/cod.ts`, `apps/landing/src/lib/offer.ts` |
+| COD: merchant opt-in per store, SPX Standard active by default (other COD-capable couriers configurable in Pengaturan → Pengiriman), 6 Java provinces, ≤ Rp2.000.000 per order | `apps/admin/lib/cod.ts`, `packages/lib/src/mengantar.ts` |
+| 8 bookable expedition couriers (SiCepat, JNE, J&T Express, Shopee Express (SPX), AnterAja, SAP Express, Lion Parcel, ID Express), live rates from seller pickup address, bulk booking (Bijian/Bundling), auto waybill & tracking sync, thermal labels | `packages/lib/src/mengantar.ts` (`scheduledPickup` bookable map), `apps/admin/lib/actions/shipping.ts`, `apps/landing/src/lib/offer.ts` |
+| Pixels Meta/TikTok/Google + server-side (CAPI, Events API, GA4), catalog feeds (Google Merchant, Meta, TikTok), COD landing page builder (`/lp`, `/promo`), vouchers, flash sale, abandoned-cart WhatsApp recovery | `apps/admin/lib/capi.ts`, `/pemasaran`, `apps/storefront` |
+| Store affiliate programme (ADR 0022): built-in per-store/per-product commission, 30-day `?ref=` attribution, hold window, CSV export, dedicated affiliate portal (`affiliate.tokophi.com`) | `apps/affiliate/`, `apps/admin/app/(admin)/affiliate/` |
+| First-party optional per-store plugins (ADR 0021): BYOK payment gateway plugin (QRIS/VA) and optional CRM sync plugin, off by default, activated in Toko Online → Plugin | `apps/admin/lib/plugins/` (provider names kept neutral in shopper/landing copy per ADR 0004 `packages/lib/src/provider-label.test.ts`) |
+| Store Builder 14 section types, 5 font pairings, 3 tones, custom domain + automatic SSL, blog & static pages, 6 team roles + 2FA, unlimited products & variants, PO stock purchasing, inventory tracking, customer reviews & segments | `packages/sections/src/registry.ts`, `packages/lib/src/theme.ts`, `apps/admin/lib/rbac-policy.ts` |
 | New signups are reviewed before the store can be edited | `apps/admin/lib/provision.ts` (store created suspended, pending review) |
 | "Tanpa kartu kredit" | `apps/admin/app/daftar/daftar-form.tsx` — signup asks store, account, owner and pickup-address fields only; subscription is billed later by Virtual Account (`billing.ts`) |
-| "Tanpa batas jumlah produk" | No product-count limit exists in code (searched `apps/`, `packages/` 2026-10-11 for product caps; the only `MAX_PRODUCTS` is the storefront search palette's 6 rows) |
-| Photos converted to WebP | Product editor states "Maks 2MB per gambar · otomatis dikonversi ke WebP" (`design/shots/produk-editor.png`); `apps/admin/lib/image-store.ts` |
+| "Tanpa batas jumlah produk" | No product-count limit exists in code (`apps/`, `packages/`) |
+| Photos converted to WebP | Product editor states "Maks 2MB per gambar · otomatis dikonversi ke WebP"; `apps/admin/lib/image-store.ts` |
 | Store PPN: prices with or without tax | `packages/lib/src/tax.ts`, Pengaturan → Pajak |
-| Orders turn paid automatically when the payment provider confirms (no transfer-proof matching) | `apps/admin/app/api/public/pay/callback/route.ts` (provider callback marks the payment and order paid; idempotent, exact-amount gate) |
-| Checkout shows QRIS, Virtual Account (Permata, BCA, BNI, BRI, Mandiri) and COD once a kecamatan is chosen | `design/shots/sf-checkout-bayar.png`, live demo checkout 2026-10-12 |
-| Storefront SEO: sitemap, JSON-LD, light images | `apps/storefront/src/pages/sitemap*`, `robots.txt.ts`, JSON-LD in PDP/collection pages, `imageSrcSet` (AGENTS.md "Storefront performance") |
+| Storefront SEO: sitemap, JSON-LD, light images | `apps/storefront/src/pages/sitemap*`, `robots.txt.ts`, JSON-LD in PDP/collection pages, `imageSrcSet` |
 
-**Never claim:** affiliate programme, buyer accounts, e-wallet/minimarket/manual transfer, COD on
-other couriers or nationwide, product import, email/WhatsApp notifications, buyer-submitted reviews,
-refunds, on-demand instant couriers (GoSend/Grab-style; the same-day and next-day KiriminAja services in Pengaturan are real and may appear), AI copywriting, customer counts, testimonials, ratings.
+**Never claim:** buyer accounts (dormant/503 until owner enables `BUYER-ACCOUNT-ENABLE`), platform escrow/withdrawal balances (`Tarik saldo`, `Rp200.000` minimum payout — retired in SOM), legacy TokoΦ-managed QRIS/VA fee quotes (`0,7%`, `Rp3.000`/`Rp6.500`), in-store live chat (removed), multi-location stock (not built), built-in CRM (CRM is an optional external sync plugin), vendor brand names in public copy (ADR 0004: never name `KiriminAja`, `AutoLaris`, `Mengantar`, `Kelola CRM`), e-wallet/minimarket, COD nationwide, Cargo/Instant/Same-Day couriers (only Reguler/Ekonomi across 8 couriers are bookable), product import, bulk marketing email, AI copywriting, customer counts, testimonials, ratings.
 
 ## Reference evidence
 
@@ -124,21 +116,25 @@ SEO 100, LCP 2.4 s, TBT 0 ms, CLS 0; /fitur 99/100/100/100 (was 92 on home with 
 bundles: 0 files (only the inline menu script and JSON-LD remain). Scroll-driven settle verified in
 Chrome: opacity 0 below the fold → 0.91 entering → 1 once in view.
 
-## Page anatomy — homepage (`/`)
+### Borderless Gallery v2 refinement (2026-12-09 — owner: align craft with `adsbook.id` without overlapping homepage sections)
+
+- **Canvas & Depth:** Pure `#ffffff` canvas with soft porcelain `#f4f5fb` borderless tiles (`border: 0`, `border-radius: 1.5rem`) and subtle diffused float shadows (`--shadow-float`) for interactive previews and screenshots — retiring outer card borders, fake macOS browser window dots, heavy `6px` black phone bezels, and the heavy dark `#14152a` pricing/footer bands so the entire site breathes in one cohesive gallery rhythm (with full `prefers-color-scheme: dark` parity).
+- **Zero-overlap Homepage Architecture (7 crisp bands):** Consolidated the old 9-section ~10,000px vertical wall (`Hero` + `FactRow` + 5-step `WorkflowStory` + `Ads` + `FeatureIndex` + `FeeTable` + `Pricing` + `Demo` + `Closing`) where checkout, shipping, and marketing repeated 3× into 7 non-overlapping bands: `Hero` → `HomeBento` (6 asymmetric tiles covering every capability once) → `ProductShowcase` (4-tab native radio real-UI gallery) → `Pricing` (asymmetric executive cycle switcher + flat all-in-one value panel) → `FeeTable` (open hairline transparency matrix) → `Demo` (bezel-free storefront preview) → `Closing` (centered porcelain band with 4 post-signup steps & corner Φ spiral) + light porcelain `SiteFooter`.
+- **Header & Mobile Menu:** Non-sticky gallery header with outlined secondary `Coba gratis` CTA (preserving one solid primary CTA per viewport) and single clean navigation labels (`Fitur`, `Cara kerja`, `Bayar & kirim`, `Harga`, `Demo`); mobile `<dialog>` opens as a top-anchored floating card with `01`–`05` index + one-line route hints.
+- **Typography & Contrast:** Source Serif 4 display (`-0.02em` tracking) + system sans (`16px` dominant body size), `--color-slate-soft` darkened to `#555b7a` (≥5.6:1 on `#f4f5fb`), zero `<12px` micro-text.
+
+## Page anatomy — homepage (`/`, Borderless Gallery v2)
 
 | # | Section | Content | Layout (wide → narrow) |
 |---|---|---|---|
-| S1 | Header | Logo, Fitur, Harga, Cara kerja, Bayar dan kirim, Demo, Masuk, **Coba gratis** (FAQ link removed with the FAQ section; the old `/faq/` page still exists, unlinked from the menus) | Sticky, compact. Narrow: logo + CTA + menu button opening a native `<dialog>` (replaces the React Sheet) |
-| S2 | Hero (phone overlay removed in pass 5: it covered table columns; the buyer view lives in step 3 and the demo) | H1 + one-sentence promise naming the jobs (domain sendiri, QRIS/VA/COD, 10 kurir, tanpa akun PG/kurir sendiri); CTAs; price line "Rp178.500/bulan setelah uji coba (hemat 20% tahunan) · tanpa komisi penjualan" (ADR 0020; was the Rp50.000 first-month line) | Text left 5/12, Produk screenshot right bleeding off-canvas with the mobile PDP overlapping. Narrow: text, CTAs, price line, then the screenshot cropped |
-| S3 | Fact row | 4 verified facts with an icon each: QRIS + VA 5 bank · 10 kurir, ongkir otomatis · COD lewat SPX · 0% komisi penjualan | One hairline-separated row; 2×2 on narrow. Text, not stat cards |
-| S4 | Alur kerja (5 steps) | Susun katalog → Rancang tampilan toko → Pembeli checkout tanpa akun → Kirim massal, resi otomatis → Saldo & pencairan | One row per step: copy 4/11 left, its real screenshot 7/11 right; stacked on narrow |
-| S5 | Untuk yang beriklan | Full-width Pemasaran screenshot (per-channel orders/revenue), then a 3-column list: pixel + server-side Meta/TikTok/Google, feed katalog, landing page form COD, voucher & flash sale, keranjang ditinggal via WhatsApp, chat | White band; screenshot full width, list 3 → 2 → 1 columns |
-| S6 | Semua fitur | Grouped plain lists (Toko & tampilan · Penjualan & pembayaran · Pengiriman · Pemasaran · Operasional & tim) + link "Lihat rincian fitur" | Multi-column text lists, no cards |
-| S7 | Biaya transparan | "Siapa membayar apa" table: langganan (seller) · biaya pembayaran (pembeli, di checkout) · ongkir (pembeli, tarif kurir) · pencairan saldo (gratis, min Rp200.000) | Real `<table>`; narrow: stacked definition rows |
-| S8 | Harga | One plan "TokoΦ — semua fitur". Bulanan/Tahunan switch (native radios + CSS `:has`, no JS). Includes list, trial terms, grace/read-only rule, review-before-edit note | Ink band; price panel left, includes list right. Narrow: stacked |
-| S9 | Toko demo | Storefront mobile screenshot + link to `batiknusantara.tokophi.id` | White band; two columns / stacked |
-| S11 | Penutup | Short restatement + primary CTA + secondary "Lihat harga" | Left-aligned band |
-| S12 | Footer | Routes, Masuk, Kontak, Privasi, © | Existing structure |
+| S1 | Header | Logo `TokoΦ`, 5 clean nav items (`Fitur`, `Cara kerja`, `Bayar & kirim`, `Harga`, `Demo`), `Masuk`, outlined `Coba gratis` | Non-sticky gallery header. Narrow: logo + outlined CTA + menu button opening a top-anchored native `<dialog>` with `01`–`05` index + hints |
+| S2 | Hero | Serif H1 ("Toko online lengkap, dari pembayaran sampai pengiriman."), post-SOM one-sentence promise (Transfer Bank langsung, COD, plugin QRIS/VA akun sendiri, 8 kurir), primary `Coba gratis 3 hari` + ghost `Lihat toko demo`, two verified check terms, bezel-free Produk Seller screen | Text left 11fr, bezel-free pedestal right 13fr with subtle Φ ornament. Narrow: stacked cleanly |
+| S3 | HomeBento | 6 asymmetric borderless porcelain tiles (`span-7`, `span-5`, `3× span-4`, `span-12` summary with 4 real capability figures) covering payments, Store Builder/domain, 8 couriers/COD, ads/LP/WA recovery, affiliate programme, and team/operations — zero duplication | 12-col asymmetric grid → 2-col tablet → 1-col mobile |
+| S4 | ProductShowcase | 4-tab native radio interactive showcase (`Store Builder`, `Pesanan & Keuangan`, `Pengiriman Massal`, `Pemasaran & Afiliasi`) pairing 3 bullet points with full-size real post-SOM Seller captures | Tabs strip + 4fr copy / 7fr bezel-free screen → stacked |
+| S5 | Pricing | Asymmetric pricing stage: `Tahunan` (default, hemat 20%, 13 bulan bonus) vs `Bulanan` native radio rows (5fr) + porcelain All-in-One value panel (7fr) with 6 included items + review note | 5fr / 7fr → stacked |
+| S6 | FeeTable | Open hairline "Siapa membayar apa" table (Langganan TokoΦ, Transfer Bank Rp0, Plugin QRIS/VA Rp0 dari TokoΦ, Biaya COD 3,33% min Rp2.775, Ongkos kirim) + post-SOM direct-funds note | Semantic `<table>` → stacked rows on mobile |
+| S7 | Demo | Storefront demo (`batiknusantara.tokophi.id`) beside bezel-free mobile PDP capture with smooth bottom fade | 5fr copy / 6fr pedestal → stacked |
+| S8 | Closing & Footer | Centered borderless porcelain band with 4 post-signup steps in one balanced row + primary/secondary CTAs + subtle corner Φ spiral, followed by cohesive light porcelain 4-column footer (incl. `Portal afiliator` & `Panduan TokoΦ`) | Centered band + 4-col footer → stacked |
 
 States: CTA links only (no forms on this page). The pricing switch is keyboard-operable radios with a
 visible focus ring; with `:has` unsupported, both prices render (no hidden price).
@@ -455,3 +451,13 @@ Pass 17 (2026-10-14, owner supplied the operator's identity; testimonials NOT ad
 - /privasi: with identity complete the pending notice no longer shows, but no counsel has reviewed
   the text (owner: still beta), so a one-line muted "Versi beta … belum ditinjau oleh penasihat
   hukum" note sits under the lede.
+
+Pass 18 (2026-12-09, branch `feat/landing-overhaul-1209` — Borderless Gallery v2 + post-SOM P0-2 overhaul; independent review `claude` Round 1 REVISE → Round 2 REVISE → Round 3 PASS):
+- Adopted Borderless Gallery v2 craft informed by `adsbook.id` (`#ffffff` canvas, borderless `#f4f5fb` porcelain tiles, diffused `--shadow-float`, full dark-mode parity) while keeping 100% TokoΦ identity (Source Serif 4 display, indigo `#4f46e5`/`#4338ca`, subtle Φ golden spiral).
+- Eliminated homepage content overlap by consolidating the legacy 9-section ~10,000px vertical wall into 7 non-overlapping bands (`Hero` → 6-tile asymmetric `HomeBento` → 4-tab native-radio `ProductShowcase` → asymmetric `Pricing` stage → open hairline `FeeTable` → bezel-free `Demo` → centered `Closing` + light porcelain `SiteFooter`). Deleted 4 retired home components (`FactRow`, `WorkflowStory`, `Ads`, `FeatureIndex`) and 19 obsolete pre-SOM screenshots (`seller-saldo*`, `seller-cod*`, `seller-jasa-kirim*`, legacy `storefront-checkout-{qris,va,cod,kecamatan}*`, orphan `storefront-demo-mobile.webp`).
+- Closed `P0-2` across all pages (`/`, `/fitur/`, `/pembayaran-pengiriman/`, `/harga/`, `/cara-kerja/`, `/demo/`, `/privasi/`): removed disabled/unbuilt claims ("Chat di toko", "Stok per lokasi", built-in CRM, "tanpa akun kurir terpisah", legacy `Tarik saldo` / `Rp 200.000` min payout / buyer-paid QRIS/VA platform fees, Cargo/Next Day); corrected courier count to 8 bookable couriers (`packages/lib/src/mengantar.ts`); added live Program Afiliasi (`affiliate.tokophi.com`) and optional per-store plugins in provider-neutral copy (`provider-label.test.ts` ADR 0004 green).
+- Independent visual review (`ai-ask claude`, 3 rounds):
+  - Round 1 (`REVISE`, 9 findings) fixed: removed legacy `Riwayat saldo platform` copy and renamed `#saldo` → `#keuangan`; replaced top-only checkout form capture with live `batiknusantara.tokophi.id` payment capture showing SPX COD Rp 5.700 + Transfer bank (tanpa biaya admin) + Bayar di Tempat (COD) + Total Rp 115.700; made `/pembayaran-pengiriman` Pesanan & Pengiriman Massal full-width; removed hero porcelain frame-in-frame (`bare`) and tightened hero-to-bento spacing; re-rendered `og.png` unclipped; updated `/demo` beranda & PDP captures from live storefront (model face whole, star ratings omitted); added `showSteps={false}` on `/cara-kerja` Closing + 2-column `"Setelah toko berjalan"`; swapped repeated `/fitur` Produk capture for `seller-produk-editor`; removed bento `01–06` mono labels and muddy dark-mode mask fade.
+  - Round 2 (`REVISE`, 3 findings) fixed: removed `seller-keuangan` capture (whose demo data had Omzet == Hasil bersih) and replaced `/pembayaran-pengiriman#keuangan` with a balanced 2×2 summary flowing into `FeeTable`; tightened checkout crop (`780×1190`) and widened phone frames to `26rem` (`~414px`) so checkout text renders crisp at 1440px; aligned both `/demo` phone bottoms on a single baseline (`y≈1167px`).
+  - Round 3 (`Verdict: PASS`): all 3 items confirmed resolved, zero regressions.
+- Automated & browser verification: `npm run check:landing` (38 files, 0 errors/warnings/hints), `npm run build -w @tokophi/landing` (899ms), 11 vitest guard suites / 53 tests PASS (`ai-visibility`, `no-html-comments`, `som-public-copy`, `provider-label`, `astro-cookie-dep`, `page-map-fresh`, `raw-palette-ratchet`, `no-conflict-markers`, `public-repo-hygiene`, `security-headers`, `release-guards`), `ui-audit check` **0 FAIL** across all 6 routes (`/`, `/fitur/`, `/pembayaran-pengiriman/`, `/harga/`, `/cara-kerja/`, `/demo/`), Playwright checks PASS (`showcaseTabs`, `pricingToggle`, `mobileMenu`, 0 console/page errors, 0 broken images, 0 horizontal overflow at 1440px & 390px).

@@ -1,121 +1,246 @@
 ---
+// Asymmetric borderless gallery pricing stage (adapted from adsbook.id Pricing.astro to TokoΦ):
+// selectable billing cycle rows left (5fr) + soft porcelain All-in-One value panel right (7fr).
+// Native radios + CSS :has() + small fallback script so every price stays accessible.
 import Icon from "./Icon.astro";
-import { PRICE } from "../lib/offer";
+import { COURIER_COUNT, PRICE } from "../lib/offer";
 
 interface Props { signupUrl: string; headingLevel?: "h1" | "h2" }
 const { signupUrl, headingLevel = "h2" } = Astro.props;
 const Heading = headingLevel;
 
 const includes = [
-  "Semua fitur, tanpa batas jumlah produk",
-  "Toko di alamat sendiri, bisa memakai domain milik Anda",
-  "Transfer bank langsung ke rekening Anda, COD, serta plugin QRIS & Virtual Account (akun Anda sendiri)",
-  "Ongkir otomatis dan booking 10 kurir",
-  "Pixel, konversi server, dan feed katalog iklan",
-  "Akun tim dengan 6 peran dan hak akses berbeda",
+  "Semua fitur terbuka, tanpa batas jumlah produk dan variasi",
+  "Alamat namatoko.tokophi.id sekaligus bisa sambungkan domain sendiri",
+  "Transfer Bank langsung ke rekening Anda, COD, dan plugin QRIS/VA akun sendiri",
+  `Ongkir otomatis, booking massal, dan resi otomatis dari ${COURIER_COUNT} kurir ekspedisi`,
+  "Pixel + konversi server (Meta, TikTok, Google), feed katalog, dan program afiliasi",
+  "Akun tim dengan 6 peran berbeda, verifikasi 2FA, dan plugin CRM opsional",
 ];
 ---
 
-{/* One plan, two billing cycles. The switch is two native radio inputs; CSS :has() shows the chosen
-    price. Without :has() support both prices stay visible, so no price is ever hidden. */}
-<div class="pricing">
-  <div class="price-panel">
-    <Heading class="price-title" id="harga-title">Satu paket, semua fitur.</Heading>
-    <p class="price-sub">Mulai dengan uji coba gratis {PRICE.trialDays} hari. Tanpa kartu kredit.</p>
-
-    <fieldset class="cycle">
-      <legend class="sr-only">Pilih cara bayar</legend>
-      <label><input type="radio" name="cycle" value="monthly" checked /> <span>Bulanan</span></label>
-      <label><input type="radio" name="cycle" value="annual" /> <span>Tahunan</span></label>
-    </fieldset>
-    <p class="cycle-note">Bayar tahunan hemat {PRICE.annualDiscountPct} ({PRICE.annualSaving}) dibanding 12 bulan biasa.</p>
-
-    <div class="price price-monthly">
-      <p class="price-big">{PRICE.monthly}<span>per bulan</span></p>
-      <p class="price-then">Harga yang sama sejak tagihan pertama.</p>
-    </div>
-    <div class="price price-annual">
-      <p class="price-big">{PRICE.annual}<span>per tahun</span></p>
-      <p class="price-then">Setara {PRICE.annualPerMonth} per bulan. Bayar tahunan langsung setelah uji coba, Anda mendapat 13 bulan.</p>
-    </div>
-
-    <a href={signupUrl} class="btn btn-lg price-cta">Coba gratis {PRICE.trialDays} hari</a>
-    <p class="price-fine">Punya kode referral? Masukkan saat mendaftar; kode yang membawa potongan memotong tagihan langganan pertama Anda.</p>
-    <p class="price-fine">Pembayaran langganan lewat Virtual Account. Bila tagihan lewat {PRICE.graceDays} hari, Dashboard Seller menjadi baca-saja, tetapi toko Anda tetap bisa dikunjungi pembeli.</p>
+<div class="pricing-wrap" data-pricing>
+  <div class="pricing-head">
+    <Heading class="h2" id="harga-title">Satu paket flat, semua fitur terbuka.</Heading>
+    <p class="lede">Mulai dengan uji coba gratis {PRICE.trialDays} hari tanpa kartu kredit. Tidak ada komisi penjualan dan tidak ada biaya tambahan per fitur.</p>
   </div>
 
-  <div class="price-includes">
-    <h3>Sudah termasuk</h3>
-    <ul>
-      {includes.map((it) => <li><Icon name="check" size={18} />{it}</li>)}
-    </ul>
-    <p class="price-review">Setiap pendaftaran toko baru ditinjau tim TokoΦ lebih dulu. Setelah disetujui, toko Anda bisa langsung disusun dan dibuka.</p>
+  <div class="pricing-grid">
+    <fieldset class="cycles">
+      <legend>Pilih periode langganan</legend>
+      <label class="cycle">
+        <input type="radio" name="cycle" value="annual" checked />
+        <span class="c-main">
+          <span class="c-label">Tahunan <span class="c-badge">Hemat {PRICE.annualDiscountPct}</span></span>
+          <span class="c-note">Setara {PRICE.annualPerMonth}/bulan · hemat {PRICE.annualSaving}/tahun</span>
+        </span>
+        <span class="c-price">{PRICE.annual}</span>
+      </label>
+
+      <label class="cycle">
+        <input type="radio" name="cycle" value="monthly" />
+        <span class="c-main">
+          <span class="c-label">Bulanan</span>
+          <span class="c-note">Harga tetap sejak tagihan pertama, tanpa kontrak jangka panjang</span>
+        </span>
+        <span class="c-price">{PRICE.monthly}</span>
+      </label>
+
+      <div class="cycle-notes">
+        <p><strong>Bonus tahunan:</strong> bayar tahunan langsung setelah uji coba, masa aktif berlaku 13 bulan.</p>
+        <p>Punya kode referral? Masukkan saat mendaftar untuk potongan pada tagihan pertama.</p>
+        <p>Pembayaran langganan lewat Virtual Account. Bila tagihan lewat {PRICE.graceDays} hari, Dashboard Seller menjadi baca-saja, sementara toko tetap dapat dikunjungi pembeli.</p>
+      </div>
+    </fieldset>
+
+    <div class="panel">
+      <div class="readout" data-cycle="annual" data-active="true">
+        <p class="r-label">Langganan tahunan</p>
+        <p class="r-price"><span>{PRICE.annual}</span> <small>/ tahun</small></p>
+        <p class="r-sub">Setara <strong>{PRICE.annualPerMonth}/bulan</strong> — hemat {PRICE.annualSaving} dibanding bayar bulanan.</p>
+        <a href={signupUrl} class="btn btn-primary btn-lg r-cta">Coba gratis {PRICE.trialDays} hari</a>
+      </div>
+
+      <div class="readout" data-cycle="monthly">
+        <p class="r-label">Langganan bulanan</p>
+        <p class="r-price"><span>{PRICE.monthly}</span> <small>/ bulan</small></p>
+        <p class="r-sub">Harga yang sama sejak tagihan pertama — tanpa komisi penjualan.</p>
+        <a href={signupUrl} class="btn btn-primary btn-lg r-cta">Coba gratis {PRICE.trialDays} hari</a>
+      </div>
+
+      <ul class="included" aria-label="Sudah termasuk di setiap paket">
+        {includes.map((it) => <li><Icon name="check" size={16} /><span>{it}</span></li>)}
+      </ul>
+      <p class="review-note">Setiap pendaftaran toko baru ditinjau tim TokoΦ lebih dulu. Setelah disetujui, toko bisa langsung disusun dan dibuka.</p>
+    </div>
   </div>
 </div>
 
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-pricing]")) {
+    root.addEventListener("change", (event) => {
+      const input = event.target as HTMLInputElement;
+      if (input.name !== "cycle") return;
+      for (const el of root.querySelectorAll<HTMLElement>(".readout")) {
+        if (el.dataset.cycle === input.value) el.dataset.active = "true";
+        else delete el.dataset.active;
+      }
+    });
+  }
+</script>
+
 <style>
-  .pricing {
+  .pricing-head { max-width: 44rem; }
+  .pricing-grid {
     display: grid;
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    gap: clamp(2rem, 5vw, 5rem);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(1.5rem, 3.5vw, 2.75rem);
     align-items: start;
+    margin-top: clamp(2.25rem, 4vw, 3rem);
   }
-  .price-panel {
-    padding: clamp(1.75rem, 4vw, 2.75rem);
-    border-radius: 0.75rem;
-    background: #1d1f3a;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  }
-  .price-title {
-    font-family: var(--font-serif);
-    font-size: var(--fs-h2);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.08;
-    text-wrap: balance;
-  }
-  .price-sub { margin-top: 0.75rem; color: #c3c7e6; }
 
-  .cycle { display: inline-flex; margin-top: 1.75rem; padding: 0.25rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.08); }
-  .cycle label { position: relative; cursor: pointer; }
-  .cycle input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-  .cycle span { display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 0.45rem; color: #c3c7e6; font-size: 0.9375rem; font-weight: 600; }
-  .cycle-note { margin-top: 0.6rem; color: #a9b0ff; font-size: 0.8125rem; }
-  .cycle input:checked + span { background: #fff; color: #14152a; }
-  .cycle input:focus-visible + span { outline: 2px solid #a9b0ff; outline-offset: 2px; }
-
-  .price { margin-top: 1.5rem; }
-  .price + .price { border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 1.5rem; }
-  .pricing:has(input[value="monthly"]:checked) .price-annual,
-  .pricing:has(input[value="annual"]:checked) .price-monthly { display: none; }
-  .pricing:has(input:checked) .price + .price { border-top: 0; padding-top: 0; }
-  .price-big {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.75rem;
+  .cycles { margin: 0; padding: 0; border: 0; display: grid; gap: 0.75rem; min-width: 0; }
+  .cycles legend {
+    padding: 0;
+    margin-bottom: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-slate-soft);
+  }
+  .cycle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.85rem;
+    align-items: center;
+    padding: 1.1rem 1.2rem;
+    border-radius: 1rem;
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    cursor: pointer;
+    transition: box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .cycle:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 50%, var(--color-line)); }
+  .cycle:has(input:checked) {
+    background: color-mix(in srgb, var(--color-primary-soft) 55%, var(--color-surface));
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+  .cycle:has(input:focus-visible) { outline: 2px solid var(--color-primary-ink); outline-offset: 2px; }
+  .cycle input {
+    appearance: none;
+    margin: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1.5px var(--color-slate-soft);
+  }
+  .cycle input:checked { box-shadow: inset 0 0 0 5px var(--color-primary); }
+  .cycle input:focus-visible { outline: none; }
+  .c-main { display: grid; gap: 0.2rem; min-width: 0; }
+  .c-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--color-ink); }
+  .c-badge {
+    padding: 0.12rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .c-note { font-size: 0.83rem; line-height: 1.45; color: var(--color-muted); }
+  .c-price {
     font-family: var(--font-serif);
-    font-size: clamp(2.5rem, 2rem + 2.2vw, 3.6rem);
+    font-size: 1.15rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .cycle-notes {
+    margin-top: 0.65rem;
+    display: grid;
+    gap: 0.6rem;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
+  .cycle-notes strong { color: var(--color-ink); font-weight: 600; }
+
+  .panel {
+    display: grid;
+    gap: 1.5rem;
+    padding: clamp(1.6rem, 3.5vw, 2.35rem);
+    border-radius: var(--radius-tile);
+    background: var(--color-tile);
+  }
+  .readout { display: none; gap: 0.55rem; justify-items: start; }
+  .pricing-wrap:has(input[value="annual"]:checked) .readout[data-cycle="annual"],
+  .pricing-wrap:has(input[value="monthly"]:checked) .readout[data-cycle="monthly"] {
+    display: grid;
+  }
+  @supports not selector(:has(*)) {
+    .readout[data-active="true"] { display: grid; }
+  }
+  .r-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-slate-soft);
+  }
+  .r-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; }
+  .r-price span {
+    font-family: var(--font-serif);
+    font-size: clamp(2.25rem, 1.75rem + 2vw, 3.1rem);
+    font-weight: 600;
     line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
     font-variant-numeric: tabular-nums;
   }
-  .price-big span { font-family: var(--font-sans); font-size: 1rem; font-weight: 500; letter-spacing: 0; color: #c3c7e6; }
-  .price-then { margin-top: 0.75rem; color: #eef0ff; font-size: 1.125rem; font-weight: 600; line-height: 1.5; }
-  .price-cta { margin-top: 1.75rem; width: 100%; background: #fff; color: #14152a; }
-  .price-cta:hover { background: #eef1ff; }
-  .price-fine { margin-top: 1rem; color: #a2a8cc; font-size: 0.8125rem; line-height: 1.6; }
+  .r-price small { font-size: 1rem; color: var(--color-muted); }
+  .r-sub { font-size: 1rem; line-height: 1.55; color: var(--color-muted); }
+  .r-sub strong { color: var(--color-ink); font-weight: 650; }
+  .r-cta { margin-top: 0.55rem; }
 
-  .price-includes { padding-top: clamp(1.75rem, 4vw, 2.75rem); }
-  .price-includes h3 { font-size: 1rem; font-weight: 700; }
-  .price-includes ul { margin-top: 1rem; display: grid; gap: 0.85rem; }
-  .price-includes li { display: flex; gap: 0.65rem; color: #dfe2f7; line-height: 1.5; }
-  .price-includes :global(svg) { flex: none; margin-top: 0.15rem; color: #a9b0ff; }
-  .price-review { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid rgba(255, 255, 255, 0.12); color: #a2a8cc; font-size: 0.875rem; line-height: 1.6; }
+  .included {
+    list-style: none;
+    margin: 0;
+    padding: 1.35rem 0 0;
+    border-top: var(--hairline-soft);
+    display: grid;
+    gap: 0.7rem;
+  }
+  .included li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+  }
+  .included :global(svg) { flex: none; margin-top: 0.2rem; color: var(--color-primary-ink); }
+  .review-note {
+    padding-top: 1rem;
+    border-top: var(--hairline-soft);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
 
-  @media (max-width: 899px) {
-    .pricing { grid-template-columns: 1fr; }
-    .price-includes { padding-top: 0; }
+  @media (max-width: 900px) {
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 479px) {
+    .r-cta { width: 100%; }
+    .cycle { padding: 0.95rem 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cycle { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .cycle input { appearance: auto; box-shadow: none; }
+    .cycle:has(input:checked) { outline: 2px solid CanvasText; }
   }
 </style>
