@@ -1,41 +1,41 @@
 ---
 title: Status pesanan
 seoTitle: "Arti Status Pesanan: Baru, Diproses, Dikirim, Selesai"
-description: Arti setiap status pesanan di Dashboard Seller, tab yang menampilkannya, perpindahan yang diperbolehkan, serta dampaknya pada stok.
+description: Arti enam status pesanan di Dashboard Seller, tab yang menampilkannya, perpindahan status yang diizinkan, serta dampaknya pada stok dan komisi.
 routes: ["/pesanan"]
-verified: 2026-12-01
+verified: 2026-12-09
 ---
 
 ## Arti setiap status
 
 | Status | Artinya | Yang terjadi |
 |---|---|---|
-| **Baru** | Pesanan baru masuk. | Untuk pesanan Transfer Bank / QRIS / VA, tunggu sampai pembayaran dikonfirmasi. Kalau tidak dibayar dalam 24 jam, pesanan otomatis **Batal**. |
-| **Diproses** | Anda sedang menyiapkan paket, atau kurir sudah dipesan. | Memesan kurir otomatis memindahkan pesanan Baru ke Diproses. |
-| **Dikirim** | Paket sudah di tangan kurir. | Diperbarui otomatis dari data kurir, atau lewat tombol **Tandai dikirim**. |
-| **Selesai** | Paket diterima pembeli. | Pesanan selesai (untuk COD, dana cair di akun Mengantar toko). Diperbarui otomatis saat kurir melaporkan paket terkirim, atau lewat **Tandai selesai**. |
-| **Batal** | Pesanan dibatalkan. | Stok kembali. Status akhir, tidak bisa diubah lagi. |
-| **Retur** | Paket kembali ke Anda. | Stok kembali ke inventori. Status akhir. |
+| **Baru** | Pesanan baru masuk. | Untuk Transfer Bank, QRIS, atau Virtual Account, tunggu pembayaran lunas atau Anda **Tandai lunas**. Jika tidak dibayar dalam 24 jam, pesanan otomatis **Batal**. |
+| **Diproses** | Paket sedang disiapkan atau kurir sudah dipesan. | Memesan kurir otomatis memindahkan pesanan **Baru** ke **Diproses**. |
+| **Dikirim** | Paket sudah di tangan kurir. | Diperbarui otomatis dari pelacakan kurir atau lewat **Tandai dikirim**. |
+| **Selesai** | Paket diterima pembeli. | Diperbarui otomatis saat kurir melaporkan terkirim, atau lewat **Tandai selesai** (dengan dialog konfirmasi). Pada COD, dana cair di akun Mengantar toko. |
+| **Batal** | Pesanan dibatalkan. | Stok kembali ke inventori default, tagihan menunggu dibatalkan, dan komisi afiliasi yang belum dibayar berubah menjadi **Batal**. Status akhir. |
+| **Retur** | Paket sudah dikirim lalu kembali ke Anda. | Stok kembali ke inventori default dan komisi afiliasi yang belum dibayar berubah menjadi **Batal**. Status akhir. |
 
 ## Tab di halaman Pesanan
 
 | Tab | Isinya |
 |---|---|
-| Semua | Semua pesanan. |
-| Belum Bayar | Pesanan Transfer Bank, QRIS, atau VA yang belum dibayar/dikonfirmasi. Jangan dikirim dulu. |
-| Perlu Dikirim | Pesanan yang sudah dibayar, atau pesanan COD. Ini yang Anda kirim. |
-| Dikirim | Paket dalam perjalanan. |
-| Selesai | Paket sudah diterima. |
-| Pengembalian/Pembatalan | Pesanan Batal dan Retur. |
+| **Semua** | Seluruh pesanan toko. |
+| **Belum Bayar** | Pesanan Transfer Bank, QRIS, atau Virtual Account yang belum lunas. Jangan dikirim sebelum lunas. |
+| **Perlu Dikirim** | Pesanan prabayar yang sudah lunas dan pesanan COD. Ini daftar kerja pengiriman harian Anda. |
+| **Dikirim** | Paket sedang dalam perjalanan bersama kurir. |
+| **Selesai** | Paket sudah diterima pembeli. |
+| **Pengembalian/Pembatalan** | Pesanan berstatus **Batal** dan **Retur**, lengkap dengan ringkasan retur per kurir. |
 
 ## Perpindahan yang diperbolehkan
 
 - **Baru** → Diproses, Dikirim, atau Batal
 - **Diproses** → Dikirim, Selesai, Batal, atau Retur
-- **Dikirim** → Selesai, Batal, atau Retur. Bisa kembali ke Diproses hanya bila pengirimannya dibatalkan.
-- **Selesai** → Retur, hanya dari data kurir. Tidak ada tombol untuk ini; kalau pembeli mengembalikan paket yang sudah diterima, buka tiket di [**Bantuan**](https://app.tokophi.com/bantuan).
-- **Batal** dan **Retur** adalah status akhir.
+- **Dikirim** → Selesai, Batal, atau Retur (hanya bisa kembali ke **Diproses** jika pengiriman kurirnya dibatalkan lewat tombol **Batalkan** di kartu Pengiriman)
+- **Selesai** → Retur (hanya otomatis dari pembaruan kurir; bila pembeli mengembalikan barang setelah status Selesai, tangani langsung dengan pembeli)
+- **Batal** dan **Retur** adalah status akhir dan tidak bisa diubah lagi.
 
-:::caution[Penting]
-Menu **⋯ → Batalkan** di daftar pesanan langsung membatalkan pesanan tanpa konfirmasi, dan tidak membatalkan kurir yang sudah dipesan. Kalau kurir sudah dipesan, batalkan pengirimannya dulu di halaman detail pesanan. Pesanan QRIS atau VA yang tidak dibayar batal sendiri setelah 24 jam, selama statusnya masih **Baru**. Lihat [Tab dan status pesanan](/pesanan/tab-dan-status/).
+:::caution[Penting sebelum membatalkan]
+Menu **⋯ → Batalkan** di daftar pesanan meminta konfirmasi terlebih dahulu, tetapi **tidak otomatis membatalkan booking kurir**. Jika kurir sudah dipesan, batalkan pengirimannya dulu di halaman detail pesanan. Untuk pesanan yang sudah terlanjur dibayar pembeli, pengembalian dana (refund) dilakukan langsung oleh Seller dari rekening bank atau dashboard AutoLaris toko Anda. Lihat [Tab dan status pesanan](/pesanan/tab-dan-status/).
 :::

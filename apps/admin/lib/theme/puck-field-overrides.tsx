@@ -96,7 +96,7 @@ export const puckFieldOverrides: Partial<Overrides["fieldTypes"]> = {
         {(id) => (
           <select
             id={id}
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+            className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-base md:text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
             value={String(value ?? "")}
             disabled={readOnly}
             onChange={(e) => {

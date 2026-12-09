@@ -1,0 +1,67 @@
+---
+title: "Voucher, gratis ongkir, dan flash sale"
+seoTitle: "Buat Voucher, Gratis Ongkir Otomatis, dan Flash Sale"
+description: "Cara membuat voucher diskon, menyalakan gratis ongkir otomatis di Promo → Voucher, menjadwalkan Flash Sale, serta membuat Landing Page promo."
+routes: ["/diskon", "/diskon/baru", "/diskon/[id]", "/flash-sale", "/flash-sale/baru", "/promo", "/promo/html/baru"]
+storefrontRoutes: ["/promo", "/promo/[handle]", "/lp/[slug]"]
+verified: 2026-12-09
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import diskonScreen from "../../../assets/screens/seller-diskon-1440.webp";
+
+Semua jenis promo di Dashboard Seller berada di bawah menu **Promo**: **Voucher** (sekaligus kartu **Gratis ongkir otomatis**), **Flash Sale**, dan **Landing Page**.
+
+<Shot src={diskonScreen} alt="Halaman Promo → Voucher di Dashboard Seller menampilkan kartu Gratis ongkir otomatis dan daftar voucher aktif." caption="Menu Promo → Voucher memuat kartu Gratis ongkir otomatis di bagian atas serta daftar kode voucher toko." />
+
+## Yang Anda perlukan
+
+- Untuk **Voucher**, **Flash Sale**, dan **Landing Page** reguler: login sebagai **Pemilik**, **Admin**, **Staf**, atau **Advertiser**.
+- Untuk **Gratis ongkir otomatis** dan **Landing HTML Custom**: khusus **Pemilik** toko. Lihat [Peran tim](/referensi/peran-tim/).
+
+## Gratis ongkir otomatis
+
+Pengaturan gratis ongkir otomatis kini berada di bagian atas halaman **Promo → Voucher** (bukan lagi di Pengaturan → Pengiriman).
+
+<Steps>
+
+1. Buka **Promo → Voucher**.
+2. Pada kartu **Gratis ongkir otomatis**, nyalakan saklar **Aktif**.
+3. Isi **Minimum belanja** (nilai barang di keranjang sebelum ongkir). Kosongkan atau isi `0` jika semua pesanan tanpa batas minimum mendapat gratis ongkir.
+4. Klik **Simpan**. Saat syarat terpenuhi di checkout, ongkir pembeli otomatis terpotong menjadi `Rp0`.
+
+</Steps>
+
+## Membuat kode voucher
+
+<Steps>
+
+1. Di halaman **Promo → Voucher**, klik **Buat Voucher**.
+2. Isi **Kode voucher** (misalnya `HEMAT10`), pilih jenis potongan (persentase atau nominal rupiah), dan tentukan syarat minimum belanja atau batas kuota pemakaian bila diperlukan.
+3. Atur jadwal mulai dan berakhir jika promo berlangsung pada periode tertentu.
+4. Klik **Simpan**. Pembeli dapat mengetik kode tersebut di halaman checkout sebelum menekan bayar.
+
+</Steps>
+
+## Menjadwalkan Flash Sale
+
+<Steps>
+
+1. Buka **Promo → Flash Sale**, lalu klik **Buat Flash Sale**.
+2. Isi nama campaign, tentukan waktu mulai dan selesai (WIB), lalu pilih produk beserta harga flash sale dan batas stok promonya.
+3. Simpan dan aktifkan. Produk dengan flash sale aktif tampil di halaman `/promo` toko lengkap dengan hitung mundur sesuai jadwal asli yang Anda atur.
+
+</Steps>
+
+## Landing Page Promo (`/promo` dan `/lp`)
+
+Menu **Promo → Landing Page** menyediakan dua opsi halaman promosi khusus untuk trafik iklan:
+
+- **Landing Page produk (`/promo/<handle>`)**: halaman penawaran fokus satu produk dengan formulir order langsung tanpa perlu pindah halaman keranjang.
+- **Landing HTML Custom (`/lp/<slug>`)**: khusus **Pemilik** untuk menempelkan halaman penawaran HTML khusus dengan formulir order terintegrasi ke pesanan toko.
+
+## Kalau ada masalah
+
+- **Kartu Gratis ongkir otomatis terkunci.** Pengaturan gratis ongkir otomatis hanya bisa diubah oleh **Pemilik** toko.
+- **Kode voucher ditolak di checkout.** Periksa apakah voucher berstatus aktif, belum melewati tanggal berakhir, belum habis kuotanya, dan nilai keranjang pembeli sudah memenuhi minimum belanja.

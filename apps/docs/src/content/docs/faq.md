@@ -1,74 +1,88 @@
 ---
 title: Pertanyaan yang sering muncul
-seoTitle: "Pertanyaan Seller yang Sering Muncul dan Jawabannya"
-description: Jawaban singkat untuk hal yang sering membingungkan Seller baru, dari toko yang belum bisa disimpan sampai resi dan saldo yang belum masuk.
-verified: 2026-10-12
+seoTitle: "FAQ TokoΦ: Pertanyaan Seller, Afiliasi, dan Pembeli"
+description: Jawaban singkat untuk pertanyaan yang sering muncul soal Dashboard Seller, pengiriman Mengantar, pembayaran AutoLaris, Program Afiliasi, dan Akun Pembeli.
+verified: 2026-12-09
 ---
 
 ## Akun dan toko
 
-### Kenapa semua tombol simpan ditolak?
+### Kenapa tombol simpan ditolak?
 
-Toko baru selalu ditinjau dulu oleh tim TokoΦ, biasanya dalam 1×24 jam. Selama menunggu, Anda bisa membuka semua menu tetapi belum bisa menyimpan. Hal yang sama terjadi kalau masa tenggang langganan sudah lewat. Cek pesan di bagian atas Dashboard Seller.
+Toko baru ditinjau dulu oleh tim TokoΦ, biasanya dalam 1×24 jam. Selama menunggu, Anda bisa melihat semua menu namun belum bisa menyimpan. Hal yang sama terjadi jika masa tenggang langganan sudah lewat. Periksa spanduk status di bagian atas Dashboard Seller.
 
-### Halaman Langganan bilang "Ditangguhkan", padahal saya baru daftar.
+### Status di Langganan tertulis Menunggu review
 
-Itu status selama toko menunggu tinjauan, bukan karena tagihan terlambat. Status berubah sendiri setelah toko disetujui.
+Itu normal untuk toko yang baru mendaftar dan belum selesai ditinjau. Anda tidak perlu membayar apa pun untuk membuka tinjauan — status berubah sendiri menjadi uji coba begitu toko disetujui.
 
-### Apakah saya dapat email saat toko disetujui?
+### Apakah ada email saat toko disetujui?
 
-Belum. TokoΦ belum mengirim email apa pun. Masuk lagi ke Dashboard Seller. Kalau pesan kuning "Menunggu persetujuan" sudah hilang, toko Anda aktif.
+Belum. Masuk lagi ke Dashboard Seller; begitu pesan kuning "Menunggu persetujuan" hilang, toko Anda sudah aktif.
 
-### Saya lupa kata sandi.
+### Saya lupa kata sandi akun Seller
 
-Belum ada tombol "lupa kata sandi". Hubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/), atau minta pemilik toko membuka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) kalau Anda anggota tim.
+Untuk akun Seller, belum ada tombol lupa kata sandi mandiri. Hubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/), atau minta Pemilik toko membuka tiket di [**Bantuan**](https://app.tokophi.com/bantuan) bila Anda anggota tim. *(Khusus akun afiliator di `affiliate.tokophi.com`, tersedia tautan **Lupa kata sandi** via email.)*
 
-### Bisakah saya mengganti alamat `nama-toko.tokophi.id`?
+### Bisakah mengganti alamat `.tokophi.id`?
 
-Alamat bawaan tidak bisa diganti. Anda bisa memasang domain sendiri di **Pengaturan → Domain**.
+Alamat bawaan `nama-toko.tokophi.id` tidak bisa diganti. Anda dapat memasang domain sendiri melalui **Pengaturan → Domain**. Lihat [Pasang domain sendiri](/tampilan/domain-sendiri/).
 
 ## Produk dan tampilan
 
-### Produk saya tidak muncul di toko.
+### Produk saya tidak muncul di toko
 
-Pastikan statusnya **Aktif**, bukan **Draft**. Kalau yang Anda cari adalah halaman kategori, tambahkan produk ke kategori itu lewat **Produk → Kategori** dengan jenis **Manual**. Lihat [Tambah produk pertama](/mulai/tambah-produk/#tampilkan-di-halaman-kategori).
+Pastikan status produk **Aktif**, bukan **Draft**. Jika yang dimaksud adalah halaman kategori, masukkan produk ke kategori tersebut lewat **Produk → Kategori** dengan jenis **Manual**. Lihat [Tambah produk pertama](/mulai/tambah-produk/#tampilkan-di-halaman-kategori).
 
-### Kenapa saya tidak bisa menambah foto di produk baru?
+### Foto tidak bisa diunggah di produk baru
 
-Foto baru bisa ditambahkan setelah produk disimpan sekali. Klik **Simpan**, lalu tambahkan foto di halaman yang terbuka.
+Foto produk baru bisa diunggah setelah produk disimpan satu kali. Klik **Simpan** terlebih dahulu, lalu unggah foto pada halaman editor yang terbuka.
 
-### Perubahan tampilan toko tidak muncul.
+### Perubahan tampilan toko belum tampil
 
-Di Store Builder, perubahan baru tampil setelah Anda menekan **Publish** pada template yang berlabel **Default**.
+Di Store Builder (**Toko Online → Tema**), perubahan baru tayang ke pembeli setelah Anda menekan **Publish** pada template yang bertanda **Default**.
 
-## Pengiriman
+## Pengiriman dan COD
 
-### Ongkir di checkout terlihat terlalu mahal atau terlalu murah.
+### Ongkir di checkout terlalu mahal atau murah
 
-Periksa berat dan ukuran paket di editor produk. Berat yang kosong dihitung 500 g, dan paket besar dihitung dengan berat volumetrik. Periksa juga alamat jemput di **Pengaturan → Alamat**.
+Periksa berat dan dimensi paket di editor produk. Berat kosong dihitung 500 g, dan paket berukuran besar dihitung dengan berat volumetrik (`P × L × T ÷ 6.000`). Periksa juga alamat gudang di langkah **1 Alamat gudang** pada **Pengaturan → Pengiriman**.
 
 ### Kenapa COD tidak muncul di checkout?
 
-COD hanya muncul bila Anda sudah mengaktifkannya, kurir COD yang dipilih aktif di toko Anda (**SPX** aktif bawaan, kurir lain bisa dinyalakan di **Pengaturan → Pengiriman**), tujuannya di salah satu dari enam provinsi yang didukung serta dijangkau COD kurir tersebut, dan totalnya tidak lebih dari Rp2.000.000. Checkout menjelaskan kepada pembeli syarat mana yang belum terpenuhi.
+COD hanya tampil jika seluruh syarat terpenuhi: akun Mengantar toko terhubung, saklar **Terima COD** menyala di **Pengaturan → Pengiriman**, kurir COD aktif (**SPX** aktif bawaan), tujuan berada di enam provinsi Jawa yang didukung rute COD kurir, dan total pesanan maksimal **Rp2.000.000**. Halaman checkout memberi tahu pembeli syarat mana yang belum terpenuhi.
 
-### Saya sudah klik Generate resi, tapi resinya belum ada.
+### Resi belum terbit
 
-Itu normal. Resi terbit setelah kurir menerima pesanan jemput, biasanya beberapa menit kemudian. TokoΦ mengecek otomatis setiap 15 menit, atau Anda bisa klik **Ambil resi**.
+Itu normal. Nomor resi terbit setelah kurir menerima permintaan penjemputan, biasanya beberapa menit kemudian. TokoΦ memeriksa otomatis setiap 15 menit, atau Anda bisa klik **Ambil resi**.
 
-### Kapan kurir datang?
+### Kapan kurir menjemput paket?
 
-Kurir dijadwalkan menjemput **besok pukul 10.00 WIB** di alamat jemput Anda.
+Kurir dijadwalkan menjemput **besok pukul 10.00 WIB** di alamat gudang toko Anda.
 
-## Uang
+## Pembayaran, uang, dan plugin
 
-### Bagaimana cara menerima pembayaran Transfer Bank langsung ke rekening saya?
+### Cara menerima Transfer Bank langsung
 
-Isi nama bank, nomor rekening, dan nama pemilik di **Pengaturan → Rekening**, lalu pastikan tombol **Terima Transfer Bank di checkout** aktif. Setelah pembeli mentransfer dan mengirim bukti lewat WhatsApp, cocokkan mutasi rekening Anda lalu klik **Tandai lunas** di detail pesanan. Dana tidak masuk ke Saldo TokoΦ karena langsung masuk ke rekening bank Anda.
+Isi nama bank, nomor rekening, dan nama pemilik di **Pengaturan → Rekening**, nyalakan **Terima Transfer Bank di checkout**, lalu klik **Simpan rekening**. Setelah pembeli mentransfer dan mengirim bukti lewat WhatsApp, cocokkan mutasi rekening Anda lalu klik **Tandai lunas** di detail pesanan.
 
-### Kenapa halaman Saldo sekarang hanya baca-saja (Riwayat)?
+### Cara mengaktifkan QRIS dan Virtual Account
 
-TokoΦ tidak lagi menampung uang penjualan toko. Pembayaran Transfer Bank masuk langsung ke rekening bank Anda, QRIS/VA lewat plugin masuk ke akun gateway Anda sendiri, dan dana COD cair langsung ke saldo akun Mengantar toko Anda. Menu **Riwayat → Saldo** dipertahankan secara baca-saja hanya untuk melihat catatan transaksi lama.
+Aktifkan plugin **AutoLaris Payment Gateway** di [Toko Online → Plugin](/tampilan/plugin/) memakai API Key H2H dari akun AutoLaris milik toko Anda sendiri. TokoΦ tidak memungut biaya admin tambahan (`Rp0`), dan dana masuk langsung ke akun AutoLaris Anda.
+
+### Kenapa halaman Saldo sekarang hanya Riwayat?
+
+Sejak 1 Desember 2026, TokoΦ tidak lagi menahan dana hasil penjualan maupun membuka penarikan saldo baru. Transfer Bank masuk langsung ke rekening Anda, QRIS/VA masuk ke akun AutoLaris Anda, dan COD cair ke saldo Mengantar toko Anda. Menu **Riwayat → Saldo (Riwayat)** dipertahankan baca-saja untuk arsip transaksi lama.
 
 ### Di mana saya menarik dana COD?
 
-Dana COD masuk langsung ke saldo akun Mengantar milik toko Anda. Dashboard Seller menampilkan ringkasan tagihan & pencairan COD secara baca-saja di **Pengaturan → Pengiriman**; penarikan dilakukan langsung dari aplikasi atau dashboard Mengantar Anda.
+Dana COD masuk langsung ke saldo akun **Mengantar** milik toko Anda. Ringkasan tagihan dan pencairan COD tampil baca-saja di **Pengaturan → Pengiriman**; penarikan dilakukan langsung dari aplikasi atau dashboard Mengantar Anda.
+
+## Program Afiliasi dan Akun Pembeli
+
+### Bagaimana cara mengaktifkan Program Afiliasi?
+
+Buka **Pelanggan → Affiliate → Pengaturan**, nyalakan **Aktifkan program affiliate**, atur persentase komisi dan masa tahan retur, lalu klik **Simpan**. Pembayaran komisi dilakukan langsung oleh Seller di luar TokoΦ setelah statusnya **Siap dibayar**. Lihat [Kelola program afiliasi](/afiliasi/kelola-program/).
+
+### Apakah pembeli wajib punya Akun TokoΦ untuk belanja?
+
+Tidak pernah. Pembeli selalu bisa berbelanja sebagai **Tamu** tanpa login. **Akun TokoΦ** (`account.tokophi.com`) bersifat opsional pasca-checkout untuk memantau pesanan lintas toko, dan saat ini masih menunggu jadwal pembukaan resmi untuk umum. Lihat [Akun Pembeli](/akun-pembeli/).

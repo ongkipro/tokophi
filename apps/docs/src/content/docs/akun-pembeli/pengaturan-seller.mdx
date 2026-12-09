@@ -1,0 +1,49 @@
+---
+title: "Pengaturan layanan pembeli (Seller)"
+seoTitle: "Pengaturan Layanan Pembeli dan Akun Pembeli di Seller"
+description: "Cara Seller membaca daftar Akun Pembeli di Pelanggan dan mengatur kebijakan retur serta waktu penyelesaian komplain di Pengaturan → Layanan Pembeli."
+routes: ["/pelanggan/akun", "/pengaturan"]
+verified: 2026-12-09
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import layananScreen from "../../../assets/screens/seller-layanan-pembeli-1440.webp";
+
+Saat fitur **Akun TokoΦ** dibuka di platform, Dashboard Seller menampilkan dua menu tambahan yang membantu Anda memberi kejelasan layanan kepada pembeli tanpa membebani proses checkout: **Pengaturan → Layanan Pembeli** dan **Pelanggan → Akun Pembeli**.
+
+:::note[Menu muncul saat Akun TokoΦ aktif]
+Kedua menu ini tersembunyi secara otomatis selama Akun TokoΦ belum dibuka untuk umum. Anda tidak perlu mengubah apa pun di toko sampai pengumuman pembukaan dirilis.
+:::
+
+<Shot src={layananScreen} alt="Halaman Pengaturan → Layanan Pembeli di Dashboard Seller menampilkan kartu Kebijakan retur dan Layanan pengaduan." caption="Atur batas waktu penerimaan retur dan komitmen penyelesaian pengaduan di Pengaturan → Layanan Pembeli." />
+
+## Yang Anda perlukan
+
+- Login sebagai **Pemilik** toko untuk menyimpan pengaturan di **Pengaturan → Layanan Pembeli**.
+- Nomor WhatsApp toko sudah terisi di **Pengaturan → Profil Toko** (diperlukan agar tombol pengaduan pembeli mengarah ke WhatsApp toko Anda). Lihat [Profil toko, alamat, dan rekening](/mulai/profil-dan-alamat/).
+
+## Mengatur Kebijakan Retur dan Layanan Pengaduan
+
+Dua pengaturan ini bersifat opsional. Jika dibiarkan kosong, bagian tersebut tidak ditampilkan di halaman detail pesanan Akun Pembeli.
+
+<Steps>
+
+1. Buka **Pengaturan → Layanan Pembeli**.
+2. Pada kartu **Kebijakan retur**, isi jumlah hari kerja pembeli boleh mengajukan retur setelah paket diterima — antara **2 hingga 90 hari kerja** (batas minimal 2 hari kerja mengikuti ketentuan PP 80/2019 Pasal 69 ayat 1).
+3. Pada kartu **Layanan pengaduan**, isi komitmen waktu penyelesaian komplain melalui WhatsApp toko — antara **1 hingga 60 hari kerja**.
+4. Klik **Simpan** pada masing-masing kartu. Informasi ini otomatis tampil pada detail pesanan pembeli di Akun TokoΦ.
+
+</Steps>
+
+## Membaca menu Pelanggan → Akun Pembeli
+
+Menu **Pelanggan → Akun Pembeli** bersifat **baca-saja** dan hanya menampilkan pelanggan toko Anda yang secara sukarela menyimpan pesanannya ke Akun TokoΦ, beserta jumlah pesanan yang mereka simpan.
+
+- **Yang tidak ditampilkan kepada Seller**: alamat email akun Google pembeli, daftar perangkat masuk, dan pesanan pembeli di toko lain.
+- **Jika pembeli memutus tautan toko**: data pelanggan dan riwayat pesanan di toko Anda tetap utuh, namun statusnya kembali tercatat sebagai **Tamu**.
+
+## Kalau ada masalah
+
+- **Menu Layanan Pembeli atau Akun Pembeli tidak terlihat.** Fitur Akun TokoΦ belum diaktifkan di platform, atau Anda tidak membuka halaman dengan peran yang tepat (**Pengaturan → Layanan Pembeli** hanya bisa diubah oleh **Pemilik**).
+- **Layanan pengaduan tidak bisa diaktifkan.** Isi dulu nomor WhatsApp aktif toko Anda di **Pengaturan → Profil Toko** lalu simpan.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -28,7 +28,7 @@ import type { PayoutRow, PayoutStatus, PayoutSummary, PayoutPolicy } from "@/lib
 import { processPayout, markPayoutPaid, rejectPayout } from "@/lib/actions";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
-import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { KpiTile, pillClass } from "@tokophi/ui/admin/kpi-tile";
 
 const STATUS_UI: Record<PayoutStatus, { label: string; variant: "warning" | "info" | "success" | "destructive" }> = {
   menunggu: { label: "Menunggu", variant: "warning" },
@@ -161,7 +161,7 @@ export function PencairanClient({
       </div>
   );
 
-  const stats = [
+  const stats: { label: string; value: string; hint: string; badge?: ReactNode }[] = [
     {
       label: "Menunggu diproses",
       value: IDR(summary.pendingAmount),
@@ -181,6 +181,8 @@ export function PencairanClient({
       label: "Kebijakan platform",
       value: policy.releaseOn === "selesai" ? "Rilis: Selesai" : "Rilis: Dikirim",
       hint: `Min. tarik ${IDR(policy.minPayoutIdr)}`,
+      // Release on "dikirim" pays out before delivery is confirmed — the old tile only coloured it red.
+      badge: policy.releaseOn === "selesai" ? undefined : <span className={pillClass("bad")}>sebelum diterima</span>,
     },
   ];
 
@@ -189,7 +191,7 @@ export function PencairanClient({
       {/* SUMMARY STRIP */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <KpiTile key={s.label} label={s.label} value={s.value} caption={s.hint} />
+          <KpiTile key={s.label} label={s.label} value={s.value} caption={s.hint} badge={s.badge} />
         ))}
       </div>
 

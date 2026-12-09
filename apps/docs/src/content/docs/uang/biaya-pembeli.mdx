@@ -1,67 +1,50 @@
 ---
-title: "Biaya yang dibayar pembeli"
-seoTitle: "Biaya Transaksi Pembeli: QRIS, VA, dan COD"
-description: "Biaya pembayaran QRIS, Virtual Account, dan COD ditanggung pembeli. Pelajari cara hitungnya, di mana pembeli melihatnya, dan di mana Anda mengeceknya."
-routes: ["/pesanan", "/pesanan/[id]"]
-verified: 2026-10-12
+title: "Biaya transaksi dan COD"
+seoTitle: "Biaya Transaksi Pembeli: Transfer, AutoLaris, dan COD"
+description: "TokoΦ tidak memungut komisi transaksi penjualan. Pelajari aturan biaya Transfer Bank, AutoLaris BYOK, dan biaya COD 3,33% termasuk PPN."
+routes: ["/pesanan", "/pesanan/[id]", "/plugin"]
+verified: 2026-12-09
 ---
 
-Pembeli transfer langsung ke rekening Anda tanpa biaya admin. Untuk metode gateway (QRIS & Virtual Account lewat plugin AutoLaris akun Anda sendiri atau kanal gateway aktif) dan COD, biaya transaksi **ditambahkan ke total belanja pembeli**, jadi Anda tidak menanggungnya dan tidak ada yang dipotong dari hasil penjualan Anda.
+TokoΦ mengenakan **Rp0 biaya admin dan komisi transaksi** pada seluruh pesanan toko Anda. Pembeli yang membayar lewat **Transfer Bank** maupun **AutoLaris Payment Gateway** (akun milik toko Anda sendiri) tidak dikenai biaya admin tambahan oleh TokoΦ. Satu-satunya biaya transaksi yang ditambahkan di checkout TokoΦ adalah **biaya COD** sebesar **3,33% termasuk PPN (min. Rp2.775)**.
 
-## Tarif per metode
+## Ringkasan biaya per metode pembayaran
 
-| Metode | Biaya | Dihitung dari |
+| Metode pembayaran | Biaya tambahan di checkout TokoΦ | Aliran dana penjualan |
 |---|---|---|
-| Transfer Bank (rekening toko) | Rp0 | Tanpa biaya admin — pembeli transfer langsung ke rekening Anda |
-| QRIS | 0,7% | Harga barang setelah diskon |
-| Virtual Account BCA | Rp6.500 | Per transaksi |
-| Virtual Account bank lain | Rp3.000 | Per transaksi |
-| COD (bayar di tempat) | 3,33% sudah termasuk PPN, minimal Rp2.775 | Harga barang setelah diskon + ongkir |
+| **Transfer Bank** (rekening toko) | **Rp0** | Pembeli transfer langsung ke rekening bank yang Anda atur di **Pengaturan → Rekening** |
+| **QRIS, VA, E-Wallet, Retail** (plugin AutoLaris) | **Rp0** dari TokoΦ | Settlement langsung masuk ke akun AutoLaris milik toko Anda; biaya MDR mengikuti tarif akun AutoLaris Anda |
+| **COD (Bayar di Tempat)** | **3,33% termasuk PPN**, minimal **Rp2.775** | Ditagih kurir, masuk ke saldo akun Mengantar toko Anda (Mengantar memotong ongkir & biaya COD-nya) |
 
-Tabel yang sama, beserta harga langganan dan aturan penarikan, ada di [Biaya dan harga](/referensi/biaya/#biaya-yang-dibayar-pembeli). PPN barang yang Anda tagihkan tidak pernah ikut menjadi dasar perhitungan biaya.
+Daftar lengkap harga langganan TokoΦ dan ketentuan biaya ada di [Biaya dan harga](/referensi/biaya/). PPN barang yang Anda aktifkan di **Pengaturan → Pajak** tidak pernah ikut menjadi dasar perhitungan biaya COD.
 
-Untuk menawarkan **Transfer Bank**, lengkapi rekening di **Pengaturan → Rekening** lalu aktifkan tombol **Terima Transfer Bank di checkout**. Setelah pembeli mentransfer dan mengirim bukti lewat WhatsApp, Anda menandai pesanan lunas lewat tombol **Tandai lunas** di detail pesanan. Untuk menerima COD, atur lewat **Pengaturan → Pengiriman** (lihat [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/)).
+## Contoh hitungan COD
 
-## Contoh hitungan
+Biaya COD dihitung dari **3% × (nilai barang setelah diskon + ongkir yang dibayar pembeli)**, minimal Rp2.500, ditambah PPN 11% atas biaya COD tersebut — efektif **3,33% termasuk PPN, minimal Rp2.775**.
 
-**QRIS.** Barang Rp100.000, ongkir Rp20.000. Biaya 0,7% × Rp100.000 = Rp700. Pembeli membayar Rp120.700.
+- **Pesanan reguler**: barang Rp100.000, ongkir Rp20.000. Dasar hitung = Rp120.000. Biaya COD = 3,33% × Rp120.000 = **Rp3.996**. Total yang dibayar pembeli ke kurir = **Rp123.996**.
+- **Pesanan kecil**: barang Rp50.000, ongkir Rp10.000. 3,33% × Rp60.000 = Rp1.998 (di bawah batas minimal), sehingga biaya COD menjadi **Rp2.775** (termasuk PPN). Total yang dibayar pembeli ke kurir = **Rp62.775**.
 
-**Virtual Account BCA.** Barang dan ongkir yang sama. Biaya Rp6.500. Pembeli membayar Rp126.500.
+## Yang dilihat pembeli saat checkout
 
-**COD.** Barang Rp100.000, ongkir Rp20.000.
+Di ringkasan checkout, pembeli melihat **Subtotal**, **Diskon** (bila ada), **Ongkir**, dan — khusus saat memilih COD — baris **Biaya COD (3,33% termasuk PPN)**.
 
-- Biaya COD (3,33% termasuk PPN): Rp3.996.
-- Pembeli membayar Rp120.000 + Rp3.996 = Rp123.996 ke kurir.
+- Untuk **Transfer Bank**: setelah memesan, pembeli melihat salinan nomor rekening toko, tombol salin nominal, batas waktu pembayaran **24 jam**, dan tautan kirim bukti transfer via WhatsApp ke toko Anda.
+- Untuk **AutoLaris** (QRIS / Virtual Account): setelah memesan, pembeli melihat kode QR atau nomor Virtual Account dari akun AutoLaris Anda beserta batas waktu bayar.
 
-**COD pesanan kecil.** Barang Rp50.000, ongkir Rp10.000. 3,33% × Rp60.000 masih di bawah minimum, jadi biaya COD menjadi Rp2.775 (termasuk PPN). Pembeli membayar Rp62.775.
+## Membaca kartu Rekonsiliasi di detail pesanan
 
-Pembayaran Transfer Bank masuk langsung ke rekening Anda. Pada COD, seluruh uang yang ditagih kurir, termasuk ongkir dan biaya COD, masuk ke saldo akun Mengantar toko; Mengantar lalu memotong ongkir dan biaya COD-nya sendiri dari saldo itu.
+Buka pesanan dari menu **Pesanan**, lalu lihat kartu **Rekonsiliasi** di halaman detail:
 
-## Yang dilihat pembeli
-
-Di ringkasan checkout, pembeli melihat **Subtotal**, **Ongkir**, lalu satu baris biaya sesuai metode yang dipilih:
-
-- **Biaya pembayaran** untuk QRIS dan Virtual Account.
-- **Biaya COD** (sudah termasuk PPN) untuk bayar di tempat.
-
-Angka **Total** di checkout sudah termasuk biaya itu. Setelah memesan dengan QRIS atau Virtual Account, halaman pembayaran menampilkan **Biaya admin** dan **Total bayar**, dengan pesan agar pembeli membayar persis sejumlah **Total bayar**.
-
-## Yang Anda lihat
-
-Buka pesanan dari menu **Pesanan**. Kartu **Rekonsiliasi** di halaman detail merinci uang pesanan itu:
-
-- **Hasil barang** dan **Hak Seller**: bagian Anda.
-- **Ongkir dibayar pembeli** dan **Biaya kurir aktual**: ongkir yang ditagih dan tarif kurir yang benar-benar dipesan.
-- **Biaya gateway**: biaya pembayaran QRIS atau Virtual Account yang dibayar pembeli.
-- **Biaya COD** (sudah termasuk PPN): hanya pada pesanan COD.
-- **Total dibayar pembeli**: semua yang dibayar pembeli, termasuk biaya di atas.
-
-:::note[Catatan]
-**Total dibayar pembeli** lebih besar dari angka yang masuk ke saldo Anda. Selisihnya adalah ongkir dan biaya transaksi, yang memang bukan milik toko. Itu bukan potongan dari TokoΦ.
-:::
+- **Hak Seller (omzet)**: total nilai pesanan yang menjadi hak toko (termasuk ongkir & biaya COD pada pengiriman Mengantar).
+- **Ongkir kurir (perkiraan)**: estimasi ongkos kirim yang dibebankan kurir ke akun Mengantar Anda.
+- **Biaya COD Mengantar (perkiraan)**: biaya COD yang dipotong Mengantar saat pencairan (hanya pada pesanan COD).
+- **Biaya admin pembayaran**: biaya admin pembayaran bila ada.
+- **Hasil bersih (perkiraan)**: omzet dikurangi perkiraan ongkir kurir, biaya COD, dan biaya admin pembayaran.
 
 ## Kalau ada masalah
 
-- Pembeli bertanya kenapa totalnya lebih besar dari harga barang. Jelaskan bahwa ongkir dan biaya transaksi tercantum terpisah di checkout sebelum pembeli menekan bayar, dan tarifnya sama untuk semua toko TokoΦ.
-- Pilihan COD tidak muncul di checkout. COD hanya berlaku untuk SPX, enam provinsi di Jawa, dan pesanan sampai Rp2.000.000, dan harus Anda aktifkan sendiri. Lihat [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/).
-- Kartu **Rekonsiliasi** bertanda **Ada selisih**. Angka pesanan itu tidak cocok satu sama lain. Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) dan sertakan nomor pesanannya.
+- **Pembeli bertanya kenapa total COD lebih besar dari harga barang + ongkir.** Jelaskan bahwa biaya COD **3,33% termasuk PPN (minimal Rp2.775)** adalah biaya layanan bayar di tempat dari kurir dan sudah ditampilkan di ringkasan checkout sebelum pembeli menekan bayar.
+- **Pilihan QRIS atau Virtual Account tidak tampil di checkout.** Metode pembayaran online otomatis hanya tampil bila Anda mengaktifkan plugin **AutoLaris Payment Gateway** dan menyalakan channel-nya di [Toko Online → Plugin](/tampilan/plugin/).
+- **Pilihan COD tidak muncul di checkout.** Pastikan akun Mengantar toko sudah terhubung, saklar **Terima COD** menyala di **Pengaturan → Pengiriman**, tujuan berada di provinsi yang didukung, total pesanan ≤ Rp2.000.000, dan rute didukung COD oleh kurir. Lihat [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/).
+- **Kartu Rekonsiliasi bertanda Ada selisih.** Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) dan sertakan nomor pesanannya.

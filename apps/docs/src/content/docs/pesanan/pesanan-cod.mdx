@@ -1,50 +1,50 @@
 ---
 title: "Pesanan COD"
-seoTitle: "Pesanan COD: Syarat, Kirim, dan Pencairan COD"
-description: "Alur pesanan bayar di tempat (COD) di Dashboard Seller: syarat kurir, cara kirim, pencairan ke akun Mengantar, dan penanganan retur."
+seoTitle: "Pesanan COD: Syarat, Kirim, dan Pencairan Mengantar"
+description: "Alur lengkap pesanan bayar di tempat (COD) di Dashboard Seller: syarat kurir dan wilayah, booking Mengantar, biaya 3,33% termasuk PPN, dan retur."
 routes: ["/pesanan", "/pesanan/massal", "/pesanan/[id]"]
-verified: 2026-12-01
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-Pada pesanan COD, pembeli membayar tunai kepada kurir saat paket tiba. Setelah membaca ini Anda tahu bedanya pesanan COD dengan pesanan prepaid (Transfer Bank / plugin QRIS-VA) di setiap tahap, dan bagaimana pencairannya masuk ke akun Mengantar toko Anda. Cara menyalakan COD ada di [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/).
+Pada pesanan **COD (Bayar di Tempat)**, pembeli membayar tunai kepada kurir saat paket tiba. Artikel ini menjelaskan perbedaan alur COD dibanding pesanan prabayar (**Transfer Bank** / plugin **AutoLaris**) dan cara pencairan dananya di akun Mengantar toko Anda. Cara mengaktifkan COD ada di [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/).
 
 ## Yang Anda perlukan
 
-- **Aktifkan COD** menyala di **Pengaturan → Pengiriman**, dan kurir COD yang diinginkan aktif (**SPX** aktif bawaan, kurir lain bisa dinyalakan sendiri).
-- Pembeli hanya bisa memilih COD kalau syarat terpenuhi: kurir yang dipilih mendukung COD di rute tersebut, tujuan di DKI Jakarta, Jawa Barat, Jawa Tengah, DI Yogyakarta, Jawa Timur, atau Banten, dan total pesanan maksimal Rp2.000.000.
+- **Akun Mengantar** toko terhubung, saklar **Terima COD** menyala di langkah **3 Bayar di tempat (COD)** pada **Pengaturan → Pengiriman**, dan kurir COD yang diinginkan aktif (**Shopee Express / SPX** menyala bawaan; kurir COD lain dapat Anda nyalakan sendiri).
+- Pembeli hanya melihat opsi COD jika syarat terpenuhi: tujuan di enam provinsi Jawa (DKI Jakarta, Banten, Jawa Barat, Jawa Tengah, DI Yogyakarta, Jawa Timur), rute didukung COD kurir, dan total pesanan maksimal **Rp2.000.000**.
 
-## Langkah
+## Alur pesanan COD
 
 <Steps>
 
-1. **Pesanan masuk.** Pesanan COD langsung masuk ke tab **Perlu Dikirim**, tidak lewat **Belum Bayar**, dan tidak batal otomatis setelah 24 jam. Di daftar pesanan, metode bayarnya tertulis **COD (Bayar di Tempat)**. Untuk melihat pesanan COD saja, pilih filter **Metode Bayar → COD (Bayar di Tempat)**.
-2. **Pesan kurir** seperti pesanan lain, lewat **Pengiriman Massal** atau detail pesanan ([Pesan kurir](/pesanan/booking-pengiriman/)). TokoΦ menandai paketnya sebagai COD secara otomatis berdasarkan cara bayar pembeli. Di **Cek Ongkir**, kotak **COD — kurir menagih Rp…** tercentang dan tidak bisa diubah, dan hanya layanan yang mendukung COD yang bisa dipilih.
-3. **Cetak label.** Label pesanan COD memuat kotak **COD** berisi total yang ditagih kurir kepada pembeli ([Cetak label](/pesanan/cetak-label/)).
-4. **Paket diantar.** Kurir menagih total pesanan kepada pembeli. Saat kurir melaporkan paket diterima, status berubah menjadi **Selesai**.
-5. **Dana COD cair di Mengantar.** Setelah paket berstatus **Selesai**, pembayaran COD dicatat lunas pada pesanan, sementara pencairan dananya masuk langsung ke saldo akun Mengantar milik toko Anda (ringkasannya tampil baca-saja di **Pengaturan → Pengiriman**; penarikan dilakukan langsung di aplikasi/dashboard Mengantar).
+1. **Pesanan masuk.** Pesanan COD langsung tampil di tab **Perlu Dikirim** (tidak lewat tab **Belum Bayar** dan tidak batal otomatis setelah 24 jam). Gunakan filter **Metode Bayar → COD (Bayar di Tempat)** untuk melihat pesanan COD saja.
+2. **Pesan kurir** lewat **Pengiriman Massal** atau **Cek Ongkir** di detail pesanan ([Pesan kurir](/pesanan/booking-pengiriman/)). Sistem otomatis menandai paket sebagai COD beserta nominal tagihannya; di **Cek Ongkir**, hanya layanan berlabel **COD** yang bisa dipilih.
+3. **Cetak label.** Label thermal 100 × 150 mm menampilkan kotak **COD** berisi total yang harus ditagih kurir kepada pembeli ([Cetak label](/pesanan/cetak-label/)).
+4. **Paket diantar dan diterima.** Kurir menagih total pesanan dari pembeli. Begitu kurir melaporkan paket diterima, status berubah menjadi **Selesai**.
+5. **Dana COD cair ke akun Mengantar.** Setelah status **Selesai**, pembayaran COD tercatat lunas di toko dan dana hasil penagihan masuk langsung ke **saldo akun Mengantar** milik toko Anda (Mengantar memotong ongkir & biaya COD-nya). Ringkasan pencairan tampil baca-saja di **Pengaturan → Pengiriman**, sedangkan penarikan dilakukan langsung dari aplikasi atau dashboard Mengantar.
 
 </Steps>
 
-:::note[Catatan]
-Pesanan COD tetap berlabel **Belum dibayar** di daftar pesanan sampai statusnya **Selesai**. Itu normal, karena uangnya baru ditagih saat paket tiba.
+:::note[Label Belum dibayar sebelum paket tiba]
+Pesanan COD tetap bertanda **Belum dibayar** selama paket masih di jalan sampai statusnya berubah menjadi **Selesai**. Itu normal karena pembeli baru membayar tunai saat paket diterima.
 :::
 
-:::caution[Penting]
-Menekan **Selesaikan** di daftar atau **Tandai selesai** di detail pesanan COD menandai pesanan sudah selesai dan lunas di catatan toko. Tekan hanya kalau Anda yakin pembeli sudah menerima paket dan membayar. Biasanya Anda cukup menunggu status berubah sendiri dari data kurir.
+:::caution[Penting soal tombol Selesaikan manual]
+Tombol **Selesaikan** (di daftar) atau **Tandai selesai** (di detail) meminta konfirmasi terlebih dahulu dan langsung menandai pesanan COD lunas di catatan toko. Tekan hanya bila Anda yakin pembeli sudah menerima paket dan membayar — biasanya cukup tunggu pembaruan otomatis dari kurir.
 :::
 
 ## Biaya COD
 
-Biaya COD dibayar pembeli: 3,33% sudah termasuk PPN, dari nilai barang setelah diskon ditambah ongkir yang dibayar (minimal Rp2.775). Nominalnya terlihat di kartu rincian pembayaran pada detail pesanan. Rincian biaya umum ada di [Biaya dan harga](/referensi/biaya/).
+Biaya COD dibayar oleh pembeli sebesar **3,33% termasuk PPN (minimal Rp2.775)** dari nilai barang setelah diskon ditambah ongkir. Rincian nominal tampil di kartu **Rekonsiliasi** pada detail pesanan dan di [Biaya transaksi dan COD](/uang/biaya-pembeli/).
 
-## Kalau paket ditolak
+## Jika paket COD ditolak pembeli
 
-Kalau pembeli menolak paket, kurir mengembalikannya dan status pesanan berubah menjadi **Retur**. Tagihan COD ditandai gagal dan stok kembali otomatis. Lihat [Retur: paket kembali](/pesanan/retur/). Tab **Pengembalian/Pembatalan** menampilkan **Tingkat retur COD** untuk memantau seberapa sering paket COD ditolak.
+Kurir akan mengembalikan paket dan status pesanan berubah menjadi **Retur**. Tagihan COD otomatis dibatalkan dan stok kembali ke inventori. Pantau **Tingkat retur COD** per kurir di **Pesanan → Pengembalian/Pembatalan**. Lihat [Retur: paket kembali](/pesanan/retur/).
 
 ## Kalau ada masalah
 
-- *"Kurir ini tidak mendukung COD untuk alamat tujuan pesanan ini."* Kurir yang dipilih tidak menagih COD ke alamat itu, atau COD toko sedang tidak aktif. Pastikan **Aktifkan COD** dan kurirnya masih menyala di **Pengaturan → Pengiriman**, atau pilih kurir COD lain. Kalau masih gagal, buka tiket di [**Bantuan**](https://app.tokophi.com/bantuan).
-- Tombol **Pilih** tidak bisa diklik pada sebuah layanan, dengan keterangan *"Layanan ini tidak mendukung COD"*. Pilih layanan berlabel **COD**.
-- Pembeli bilang COD tidak muncul di checkout. Salah satu syarat di atas tidak terpenuhi. Checkout menjelaskan alasannya kepada pembeli.
+- *"Kurir ini tidak mendukung COD untuk alamat tujuan pesanan ini."* Pastikan **Terima COD** dan kurirnya aktif di **Pengaturan → Pengiriman**, atau pilih kurir COD lain lewat **Cek Ongkir**.
+- **Layanan bertuliskan "Layanan ini tidak mendukung COD".** Pilih layanan lain yang memiliki label **COD**.
+- **Pembeli bertanya kenapa COD tidak muncul di checkout.** Salah satu syarat (provinsi, rute kurir, atau batas Rp2.000.000) tidak terpenuhi; halaman checkout sudah menjelaskan alasannya ke pembeli.

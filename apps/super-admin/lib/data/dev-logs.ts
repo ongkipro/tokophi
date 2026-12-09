@@ -27,6 +27,18 @@ export type DevLogEntry = {
 
 export const DEV_LOGS: DevLogEntry[] = [
   {
+    id: "v1.17.1-contract-review-fixes",
+    version: "v1.17.1",
+    date: "2026-12-08",
+    title: "Review fixes: legacy product text never blocks a save, warnings said in words, stricter UI guards",
+    category: "bugfix",
+    surfaces: ["Seller Admin", "Super Admin"],
+    summary: "An independent review (Gemini 4 Neon xhigh) of v1.17.0 found nine issues; all are fixed. Old short descriptions over 180 characters no longer block a price edit, whitespace no longer breaks the old-title exception, copies never split an emoji, and stock or payout-policy warnings are spelled out instead of only coloured.",
+    problem: "The 180-character short-description rule had no exception for older products (the previous editor allowed 200), so editing only the price of such a product failed. Titles were compared untrimmed. A copied title could be cut in the middle of an emoji. Replacing tinted stat cards removed the only warning for low/out-of-stock and for a payout policy that releases before delivery. The guard tests matched class strings in a fixed order, so a reordered or cn()-built icon tile, rounded-[12px] or a select after an onChange arrow could slip through.",
+    solution: "Both limits now accept an over-limit value only when it is saved unchanged, compared after trimming; product fields are stored trimmed; copies are cut on grapheme boundaries with Intl.Segmenter. KPI tiles carry worded pills (perlu restok, tidak bisa dibeli, sebelum diterima) and long values truncate on one line. The contract and one-library guards now parse source with the TypeScript AST, read every string as order-independent class tokens, and scan lib files too; the stricter guard found and fixed one more 14px select in the Store Builder field editor.",
+    verification: "test:db 308 files / 2753 tests passed. Every reviewer reproduction was turned into a mutation and each guard went red on it (old StatCard with accent ??, reordered tile, h-9 w-9 tile, select after an arrow handler, rounded-[12px], text-[10.5px], linear-gradient, lib file, button size-7, dynamic antd import, side-effect radix CSS, require react-icons, Base UI outside packages/ui) while a bg-primary-foreground box and a commented import stay green.",
+  },
+  {
     id: "v1.17.0-volum-admin-contract",
     version: "v1.17.0",
     date: "2026-12-08",

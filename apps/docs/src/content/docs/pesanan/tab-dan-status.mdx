@@ -1,73 +1,71 @@
 ---
 title: "Tab dan status pesanan"
 seoTitle: "Tab dan Status Pesanan: Cari, Saring, dan Tindak"
-description: "Cara membaca tab di halaman Pesanan, mencari dan menyaring pesanan, serta tombol yang tepat untuk setiap status, dari Belum Bayar sampai Selesai."
-routes: ["/pesanan"]
-verified: 2026-10-12
+description: "Cara membaca tab di halaman Pesanan, mencari dan menyaring pesanan, mengonfirmasi pembayaran, dan membatalkan pesanan dengan aman di Dashboard Seller."
+routes: ["/pesanan", "/pesanan/[id]"]
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import pesananList from "../../../assets/screens/seller-pesanan-1440.webp";
 
-Setelah membaca artikel ini Anda tahu tab mana yang perlu dibuka setiap hari, cara menemukan satu pesanan dengan cepat, dan tombol apa yang aman ditekan untuk setiap status. Arti lengkap setiap status ada di [Status pesanan](/referensi/status-pesanan/#arti-setiap-status).
+Setelah membaca artikel ini Anda tahu tab mana yang perlu dibuka setiap hari, cara menemukan pesanan dengan cepat, dan tombol apa yang aman ditekan untuk setiap status. Arti lengkap setiap status ada di [Status pesanan](/referensi/status-pesanan/#arti-setiap-status).
+
+<Shot src={pesananList} alt="Halaman Pesanan Saya di Dashboard Seller menampilkan enam tab status, filter kurir, dan tombol aksi tiap baris." caption="Daftar Pesanan Saya menampilkan status pembayaran, status kirim, lencana afiliasi bila ada, dan tombol aksi cepat." />
 
 ## Yang Anda perlukan
 
-- Peran Pemilik, Admin, Staf, atau Customer Service. Peran lain hanya bisa melihat pesanan, tanpa tombol aksi. Lihat [Peran tim](/referensi/peran-tim/).
+- Peran **Pemilik**, **Admin**, **Staf**, atau **Customer Service**. Peran lain hanya dapat melihat daftar pesanan tanpa tombol aksi. Lihat [Peran tim](/referensi/peran-tim/).
 
-## Langkah
+## Membaca dan menyaring daftar pesanan
 
 <Steps>
 
-1. Klik menu **Pesanan** di sidebar. Anda langsung dibawa ke tab **Perlu Dikirim**, yaitu pesanan yang angkanya muncul di menu. Submenu **Pesanan Saya** membuka semua pesanan, dan **Pengembalian/Pembatalan** membuka pesanan yang batal atau retur.
-2. Pilih tab. Angka di samping setiap tab menghitung pesanan yang cocok dengan pencarian dan filter yang sedang aktif.
-3. Untuk mencari, klik tombol di kiri kotak pencarian dan pilih **No. Pesanan**, **Nama Pembeli**, **Produk**, atau **No. Resi**. Ketik kata kuncinya, lalu klik **Cari**.
-4. Persempit dengan filter **Jasa Kirim** atau **Metode Bayar**. Klik **Reset** untuk menghapus pencarian dan semua filter.
-5. Lakukan tindakan lewat tombol di ujung kanan baris. Tombolnya mengikuti status pesanan (lihat tabel di bawah). Menu **⋯** di sebelahnya berisi **Lihat detail**.
+1. Klik menu **Pesanan** di sidebar untuk langsung membuka tab **Perlu Dikirim**. Submenu **Pesanan Saya** membuka tab **Semua**, sedangkan **Pengembalian/Pembatalan** membuka pesanan batal dan retur.
+2. Pilih tab yang dibutuhkan. Angka pada tiap tab mengikuti kata kunci pencarian dan filter aktif.
+3. Untuk mencari, pilih kolom pencarian (**No. Pesanan**, **Nama Pembeli**, **Produk**, atau **No. Resi**), ketik kata kunci, lalu klik **Cari**.
+4. Persempit hasil dengan filter **Jasa Kirim** atau **Metode Bayar**. Klik **Reset** untuk kembali ke daftar penuh.
+5. Jalankan aksi lewat tombol di ujung kanan baris, atau klik menu **⋯** untuk **Lihat detail** maupun **Batalkan**.
 
 </Steps>
 
-Satu halaman menampilkan 10 pesanan. Tombol **Ekspor halaman** mengunduh file CSV berisi pesanan yang sedang tampil saja, bukan seluruh daftar.
+Satu halaman menampilkan 10 pesanan. Tombol **Ekspor halaman** mengunduh CSV dari baris yang sedang tampil di halaman tersebut.
 
-### Tombol aksi menurut status
+## Tombol aksi
 
-| Status | Tombol di ujung kanan baris | Yang perlu Anda lakukan |
+| Status | Tombol di ujung kanan | Yang perlu Anda lakukan |
 |---|---|---|
-| **Baru**, tab Belum Bayar | **Proses** | Jangan ditekan. Tunggu pembeli membayar. |
-| **Baru**, tab Perlu Dikirim | **Proses** | Siapkan paket, lalu pesan kurir. Lihat [Pesan kurir](/pesanan/booking-pengiriman/). |
-| **Diproses** | **Atur Pengiriman** | Membuka detail pesanan untuk memesan kurir. |
-| **Dikirim** | **Selesaikan** | Biasanya tidak perlu ditekan. Status berubah sendiri dari data kurir. |
-| **Selesai**, **Batal**, **Retur** | **Lihat** | Tidak ada tindakan lagi. |
+| **Baru**, tab Belum Bayar | **Lihat** | Buka detail pesanan. Untuk **Transfer Bank**, cocokkan mutasi bank lalu klik **Tandai lunas**. Untuk QRIS/VA AutoLaris, tunggu status otomatis atau klik **Cek status AutoLaris**. |
+| **Baru**, tab Perlu Dikirim | **Proses** | Pesanan sudah dibayar atau COD. Siapkan paket, lalu pesan kurir. |
+| **Diproses** | **Atur Pengiriman** | Membuka detail pesanan untuk memesan kurir lewat **Cek Ongkir**. |
+| **Dikirim** | **Selesaikan** | Meminta konfirmasi dulu; biasanya cukup tunggu pembaruan otomatis dari kurir. |
+| **Selesai**, **Batal**, **Retur** | **Lihat** | Status akhir — tidak ada tindakan lanjut. |
 
-Di kolom **Status**, label **Belum dibayar** di bawah status pesanan menandai pesanan yang belum lunas (tidak ditampilkan pada pesanan Batal yang memang tidak dibayar). Kolom **Total** menyebut cara bayarnya (COD, QRIS, Virtual Account). Di kolom **Pengiriman**, label **Kendala** muncul kalau kurir melaporkan masalah pada paket. Label itu hilang sendiri begitu paket bergerak lagi. **Belum diatur** berarti kurir belum dipesan; **Belum ada resi** berarti kurir sudah dipilih tetapi nomor resinya belum terbit.
+Di kolom **Status**, label **Belum dibayar** menandai pesanan yang belum lunas. Kolom **Total** menampilkan metode bayar (**Transfer Bank**, **COD**, **QRIS**, atau **Virtual Account**). Di kolom **Pengiriman**, label **Kendala** muncul bila kurir melaporkan hambatan pengiriman dan hilang sendiri begitu paket kembali bergerak.
 
-:::caution[Penting]
-Tombol **Proses** juga muncul pada pesanan yang belum dibayar. Jangan ditekan: pesanan QRIS atau VA yang belum dibayar hanya batal otomatis setelah 24 jam selama statusnya masih **Baru**. Pesanan yang sudah Anda ubah ke **Diproses** tidak ikut batal otomatis dan tetap menunggu di tab **Belum Bayar**.
-:::
+## Membatalkan pesanan
 
-### Membatalkan pesanan
-
-:::caution[Penting]
-**Batalkan** meminta konfirmasi dulu, tetapi setelah dikonfirmasi tidak bisa diurungkan. Tombol ini juga tidak membatalkan kurir yang sudah dipesan.
+:::caution[Penting sebelum membatalkan]
+**Batalkan** meminta konfirmasi dulu, tetapi setelah dikonfirmasi tidak bisa diurungkan. Tombol ini **tidak** otomatis membatalkan booking kurir, dan TokoΦ tidak mengurus pengembalian dana (refund) pembeli — jika pesanan sudah dibayar, Anda sendiri yang mengembalikan dana ke pembeli.
 :::
 
 <Steps>
 
-1. Kalau kurir sudah dipesan, buka detail pesanan dan batalkan pengirimannya dulu dari kartu **Pengiriman**.
-2. Di daftar pesanan, klik menu **⋯** pada pesanan itu, pilih **Batalkan**, lalu konfirmasi dengan **Ya, batalkan pesanan**. Menu ini hanya ada pada pesanan yang belum Selesai, Batal, atau Retur.
-3. Status langsung berubah menjadi **Batal**, stok kembali, dan hasil penjualan pesanan itu ditarik dari saldo. Untuk pesanan yang sudah dibayar, baris **Pengembalian dana** muncul di kartu **Pembayaran** pada detail pesanan. Pengembalian dana ke pembeli diurus TokoΦ, bukan oleh Seller.
+1. Jika kurir sudah dipesan, buka detail pesanan dan klik **Batalkan** di kartu **Pengiriman** terlebih dahulu agar permintaan jemput dibatalkan di kurir.
+2. Di daftar pesanan, klik menu **⋯** pada baris terkait, pilih **Batalkan**, lalu konfirmasi dengan **Ya, batalkan pesanan**.
+3. Status berubah menjadi **Batal**, stok kembali ke inventori default, tagihan menunggu dibatalkan, dan komisi afiliasi yang belum dibayar berubah menjadi **Batal**.
+4. Jika pembeli sudah terlanjur membayar (Transfer Bank atau AutoLaris), kartu Pembayaran menampilkan pengingat agar Anda mengembalikan dana langsung dari rekening bank atau dashboard AutoLaris toko Anda, lalu konfirmasi ke pembeli lewat WhatsApp.
 
 </Steps>
-
-Kolom tenggat kirim memang tidak ada: TokoΦ belum menyimpan batas waktu kirim per pesanan.
 
 :::tip[Tips]
-Tab, pencarian, dan filter tersimpan di alamat halaman. Simpan alamatnya sebagai bookmark atau kirim ke anggota tim untuk membuka daftar yang sama.
+Tab, kata kunci pencarian, dan filter ikut tersimpan di alamat URL browser. Anda dapat menyimpannya sebagai bookmark atau mengirimkannya ke anggota tim untuk membuka daftar yang sama.
 :::
 
 ## Kalau ada masalah
 
-- *"Tidak ada pesanan yang cocok dengan pencarian/filter ini."* Klik **Reset**, lalu cari lagi dengan kata kunci yang lebih pendek.
-- *"Belum ada jasa kirim pada pesanan mana pun …"* di filter **Jasa Kirim**. Filter ini hanya berisi kurir yang sudah pernah dipesan untuk pesanan Anda.
-- *"Status pesanan sudah seperti itu — tidak ada yang diubah."* Orang lain atau data kurir sudah mengubahnya lebih dulu. Tidak perlu tindakan.
-- *"Perubahan status itu tidak diizinkan dari status pesanan saat ini. Muat ulang halaman untuk melihat status terbarunya."* Muat ulang halaman. Perpindahan yang boleh ada di [Status pesanan](/referensi/status-pesanan/#perpindahan-yang-diperbolehkan).
-- *"Pesanan ini sudah dibatalkan atau diretur, jadi statusnya tidak bisa diubah lagi. …"* Batal dan Retur adalah status akhir.
+- *"Tidak ada pesanan yang cocok dengan pencarian/filter ini."* Klik **Reset**, lalu cari ulang dengan kata kunci lebih singkat.
+- *"Belum ada jasa kirim pada pesanan mana pun …"* Filter **Jasa Kirim** hanya menampilkan kurir yang sudah pernah dipakai pada pesanan toko Anda.
+- *"Status pesanan sudah seperti itu — tidak ada yang diubah."* Anggota tim lain atau pembaruan kurir sudah mengubah statusnya lebih dulu.
+- *"Perubahan status itu tidak diizinkan dari status pesanan saat ini."* Muat ulang halaman. Aturan perpindahan status ada di [Status pesanan](/referensi/status-pesanan/#perpindahan-yang-diperbolehkan).

@@ -8,7 +8,44 @@
 
 ## Log History & Execution Entries
 
-### [2026-12-08 21:15 UTC] — LANDING-OVERHAUL-1209 (`P0-2`) · `apps/landing` (`tokophi.com`) Borderless Gallery v2 overhaul & post-SOM alignment (branch `feat/landing-overhaul-1209`, awaiting owner commit/PR/deploy approval) · Main Session
+### [2026-12-08 21:56 UTC] — DEPLOY `43199dd0` (PR #559 VOLUM-UI-1208 review fixes) live · Main Session
+- CI 7/7 (second push; the first failed on the guard reading Update Log prose — fixed, see the entry below). Dump
+  `/tmp/pre-volumfix-20261208T213631Z.dump` (1017 entries); Coolify `w1tpoxagn5tez2eiyswsntll` finished 21:54 UTC. Every app container on
+  `43199dd0` and healthy; migrate + seed `Exited (0)`; no migration (137). Live Seller bundle carries the worded stock pills, live Super
+  Admin bundle carries Update Log v1.17.1. Probe exit 0.
+- Cleanup: kept `43199dd0` + rollback `7907ebe5` (removed `5709abfd` and a stale `95f5ddc0` set no container used), image + builder prune,
+  removed `/tmp/pre-volum-*.dump`; disk 29 %.
+
+### [2026-12-08 22:10 UTC] — VOLUM-UI-1208 review fixes (Gemini 4 Neon xhigh) (branch `fix/volum-review-1208`) · Main Session
+- Independent review by **Gemini 4 Neon xhigh** (`agy --sandbox --mode plan --model gemini-4-neon-xhigh`, diffs inline; first run
+  failed on a headless tool prompt, rerun with "no tools"). 9 findings, all verified against code/data and fixed:
+  - P1 short description had no grandfather (old editor allowed 200) → `productTextProblem(input, stored)` grandfathers BOTH fields,
+    compared after `trim()`; `updateProduct` passes the RLS-read row (`title`, `shortDescription`); editor sends raw values.
+  - P1 trim mismatch → one `clean()` on both sides; `productFields` stores `title`/`shortDescription` trimmed.
+  - P1 `copyTitle` split surrogate pairs / double space → `fitText()` cuts on `Intl.Segmenter` graphemes and trims; duplicate also fits
+    the short description.
+  - P2 counter showed `/{titleMax}` → counter always `/70` (and `/180`), only the input stop grows for legacy text.
+  - P2 KPI meaning lost → `pillClass("warn")` added; inventori "perlu restok" / "tidak bisa dibeli", pencairan policy
+    "sebelum diterima"; KpiTile value `truncate leading-tight` + `title`.
+  - P2 guards bypassable → `admin-contract.test.ts` rewritten on the TypeScript AST: order-independent class tokens over every string,
+    `size-N` or `h-N w-N`, tint via any `cn()` expression (neutral `active && "bg-muted"` allowed), arbitrary radius/text sizes,
+    `bg-[linear-gradient]`, Button `h|size-1..7`, `<select>` by JSX element; scans `.ts` + `apps/*/lib`. `ui-primitive-library.test.ts`
+    reads module specifiers (static, side-effect, re-export, `import()`, `require()`, subpaths; comments ignored). The stricter guard
+    found one more 14px select (`apps/admin/lib/theme/puck-field-overrides.tsx`) — fixed.
+  - P3 KpiTile docblock contradiction fixed. `product-text.test.ts` bounded function slices + asserts `assertProductText(input, owned)`.
+- Mutation proof (each red, original green): old StatCard `accent ?? …`, reordered tile, `h-9 w-9` tile, select after an arrow handler,
+  `rounded-[12px]`, `text-[10.5px]`, `bg-[linear-gradient]`, `rounded-2xl` in a lib file, Button `size-7`, `import("antd/es/button")`,
+  side-effect radix CSS, `require("react-icons/fa")`, Base UI outside packages/ui; product-text: slice copy, no short grandfather, no trim,
+  `owned` not passed. False positives stay green: `bg-primary-foreground` box, commented import.
+- CI caught one more on the first push: the AST guard read the v1.17.1 Update Log PROSE ("…rounded-[12px]…") as classes. Class strings
+  are now only strings with no sentence punctuation or capitalised word; bracketed variants (`data-[state=open]:rounded-2xl`) are
+  stripped before the check — both proven (prose green, variant red). The local run had predated the dev-logs edit; rerun on the final
+  tree before pushing.
+- Verification: `test:db` **308 files / 2753 tests** (rerun on the final tree); tsc + eslint clean; standalone builds swept (Seller 6 + Super Admin 3 affected routes
+  × 390/1366, 0 failures); inventori pills rendered with a product set to 0 on the clone and restored exactly (diffed). Super Admin Update
+  Log v1.17.1.
+
+### [2026-12-08 21:15 UTC] — LANDING-OVERHAUL-1209 (`P0-2`) · `apps/landing` (`tokophi.com`) Borderless Gallery v2 overhaul & post-SOM alignment (branch `feat/landing-overhaul-1209`) · Main Session
 - **Owner request:** study `adsbook.id` main landing page and overhaul `tokophi.com` and all inner pages so the homepage has zero overlapping sections, matches `adsbook.id` craft, and reflects 100% current TokoΦ product truth (`P0-2`).
 - **Architecture & UI/UX:**
   - Adopted Borderless Gallery v2 tokens in `apps/landing/src/styles/global.css` (`#ffffff` canvas, borderless `#f4f5fb` porcelain tiles, diffused `--shadow-float`, full dark-mode parity, `--color-slate-soft: #555b7a` for ≥5.6:1 contrast, `16px` dominant body size, zero `<12px` micro-text) while preserving TokoΦ brand identity (Source Serif 4 display, indigo `#4f46e5`/`#4338ca`, subtle `PhiOrnament`).
@@ -19,16 +56,41 @@
   - Deleted 19 stale pre-SOM captures + orphan `storefront-demo-mobile.webp`; added crisp post-SOM captures (`seller-pesanan`, `seller-pengiriman-massal`, `seller-affiliate`, live `batiknusantara.tokophi.id` `storefront-checkout` showing SPX COD + Transfer bank Rp0 + COD, live matched `storefront-beranda-mobile` & `storefront-produk-mobile`), and re-rendered unclipped `apps/landing/public/og.png` from `apps/landing/design/og.html`. Regenerated `specs/docs/PAGE_MAP.md` + `specs/docs/page-map.json`; updated `apps/landing/DESIGN.md` (Pass 18) & `specs/docs/TASKS.md`.
 - **Verification:**
   - `npm run check:landing`: 38 files, 0 errors, 0 warnings, 0 hints.
-  - `npm run build -w @tokophi/landing`: complete in 899ms.
+  - `npm run build -w @tokophi/landing`: complete in 760ms.
   - Vitest guards (11 files / 53 tests PASS): `ai-visibility`, `no-html-comments`, `som-public-copy`, `provider-label` (ADR 0004), `astro-cookie-dep`, `page-map-fresh`, `raw-palette-ratchet`, `no-conflict-markers`, `public-repo-hygiene`, `security-headers`, `release-guards`.
   - `ui-audit check` across all 6 routes (`/`, `/fitur/`, `/pembayaran-pengiriman/`, `/harga/`, `/cara-kerja/`, `/demo/`): **0 FAIL** on every route (`34–37 PASS`).
   - Playwright browser verification (1440px light+dark & 390px light): `showcaseTabs`, `pricingToggle`, `mobileMenu` ALL PASS, 0 console/page errors, 0 broken images, 0 horizontal overflow.
   - Independent visual review (`ai-ask claude`, 3 rounds): Round 1 `REVISE` (9 findings) → Round 2 `REVISE` (3 findings) → Round 3 **`Verdict: PASS`** (zero regressions).
-  - Not committed, pushed, or deployed yet (awaiting owner approval).
 
 ### [2026-12-08 21:08 UTC] — DEPLOY `95f5ddc0` (PR #557 `P0-3` Panduan TokoΦ complete overhaul) live · Main Session
 - **Merged & deployed:** PR `#557` (`feat/panduan-overhaul-1209`) CI 7/7 green → squashed to `main` `95f5ddc0d3d8ffbf55a561de07b8e5b6c8b0f607`; Coolify deployment `tox1ttrk8jnxr7gkgzugjoar` finished `2026-12-08T21:07:22Z`.
 - **Live verification:** all 7 app containers (`docs`, `admin`, `super-admin`, `storefront`, `landing`, `account`, `affiliate`) running `95f5ddc0` and `(healthy)`, `migrate` + `seed` `Exited (0)`. HTTP 200 confirmed on `https://panduan.tokophi.com/`, `/tampilan/plugin/`, `/afiliasi/`, `/akun-pembeli/`, `/promo/`, `/uang/saldo-dan-penarikan/`. `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` **exit 0** (disk 33% / 60GB free, watchdog heartbeat 42s). Merged worktree `panduan-1209` removed.
+
+### [2026-12-08 20:50 UTC] — DEPLOY `7907ebe5` (PR #556 VOLUM-UI-1208 admin contract + product text limits) live · Main Session
+- CI 7/7 (after rebasing onto #555); dump `/tmp/pre-volum-20261208T203002Z.dump` (1017 entries, `pg_restore --list` OK); Coolify
+  `bthokz3t4ljrus92ar4tvm57` finished 20:48 UTC. Every app container on `7907ebe5` and healthy; migrate and seed `Exited (0)`; no
+  migration (137). The live Seller bundle carries the 70/180 product text limit (server chunk + editor client chunk), the live Super
+  Admin bundle carries Update Log v1.17.0; `app.` and `rich.` `/login` answer 200. Probe exit 0 (disk 35 %).
+- Cleanup: kept `7907ebe5` + rollback `5709abfd` (removed `ef20d8ee`, `95f5ddc0`), image + builder prune, removed `/tmp/pre-ulog-*.dump`;
+  disk 31 %. PR #555 (SUPPORT-EMAIL-1208 parked, TASKS) merged before it as `0e7fccc2`.
+
+### [2026-12-08 20:38 UTC] — DOCS (`PANDUAN-OVERHAUL-1209` / `P0-3`) · Full Panduan TokoΦ UI/UX, post-SOM content, screenshots & Afiliasi/Akun Pembeli guides (branch `feat/panduan-overhaul-1209`) · Main Session (Antigravity)
+- **Scope:** Complete audit & overhaul of `apps/docs` (`panduan.tokophi.com`) covering all 53 documentation pages, UI/UX refinements (`design-taste` / `writer` / `ui-validation` / `astro-development`), 24 fresh zero-PII WebP screenshots without frame-in-frame, and full coverage for Plugins (AutoLaris BYOK & Kelola CRM), Promo & Pemasaran, Program Afiliasi (Seller & `affiliate.tokophi.com`), and Akun Pembeli (`account.tokophi.com` with honest dormant disclosure + Seller `Pengaturan → Layanan Pembeli`).
+- **UI/UX & Infra (`apps/docs/`):**
+  - `src/components/Shot.astro` + `src/styles/custom.css`: eliminated frame-in-frame on screenshots (single subtle inset hairline, zero drop-shadow card wrapper) and added native `<dialog id="tp-shot-lightbox">` full-size viewer (progressive enhancement over full-size link, Esc/backdrop/button close, focus return); unified Starlight 0.42 `button.sl-menu-button` mobile drawer toggle with `SiteHeader`'s flat icon; made reference tables wrap cleanly on 390px viewports.
+  - `src/components/TopicGroups.astro`: 10-chapter borderless 2×5 home grid (no tinted fills, no repetitive carets), muted descriptions + crisp indigo links (`--sl-color-accent` in both light and dark).
+  - `src/components/{SiteHeader,HomeHero,PageTitleWithCrumb,SearchExtras,SiteFooter,lucide-icons}.astro/.ts` + `src/content/i18n/id.json` + `astro.config.mjs`: 4-item header (`Mulai · Afiliasi · Referensi · FAQ`, keeping dormant Akun Pembeli out of top nav), clickable breadcrumb with WCAG 2.5.8 target height, 11-group sidebar, 21 Lucide icons extracted from installed `lucide-react` 1.29.0, post-SOM popular/search links.
+  - `src/content.config.ts` + `scripts/check-routes.mjs`: extended route staleness guard across Seller, Storefront, Affiliate, and Account routes (`139 routes` validated against `specs/docs/page-map.json`).
+  - `apps/docs/DESIGN.md`: synced Reader/job, C1, C2, C5, and logged Review Round 5 (`claude` REVISE → fixed → Round 5b PASS).
+- **Content & Screenshots (`apps/docs/src/content/docs/`, `apps/docs/src/assets/screens/`):**
+  - Added 11 new pages: `tampilan/plugin.mdx`, `promo/{index,voucher-dan-flash-sale,pelanggan-dan-keranjang,pelacakan-dan-feed}.mdx`, `afiliasi/{index,kelola-program,panduan-afiliator}.mdx`, `akun-pembeli/{index,cara-pakai,pengaturan-seller}.mdx`.
+  - Updated all stale pre-SOM pages (preserving all 42 legacy URLs, retitling `/uang/saldo-dan-penarikan/` to read-only `Riwayat saldo (sebelum 1 Des 2026)`, correcting refund ownership, removing fixed defect workarounds, moving cautions before irreversible `<Steps>`, fixing Kamus `T` order).
+  - Captured 24 clean zero-PII WebP screenshots from an isolated temporary test DB (`tokophi_docs_capture_test`, subsequently dropped; shared `tokophi` DB untouched); removed 4 obsolete pre-SOM screenshots (`seller-cod-1200`, `seller-jasa-kirim-1170`, `seller-saldo-1600`, `storefront-checkout-cod-780`).
+- **Verification:**
+  - `npm run check -w @tokophi/docs`: **PASS** (`check-routes: ok — 139 routes`, Astro static build `54 page(s)`, `check-seo: ok — 53 pages, 32 images`, `check-links: ok — 54 pages`).
+  - `ui-audit check` across 6 routes (`/`, `/tampilan/plugin/`, `/afiliasi/panduan-afiliator/`, `/akun-pembeli/cara-pakai/`, `/pesanan/tab-dan-status/`, `/referensi/kamus/`): **0 FAIL** on every route.
+  - Playwright behavior checks (1440px & 390px, light & dark): theme toggle + reload persistence, Pagefind search (`afiliasi`, `autolaris`), `<dialog>` lightbox open/image/Esc-close, Home `<details>` mobile menu, and Starlight 0.42 `button.sl-menu-button` popover drawer — **all PASS**, 0 console/page errors, 0 broken images, 0 horizontal overflow.
+  - Independent visual review (`ai-ask claude`, `design-taste` §5): Round 5 (`REVISE` on V1/V2/V4/V6/S1–S5) → all fixed & re-rendered → Round 5b **PASS**.
 
 ### [2026-12-08 20:30 UTC] — VOLUM-UI-1208 · Seller + Super Admin on the volum-admin contract, product text limits (branch `feat/volum-ui-1208`) · Main Session
 - Owner: "review lalu sempurnakan" (volum-admin look for pages, menus, columns, sidebar, headlines), icons without "AI slop", then

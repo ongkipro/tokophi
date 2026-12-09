@@ -1,13 +1,12 @@
 ---
-// Footer override (spec §6.4 C7): Starlight's own footer (prev/next pagination) and then a site
-// footer. Separation from the content is a background shift, not a rule (owner default).
+// Footer override: Starlight's prev/next pagination + calm site footer on a tinted band (no top border).
 import Default from "@astrojs/starlight/components/Footer.astro";
 
 const APP = "https://app.tokophi.com";
 const SITE = "https://tokophi.com";
 const cols = [
-  { title: "Panduan", links: [["Mulai di sini", "/mulai/"], ["Pesanan", "/pesanan/"], ["Uang", "/uang/"], ["Kamus istilah", "/referensi/kamus/"], ["FAQ", "/faq/"]] },
-  { title: "Seller", links: [["Masuk", `${APP}/login`], ["Daftar gratis", `${APP}/daftar`], ["Buat tiket Bantuan", `${APP}/bantuan`]] },
+  { title: "Panduan", links: [["Mulai di sini", "/mulai/"], ["Tampilan & Plugin", "/tampilan/"], ["Program Afiliasi", "/afiliasi/"], ["Akun Pembeli", "/akun-pembeli/"], ["Kamus & FAQ", "/faq/"]] },
+  { title: "Layanan", links: [["Masuk Seller", `${APP}/login`], ["Daftar gratis", `${APP}/daftar`], ["Portal Afiliator", "https://affiliate.tokophi.com"], ["Buat tiket Bantuan", `${APP}/bantuan`]] },
   { title: "TokoΦ", links: [["tokophi.com", `${SITE}/`], ["Kontak", `${SITE}/kontak/`], ["Kebijakan Privasi", `${SITE}/privasi/`]] },
 ];
 ---
@@ -17,7 +16,7 @@ const cols = [
   <div class="tp-footer-inner">
     <div class="tp-footer-brand">
       <a href="/" class="tp-footer-word">Toko<span>Φ</span> <small>Panduan</small></a>
-      <p>Panduan Dashboard Seller dari tim TokoΦ. Belum menemukan jawabannya? Buat tiket dari menu <strong>Bantuan</strong> di Dashboard Seller.</p>
+      <p>Panduan dari tim TokoΦ untuk Seller, afiliator, dan pembeli. Butuh bantuan toko? Buat tiket dari menu <strong>Bantuan</strong> di Dashboard Seller.</p>
     </div>
     {cols.map((c) => (
       <nav aria-label={c.title}>
@@ -38,7 +37,6 @@ const cols = [
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-3);
   }
-  /* Full-bleed tinted band behind the footer (background shift instead of a border). */
   .tp-footer::before {
     content: "";
     position: absolute;
@@ -46,7 +44,6 @@ const cols = [
     inset: 0 calc(50% - 50vw) 0;
     background: var(--sl-color-gray-7, var(--sl-color-gray-6));
   }
-  /* With a sidebar the band stays inside the content panel; a viewport-wide band overflowed (measured). */
   :global([data-has-sidebar]) .tp-footer::before { inset-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); }
   .tp-footer-inner {
     display: grid;

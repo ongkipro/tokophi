@@ -3,7 +3,7 @@ title: "Buat kategori dan isi produknya"
 seoTitle: "Buat Kategori Produk dan Tampilkan di Toko"
 description: "Buat kategori Manual, pilih produk yang masuk, lalu terbitkan supaya halaman kategorinya tampil di toko. Termasuk kenapa jenis Otomatis belum dipakai."
 routes: ["/produk/kategori", "/produk/kategori/baru", "/produk/kategori/[id]"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -31,8 +31,8 @@ Kategori (di layar juga disebut koleksi) adalah kelompok produk yang punya halam
 
 Halaman kategorinya ada di `https://<slug-toko>.tokophi.id/kategori/<handle>`. Handle diambil dari judul kalau tidak Anda ubah.
 
-:::caution[Penting]
-Jangan pilih **Otomatis**. Kondisi yang Anda atur di sana tersimpan, tetapi saat ini belum dijalankan, jadi halaman kategori itu kosong di toko. Mengubah kategori **Manual** menjadi **Otomatis** lalu menyimpannya juga menghapus semua produk yang sudah Anda pilih untuk kategori itu.
+:::note[Kenapa selalu memakai Manual]
+Pilihan jenis **Otomatis** dinonaktifkan untuk kategori baru karena aturan otomatis belum dievaluasi oleh storefront. Semua halaman kategori toko menggunakan daftar produk **Manual** yang Anda pilih.
 :::
 
 ### Pilihan "Kategori" di editor produk
@@ -47,7 +47,16 @@ Beberapa bagian editor kategori belum berfungsi: tombol format di atas **Deskrip
 
 ### Menghapus kategori
 
-Di daftar **Kategori**, klik ikon tiga titik di baris kategori, pilih **Hapus**, lalu konfirmasi. Kategori dihapus permanen. Produknya tetap ada, tetapi halaman kategori di toko menjadi tidak ditemukan (404). Kalau hanya ingin menyembunyikan sementara, matikan **Terbitkan koleksi** saja.
+:::caution[Penting sebelum menghapus]
+Menghapus kategori bersifat **permanen**. Produk di dalamnya tidak terhapus, tetapi halaman kategori di toko langsung menjadi 404 (tidak ditemukan). Jika hanya ingin menyembunyikan sementara, cukup matikan saklar **Terbitkan koleksi**.
+:::
+
+<Steps>
+
+1. Buka daftar **Produk → Kategori**.
+2. Klik ikon tiga titik pada baris kategori yang dimaksud, pilih **Hapus**, lalu klik konfirmasi.
+
+</Steps>
 
 ## Kalau ada masalah
 

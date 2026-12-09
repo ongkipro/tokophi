@@ -1,5 +1,9 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-08 21:56 UTC — Production = `43199dd0`** (PR #559): VOLUM-UI-1208 review fixes from an independent Gemini 4 Neon xhigh review — legacy product text (title > 70, short description > 180) never blocks an unchanged save, copies cut on grapheme boundaries, stock and payout-policy warnings worded in KPI pills, and the UI contract + one-library guards rewritten on the TypeScript AST. `test:db` 308 files / 2753 tests. No migration (137). Probe exit 0.
+
+> **2026-12-08 20:50 UTC — Production = `7907ebe5`** (PR #556, VOLUM-UI-1208): Seller and Super Admin follow one admin size contract (`design/admin-contract.json`, adopted from volum-admin): buttons 32/36/40, inputs 36, text ≥ 12 px, radius ≤ 10, table cells 14 px, KPI tiles without icons, no tinted icon tiles; guarded by `packages/ui/src/admin-contract.test.ts` + `ui-primitive-library.test.ts`. Product title ≤ 70 / short description ≤ 180 (older longer titles accepted only unchanged). Geometry sweep Seller 38 + Super Admin 12 routes at 390/1366: 0 failures. `test:db` 308 files / 2752 tests. No migration (137). Probe exit 0.
+
 > **2026-12-08 12:55 UTC — Production = `5709abfd`** (PR #553): Super Admin → Update Log now lists every live release up to v1.16.2 (was v1.13.5), guarded by `dev-logs.test.ts`. No migration (137). Probe exit 0.
 >
 > **2026-12-08 12:00 UTC — Production = `ef20d8ee`** (PRs #550 + #551, OPS-3-SLIM), 137 migrations. Production images are multi-stage: Seller 324 MB, Super Admin 307 MB, storefront 475 MB, landing 441 MB, account/affiliate 604 MB, migrate/seed (new db-jobs image) 377 MB — was 1.3–2.9 GB each. Every app container and the seed run as `node`. Operator scripts (`verify-ledger`) run on the db-jobs image (`DEPLOY.md` "Image shape"). Probe exit 0, disk 31 %.

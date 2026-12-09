@@ -29,10 +29,14 @@ initial avatars (people, not icons), merchant content thumbnails (product/catego
 
 ## Guards
 
-- `packages/ui/src/admin-contract.test.ts` — the source half: radius, text floor, icon tiles,
-  gradients, KpiTile has no icon, shared button/input heights, every native `<select>` 16px.
-  Reads `textWithoutComments` (claims are about emitted class strings). Proven red per assertion.
-- `packages/ui/src/ui-primitive-library.test.ts` — one primitive library: no Radix/React Aria/
+- `packages/ui/src/admin-contract.test.ts` — the source half: radius (incl. arbitrary `rounded-[Npx]`),
+  text floor (incl. `text-[10.5px]`), icon tiles (order-independent class tokens, `size-N` or
+  `h-N w-N`, and tints arriving through `cn(…, tint ?? …)`), gradients (incl. `bg-[linear-gradient]`),
+  KpiTile has no icon, shared button/input heights (no `h-7`/`size-7` on Button), every native
+  `<select>` 16px. Parses with the TypeScript AST, scans `.ts` + `.tsx` incl. `apps/*/lib`. Proven red
+  per assertion; v1's regex version was bypassable (Gemini Neon review 2026-12-08) and was rewritten.
+- `packages/ui/src/ui-primitive-library.test.ts` — reads module specifiers from the AST (static,
+  side-effect, re-export, `import()`, `require()`, subpaths; comments ignored). One primitive library: no Radix/React Aria/
   HeadlessUI/MUI/Chakra/Mantine/antd/cmdk/vaul anywhere, `@base-ui/react` only inside
   `packages/ui`, lucide the only icon set, no app-level `components/ui`, no such package declared.
 - Rendered half: measure with `~/Projects/volum-admin/scripts/admin-geometry.mjs` (`judge`) against a
@@ -44,6 +48,9 @@ initial avatars (people, not icons), merchant content thumbnails (product/catego
 
 Product title max **70** characters incl. spaces, short description max **180**
 (`apps/admin/lib/product-text.ts`, enforced in `createProduct`/`updateProduct`, editor `maxLength`
-+ counter, `duplicateProduct` cuts the original before " (Salinan)"). Counted as `String#length`, the
-same unit as `maxLength`. A title already longer than 70 from before the rule is accepted only
-UNCHANGED (11 rows were longer on 2026-12-08), so a price/stock edit is never blocked by a name.
++ counter). Counted as `String#length` after `trim()`, the same unit as `maxLength`; `productFields`
+stores the trimmed value. A value already over its limit from before the rule (11 titles up to 100
+chars on 2026-12-08; the old editor allowed a 200-char short description) is accepted only UNCHANGED,
+so a price/stock edit is never blocked by text nobody touched; the input stop grows to fit it but the
+counter always shows the real limit. `duplicateProduct` cuts both on a grapheme boundary
+(`fitText`, `Intl.Segmenter` — an emoji is never split) and keeps " (Salinan)".

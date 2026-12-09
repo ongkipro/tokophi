@@ -3,7 +3,7 @@ title: "Pantau dan ubah stok di Inventori"
 seoTitle: "Atur Stok Produk dan Varian di Menu Inventori"
 description: "Lihat produk yang stoknya menipis atau habis, ubah stok banyak varian sekaligus, dan pahami kapan stok berkurang atau kembali karena pesanan."
 routes: ["/produk/inventori", "/produk", "/produk/[id]"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -35,7 +35,7 @@ Kartu **Total SKU** menghitung jumlah produk, bukan jumlah varian. Kolom pencari
 
 | Kejadian | Stok |
 |---|---|
-| Pembeli membuat pesanan (COD, QRIS, atau Virtual Account) | Berkurang saat pesanan dibuat, sebelum dibayar |
+| Pembeli membuat pesanan (Transfer Bank, COD, QRIS, atau Virtual Account) | Berkurang saat pesanan dibuat, sebelum dibayar |
 | Pesanan **Batal**, termasuk pesanan prepaid yang tidak dibayar dalam 24 jam | Kembali |
 | Pesanan ditandai **Retur** | Kembali |
 | Pesanan pembelian ditandai **Diterima** | Bertambah sesuai jumlah yang dipesan |
