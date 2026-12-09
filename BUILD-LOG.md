@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-09 02:11 UTC] — DOCS-FOOTER-ALIGN · Panduan article footer Pola A hairline + symmetric column centering (branch `feat/landing-overhaul-1209`) · Main Session
+- **Owner finding:** `<footer class="tp-footer">` on doc pages had an asymmetric left white gap while touching the right TOC border (Starlight's `>= 72rem` `margin-inline: auto 0` pushed `.sl-container` right by `124px` at `1680px` while `.tp-footer::before` only expanded `-24px`).
+- **Fix:** `apps/docs/src/components/SiteFooter.astro` (removed `.tp-footer::before` on `[data-has-sidebar]` in favour of a flush `border-top: 1px solid var(--sl-color-hairline)`; kept symmetric full-bleed band on Home `/`), `apps/docs/src/styles/custom.css` (`[data-has-sidebar] .main-pane .sl-container { margin-inline: auto }` at `>= 72rem`), `apps/docs/DESIGN.md`.
+- **Verification:** `npm run check -w @tokophi/docs` PASS (139 routes, 54 pages, 53 SEO pages, 32 images); Playwright symmetry checks across `1280px` (`24px/24px`), `1440px` (`26px/26px`, light & dark), `1680px` (`86px/86px` doc, `300px/300px` home), and `390px` — 0 overflow, exact left/right symmetry.
+
 ### [2026-12-08 21:56 UTC] — DEPLOY `43199dd0` (PR #559 VOLUM-UI-1208 review fixes) live · Main Session
 - CI 7/7 (second push; the first failed on the guard reading Update Log prose — fixed, see the entry below). Dump
   `/tmp/pre-volumfix-20261208T213631Z.dump` (1017 entries); Coolify `w1tpoxagn5tez2eiyswsntll` finished 21:54 UTC. Every app container on
