@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-10 11:40 UTC] — Demo store lookbook: real photo (prod + local) · Main Session
+- The 2026-12-10 refresh shipped the homepage Lookbook as a strip of three product shots (Gemini image quota was exhausted). Regenerated
+  with Gemini 4 Neon xhigh (`agy` image-generator) using 1022-1 / 1021-1 / 1008-1 as references: one 5:2 studio photo, the three
+  outfits match the product photos exactly. Saved as `demo1209-lookbook-v2.webp` (2000×800, new name so no stale cache), uploads volume
+  owner 1000:1000 (0 root files), homepage template pointed at it on prod and local. Verified on toko.tokophi.com: loads, 0 broken images.
+
 ### [2026-12-10 09:45 UTC] — DEPLOY `a2e2a51c` (PR #563) + demo store refresh + 15 unpaid stores suspended · Main Session
 - **Suspensions (owner 2026-12-10: "toko yang belum membayar nonaktifkan semuanya", petanihandal excluded).** Every store except the demo had
   never paid (all `dibayar` invoices Rp0). 15 stores suspended in ONE txn with a 15-row guard, mirroring `suspendStore`
