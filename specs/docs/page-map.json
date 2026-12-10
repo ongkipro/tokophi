@@ -4981,7 +4981,6 @@
           "inStock",
           "mediaUrl",
           "paymentKindWords",
-          "productImages",
           "promoHub",
           "randomProducts",
           "recentProducts",
@@ -5031,6 +5030,12 @@
         "exports": [
           "getFooterNav",
           "getMainNav"
+        ]
+      },
+      {
+        "module": "product-images.ts",
+        "exports": [
+          "productImages"
         ]
       },
       {
