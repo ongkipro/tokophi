@@ -8,6 +8,28 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-10 09:45 UTC] — DEPLOY `a2e2a51c` (PR #563) + demo store refresh + 15 unpaid stores suspended · Main Session
+- **Suspensions (owner 2026-12-10: "toko yang belum membayar nonaktifkan semuanya", petanihandal excluded).** Every store except the demo had
+  never paid (all `dibayar` invoices Rp0). 15 stores suspended in ONE txn with a 15-row guard, mirroring `suspendStore`
+  (`suspended_at`, reason "Langganan TokoΦ belum dibayar…", `status='suspended'`, one `platform_activity` line each naming the owner):
+  zanobyshop, permata-store, beautyinyu, valoish-store, difa-pack, hamandia, nerium-id, she-store, amanahofficial, beauty-of-angel,
+  carukesi, nerium, atthario-shop, cogan-mens-care, ulya-digital-studio. VIP flags left as they were (lift = "Aktifkan" per store).
+  Verified: all 15 `<slug>.tokophi.id` answer 503 "Toko sedang tidak aktif"; petanihandal → taniniaga.com 200; batiknusantara 200.
+- **PR #563** (`a2e2a51c`): Seller /produk titles one line (table, phone card, grid; width cap on the cell's inner block); storefront PDP
+  gallery + product feed read `product_media` rows (`data/product-images.ts`, pure + tested) — merchants with several uploads showed one.
+  CI 7/7; dump `/tmp/pre-demo-20261210T090303Z.dump` (1017); Coolify `qobqmq1jaloa4f2xpmy6mba7`; all containers `a2e2a51c` healthy,
+  migrate/seed Exited (0); probe exit 0. Closed #562 (pre-rebase duplicate).
+- **Demo store `batiknusantara` (prod + local):** 24 products rewritten (titles 40–51 chars, short 128–154, 3-paragraph descriptions,
+  real fabrics, colour/size variants, stock; numbers kept so orders/reviews stay attached; variants used by orders renamed in place, 1
+  kept for history); 72 product photos + 2 editorial images generated with Gemini 4 Neon xhigh (`agy` image-generator), each reviewed,
+  webp in the uploads volume (owner 1000:1000, 0 root files); collection covers, homepage category nav / "Dari Workshop Kami" section /
+  lookbook moved off the old seed and denim stock photos; old 100-char SEO overrides cleared; store profile (tagline, email, IG, address),
+  owner name "Rina Kusuma", test-looking buyer names renamed; `seed:recent` (db-jobs image) → 171 orders + 660 carts over 30 days,
+  flash sale. Verified on toko.tokophi.com at 1366/390: 0 broken images, 0 old seed images, PDP 3 thumbnails, no horizontal overflow.
+  Note: platform analytics now include the demo's new dummy orders (owner accepted).
+- Ops: home IP changed → Vultr rule #15 182.253.122.71/32 added, #14 deleted (owner whitelisted the API). Server images: kept `a2e2a51c`
+  + rollback `09d7a718`; disk 29 %. No independent review of this pass.
+
 ### [2026-12-09 02:11 UTC] — DOCS-FOOTER-ALIGN · Panduan article footer Pola A hairline + symmetric column centering (branch `feat/landing-overhaul-1209`) · Main Session
 - **Owner finding:** `<footer class="tp-footer">` on doc pages had an asymmetric left white gap while touching the right TOC border (Starlight's `>= 72rem` `margin-inline: auto 0` pushed `.sl-container` right by `124px` at `1680px` while `.tp-footer::before` only expanded `-24px`).
 - **Fix:** `apps/docs/src/components/SiteFooter.astro` (removed `.tp-footer::before` on `[data-has-sidebar]` in favour of a flush `border-top: 1px solid var(--sl-color-hairline)`; kept symmetric full-bleed band on Home `/`), `apps/docs/src/styles/custom.css` (`[data-has-sidebar] .main-pane .sl-container { margin-inline: auto }` at `>= 72rem`), `apps/docs/DESIGN.md`.
