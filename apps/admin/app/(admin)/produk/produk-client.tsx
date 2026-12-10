@@ -489,7 +489,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                 </div>
                 {/* body */}
                 <div className="space-y-1 p-2.5">
-                  <h3 className="line-clamp-2 min-h-10 break-words text-sm font-medium" title={p.name}>{p.name}</h3>
+                  <h3 className="truncate text-sm font-medium" title={p.name}>{p.name}</h3>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold tabular-nums">{IDR(p.price)}</span>
                     <StockBadge stock={p.stock} />
@@ -530,13 +530,16 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                         <TableCell className="px-4" onClick={(e) => e.stopPropagation()}>
                           <Checkbox checked={isSel} onCheckedChange={() => toggle(p.id)} aria-label={`Pilih ${p.name}`} />
                         </TableCell>
-                        <TableCell className="max-w-[30rem] px-4 py-3.5">
-                          <div className="flex items-start gap-3.5">
+                        <TableCell className="px-4 py-3.5">
+                          {/* One-line title (owner 2026-12-09). A table cell ignores max-width under
+                              auto layout, so the width cap lives on this block: the title truncates
+                              here instead of widening the column and pushing "Ditambahkan" off-screen. */}
+                          <div className="flex max-w-[clamp(14rem,32vw,28rem)] items-start gap-3.5">
                             <ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="mt-0.5 size-10 shrink-0 rounded-md" />
                             <div className="min-w-0 flex-1">
                               <Link
                                 href={`/produk/${p.number ?? p.id}`}
-                                className="line-clamp-2 rounded-sm whitespace-normal break-words text-sm font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="block truncate rounded-sm text-sm font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 title={p.name}
                                 onClick={(e) => e.stopPropagation()}
                               >
@@ -613,8 +616,8 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                     <div className="flex min-w-0 items-start gap-2.5">
                       <ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="mt-0.5 size-9 shrink-0 rounded-md" />
                       <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 whitespace-normal break-words text-sm font-medium leading-5" title={p.name}>{p.name}</p>
-                        <p className="mt-1 line-clamp-2 whitespace-normal break-words text-xs leading-4 text-muted-foreground">{p.category}</p>
+                        <p className="truncate text-sm font-medium leading-5" title={p.name}>{p.name}</p>
+                        <p className="mt-1 truncate text-xs leading-4 text-muted-foreground">{p.category}</p>
                       </div>
                     </div>
                   }

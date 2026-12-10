@@ -455,12 +455,13 @@
 | module | exports |
 |---|---|
 | `cache.ts` | `cacheClear` `cached` `ttlMs` |
-| `catalog.ts` | `ADMIN_BASE` `UPLOAD_WIDTHS` `VIRTUAL_COLLECTION_HANDLES` `activeVouchers` `enabledPaymentChannels` `getCatalog` `imageSrcSet` `inStock` `mediaUrl` `paymentKindWords` `productImages` `promoHub` `randomProducts` `recentProducts` `storeAffiliateEnabled` `storeAffiliateTerms` `storeCodEnabled` `storeCodPolicy` `storeFreeShip` `storeManualTransferOffer` `storeTaxSettings` |
+| `catalog.ts` | `ADMIN_BASE` `UPLOAD_WIDTHS` `VIRTUAL_COLLECTION_HANDLES` `activeVouchers` `enabledPaymentChannels` `getCatalog` `imageSrcSet` `inStock` `mediaUrl` `paymentKindWords` `promoHub` `randomProducts` `recentProducts` `storeAffiliateEnabled` `storeAffiliateTerms` `storeCodEnabled` `storeCodPolicy` `storeFreeShip` `storeManualTransferOffer` `storeTaxSettings` |
 | `checkout.ts` | `getRecoveredCheckout` |
 | `content.ts` | `formatDate` `getArticle` `getArticles` `getPage` `getPages` `parseBody` `readMinutes` |
 | `host-fallback.ts` | `PLATFORM_ZONES` `isNamelessHost` `isReservedStoreLabel` |
 | `landing.ts` | `getLandingPage` |
 | `nav.ts` | `getFooterNav` `getMainNav` |
+| `product-images.ts` | `productImages` |
 | `promo.ts` | `getPromoConfig` |
 | `static-image-widths.ts` | `STATIC_IMAGE_WIDTHS` |
 | `store-servable.ts` | `isPubliclyServable` `lockReason` |
