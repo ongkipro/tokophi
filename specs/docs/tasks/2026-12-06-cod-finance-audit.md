@@ -33,8 +33,8 @@ Branch `fix/cod-finance-1206`. No migration, no data change.
 | D4 | Dead COD policy branch (`cod-policy.ts` legacy `codAllowed`, `allows()`, `cod.ts` re-exports) and Super Admin `saveCodAllowed` switch that drives nothing | Safe but wide refactor + test rewrite; belongs to SHIP-CONFIG-1204 (one Pengiriman menu) |
 | D5 | COD cap/provinces repeated as literals in landing `offer.ts` and Panduan; no Super Admin editor | Single-source with SHIP-CONFIG-1204's "Kurir & COD" tab |
 | D6 | Jasa Kirim still groups by KiriminAja speed classes and shows the per-service `codAllowed` badge | SHIP-CONFIG-1204 |
-| D7 | Analitik product/category revenue is before the order-level discount | caption change; low impact |
-| D8 | `topbar.ts` re-implements `getBalance()` | cleanup |
+| ~~D7~~ | Analitik product/category revenue is before the order-level discount | **Fixed 2026-12-10**: both cards say "Harga barang sebelum diskon voucher pesanan" (`topbar-balance.test.ts`) |
+| ~~D8~~ | `topbar.ts` re-implements `getBalance()` | **Fixed 2026-12-10**: topbar calls `getBalance()` (now also returns `entries` for the history chip); no `ledger_entries` query left in `topbar.ts` (`topbar-balance.test.ts`) |
 
 ## Verified facts (local production copy, 2026-12-06)
 

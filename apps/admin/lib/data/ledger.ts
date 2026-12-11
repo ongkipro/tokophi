@@ -104,6 +104,7 @@ export type Balance = {
   pending: number; // held against orders that have not reached `selesai`
   withdrawn: number; // paid out to date (absolute value)
   returned: number; // clawed back by returns (absolute value)
+  entries: number; // ledger rows at all — 0 = a store that never had a ledger (SOM-6a: no history chip)
 };
 
 export async function getBalance(): Promise<Balance> {
@@ -113,7 +114,8 @@ export async function getBalance(): Promise<Balance> {
         coalesce(sum(amount_idr) filter (where status = 'available'), 0)::bigint          as "available",
         coalesce(sum(amount_idr) filter (where status = 'pending'), 0)::bigint            as "pending",
         coalesce(-sum(amount_idr) filter (where kind = 'payout'), 0)::bigint              as "withdrawn",
-        coalesce(-sum(amount_idr) filter (where kind = 'retur'), 0)::bigint               as "returned"
+        coalesce(-sum(amount_idr) filter (where kind = 'retur'), 0)::bigint               as "returned",
+        count(*)::bigint                                                                  as "entries"
       from ledger_entries
     `)) as unknown as Record<keyof Balance, string | number>[];
     const r = rows[0];
@@ -122,6 +124,7 @@ export async function getBalance(): Promise<Balance> {
       pending: Number(r?.pending ?? 0),
       withdrawn: Number(r?.withdrawn ?? 0),
       returned: Number(r?.returned ?? 0),
+      entries: Number(r?.entries ?? 0),
     };
   });
 }

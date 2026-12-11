@@ -140,7 +140,9 @@ export function AnalitikClient({
         <Card>
           <CardHeader>
             <CardTitle>Penjualan per Kategori</CardTitle>
-            <CardDescription>Dari item pesanan yang benar-benar terjual · semua pesanan</CardDescription>
+            {/* COD-FIN-1206 D7: line-item totals are BEFORE the order-level voucher, so these bars add up to more
+                than the Penjualan/Hak Seller figures above. Say so instead of letting them look inconsistent. */}
+            <CardDescription>Harga barang sebelum diskon voucher pesanan · semua pesanan</CardDescription>
           </CardHeader>
           <CardContent>
             {categories.length ? (
@@ -171,7 +173,7 @@ export function AnalitikClient({
         <Card>
           <CardHeader>
             <CardTitle>Produk Terlaris</CardTitle>
-            <CardDescription>Omzet dari item pesanan · {rangeLabel(range)}</CardDescription>
+            <CardDescription>Harga barang sebelum diskon voucher pesanan · {rangeLabel(range)}</CardDescription>
           </CardHeader>
           <CardContent>
             {topProducts.length ? (

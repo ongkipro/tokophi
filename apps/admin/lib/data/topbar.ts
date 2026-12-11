@@ -1,6 +1,7 @@
 import "server-only";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import { sql } from "drizzle-orm";
+import { getBalance } from "@/lib/data/ledger";
 
 // Topbar facts: the merchant's balance + the notification bell.
 //
@@ -12,14 +13,8 @@ import { sql } from "drizzle-orm";
 // Everything below is counted from the store's own rows, RLS-scoped. If there is nothing to say,
 // it says nothing — an empty alert list is a real result, not a reason to invent one.
 
-export type Balance = {
-  /** Withdrawable today — released once the order reached `selesai`. */
-  available: number;
-  /** Held against orders still in flight. Not the merchant's money yet, and a return takes it back. */
-  pending: number;
-  /** Clawed back by returned parcels (absolute). Shown so the chip never has to explain a drop. */
-  returned: number;
-};
+/** The chip's figures — a subset of `getBalance()`, which is the ONE place the ledger is summed. */
+export type Balance = { available: number; pending: number; returned: number };
 
 export type TopbarNotif = { id: string; title: string; sub: string; href: string };
 
@@ -29,24 +24,24 @@ export type TopbarData = { balance: Balance & { hasHistory: boolean }; notifs: T
 const LOW_STOCK_THRESHOLD = 20;
 
 export async function getTopbarData(): Promise<TopbarData> {
-  return withCurrentTenant(async (db: Tx) => {
-    // ── balance ───────────────────────────────────────────────────────────────
-    // Read from the LEDGER (migration 0040), not from sum(payments).
-    //
-    // This chip used to show every successful payment as "Saldo" — Rp18,9jt — as if all of it were
-    // the merchant's to take. Two thirds of it was still held against orders that had not been
-    // completed, and some of it had already been clawed back by a return. A sum cannot tell those
-    // apart; a ledger can, and showing a seller money they cannot actually withdraw is the kind of
-    // number that gets a platform shouted at.
-    const bal = (await db.execute(sql`
-      select
-        coalesce(sum(amount_idr) filter (where status = 'available'), 0)::bigint as "available",
-        coalesce(sum(amount_idr) filter (where status = 'pending'), 0)::bigint   as "pending",
-        coalesce(-sum(amount_idr) filter (where kind = 'retur'), 0)::bigint      as "returned",
-        count(*)::int                                                              as "rows"
-      from ledger_entries
-    `)) as unknown as { available: string | number; pending: string | number; returned: string | number; rows: number }[];
+  // The balance is `getBalance()` — never re-derived here (COD-FIN-1206 D8). This file used to carry
+  // its own copy of the ledger sum; two copies of a money query are two places to fix the next time
+  // the ledger's meaning changes, and the chip and /saldo would then disagree about the same number.
+  const [bal, notifs] = await Promise.all([getBalance(), getNotifications()]);
+  return {
+    balance: {
+      available: bal.available,
+      pending: bal.pending,
+      returned: bal.returned,
+      // SOM-6a: the ledger is history; a store that never had a row shows no chip at all.
+      hasHistory: bal.entries > 0,
+    },
+    notifs,
+  };
+}
 
+async function getNotifications(): Promise<TopbarNotif[]> {
+  return withCurrentTenant(async (db: Tx) => {
     // ── notifications ─────────────────────────────────────────────────────────
     const lowStock = (await db.execute(sql`
       select p.title as "title", sum(il.available)::int as "stock"
@@ -74,15 +69,6 @@ export async function getTopbarData(): Promise<TopbarData> {
       });
     }
 
-    return {
-      balance: {
-        available: Number(bal[0]?.available ?? 0),
-        pending: Number(bal[0]?.pending ?? 0),
-        returned: Number(bal[0]?.returned ?? 0),
-        // SOM-6a: the ledger is history; a store that never had a row shows no chip at all.
-        hasHistory: Number(bal[0]?.rows ?? 0) > 0,
-      },
-      notifs,
-    };
+    return notifs;
   });
 }

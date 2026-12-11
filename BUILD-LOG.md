@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-10 UTC] — COD-FIN-1206 D7 + D8 (branch `fix/d7-d8-1210`) · Main Session
+- D8: `apps/admin/lib/data/topbar.ts` no longer sums `ledger_entries` itself; it calls `getBalance()` (`lib/data/ledger.ts`, which
+  gains `entries` = row count for the SOM-6a history chip) beside the low-stock notifications. One money query, one place.
+- D7: Analitik "Penjualan per Kategori" and "Produk Terlaris" captions say the figures are "Harga barang sebelum diskon voucher
+  pesanan" — line items are before the order-level voucher, so they add up to more than Penjualan/Hak Seller.
+- Guard `apps/admin/lib/data/topbar-balance.test.ts` (3), each red on a mutation (topbar's own ledger query; one caption reverted).
+  tsc + eslint clean; dev browser: chip shows the same Rp69,1 jt as before, captions render.
+
 ### [2026-12-10 11:40 UTC] — Demo store lookbook: real photo (prod + local) · Main Session
 - The 2026-12-10 refresh shipped the homepage Lookbook as a strip of three product shots (Gemini image quota was exhausted). Regenerated
   with Gemini 4 Neon xhigh (`agy` image-generator) using 1022-1 / 1021-1 / 1008-1 as references: one 5:2 studio photo, the three
