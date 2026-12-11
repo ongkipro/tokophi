@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-11 10:45 UTC] — DEPLOY `e43b10de` (PR #566, COD-FIN-1206 D7 + D8) with LOCAL CI · Main Session
+- GitHub Actions refused to start any job: "recent account payments have failed or your spending limit needs to be increased"
+  (billing, owner side). Owner ordered "ci local aja dan deploy". Local CI on a clean checkout of `2ed1970f`: `npm run test:db`
+  **310 files / 2762 tests**, `next build` admin ✓, `npm run lint -w @tokophi/admin` 0 errors. Merged without GitHub checks.
+- Dump `/tmp/pre-d78-20261211T103247Z.dump` (1017); main since the last deploy held docs only, so this ships D7/D8 alone. Coolify
+  `1cl0k9n02pycwxtdggmywn9h` finished; every container `e43b10de` healthy, migrate/seed Exited (0); live Seller bundle carries the new
+  Analitik caption; probe exit 0. Kept `e43b10de` + rollback `a2e2a51c`; disk 28 %.
+- Open (owner): fix GitHub billing — until then every PR's CI fails in 3 s with no steps.
+
 ### [2026-12-10 UTC] — COD-FIN-1206 D7 + D8 (branch `fix/d7-d8-1210`) · Main Session
 - D8: `apps/admin/lib/data/topbar.ts` no longer sums `ledger_entries` itself; it calls `getBalance()` (`lib/data/ledger.ts`, which
   gains `entries` = row count for the SOM-6a history chip) beside the low-stock notifications. One money query, one place.
