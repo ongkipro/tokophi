@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-13 10:30 UTC — Production = `e174f1cb`** (PR #568): Seller and Super Admin show a loading skeleton while a page renders. Demo store TikTok pixel (dummy id) disabled — storefront console clean. Local CI (311 files / 2765 tests); GitHub Actions still blocked by billing. Probe exit 0.
+
 > **2026-12-11 10:45 UTC — Production = `e43b10de`** (PR #566): Seller topbar balance comes from `getBalance()` (one ledger query); Analitik product/category cards say they are before the order voucher. Deployed on LOCAL CI (310 files / 2762 tests) because GitHub Actions is blocked by an account billing problem. Probe exit 0.
 
 > **2026-12-10 09:45 UTC — Production = `a2e2a51c`** (PR #563): Seller product titles on one line; storefront galleries and product feeds show every uploaded photo. Demo store `batiknusantara` refreshed (24 products, 72 Gemini-generated photos, 30 days of dummy orders). **15 stores that never paid are suspended** (storefront 503, panel read-only, audit logged); petanihandal and the demo stay open. 137 migrations. Probe exit 0.
