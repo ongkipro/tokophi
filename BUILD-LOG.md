@@ -8,6 +8,16 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-13 UTC] — Admin loading skeletons + demo TikTok pixel (branch `feat/admin-loading-1211`) · Main Session
+- Loading skeletons (TASKS "Loading skeletons"): new `packages/ui/src/components/admin/page-skeleton.tsx` (PageHeader row, 4 KPI
+  tiles, table card with 40px head + 56px rows; `role="status"` + sr-only "Memuat halaman…"), used by `apps/admin/app/(admin)/loading.tsx`
+  and `apps/super-admin/app/(platform)/loading.tsx`. Every admin page is a force-dynamic server render, so navigation used to show
+  nothing until the server answered. Guard `packages/ui/src/page-skeleton.test.ts` (3, red when a loading.tsx is removed); the admin
+  contract + ui-library guards stay green. Browser (dev, RSC delayed 4 s): 36 skeleton blocks at 1366 and 390, 0 page errors.
+- TRACK-DEMO-TIKTOK-ID: the demo's TikTok channel carried a dummy id (`CDUMMY0000000000000`), so every page logged "[TikTok Pixel]
+  Invalid pixel ID". Channel disabled (row kept) on prod + local; served HTML now `TIKTOK = null`; fresh-browser console: 0 messages.
+  Meta/GA4 ids on the demo are also dummies but log nothing.
+
 ### [2026-12-11 10:45 UTC] — DEPLOY `e43b10de` (PR #566, COD-FIN-1206 D7 + D8) with LOCAL CI · Main Session
 - GitHub Actions refused to start any job: "recent account payments have failed or your spending limit needs to be increased"
   (billing, owner side). Owner ordered "ci local aja dan deploy". Local CI on a clean checkout of `2ed1970f`: `npm run test:db`
