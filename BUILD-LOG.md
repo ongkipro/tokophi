@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-13 14:45 UTC] — DEPLOY `760e64a6` (PR #572 webhook review pass + SYSTEM_MAP refresh) · Main Session
+- CI 7/7 (GitHub Actions). Dump `/tmp/pre-mgrev-20261213T142827Z.dump` (1021 entries — +4 from 0137's column comments);
+  Coolify `ddhelusezgzh95fql0yqx72s`; every container `760e64a6` healthy, migrate/seed Exited (0); 138 migrations.
+- Production checks on `https://app.tokophi.com/api/public/mengantar/webhook`: small body → 404 (dormant, no secret);
+  20 KB body → **413**; the same body chunked (no Content-Length) → **413**. Probe exit 0.
+- Kept `760e64a6` + rollback `31aced73`; disk 29 %.
+
 ### [2026-12-13 UTC] — MENGANTAR-PARTNER-V22 review pass + SYSTEM_MAP refresh (branch `fix/mengantar-webhook-review`) · Main Session
 - Owner: "review ulang. cek dan sempurnakan, update juga sistemap". Fresh review of #570 found and fixed:
   1. the route read `req.text()` (unbounded for a chunked body) → `readPublicBody(req, {}, 16 KB)` (streamed cap);

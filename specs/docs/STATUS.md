@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-13 14:45 UTC — Production = `760e64a6`** (PR #572): Mengantar partner webhook hardened after a review (streamed 16 KB body cap incl. chunked, secret from the 60 s provider cache — a forged request costs no DB read; KYC read cached 60 s). `SYSTEM_MAP.md` refreshed to the Mengantar-only, frozen-ledger system. 138 migrations. Probe exit 0.
+
 > **2026-12-13 13:20 UTC — Production = `31aced73`** (PR #570), **138 migrations `0000`–`0137`**. Mengantar partner API 2.2: the partner webhook route is live but dormant (404) until an owner stores the Webhook Secret; Super Admin shows seller KYC / email / phone verification. GitHub Actions is working again. Probe exit 0.
 
 > **2026-12-13 10:30 UTC — Production = `e174f1cb`** (PR #568): Seller and Super Admin show a loading skeleton while a page renders. Demo store TikTok pixel (dummy id) disabled — storefront console clean. Local CI (311 files / 2765 tests); GitHub Actions still blocked by billing. Probe exit 0.
