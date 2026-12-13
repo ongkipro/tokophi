@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-13 UTC] — CHECKPOINT · Main Session
+- Owner: "checkpoint". Pause record written to `specs/docs/tasks/2026-12-13-checkpoint.md` (production state, everything shipped
+  since 2026-12-08, owner actions, local dev state). Local snapshot: `dev-freeze` → `/data/backups/dev-freeze/tokophi-20261214-0056/` (all refs +
+  uncommitted patches of every worktree, 38 MB, 0700; local only — may contain .env files, never share). Dev servers restarted on `dev-main` and answering.
+
 ### [2026-12-13 14:45 UTC] — DEPLOY `760e64a6` (PR #572 webhook review pass + SYSTEM_MAP refresh) · Main Session
 - CI 7/7 (GitHub Actions). Dump `/tmp/pre-mgrev-20261213T142827Z.dump` (1021 entries — +4 from 0137's column comments);
   Coolify `ddhelusezgzh95fql0yqx72s`; every container `760e64a6` healthy, migrate/seed Exited (0); 138 migrations.
