@@ -8,6 +8,30 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-13 UTC] — MENGANTAR-PARTNER-V22 · partner webhook + seller verification (branch `feat/mengantar-partner-v22`) · Main Session
+- Owner: "upgrade api partner mengantar". Device-local partner docs snapshot 2026-12-10 (v2.2.0) vs 2026-12-03: (2.1) a partner
+  webhook — one URL + one Webhook Secret for every seller the partner registered, signed like the seller webhook, `x-environment:
+  sandbox` on sandbox, best effort 3 retries; (2.1) seller list adds `kycStatus`, `emailVerified`, `phoneVerified`; (2.2) test
+  deliveries carry `x-webhook-test: true`. Contract details stay in `~/.config/ai-local/mengantar/` (public repo).
+- Migration `0137_mengantar_partner_webhook` (idempotent, re-run on a clone): `shipping_provider_config` gains the Webhook Secret per
+  env (AES-GCM, scope `provider:mengantar:webhook:<env>`) + `mengantar_webhook_last_at/_kind`. 100 tables · 138 migrations.
+- `packages/lib/src/mengantar-webhook.ts` (pure): HMAC verify (constant-time, signature before freshness, ±5 min) + body parse.
+- `apps/admin/app/api/public/mengantar/webhook/route.ts`: 404 without the env's secret; 400 on an env mismatch; 401 forged/stale;
+  test delivery verified + recorded, never acted on; real update → 200 then `after()` → `refreshMengantarFromWebhook`
+  (`lib/mengantar-tracking.ts`, extracted `pollOne` shared with the cron sweep): match by env + `mg_seller_id` + order code / waybill,
+  live statuses only, `externalUserId` must be that order's store; PULL with the store's own key through the one writer — the body's
+  status is never written. Polling stays the reconciliation path.
+- Super Admin: Pengiriman → Kurir & COD "Webhook partner" card (URL to hand Mengantar, secret per env, last verified delivery);
+  `saveMengantarWebhookSecret` (owner, audited with the masked tail). Pengiriman → Akun toko shows KYC / email / phone per seller
+  (`mengantarSellerFacts`, live read-only partner list, null on failure). Update Log v1.18.0.
+- Tests: `mengantar-webhook.test.ts` (7, openssl-computed vector), `route.test.ts` (9), DB suite "partner webhook" in
+  `mengantar-shipping.test.ts` (5), `mengantar-credentials.test.ts` (+4), `mengantar-partner.test.ts` (+2). Mutation-proven: no
+  verify, processing before the ack, no env check, no seller filter, no externalUserId check, no live-status filter.
+- Browser on clone `tokophi_mpw` (138): card renders 1366/390; secret saved encrypted (`v1:` blob, audit `…7788`, no plaintext);
+  real HTTP to the dev route: signed test delivery 200 (recorded "test"), forged 401, sandbox header on production 400, real update
+  for an unknown order 200 → "unmatched"; card shows "Terakhir diterima … untuk pesanan yang tidak dikenali".
+- Also fixed: the skill note "no partner webhook" is outdated (dotfiles `mengantar-api/references/partner-api.md`, owner to sync).
+
 ### [2026-12-13 10:30 UTC] — DEPLOY `e174f1cb` (PR #568 admin loading skeletons) with LOCAL CI · Main Session
 - GitHub Actions still refuses to start (account billing). Local CI on a clean checkout of `edac39c6`: `npm run test:db`
   **311 files / 2765 tests**; `next build` admin ✓ and super-admin ✓; eslint on the new files clean.

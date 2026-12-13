@@ -102,7 +102,7 @@ async function partnerPost(route: string, payload: Record<string, unknown>, opts
   const { cfg } = opts;
   if (!cfg.partnerBase) {
     throw new MengantarPartnerConfigError(
-      `Origin Partner API Mengantar untuk ${cfg.env} belum diisi — isi di Super Admin → Pengaturan → Mengantar (Owner).`,
+      `Origin Partner API Mengantar untuk ${cfg.env} belum diisi — isi di Super Admin → Pengiriman → Kurir & COD (Owner).`,
     );
   }
   if (!cfg.partnerId || !cfg.partnerSecret) throw new MengantarPartnerConfigError(`Kredensial Partner Mengantar (${cfg.env}) belum dikonfigurasi.`);
@@ -224,7 +224,22 @@ export async function partnerRegisterSeller(
   return { ok: true, httpStatus: r.httpStatus, data: { alreadyRegistered: r.data.alreadyRegistered === true, sellerId, email: str(d.email), apiKey: str(d.apiKey) } };
 }
 
-export type PartnerSeller = { sellerId: string; externalUserId: string | null; name: string | null; email: string | null; active: boolean };
+/** Partner docs 2.1: Mengantar's identity verification of the seller (outcome only; `null` = not reported). */
+export type SellerKyc = "unverified" | "pending" | "verified" | "rejected";
+const KYC: readonly SellerKyc[] = ["unverified", "pending", "verified", "rejected"];
+
+export type PartnerSeller = {
+  sellerId: string;
+  externalUserId: string | null;
+  name: string | null;
+  email: string | null;
+  active: boolean;
+  kycStatus: SellerKyc | null;
+  emailVerified: boolean | null;
+  phoneVerified: boolean | null;
+};
+
+const bool = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
 
 /** `POST /sellers/list` — newest first, NO keys. `externalUserId` filters to one seller (the ownership proof). */
 export async function partnerListSellers(
@@ -245,7 +260,17 @@ export async function partnerListSellers(
     data: {
       sellers: rows
         .filter((s) => str(s.sellerId))
-        .map((s) => ({ sellerId: str(s.sellerId)!, externalUserId: str(s.externalUserId), name: str(s.name), email: str(s.email), active: s.active !== false })),
+        .map((s) => ({
+          sellerId: str(s.sellerId)!,
+          externalUserId: str(s.externalUserId),
+          name: str(s.name),
+          email: str(s.email),
+          active: s.active !== false,
+          // An unknown value is reported as null, never guessed into one of the four.
+          kycStatus: KYC.includes(s.kycStatus as SellerKyc) ? (s.kycStatus as SellerKyc) : null,
+          emailVerified: bool(s.emailVerified),
+          phoneVerified: bool(s.phoneVerified),
+        })),
       total: typeof d.total === "number" ? d.total : null,
     },
   };
@@ -264,7 +289,8 @@ export async function partnerGetSellerKey(sellerId: string, opts: PartnerCallOpt
 /**
  * `POST /sellers/api-key/regenerate` — a NEW key; the old one dies IMMEDIATELY. NOT idempotent: a lost
  * answer (`unknown`) is recovered with `partnerGetSellerKey`, never by calling this again.
- * `callbackSecret` is discarded on purpose (webhooks are off, owner O9).
+ * `callbackSecret` is discarded on purpose: it belongs to the seller's OWN webhook, which is unused while
+ * the partner webhook (0137) is registered — that one has its own secret, unaffected by this call.
  */
 export async function partnerRegenerateSellerKey(sellerId: string, opts: PartnerCallOptions): Promise<PartnerResult<{ sellerId: string; apiKey: string }>> {
   const r = await partnerPost("/sellers/api-key/regenerate", { sellerId }, opts);

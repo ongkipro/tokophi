@@ -1,6 +1,9 @@
 import { db, schema } from "@tokophi/db";
 import { openFailureMessage, openStoreMengantar } from "@tokophi/db/mengantar-account";
 import { and, eq, sql } from "drizzle-orm";
+import { loadProviderRows } from "@tokophi/db/provider-config";
+import { partnerListSellers, type SellerKyc } from "@tokophi/lib/mengantar-partner";
+import { mengantarReadiness } from "./mengantar-credentials";
 import { mgTrackByCnote, mgTrackByOrderId, shipmentName, type MgResult, type MgTracking } from "@tokophi/lib/mengantar";
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -346,4 +349,31 @@ export async function saveMengantarShareRuleInDb(
       effectiveFrom: schema.platformMengantarShares.effectiveFrom,
     });
   return { ok: true, ...written };
+}
+
+/** Partner docs 2.1: what Mengantar reports about each seller TokoΦ registered, keyed by sellerId. */
+export type SellerFacts = Record<string, { active: boolean; kycStatus: SellerKyc | null; emailVerified: boolean | null; phoneVerified: boolean | null }>;
+
+/**
+ * Live read of the partner seller list for the ACTIVE env (read-only, no keys), so the operator sees
+ * which store owners Mengantar has verified (KYC) or disabled. Up to 1000 sellers (5 pages of 200).
+ * `null` when the partner credential is not ready or the call fails — the screen shows nothing rather
+ * than a guess, and never blocks on it.
+ */
+export async function mengantarSellerFacts(): Promise<SellerFacts | null> {
+  try {
+    const rows = await loadProviderRows();
+    const ready = mengantarReadiness(rows, { MENGANTAR_ENV: process.env.MENGANTAR_ENV, MENGANTAR_PARTNER_ID: process.env.MENGANTAR_PARTNER_ID, MENGANTAR_PARTNER_SECRET: process.env.MENGANTAR_PARTNER_SECRET });
+    if (!ready.ready) return null;
+    const out: SellerFacts = {};
+    for (let page = 1; page <= 5; page++) {
+      const r = await partnerListSellers({ page, size: 200 }, { cfg: ready.cfg });
+      if (!r.ok) return page === 1 ? null : out;
+      for (const s of r.data.sellers) out[s.sellerId] = { active: s.active, kycStatus: s.kycStatus, emailVerified: s.emailVerified, phoneVerified: s.phoneVerified };
+      if (r.data.sellers.length < 200) break;
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }

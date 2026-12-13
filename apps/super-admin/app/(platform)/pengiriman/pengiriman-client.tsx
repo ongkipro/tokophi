@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { cn } from "@tokophi/ui/lib/utils";
 import { CircleCheck, CircleAlert } from "lucide-react";
 
-import type { MengantarShareRuleRow, MengantarShareSummary, StoreAccountRow, StrandedOrderRow, UnknownBookingRow } from "@/lib/mengantar-ops";
+import type { MengantarShareRuleRow, MengantarShareSummary, SellerFacts, StoreAccountRow, StrandedOrderRow, UnknownBookingRow } from "@/lib/mengantar-ops";
 import { reconcileMengantarBooking, retryStoreMengantar, rotateStoreMengantar, saveMengantarShareRule } from "@/lib/actions";
 import { accountView, summarize, type MgAccountView, type MgBucket, type MgReadinessStep, type MgTone } from "@/lib/mengantar-overview";
 import { IDR } from "@tokophi/lib/format";
@@ -104,8 +104,24 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: MgT
   );
 }
 
+// Partner docs 2.1 — what Mengantar says about the seller account behind the store. Words, not colour alone.
+const KYC_WORD: Record<string, string> = { verified: "KYC terverifikasi", pending: "KYC ditinjau", unverified: "KYC belum", rejected: "KYC ditolak" };
+function SellerFactsLine({ f }: { f: SellerFacts[string] | undefined }) {
+  if (!f) return null;
+  const parts = [
+    !f.active ? "dinonaktifkan Mengantar" : null,
+    f.kycStatus ? KYC_WORD[f.kycStatus] : null,
+    f.emailVerified === null ? null : `email ${f.emailVerified ? "✓" : "belum"}`,
+    f.phoneVerified === null ? null : `HP ${f.phoneVerified ? "✓" : "belum"}`,
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  const bad = !f.active || f.kycStatus === "rejected";
+  return <div className={cn("font-sans text-xs", bad ? "text-destructive" : "text-muted-foreground")} data-mg-kyc={f.kycStatus ?? "none"}>{parts.join(" · ")}</div>;
+}
+
 export function PengirimanClient({
   accounts,
+  sellerFacts,
   unknown,
   stranded,
   shareRules,
@@ -119,6 +135,8 @@ export function PengirimanClient({
   initialTab,
 }: {
   accounts: StoreAccountRow[];
+  /** Live partner seller list (KYC, email/phone verified, active); null = not available right now. */
+  sellerFacts: SellerFacts | null;
   unknown: UnknownBookingRow[];
   stranded: StrandedOrderRow[];
   shareRules: MengantarShareRuleRow[];
@@ -268,6 +286,7 @@ export function PengirimanClient({
                 >
                   <DataRow label="Seller · partner">
                     <span className="wrap-anywhere font-mono text-xs">{r.sellerId ?? "—"} · {r.partnerId ?? "—"} · kunci {r.keyHint ? `…${r.keyHint}` : "—"}</span>
+                    <SellerFactsLine f={r.sellerId ? sellerFacts?.[r.sellerId] : undefined} />
                   </DataRow>
                   <DataRow label="Diperbarui">{when(r.updatedAt)}</DataRow>
                   {v.hint && <DataRow label="Tindakan"><span className="wrap-anywhere">{v.hint}</span></DataRow>}
@@ -305,6 +324,7 @@ export function PengirimanClient({
                       <div className="text-muted-foreground">
                         {r.partnerId ?? "—"} · kunci {r.keyHint ? `…${r.keyHint}` : "—"}
                       </div>
+                      <SellerFactsLine f={r.sellerId ? sellerFacts?.[r.sellerId] : undefined} />
                     </TableCell>
                     <TableCell className="min-w-56 max-w-sm text-xs whitespace-normal text-muted-foreground">{v.hint ?? ""}</TableCell>
                     <TableCell className="text-right">

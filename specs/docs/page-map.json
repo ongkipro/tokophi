@@ -1612,6 +1612,23 @@
           "whatItIs": "Reports which integrations are configured (header-gated), used by the deploy probe."
         },
         {
+          "url": "/api/public/mengantar/webhook",
+          "kind": "api",
+          "methods": [
+            "POST"
+          ],
+          "file": "apps/admin/app/api/public/mengantar/webhook/route.ts",
+          "clients": [],
+          "data": [],
+          "actions": [],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "Mengantar partner webhook (0137): verified status deliveries for every seller TokoΦ registered trigger a tracking pull of that order. Dormant (404) without the env's Webhook Secret."
+        },
+        {
           "url": "/api/public/ongkir",
           "kind": "api",
           "methods": [
@@ -4691,6 +4708,7 @@
           "saveMengantarPartner",
           "saveMengantarProductionOrigin",
           "saveMengantarShareRule",
+          "saveMengantarWebhookSecret",
           "savePaymentChannels",
           "savePayoutPolicy",
           "savePlatformCod",
@@ -4829,7 +4847,8 @@
           "isShippingProvider",
           "mengantarReadiness",
           "saveMengantarPartnerWith",
-          "saveMengantarProductionOriginWith"
+          "saveMengantarProductionOriginWith",
+          "saveMengantarWebhookSecretWith"
         ]
       },
       {
@@ -4840,6 +4859,7 @@
           "listMengantarShareRules",
           "listStrandedMengantar",
           "listUnknownMengantar",
+          "mengantarSellerFacts",
           "mengantarShareSummary",
           "reconcileUnknownBookingWith",
           "saveMengantarShareRuleInDb"

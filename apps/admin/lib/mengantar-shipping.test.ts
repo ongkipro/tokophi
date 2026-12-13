@@ -741,6 +741,72 @@ suite("tracking — status comes from the provider's STATUS, never from a waybil
   });
 });
 
+suite("partner webhook (0137) — a verified delivery triggers ONE pull of THAT order, with its own key", () => {
+  const answer = (status: Record<string, boolean>, cnote: string | null) => (c: Call) => ({
+    body: { success: true, data: [{ cnote_no: cnote, ORDER_ID: new URLSearchParams(c.path.split("?")[1]).get("order_id") ?? "x", status: JSON.stringify(status), history: [] }] },
+  });
+  const w = (storeId: string, over: Partial<{ sellerId: string; externalUserId: string | null; orderId: string | null; cnoteNo: string | null; env: "sandbox" | "production" }> = {}) => ({
+    env: "sandbox" as const,
+    sellerId: sellerOf.get(storeId)!,
+    externalUserId: `tokophi:sandbox:store:${storeId}`,
+    orderId: null,
+    cnoteNo: null,
+    ...over,
+  });
+
+  it("matches by Mengantar order code, pulls with the order's own seller key, and advances through the writer", async () => {
+    const s = await newStore();
+    const o = await newOrder(s, { status: "diproses", mg: { id: `wh-a-${runId}`, code: `WHA-${runId}`, courier: "JNE", awb: `JNEWA${runId}` } });
+    const p = fakeProvider({ track: answer({ PICKED_UP: true }, `JNEWA${runId}`) });
+    const r = await trk.refreshMengantarFromWebhook(w(s, { orderId: `WHA-${runId}` }), { fetch: p.fetch });
+    expect(r).toMatchObject({ matched: true, summary: { advanced: 1 } });
+    expect(p.calls.length).toBe(1);
+    expect(p.calls[0].key).toBe(keyOf.get(s));
+    expect((await order(o.id)).status).toBe("dikirim");
+  });
+
+  it("matches by waybill too; a duplicate delivery changes nothing the second time", async () => {
+    const s = await newStore();
+    const o = await newOrder(s, { status: "diproses", mg: { id: `wh-b-${runId}`, code: `WHB-${runId}`, courier: "JNE", awb: `JNEWB${runId}` } });
+    const p = fakeProvider({ track: answer({ PICKED_UP: true }, `JNEWB${runId}`) });
+    await trk.refreshMengantarFromWebhook(w(s, { cnoteNo: `JNEWB${runId}` }), { fetch: p.fetch });
+    const again = await trk.refreshMengantarFromWebhook(w(s, { cnoteNo: `JNEWB${runId}` }), { fetch: p.fetch });
+    expect(again).toMatchObject({ matched: true, summary: { advanced: 0 } });
+    expect((await order(o.id)).status).toBe("dikirim");
+  });
+
+  it("another seller's id, another env, or a finished order is NOT matched — and nothing is called", async () => {
+    const s = await newStore();
+    const s2 = await newStore();
+    await newOrder(s, { status: "diproses", mg: { id: `wh-c-${runId}`, code: `WHC-${runId}`, courier: "JNE" } });
+    await newOrder(s, { status: "selesai", mg: { id: `wh-d-${runId}`, code: `WHD-${runId}`, courier: "JNE" } });
+    const p = fakeProvider();
+    expect(await trk.refreshMengantarFromWebhook(w(s, { orderId: `WHC-${runId}`, sellerId: sellerOf.get(s2)! }), { fetch: p.fetch })).toMatchObject({ matched: false, reason: "not-found" });
+    expect(await trk.refreshMengantarFromWebhook(w(s, { orderId: `WHC-${runId}`, env: "production" }), { fetch: p.fetch })).toMatchObject({ matched: false });
+    expect(await trk.refreshMengantarFromWebhook(w(s, { orderId: `WHD-${runId}` }), { fetch: p.fetch })).toMatchObject({ matched: false });
+    expect(p.calls).toHaveLength(0);
+  });
+
+  it("a delivery whose externalUserId names ANOTHER store than the order's is refused (seller-store-mismatch)", async () => {
+    const s = await newStore();
+    const s2 = await newStore();
+    await newOrder(s, { status: "diproses", mg: { id: `wh-e-${runId}`, code: `WHE-${runId}`, courier: "JNE" } });
+    const p = fakeProvider();
+    const r = await trk.refreshMengantarFromWebhook(w(s, { orderId: `WHE-${runId}`, externalUserId: `tokophi:sandbox:store:${s2}` }), { fetch: p.fetch });
+    expect(r).toMatchObject({ matched: false, reason: "seller-store-mismatch" });
+    expect(p.calls).toHaveLength(0);
+  });
+
+  it("the body's status is never written: an order the provider still reports PENDING stays put", async () => {
+    const s = await newStore();
+    const o = await newOrder(s, { status: "diproses", mg: { id: `wh-f-${runId}`, code: `WHF-${runId}`, courier: "JNE", awb: `JNEWF${runId}` } });
+    // The delivery might claim DELIVERED; the pull says PENDING PICKUP — the pull wins.
+    const p = fakeProvider({ track: answer({ PENDING_PICKUP: true }, `JNEWF${runId}`) });
+    await trk.refreshMengantarFromWebhook(w(s, { orderId: `WHF-${runId}` }), { fetch: p.fetch });
+    expect((await order(o.id)).status).toBe("diproses");
+  });
+});
+
 // ── Mengantar Partner Business API: per-store accounts, money, rotation ──────────────────────────────
 
 const ledger = async (storeId: string) => client<{ component: string | null; amount_idr: string }[]>`select component, amount_idr from ledger_entries where store_id = ${storeId}`;

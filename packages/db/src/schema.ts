@@ -2246,6 +2246,11 @@ export const shippingProviderConfig = pgTable("shipping_provider_config", {
   mengantarProductionPartnerSecretEnc: text(),
   // 0127: production Partner origin entered by an owner in Super Admin (not secret; validated on write AND read).
   mengantarProductionPartnerOrigin: text(),
+  // 0137: partner Webhook Secret per env (AES-GCM, scope provider:mengantar:webhook:<env>) + last verified delivery.
+  mengantarSandboxWebhookSecretEnc: text(),
+  mengantarProductionWebhookSecretEnc: text(),
+  mengantarWebhookLastAt: ts(),
+  mengantarWebhookLastKind: text(),
   updatedAt: ts().notNull().defaultNow(),
 });
 

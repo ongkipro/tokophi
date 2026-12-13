@@ -59,7 +59,18 @@ export type MengantarRow = {
   productionPartnerSecret?: string | null;
   /** 0127: production Partner origin entered in Super Admin; used only while `MENGANTAR_ORIGINS.production.partner` is null. */
   productionPartnerOrigin?: string | null;
+  /** 0137: partner Webhook Secret per env — verifies what Mengantar SENDS (distinct from the Partner Secret). */
+  sandboxWebhookSecret?: string | null;
+  productionWebhookSecret?: string | null;
+  /** 0137: last VERIFIED partner webhook delivery. */
+  webhookLastAt?: Date | null;
+  webhookLastKind?: string | null;
 };
+
+/** The partner Webhook Secret stored for one env, or null (the webhook route is dormant without it). */
+export function mengantarWebhookSecret(row: MengantarRow | null | undefined, env: ProviderEnv): string | null {
+  return nonEmpty(env === "production" ? row?.productionWebhookSecret : row?.sandboxWebhookSecret);
+}
 
 export type ShippingProviderRow = { activeProvider?: string | null };
 

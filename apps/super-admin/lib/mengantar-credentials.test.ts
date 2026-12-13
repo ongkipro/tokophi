@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { codeOnly, textWithoutComments } from "../../../test/source-code";
-import { mengantarReadiness, saveMengantarPartnerWith, saveMengantarProductionOriginWith, type MengantarDeps } from "./mengantar-credentials";
+import { mengantarReadiness, saveMengantarPartnerWith, saveMengantarProductionOriginWith, saveMengantarWebhookSecretWith, type MengantarDeps } from "./mengantar-credentials";
 
 const SECRET = "partner-secret-abcdefghijklmnop-4321"; // tail "4321"
 const OWNER = "owner@tokophi.id";
@@ -14,6 +14,7 @@ function deps(overrides: Partial<MengantarDeps> = {}) {
     testPartner: vi.fn(async () => ({ ok: true as const })),
     writePartner: vi.fn(async () => {}),
     writeProductionOrigin: vi.fn(async (o: string | null) => o),
+    writeWebhookSecret: vi.fn(async (_e: "sandbox" | "production", s: string | null) => s !== null),
     log: vi.fn(async () => {}),
     ...overrides,
   };
@@ -183,5 +184,40 @@ describe("saveMengantarProductionOriginWith — owner-entered production Partner
     expect(d.writeProductionOrigin).toHaveBeenCalledWith(null);
     const stuck = deps({ writeProductionOrigin: vi.fn(async () => "https://old.mengantar.com") });
     expect((await saveMengantarProductionOriginWith(stuck, OWNER, "https://new.mengantar.com")).ok).toBe(false);
+  });
+});
+
+describe("saveMengantarWebhookSecretWith (0137) — the partner Webhook Secret", () => {
+  const WH = "whsec-abcdefghijklmnopqrstuv-9876"; // tail "9876"
+  it("stores it per env, audits the masked tail + operator, never the secret", async () => {
+    const d = deps();
+    const r = await saveMengantarWebhookSecretWith(d, OWNER, "production", `  ${WH} `);
+    expect(r.ok).toBe(true);
+    expect(d.writeWebhookSecret).toHaveBeenCalledWith("production", WH);
+    const line = logged(d).join("\n");
+    expect(line).toContain(OWNER);
+    expect(line).toContain("…9876");
+    expect(line).not.toContain(WH);
+    // It is NOT the partner credential: nothing probes the Partner API, nothing writes the partner slot.
+    expect(d.testPartner).not.toHaveBeenCalled();
+    expect(d.writePartner).not.toHaveBeenCalled();
+  });
+  it("empty input clears it (route back to dormant) and says so", async () => {
+    const d = deps();
+    const r = await saveMengantarWebhookSecretWith(d, OWNER, "sandbox", "   ");
+    expect(r.ok).toBe(true);
+    expect(d.writeWebhookSecret).toHaveBeenCalledWith("sandbox", null);
+    expect(logged(d).join("\n")).toContain("DIKOSONGKAN");
+  });
+  it("refuses an unknown env, a secret with spaces, and a too-short one — nothing written", async () => {
+    for (const [env, s] of [["staging", WH], ["sandbox", "has space inside the secret"], ["sandbox", "short"]] as const) {
+      const d = deps();
+      expect((await saveMengantarWebhookSecretWith(d, OWNER, env, s)).ok).toBe(false);
+      expect(d.writeWebhookSecret).not.toHaveBeenCalled();
+    }
+  });
+  it("reports a write that did not stick", async () => {
+    const d = deps({ writeWebhookSecret: vi.fn(async () => false) });
+    expect((await saveMengantarWebhookSecretWith(d, OWNER, "sandbox", WH)).ok).toBe(false);
   });
 });

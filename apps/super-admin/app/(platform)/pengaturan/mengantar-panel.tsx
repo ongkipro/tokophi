@@ -10,7 +10,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Badge } from "@tokophi/ui/badge";
 import type { ProviderStatus } from "@/lib/data";
-import { saveMengantarPartner, saveMengantarProductionOrigin } from "@/lib/actions";
+import { saveMengantarPartner, saveMengantarProductionOrigin, saveMengantarWebhookSecret } from "@/lib/actions";
 
 // Mengantar Partner Business API (0116 / 0127 / SOM-9) — the PARTNER credential card.
 // Every store ships via its own Mengantar seller account, registered by TokoΦ using this
@@ -122,6 +122,90 @@ function ProductionOriginForm({ stored }: { stored: string | null }) {
   );
 }
 
+// 0137: the partner Webhook Secret, one per env. Mengantar registers our URL and hands the secret over once.
+function WebhookSecretForm({ env, stored, encryptionAvailable }: { env: Env; stored: boolean; encryptionAvailable: boolean }) {
+  const router = useRouter();
+  const [secret, setSecret] = useState("");
+  const [saving, startSave] = useTransition();
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const save = (value: string) =>
+    startSave(async () => {
+      const r = await saveMengantarWebhookSecret(env, value);
+      setResult(r);
+      if (r.ok) {
+        setSecret("");
+        toast.success(r.message);
+        router.refresh();
+      } else toast.error(r.message);
+    });
+  const disabled = !encryptionAvailable || saving;
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(secret);
+      }}
+    >
+      <div className="min-w-0 flex-1 basis-56">
+        <Label htmlFor={`mg-webhook-secret-${env}`} className="sr-only">Webhook Secret {env}</Label>
+        <Input
+          id={`mg-webhook-secret-${env}`}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={encryptionAvailable ? "Webhook Secret dari Mengantar" : "INTEGRATION_TOKEN_KEY belum diset — tidak bisa disimpan"}
+          value={secret}
+          onChange={(e) => setSecret(e.target.value)}
+          disabled={disabled}
+        />
+      </div>
+      <Button type="submit" size="sm" variant="outline" disabled={disabled || !secret.trim()}>
+        {saving ? "Menyimpan…" : "Simpan secret"}
+      </Button>
+      {stored && (
+        <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => save("")}>
+          Kosongkan
+        </Button>
+      )}
+      {result && !result.ok && <p className="basis-full text-xs text-destructive">✕ {result.message}</p>}
+    </form>
+  );
+}
+
+const LAST_KIND: Record<string, string> = { test: "test delivery", update: "update status", unmatched: "update untuk pesanan yang tidak dikenali" };
+
+function PartnerWebhook({ status, canEdit, encryptionAvailable }: { status: ProviderStatus["mengantar"]; canEdit: boolean; encryptionAvailable: boolean }) {
+  const w = status.webhook;
+  return (
+    <div className="rounded-lg border bg-background p-3" data-mg-webhook>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium">Webhook partner</span>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {w.lastAt ? `Terakhir diterima ${new Date(w.lastAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB · ${LAST_KIND[w.lastKind ?? ""] ?? w.lastKind}` : "Belum pernah menerima kiriman"}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Status pesanan semua toko dikirim Mengantar ke satu URL, jadi resi dan status berubah tanpa menunggu polling. Kirim URL ini ke kontak
+        Mengantar (satu untuk sandbox, satu untuk production), lalu simpan Webhook Secret yang mereka berikan. Tanpa secret, URL ini nonaktif dan
+        pelacakan tetap lewat polling.
+      </p>
+      <code className="mt-2 block rounded bg-muted px-2 py-1 font-mono text-xs break-all">{w.url}</code>
+      {(["sandbox", "production"] as const).map((env) => (
+        <div key={env} className="mt-3 border-t pt-2" data-key-slot={`mengantar:webhook:${env}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>
+              Secret {env} {status.env === env && <Badge variant="secondary" className="ml-1 border-transparent bg-primary/12 text-primary">aktif</Badge>}
+            </span>
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums">{w.slots[env].stored ? w.slots[env].masked : "tidak ada"}</code>
+          </div>
+          {canEdit && <WebhookSecretForm env={env} stored={w.slots[env].stored} encryptionAvailable={encryptionAvailable} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function MengantarKeys({ status, canEdit, encryptionAvailable }: { status: ProviderStatus["mengantar"]; canEdit: boolean; encryptionAvailable: boolean }) {
   return (
     <div className="mb-3 space-y-2" data-provider-keys="mengantar">
@@ -173,6 +257,7 @@ export function MengantarKeys({ status, canEdit, encryptionAvailable }: { status
           </div>
         );
       })}
+      <PartnerWebhook status={status} canEdit={canEdit} encryptionAvailable={encryptionAvailable} />
     </div>
   );
 }

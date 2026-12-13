@@ -7,6 +7,12 @@
 > (`kiriminaja_areas`, `kelurahan`) and historic pre-cutover order rows (`orders.shipping_provider IS NULL`)
 > remain intact and read-only. **If this file and the code disagree, the code wins — fix this file.**
 
+> **2026-12-13 (0137, partner docs 2.2):** status updates may also arrive through the Mengantar **partner
+> webhook** (`/api/public/mengantar/webhook`, one URL + one Webhook Secret per env for every seller TokoΦ
+> registered). It is a trigger only — it pulls that order via `refreshMengantarFromWebhook` through the same writer
+> as `cron-tracking`. Super Admin → Pengiriman shows each seller's KYC / email / phone verification from the partner
+> seller list. Rules: `specs/docs/rules/public-api.md`.
+
 ## Core Shipping & Quoting Rules
 
 - **`apps/admin/lib/shipping-quote.ts` is the ONE place a shipping PRICE is produced.** `/api/public/ongkir`

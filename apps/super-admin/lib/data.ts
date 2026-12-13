@@ -3,7 +3,7 @@ import { db, schema } from "@tokophi/db";
 import { courierName, COURIER_CODES, isInstantCourier, isInstantService } from "@tokophi/lib/couriers";
 import { mengantarReadiness } from "./mengantar-credentials";
 import { autolarisConfigured } from "@tokophi/lib/autolaris";
-import { maskKey, MENGANTAR_ORIGINS, resolveAutolaris, resolveMengantar, type ProviderEnv, type ShippingProvider } from "@tokophi/lib/provider-config";
+import { maskKey, MENGANTAR_ORIGINS, resolveAutolaris, resolveMengantar, type ProviderEnv, type ShippingProvider, mengantarWebhookSecret } from "@tokophi/lib/provider-config";
 import { encryptionAvailable } from "@tokophi/lib/crypto";
 import { autolarisRow, loadProviderRows } from "@tokophi/db/provider-config";
 import { and, asc, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
@@ -508,6 +508,8 @@ export type ProviderStatus = {
     why: string | null;
     /** `MENGANTAR_ENV` is set explicitly on the server. */
     envNamed: boolean;
+    /** 0137: partner webhook — the URL to hand Mengantar, whether each env's secret is stored, last verified delivery. */
+    webhook: { url: string; slots: Record<ProviderEnv, { stored: boolean; masked: string }>; lastAt: string | null; lastKind: string | null };
   };
   /** Sole platform shipping provider (`"mengantar"`). */
   shipping: { active: ShippingProvider; source: "default" };
@@ -531,7 +533,23 @@ export async function getProviderStatus(): Promise<ProviderStatus> {
   return {
     encryptionAvailable: encryptionAvailable(),
     autolaris: { present: !!alCfg.key, source: alCfg.keySource, masked: maskKey(alCfg.key), testedAt: alCfg.keySource === "db" ? (al?.testedAt?.toISOString() ?? null) : null },
-    mengantar: { env: mgReady.cfg.env, slots: { sandbox: mgSlot("sandbox"), production: mgSlot("production") }, ready: mgReady.ready, why: mgReady.why, envNamed: mgReady.cfg.envSource === "env", productionOrigin },
+    mengantar: {
+      env: mgReady.cfg.env,
+      slots: { sandbox: mgSlot("sandbox"), production: mgSlot("production") },
+      ready: mgReady.ready,
+      why: mgReady.why,
+      envNamed: mgReady.cfg.envSource === "env",
+      productionOrigin,
+      webhook: {
+        url: `${(process.env.ADMIN_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/api/public/mengantar/webhook`,
+        slots: {
+          sandbox: { stored: !!mengantarWebhookSecret(rows.mengantar, "sandbox"), masked: maskKey(mengantarWebhookSecret(rows.mengantar, "sandbox")) },
+          production: { stored: !!mengantarWebhookSecret(rows.mengantar, "production"), masked: maskKey(mengantarWebhookSecret(rows.mengantar, "production")) },
+        },
+        lastAt: rows.mengantar?.webhookLastAt ? new Date(rows.mengantar.webhookLastAt).toISOString() : null,
+        lastKind: rows.mengantar?.webhookLastKind ?? null,
+      },
+    },
     shipping: { active: "mengantar", source: "default" },
   };
 }
