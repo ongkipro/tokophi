@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-13 10:30 UTC] — DEPLOY `e174f1cb` (PR #568 admin loading skeletons) with LOCAL CI · Main Session
+- GitHub Actions still refuses to start (account billing). Local CI on a clean checkout of `edac39c6`: `npm run test:db`
+  **311 files / 2765 tests**; `next build` admin ✓ and super-admin ✓; eslint on the new files clean.
+- Dump `/tmp/pre-loading-20261213T101159Z.dump` (1017); main since `e43b10de` held docs only. Coolify `cmmblvkeoa3gfc754dlqibjg`
+  finished; every container `e174f1cb` healthy, migrate/seed Exited (0); the Seller server bundle carries `(admin)/loading.tsx`;
+  probe exit 0. Kept `e174f1cb` + rollback `e43b10de`; disk 29 %.
+
 ### [2026-12-13 UTC] — Admin loading skeletons + demo TikTok pixel (branch `feat/admin-loading-1211`) · Main Session
 - Loading skeletons (TASKS "Loading skeletons"): new `packages/ui/src/components/admin/page-skeleton.tsx` (PageHeader row, 4 KPI
   tiles, table card with 40px head + 56px rows; `role="status"` + sr-only "Memuat halaman…"), used by `apps/admin/app/(admin)/loading.tsx`
