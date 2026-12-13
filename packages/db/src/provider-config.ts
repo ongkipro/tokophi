@@ -16,6 +16,8 @@ import {
 export const AUTOLARIS_SECRET_SCOPE = "provider:autolaris:key";
 /** 0116: Mengantar PARTNER secret, one blob per environment (a sandbox blob does not decrypt as production). */
 export const mengantarPartnerScope = (env: ProviderEnv): string => `provider:mengantar:partner:${env}`;
+/** 0137: Mengantar partner WEBHOOK secret — its own scope, so a partner-secret blob never decrypts as it. */
+export const mengantarWebhookScope = (env: ProviderEnv): string => `provider:mengantar:webhook:${env}`;
 
 export async function autolarisRow() {
   const [row] = await db.select().from(platformPaymentGateways).where(eq(platformPaymentGateways.provider, "autolaris")).limit(1);
@@ -40,6 +42,10 @@ export async function loadProviderRows(): Promise<ProviderRows> {
           productionPartnerId: sp.mengantarProductionPartnerId,
           productionPartnerSecret: decryptSecret(sp.mengantarProductionPartnerSecretEnc, mengantarPartnerScope("production")),
           productionPartnerOrigin: sp.mengantarProductionPartnerOrigin,
+          sandboxWebhookSecret: decryptSecret(sp.mengantarSandboxWebhookSecretEnc, mengantarWebhookScope("sandbox")),
+          productionWebhookSecret: decryptSecret(sp.mengantarProductionWebhookSecretEnc, mengantarWebhookScope("production")),
+          webhookLastAt: sp.mengantarWebhookLastAt,
+          webhookLastKind: sp.mengantarWebhookLastKind,
         }
       : null,
     shipping: sp ? { activeProvider: sp.activeProvider } : null,
@@ -89,4 +95,27 @@ export async function writeMengantarProductionOrigin(origin: string | null): Pro
     .returning({ origin: shippingProviderConfig.mengantarProductionPartnerOrigin });
   invalidateProviderConfig();
   return row?.origin ?? null;
+}
+
+/** 0137: store (or clear with null) the partner Webhook Secret for one env. Returns whether a secret is stored AFTER. */
+export async function writeMengantarWebhookSecret(env: ProviderEnv, secret: string | null): Promise<boolean> {
+  if (!isProviderEnv(env)) throw new Error(`unknown provider env: ${String(env)}`);
+  await ensureShippingRow();
+  const blob = secret ? encryptSecret(secret, mengantarWebhookScope(env)) : null;
+  const set =
+    env === "production"
+      ? { mengantarProductionWebhookSecretEnc: blob, updatedAt: new Date() }
+      : { mengantarSandboxWebhookSecretEnc: blob, updatedAt: new Date() };
+  const [row] = await db
+    .update(shippingProviderConfig)
+    .set(set)
+    .where(eq(shippingProviderConfig.id, 1))
+    .returning({ s: shippingProviderConfig.mengantarSandboxWebhookSecretEnc, p: shippingProviderConfig.mengantarProductionWebhookSecretEnc });
+  invalidateProviderConfig();
+  return !!(env === "production" ? row?.p : row?.s);
+}
+
+/** 0137: stamp the last VERIFIED partner webhook delivery (test | update | unmatched). Not cached-config relevant. */
+export async function markMengantarWebhook(kind: "test" | "update" | "unmatched", at = new Date()): Promise<void> {
+  await db.update(shippingProviderConfig).set({ mengantarWebhookLastAt: at, mengantarWebhookLastKind: kind }).where(eq(shippingProviderConfig.id, 1));
 }

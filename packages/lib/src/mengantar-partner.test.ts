@@ -126,6 +126,10 @@ describe("list / key / regenerate", () => {
   it("list parses sellers and keeps externalUserId for the ownership proof", async () => {
     const m = mockFetch(json(200, { success: true, data: { sellers: [{ sellerId: "s1", externalUserId: "e1", active: true }, { sellerId: "s2", externalUserId: "e2", active: false }], total: 2 } }));
     expect(await partnerListSellers({ size: 500 }, m.opts)).toMatchObject({ ok: true, data: { total: 2, sellers: [{ sellerId: "s1", externalUserId: "e1", active: true }, { sellerId: "s2", active: false }] } });
+    // Fields the provider did not send are null — never guessed.
+    expect((await partnerListSellers({}, mockFetch(json(200, { success: true, data: { sellers: [{ sellerId: "s1" }] } })).opts)) as unknown).toMatchObject({
+      data: { sellers: [{ kycStatus: null, emailVerified: null, phoneVerified: null }] },
+    });
     expect(JSON.parse(String(m.calls[0].init.body))).toEqual({ size: 200 });
   });
 
@@ -191,5 +195,19 @@ describe("helpers", () => {
   it("externalUserId is namespaced per env (the DB CHECK mirrors it)", () => {
     expect(mengantarExternalUserId("u1", "production")).toBe("tokophi:store:u1");
     expect(mengantarExternalUserId("u1", "sandbox")).toBe("tokophi:sandbox:store:u1");
+  });
+});
+
+describe("partnerListSellers — verification facts (partner docs 2.1)", () => {
+  it("reads kycStatus, emailVerified and phoneVerified; an unknown kycStatus is null", async () => {
+    const m = mockFetch(json(200, { success: true, data: { sellers: [
+      { sellerId: "s1", kycStatus: "verified", emailVerified: true, phoneVerified: false },
+      { sellerId: "s2", kycStatus: "approved-ish", emailVerified: "yes" },
+    ] } }));
+    const r = await partnerListSellers({}, m.opts);
+    expect(r).toMatchObject({ ok: true, data: { sellers: [
+      { sellerId: "s1", kycStatus: "verified", emailVerified: true, phoneVerified: false },
+      { sellerId: "s2", kycStatus: null, emailVerified: null, phoneVerified: null },
+    ] } });
   });
 });

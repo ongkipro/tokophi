@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 59 | 4 | 22 |
+| Seller (merchant panel) | 59 | 4 | 23 |
 | Super Admin (platform control plane) | 15 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 9 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-59 pages · 4 layouts · 22 API routes
+59 pages · 4 layouts · 23 API routes
 
 ### Pages
 
@@ -146,6 +146,7 @@
 | `/api/cron/tracking` | Every 15 min pulls Mengantar tracking for booked orders and retries queued Mengantar seller account registrations: fills real `orders.awb`, advances status forward-only, and reconciles cancellations. | GET | `apps/admin/app/api/cron/tracking/route.ts` | `cron` |  | `apps/admin/lib/cron-auth.test.ts` |
 | `/api/csp-report` | CSP Report-Only receiver (session-gated): logs one query-stripped line per browser report, writes nothing. | POST | `apps/admin/app/api/csp-report/route.ts` | — |  | — |
 | `/api/health/env` | Reports which integrations are configured (header-gated), used by the deploy probe. | GET | `apps/admin/app/api/health/env/route.ts` | `cron` |  | `apps/admin/lib/cron-auth.test.ts` `apps/admin/lib/env-census.test.ts` |
+| `/api/public/mengantar/webhook` | Mengantar partner webhook (0137): verified status deliveries for every seller TokoΦ registered trigger a tracking pull of that order. Dormant (404) without the env's Webhook Secret. | POST | `apps/admin/app/api/public/mengantar/webhook/route.ts` | — |  | — |
 | `/api/public/ongkir` | Storefront quote: area search + live Mengantar rates from the seller's pickup area over the seller's catalogue weight; effective COD flag per rate. | OPTIONS POST | `apps/admin/app/api/public/ongkir/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/app/api/public/ongkir/route.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` |
 | `/api/public/order` | THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment. | OPTIONS POST | `apps/admin/app/api/public/order/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/lib/commerce-lifecycle.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` `apps/admin/lib/inventory-location.test.ts` `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/plugins/order-hook-position.test.ts` `apps/admin/lib/plugins/payment-hook-position.test.ts` `apps/admin/lib/public-guard.test.ts` `apps/storefront/src/lib/order-forms-affiliate-ref.test.ts` `packages/lib/src/provider-label.test.ts` |
 | `/api/public/pay/callback/[plugin]/[handle]` | Per-store payment plugin callback (SOM-4) — resolves one store by opaque handle, authenticates with that store's sealed callback secret (`?cb=` per-payment HMAC or `x-callback-token`), and atomically settles buyer `payments` + `orders` with zero ledger writes. | POST | `apps/admin/app/api/public/pay/callback/[plugin]/[handle]/route.ts` | `rate-limit` | ✓ | — |
@@ -422,7 +423,7 @@
 
 | module | exports |
 |---|---|
-| `actions.ts` | `addStoreUser` `approveStore` `compStore` `createManualInvoice` `createSignupCode` `createStore` `extendTrial` `impersonateStore` `invitePlatformAdmin` `liftSuspension` `markPayoutPaid` `markRefundPaid` `processPayout` `processRefund` `reconcileMengantarBooking` `rejectPayout` `rejectRefund` `removeStoreUser` `replyTicketAdmin` `resetOwnerPassword` `resetPlatformAdminPassword` `resetStoreUserPassword` `retryStoreMengantar` `rotateStoreMengantar` `saveCouriers` `saveGateways` `saveMengantarPartner` `saveMengantarProductionOrigin` `saveMengantarShareRule` `savePaymentChannels` `savePayoutPolicy` `savePlatformCod` `saveProviderCredentials` `sendPaymentReminder` `setInvoiceStatus` `setSignupCodeActive` `setStoreComped` `setStoreUserRole` `setSubscriptionPpn` `setTicketStatus` `suspendStore` `syncPaymentChannels` `testAutolarisConnection` `testProviderKey` |
+| `actions.ts` | `addStoreUser` `approveStore` `compStore` `createManualInvoice` `createSignupCode` `createStore` `extendTrial` `impersonateStore` `invitePlatformAdmin` `liftSuspension` `markPayoutPaid` `markRefundPaid` `processPayout` `processRefund` `reconcileMengantarBooking` `rejectPayout` `rejectRefund` `removeStoreUser` `replyTicketAdmin` `resetOwnerPassword` `resetPlatformAdminPassword` `resetStoreUserPassword` `retryStoreMengantar` `rotateStoreMengantar` `saveCouriers` `saveGateways` `saveMengantarPartner` `saveMengantarProductionOrigin` `saveMengantarShareRule` `saveMengantarWebhookSecret` `savePaymentChannels` `savePayoutPolicy` `savePlatformCod` `saveProviderCredentials` `sendPaymentReminder` `setInvoiceStatus` `setSignupCodeActive` `setStoreComped` `setStoreUserRole` `setSubscriptionPpn` `setTicketStatus` `suspendStore` `syncPaymentChannels` `testAutolarisConnection` `testProviderKey` |
 | `activity-log.ts` | `ACTIVITY_KINDS` `ACTIVITY_KIND_LABEL` `LOG_PAGE_SIZE` `logHref` `logPages` `parseLogQuery` |
 | `affiliate-accounts.ts` | `AFFILIATE_LIST_LIMIT` `listAffiliateAccounts` `resetAffiliatePassword` `setAffiliateDisabled` |
 | `backup-health.ts` | `getBackupHealth` |
@@ -432,8 +433,8 @@
 | `health-types.ts` | `VERDICT_RANK` `checkToneClass` `verdictMeta` |
 | `health.ts` | `getHealthMap` `getStoreHealth` `healthFromSignals` |
 | `list-page.ts` | `UPDATE_LOG_PAGE_SIZE` `filterChanged` `pageSlice` |
-| `mengantar-credentials.ts` | `isShippingProvider` `mengantarReadiness` `saveMengantarPartnerWith` `saveMengantarProductionOriginWith` |
-| `mengantar-ops.ts` | `RECONCILE_REASON_MIN` `listMengantarAccounts` `listMengantarShareRules` `listStrandedMengantar` `listUnknownMengantar` `mengantarShareSummary` `reconcileUnknownBookingWith` `saveMengantarShareRuleInDb` |
+| `mengantar-credentials.ts` | `isShippingProvider` `mengantarReadiness` `saveMengantarPartnerWith` `saveMengantarProductionOriginWith` `saveMengantarWebhookSecretWith` |
+| `mengantar-ops.ts` | `RECONCILE_REASON_MIN` `listMengantarAccounts` `listMengantarShareRules` `listStrandedMengantar` `listUnknownMengantar` `mengantarSellerFacts` `mengantarShareSummary` `reconcileUnknownBookingWith` `saveMengantarShareRuleInDb` |
 | `mengantar-overview.ts` | `accountView` `readinessSteps` `summarize` |
 | `nav.ts` | `NAV` `NAV_GROUPS` `navFor` |
 | `payment-channel-sync.ts` | `planChannelSync` |

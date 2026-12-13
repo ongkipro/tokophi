@@ -21,6 +21,7 @@ import {
   writeAutolarisKey,
   writeMengantarPartner,
   writeMengantarProductionOrigin,
+  writeMengantarWebhookSecret,
 } from "@tokophi/db/provider-config";
 import { partnerListSellers } from "@tokophi/lib/mengantar-partner";
 import { isUuid } from "@tokophi/lib/uuid";
@@ -31,7 +32,7 @@ import {
   SHIPPING_PROVIDER_MIN_RANK,
   type SignupCodeDeps,
 } from "./store-shipping-provider";
-import { saveMengantarPartnerWith, saveMengantarProductionOriginWith, type MengantarDeps } from "./mengantar-credentials";
+import { saveMengantarPartnerWith, saveMengantarProductionOriginWith, saveMengantarWebhookSecretWith, type MengantarDeps } from "./mengantar-credentials";
 import { planChannelSync } from "./payment-channel-sync";
 import { reconcileUnknownBookingWith, saveMengantarShareRuleInDb, type ReconcileInput, type SaveShareRuleInput } from "./mengantar-ops";
 import { saveCredentials, testStoredKey, type CredentialDeps, type ProviderId } from "./provider-credentials";
@@ -666,6 +667,7 @@ const mengantarDeps: MengantarDeps = {
   },
   writePartner: writeMengantarPartner,
   writeProductionOrigin: writeMengantarProductionOrigin,
+  writeWebhookSecret: writeMengantarWebhookSecret,
   log: logPlatformNamed,
 };
 
@@ -679,6 +681,15 @@ export async function saveMengantarPartner(env: string, partnerId: string, secre
 }
 
 /** OWNER only (0127): the production Partner API origin. Validated, probed with the stored credential when there is one, audited. */
+/** OWNER only (0137): the Mengantar partner Webhook Secret for one env (empty = clear). Audited with the masked tail. */
+export async function saveMengantarWebhookSecret(env: string, secret: string): Promise<{ ok: boolean; message: string }> {
+  const gate = await platformGate("owner");
+  if (!gate.ok) return { ok: false, message: gate.error };
+  const r = await saveMengantarWebhookSecretWith(mengantarDeps, gate.admin.email, env, secret);
+  if (r.ok) revalidatePath("/pengiriman");
+  return r;
+}
+
 export async function saveMengantarProductionOrigin(origin: string): Promise<{ ok: boolean; message: string }> {
   const gate = await platformGate("owner");
   if (!gate.ok) return { ok: false, message: gate.error };

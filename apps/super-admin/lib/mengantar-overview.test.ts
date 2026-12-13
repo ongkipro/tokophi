@@ -51,7 +51,7 @@ describe("readinessSteps — Mengantar-only platform gates (SOM-9)", () => {
   const slot = { partnerId: null, secretMasked: "—", source: "none" as const, originKnown: false };
   const steps = readinessSteps({
     encryptionAvailable: true,
-    mengantar: { env: "production", envNamed: true, ready: false, why: "origin", slots: { production: slot, sandbox: { ...slot, originKnown: true } }, productionOrigin: { stored: null, fixed: false } },
+    mengantar: { env: "production", envNamed: true, ready: false, why: "origin", slots: { production: slot, sandbox: { ...slot, originKnown: true } }, productionOrigin: { stored: null, fixed: false }, webhook: { url: "", slots: { sandbox: { stored: false, masked: "—" }, production: { stored: false, masked: "—" } }, lastAt: null, lastKind: null } },
   });
   const byKey = Object.fromEntries(steps.map((s) => [s.key, s.ok]));
 

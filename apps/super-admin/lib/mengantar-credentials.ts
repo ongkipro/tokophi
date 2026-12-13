@@ -32,6 +32,8 @@ export type MengantarDeps = {
   writePartner: (env: ProviderEnv, partnerId: string, secret: string) => Promise<void>;
   /** 0127: store (or clear with null) the production Partner origin; returns what the row holds AFTER. */
   writeProductionOrigin: (origin: string | null) => Promise<string | null>;
+  /** 0137: store (or clear with null) the partner Webhook Secret for one env; returns whether one is stored AFTER. */
+  writeWebhookSecret: (env: ProviderEnv, secret: string | null) => Promise<boolean>;
   log: (text: string) => Promise<void>;
 };
 
@@ -108,6 +110,28 @@ export async function saveMengantarProductionOriginWith(deps: MengantarDeps, ope
       ? `Origin production tersimpan dan teruji dengan partner ${current.partnerId}.`
       : "Origin production tersimpan. Simpan kredensial Partner production — keduanya diuji bersama saat itu.",
   };
+}
+
+/**
+ * 0137 — the partner WEBHOOK secret (Mengantar hands it over once per environment when it registers our
+ * Webhook URL). It verifies what Mengantar SENDS; it is not the Partner Secret and nothing here probes it
+ * (there is no endpoint to test against): the proof is Mengantar's test delivery, shown as "Terakhir
+ * diterima" on the card. Empty input clears it, which puts the webhook route back to dormant (404).
+ */
+export async function saveMengantarWebhookSecretWith(deps: MengantarDeps, operatorEmail: string, env: string, secret: string): Promise<CredentialResult> {
+  if (!isProviderEnv(env)) return { ok: false, message: "Lingkungan Mengantar tidak dikenal." };
+  const s = String(secret ?? "").trim();
+  if (!s) {
+    const stored = await deps.writeWebhookSecret(env, null);
+    await deps.log(`Webhook Secret Mengantar ${env} DIKOSONGKAN oleh ${operatorEmail} — webhook partner ${env} nonaktif.`);
+    return stored ? { ok: false, message: "Penulisan tidak berlaku." } : { ok: true, message: `Webhook Secret ${env} dikosongkan — webhook partner nonaktif, pelacakan tetap lewat polling.` };
+  }
+  const err = keyError(s);
+  if (err) return { ok: false, message: err.replace("Kunci API", "Webhook Secret") };
+  const stored = await deps.writeWebhookSecret(env, s);
+  if (!stored) return { ok: false, message: "Penulisan tidak berlaku." };
+  await deps.log(`Webhook Secret Mengantar ${env} diganti oleh ${operatorEmail}: ${maskKey(s)}. Minta Mengantar mengirim test delivery untuk membuktikannya.`);
+  return { ok: true, message: `Webhook Secret ${env} tersimpan. Minta kontak Mengantar mengirim test delivery — hasilnya muncul sebagai "Terakhir diterima".` };
 }
 
 /** Readiness of the ACTIVE env for Mengantar multi-seller registration and checkout quoting. */

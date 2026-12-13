@@ -6,6 +6,17 @@
 > layout — follow the named file or section instead. **If this file and the code disagree, the code wins — fix this file.**
 
 
+> **2026-12-13 (0137): a sixth, provider-facing route — `mengantar/webhook`** (Mengantar partner webhook, partner
+> docs 2.1/2.2). Not a shopper route and not part of `readPublicBody`: it reads the RAW body (≤ 16 KB) because the
+> signature is over the exact bytes. Rules: 404 while the server's env has no Webhook Secret (Super Admin →
+> Pengiriman → Kurir & COD); refuse a delivery from the other env (`x-environment: sandbox` only on sandbox); verify
+> HMAC-SHA256 of `${x-timestamp}.${raw body}` constant-time BEFORE the 5-minute freshness check; `x-webhook-test`
+> is verified and ignored; a real update is answered 200 first and processed in `after()` by
+> `refreshMengantarFromWebhook` — which PULLS that order with the seller's own key through the tracking writer,
+> so duplicates/out-of-order deliveries are harmless and the body's status is never trusted. Polling stays the
+> reconciliation path (Mengantar does not resend a failed delivery). Tests: `route.test.ts` (9) + the DB suite in
+> `apps/admin/lib/mengantar-shipping.test.ts` ("partner webhook").
+
 `ongkir` · `order` · `promo` · `pay/retry` · `pay/callback`. The only unauthenticated write surface in the
 product, and until 2026-08-03 invisible to two repo-wide guards (a `public`-directory skip). Audited
 end-to-end on 2026-08-05 by DRIVING it, not by reading it.

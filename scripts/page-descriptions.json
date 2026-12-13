@@ -76,6 +76,7 @@
     "admin:/api/public/pay/callback": "PSP subscription payment callback (SOM-5) — signed per-invoice `?cb=`, settles TokoΦ `invoices` (`kind='subscription'`) only; never mutates buyer `payments`.",
     "admin:/api/public/pay/callback/[plugin]/[handle]": "Per-store payment plugin callback (SOM-4) — resolves one store by opaque handle, authenticates with that store's sealed callback secret (`?cb=` per-payment HMAC or `x-callback-token`), and atomically settles buyer `payments` + `orders` with zero ledger writes.",
     "admin:/api/public/pay/retry": "\"Bayar ulang\" (PAY-RETRY) — a NEW plugin payment bill for the SAME order once the last one expired or failed; one-order token, row-locked, never two live bills; refuses transfer & platform channels.",
+    "admin:/api/public/mengantar/webhook": "Mengantar partner webhook (0137): verified status deliveries for every seller TokoΦ registered trigger a tracking pull of that order. Dormant (404) without the env's Webhook Secret.",
     "admin:/api/public/promo": "Voucher check for the checkout (deliberately specific error copy).",
     "admin:/api/uploads/[name]": "Serves merchant uploads with `?w=` resizing.",
     "admin:/impersonate": "One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator.",

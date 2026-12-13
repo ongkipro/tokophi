@@ -27,6 +27,18 @@ export type DevLogEntry = {
 
 export const DEV_LOGS: DevLogEntry[] = [
   {
+    id: "v1.18.0-mengantar-partner-webhook",
+    version: "v1.18.0",
+    date: "2026-12-13",
+    title: "Mengantar partner API 2.2: one webhook for every store's shipment status, and seller verification in Super Admin",
+    category: "logistics_payment",
+    surfaces: ["Super Admin", "Logistics", "Database & RLS"],
+    summary: "TokoΦ can now receive Mengantar's partner webhook: one URL for every store's shipments, so waybills and statuses move as soon as the courier reports them instead of waiting for the next poll. Super Admin also shows, per store, whether Mengantar has verified the owner's identity (KYC), email and phone.",
+    problem: "Status changes reached TokoΦ only through polling, five orders per store per cron tick, so a busy store could wait several ticks for a waybill or a delivery. Mengantar's partner docs 2.1/2.2 added a single partner webhook and seller verification facts, neither of which TokoΦ read.",
+    solution: "A new endpoint, /api/public/mengantar/webhook, dormant until an owner stores the environment's Webhook Secret (Pengiriman → Kurir & COD, encrypted, migration 0137). Each delivery must come from our environment and carry a valid HMAC signature over the raw body within five minutes; test deliveries are verified and ignored. A real update is acknowledged first, then TokoΦ pulls that one order with the store's own Mengantar key through the same tracking writer as the cron, so a duplicate or out-of-order delivery changes nothing and the delivery's own status is never trusted. Polling stays as the safety net. The partner seller list now carries kycStatus, emailVerified and phoneVerified, shown under each account in Pengiriman → Akun toko.",
+    verification: "Signature check against an HMAC vector computed independently with openssl; 9 route tests (dormant, forged, tampered, stale, wrong environment, test delivery, oversized, malformed, unmatched) and 5 real-Postgres tests (match by order code and by waybill, another seller / env / finished order not matched, another store's externalUserId refused, the pulled status wins over the delivery). Each guard was proven red on a mutation. Migration 0137 is idempotent and was re-run on a clone.",
+  },
+  {
     id: "v1.17.1-contract-review-fixes",
     version: "v1.17.1",
     date: "2026-12-08",

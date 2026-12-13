@@ -11,6 +11,7 @@
     "./redact": "./src/redact.ts",
     "./mengantar-partner": "./src/mengantar-partner.ts",
     "./mengantar-partner-share": "./src/mengantar-partner-share.ts",
+    "./mengantar-webhook": "./src/mengantar-webhook.ts",
     "./autolaris": "./src/autolaris.ts",
     "./cache": "./src/cache.ts",
     "./rate-limit": "./src/rate-limit.ts",

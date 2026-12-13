@@ -22,7 +22,7 @@ tags:
   - name: Payment callbacks
     description: Secured callbacks from the payment provider.
   - name: Shipping callbacks
-    description: Secured tracking pushes from the shipping aggregator (hints only).
+    description: Signed status pushes from Mengantar's partner webhook (a trigger for a tracking pull; hints only).
 security: []
 paths:
   /api/public/order:
@@ -369,6 +369,68 @@ paths:
 # verify:openapi` fails on any public route that is neither documented above nor listed here, so an
 # exclusion is a decision recorded in the spec's own diff. Every entry needs a `reason`; an entry
 # that matches no route on disk, or a route that is not public, is reported as stale.
+  /api/public/mengantar/webhook:
+    post:
+      operationId: receiveMengantarPartnerWebhook
+      tags: [Shipping callbacks]
+      summary: Receive a Mengantar partner webhook delivery (0137)
+      description: |
+        One URL for every seller TokoΦ registered through the Mengantar partner API.
+        Dormant (404) until the server's environment has a Webhook Secret stored in
+        Super Admin. The body is read RAW (at most 16 KB) and `x-signature` must equal
+        HMAC-SHA256 (hex) of `{x-timestamp}.{raw body}` with that secret, compared in
+        constant time, with `x-timestamp` (epoch ms) within five minutes. A delivery
+        carrying `x-environment: sandbox` is refused on a production server, and one
+        without it on a sandbox server. `x-webhook-test: true` is verified and
+        acknowledged but never acted on. A real update is acknowledged first; the order
+        it names (same env, same seller, order code or waybill, still live, seller
+        registered for that order's store) is then PULLED with the store's own key
+        through the tracking writer — the delivery's own status is a hint and is never
+        written. Polling remains the reconciliation path.
+      security:
+        - mengantarWebhookSignature: []
+      parameters:
+        - name: x-timestamp
+          in: header
+          required: true
+          schema: { type: string, pattern: '^[0-9]{10,16}$' }
+          description: Sender time in epoch milliseconds; part of the signed string.
+        - name: x-environment
+          in: header
+          required: false
+          schema: { type: string, enum: [sandbox] }
+          description: Present only on deliveries from Mengantar's sandbox.
+        - name: x-webhook-test
+          in: header
+          required: false
+          schema: { type: string, enum: ['true'] }
+          description: A test delivery from the Mengantar contact; verified, recorded, not processed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sellerId]
+              properties:
+                cnote_no: { type: [string, 'null'], description: 'Waybill (AWB).' }
+                order_id: { type: [string, 'null'], description: 'Mengantar order number.' }
+                courier: { type: [string, 'null'] }
+                service_code: { type: [string, 'null'] }
+                status_category: { type: [string, 'null'], description: 'Open-ended courier status category; a hint only.' }
+                sellerId: { type: string, description: 'Mengantar id of the seller the order belongs to.' }
+                externalUserId: { type: [string, 'null'], description: "TokoΦ's own id for that seller (per store, per env)." }
+      responses:
+        '200':
+          description: Verified and acknowledged (processing happens after the response).
+        '400':
+          description: Wrong environment, or a signed body without a seller or an order reference.
+        '401':
+          description: Missing, forged or stale signature.
+        '404':
+          description: No Webhook Secret stored for this server's environment — the route is dormant.
+        '413':
+          description: Body larger than 16 KB.
 x-tokophi-route-exemptions:
   - app: apps/storefront
     path: /api/csp-report
@@ -418,6 +480,7 @@ x-tokophi-route-exemptions:
     path: /sitemap.xml
     methods: [GET]
     reason: Static apex sitemap for tokophi.com; the contract is the sitemaps.org protocol, not an OpenAPI operation.
+
 components:
   securitySchemes:
     callbackSignedRef:
@@ -444,10 +507,11 @@ components:
         OPEN until the vendor confirms a header (AGENTS.md "The PAY CALLBACK URL is
         closed; the callback's `?token=` DOOR IS NOT") — refusing it would 401 every
         genuine payment on a bill issued before the signed form.
-    shipmentWebhookBearer:
-      type: http
-      scheme: bearer
-      description: The platform's own aggregator API key, echoed back by the provider as `Authorization: Bearer …` (their only credential). Compared timing-safe; absent key configuration refuses everyone.
+    mengantarWebhookSignature:
+      type: apiKey
+      in: header
+      name: x-signature
+      description: HMAC-SHA256 (hex) of `{x-timestamp}.{raw body}` keyed with the Mengantar partner Webhook Secret of the server's environment (stored encrypted in Super Admin, migration 0137).
   parameters:
     CallbackSignedRefQuery:
       name: cb
@@ -993,22 +1057,3 @@ components:
       required: [ok]
       properties:
         ok: { const: true }
-    ShipmentWebhookRequest:
-      type: object
-      description: Provider push. Only `data[].order_id` is read, and only as a hint to re-verify.
-      properties:
-        method: { type: string, description: Provider event name; logged, never acted on. }
-        data:
-          type: array
-          maxItems: 50
-          items:
-            type: object
-            properties:
-              order_id: { type: string, maxLength: 40 }
-    ShipmentWebhookResult:
-      type: object
-      required: [ok, known, changed]
-      properties:
-        ok: { const: true }
-        known: { type: integer, minimum: 0 }
-        changed: { type: integer, minimum: 0 }
