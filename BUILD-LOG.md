@@ -8,6 +8,18 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-13 13:20 UTC] — DEPLOY `31aced73` (PR #570 MENGANTAR-PARTNER-V22, migration 0137) · Main Session
+- GitHub Actions works again (billing fixed): CI 7/7 on PR #570. Local CI as well: `test:db` **313 files / 2791 tests**, admin +
+  super-admin builds ✓. The verify-openapi guard caught the undocumented route → documented in `specs/openapi/storefront-api.yaml`;
+  dead KiriminAja webhook components removed there (their unquoted `Authorization: Bearer …` broke strict YAML parsers — Redocly now
+  validates the file).
+- Dump `/tmp/pre-mgwh-20261213T125622Z.dump` (1017); Coolify `kkltagxryzfeddps566mwwcj`; every container `31aced73` healthy,
+  migrate/seed Exited (0); production migrations **138**. `POST https://app.tokophi.com/api/public/mengantar/webhook` → **404**
+  (dormant: no Webhook Secret yet, as designed); GET → 405. Super Admin bundle carries the "Webhook partner" card. Probe exit 0.
+  Kept `31aced73` + rollback `e174f1cb`; disk 29 %.
+- Owner next: hand the URL to the Mengantar contact, store the production Webhook Secret in Super Admin → Pengiriman → Kurir & COD,
+  ask for a test delivery; the card then shows "Terakhir diterima … test delivery".
+
 ### [2026-12-13 UTC] — MENGANTAR-PARTNER-V22 · partner webhook + seller verification (branch `feat/mengantar-partner-v22`) · Main Session
 - Owner: "upgrade api partner mengantar". Device-local partner docs snapshot 2026-12-10 (v2.2.0) vs 2026-12-03: (2.1) a partner
   webhook — one URL + one Webhook Secret for every seller the partner registered, signed like the seller webhook, `x-environment:
