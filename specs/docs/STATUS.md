@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-13 13:20 UTC — Production = `31aced73`** (PR #570), **138 migrations `0000`–`0137`**. Mengantar partner API 2.2: the partner webhook route is live but dormant (404) until an owner stores the Webhook Secret; Super Admin shows seller KYC / email / phone verification. GitHub Actions is working again. Probe exit 0.
+
 > **2026-12-13 10:30 UTC — Production = `e174f1cb`** (PR #568): Seller and Super Admin show a loading skeleton while a page renders. Demo store TikTok pixel (dummy id) disabled — storefront console clean. Local CI (311 files / 2765 tests); GitHub Actions still blocked by billing. Probe exit 0.
 
 > **2026-12-11 10:45 UTC — Production = `e43b10de`** (PR #566): Seller topbar balance comes from `getBalance()` (one ledger query); Analitik product/category cards say they are before the order voucher. Deployed on LOCAL CI (310 files / 2762 tests) because GitHub Actions is blocked by an account billing problem. Probe exit 0.
