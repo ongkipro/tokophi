@@ -1621,7 +1621,9 @@
           "clients": [],
           "data": [],
           "actions": [],
-          "gate": [],
+          "gate": [
+            "public-body"
+          ],
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,

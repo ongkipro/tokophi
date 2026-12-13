@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
-import { loadProviderRows, markMengantarWebhook } from "@tokophi/db/provider-config";
-import { mengantarWebhookSecret, resolveMengantar } from "@tokophi/lib/provider-config";
+import { markMengantarWebhook } from "@tokophi/db/provider-config";
+import { getProviderRows, mengantarWebhookSecret, resolveMengantar } from "@tokophi/lib/provider-config";
+import { readPublicBody } from "@/lib/public-guard";
 import { MG_WEBHOOK_MAX_BYTES, parseMengantarWebhook, verifyMengantarWebhook } from "@tokophi/lib/mengantar-webhook";
 import { refreshMengantarFromWebhook } from "@/lib/mengantar-tracking";
 
@@ -23,15 +24,27 @@ export const dynamic = "force-dynamic";
 
 const empty = (status: number) => new NextResponse(null, { status });
 
-export async function POST(req: Request) {
-  const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > MG_WEBHOOK_MAX_BYTES) return empty(413);
-  const raw = await req.text();
-  if (raw.length > MG_WEBHOOK_MAX_BYTES) return empty(413);
+// The "last delivery" stamp is for a human looking at Super Admin, not an audit trail: one write per
+// kind per minute per process is plenty, and a burst of status changes does not hammer the singleton row.
+const MARK_EVERY_MS = 60_000;
+const lastMark = new Map<string, number>();
+async function mark(kind: "test" | "update" | "unmatched") {
+  const now = Date.now();
+  if (kind !== "test" && now - (lastMark.get(kind) ?? 0) < MARK_EVERY_MS) return;
+  lastMark.set(kind, now);
+  await markMengantarWebhook(kind);
+}
 
-  const rows = await loadProviderRows();
-  const env = resolveMengantar({ row: rows.mengantar, env: { MENGANTAR_ENV: process.env.MENGANTAR_ENV } }).env;
-  const secret = mengantarWebhookSecret(rows.mengantar, env);
+export async function POST(req: Request) {
+  // Streamed with a hard cap (chunked bodies too), never `req.text()` on an unbounded stream.
+  const body0 = await readPublicBody(req, {}, MG_WEBHOOK_MAX_BYTES);
+  if (body0.res) return empty(413);
+  const raw = body0.text;
+
+  // The secret comes from the 60 s provider cache: an unauthenticated request costs an HMAC, not a DB read.
+  const rows = await getProviderRows();
+  const env = resolveMengantar({ row: rows?.mengantar, env: { MENGANTAR_ENV: process.env.MENGANTAR_ENV } }).env;
+  const secret = mengantarWebhookSecret(rows?.mengantar, env);
   if (!secret) return empty(404);
 
   const fromSandbox = req.headers.get("x-environment")?.trim().toLowerCase() === "sandbox";
@@ -47,7 +60,7 @@ export async function POST(req: Request) {
   }
 
   if (req.headers.get("x-webhook-test")?.trim().toLowerCase() === "true") {
-    await markMengantarWebhook("test");
+    await mark("test");
     console.log("[mengantar/webhook] test delivery verified");
     return empty(200);
   }
@@ -61,7 +74,7 @@ export async function POST(req: Request) {
   after(async () => {
     try {
       const r = await refreshMengantarFromWebhook({ env, sellerId: body.sellerId, externalUserId: body.externalUserId, orderId: body.orderId, cnoteNo: body.cnoteNo });
-      await markMengantarWebhook(r.matched ? "update" : "unmatched");
+      await mark(r.matched ? "update" : "unmatched");
       console.log(
         "[mengantar/webhook]",
         `order=${JSON.stringify(body.orderId ?? body.cnoteNo)} status=${JSON.stringify(body.statusCategory)} matched=${r.matched}${r.reason ? ` reason=${r.reason}` : ""}${r.summary ? ` advanced=${r.summary.advanced} awb=${r.summary.awbFilled}` : ""}`,

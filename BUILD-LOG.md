@@ -8,6 +8,23 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-13 UTC] — MENGANTAR-PARTNER-V22 review pass + SYSTEM_MAP refresh (branch `fix/mengantar-webhook-review`) · Main Session
+- Owner: "review ulang. cek dan sempurnakan, update juga sistemap". Fresh review of #570 found and fixed:
+  1. the route read `req.text()` (unbounded for a chunked body) → `readPublicBody(req, {}, 16 KB)` (streamed cap);
+  2. every unauthenticated request did 2 DB reads for the secret → `getProviderRows()` (new, `@tokophi/lib/provider-config`)
+     serves the rows from the existing 60 s provider cache — a forged request now costs one HMAC, no I/O;
+  3. `/pengiriman` called the Mengantar partner API on every render for KYC → `mengantarSellerFacts` cached 60 s per
+     process and env; failures are not cached;
+  4. every delivery wrote the singleton "last delivery" stamp → at most once per kind per minute per process (test
+     deliveries always).
+  Tests: route chunked-body 413 case (red when reverted to `req.text()`), `getProviderRows` one-load-per-TTL,
+  `mengantar-seller-facts.test.ts` (2: cache hit, failure not cached — each red on a mutation).
+- Docs: `SECURITY.md` §1/§7/§8 (the webhook trust boundary, its at-rest scope, known gap: no rate limit on bad
+  signatures — cost is one HMAC); `rules/public-api.md` updated. **`SYSTEM_MAP.md` refreshed** (was 133 migrations
+  and pre-cutover): Mengantar-only shipping (§9), the COD chain of six links (§10), frozen ledger (§3/§11), platform
+  AutoLaris for subscriptions only + per-store plugin callback (§4.2/§8), partner webhook edges (§1.1/§1.2/§4.2),
+  `/pengiriman` reads (§5), counts 100 / 138, new corrections table §13. `FLOWS.md` §5 gains the live flow diagram.
+
 ### [2026-12-13 13:20 UTC] — DEPLOY `31aced73` (PR #570 MENGANTAR-PARTNER-V22, migration 0137) · Main Session
 - GitHub Actions works again (billing fixed): CI 7/7 on PR #570. Local CI as well: `test:db` **313 files / 2791 tests**, admin +
   super-admin builds ✓. The verify-openapi guard caught the undocumented route → documented in `specs/openapi/storefront-api.yaml`;

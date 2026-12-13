@@ -360,7 +360,20 @@ export type SellerFacts = Record<string, { active: boolean; kycStatus: SellerKyc
  * `null` when the partner credential is not ready or the call fails — the screen shows nothing rather
  * than a guess, and never blocks on it.
  */
-export async function mengantarSellerFacts(): Promise<SellerFacts | null> {
+// One live partner read per minute per process: /pengiriman renders on every visit and tab switch, and the
+// facts (KYC, verified email/phone) change on a scale of days. A failure is not cached.
+const FACTS_TTL_MS = 60_000;
+let factsCache: { at: number; env: string | undefined; facts: SellerFacts } | null = null;
+
+export async function mengantarSellerFacts(now = Date.now()): Promise<SellerFacts | null> {
+  const env = process.env.MENGANTAR_ENV;
+  if (factsCache && factsCache.env === env && now - factsCache.at < FACTS_TTL_MS) return factsCache.facts;
+  const facts = await readSellerFacts();
+  if (facts) factsCache = { at: now, env, facts };
+  return facts;
+}
+
+async function readSellerFacts(): Promise<SellerFacts | null> {
   try {
     const rows = await loadProviderRows();
     const ready = mengantarReadiness(rows, { MENGANTAR_ENV: process.env.MENGANTAR_ENV, MENGANTAR_PARTNER_ID: process.env.MENGANTAR_PARTNER_ID, MENGANTAR_PARTNER_SECRET: process.env.MENGANTAR_PARTNER_SECRET });
