@@ -603,7 +603,8 @@
           "file": "apps/admin/app/(admin)/layout.tsx",
           "clients": [
             "dashboard-client.tsx",
-            "error.tsx"
+            "error.tsx",
+            "loading.tsx"
           ],
           "data": [
             "affiliates",
@@ -675,7 +676,8 @@
           "file": "apps/admin/app/(admin)/page.tsx",
           "clients": [
             "dashboard-client.tsx",
-            "error.tsx"
+            "error.tsx",
+            "loading.tsx"
           ],
           "data": [
             "activity",
@@ -1978,6 +1980,7 @@
           "file": "apps/super-admin/app/(platform)/layout.tsx",
           "clients": [
             "error.tsx",
+            "loading.tsx",
             "not-found.tsx",
             "platform-shell.tsx",
             "revenue-chart.tsx"
@@ -2027,6 +2030,7 @@
           "file": "apps/super-admin/app/(platform)/page.tsx",
           "clients": [
             "error.tsx",
+            "loading.tsx",
             "not-found.tsx",
             "platform-shell.tsx",
             "revenue-chart.tsx"
