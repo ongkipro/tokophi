@@ -223,6 +223,16 @@ export async function getProviderConfig(opts?: { now?: number }): Promise<Provid
   }
 }
 
+/**
+ * The decrypted provider ROWS behind `getProviderConfig`, from the same 60 s cache (one DB read per TTL per
+ * process). For values the resolved config does not carry — the partner Webhook Secret (0137). A secret
+ * saved in Super Admin reaches another container within one TTL.
+ */
+export async function getProviderRows(opts?: { now?: number }): Promise<ProviderRows | null> {
+  await getProviderConfig(opts);
+  return cache?.rows ?? null;
+}
+
 export function providerConfigSync(): ProviderConfig {
   if (cache) {
     if (Date.now() - cache.at >= PROVIDER_CONFIG_TTL_MS) void getProviderConfig().catch(() => {});

@@ -30,7 +30,7 @@ sentence is a bug in this document.
 | Storefront | `<slug>.tokophi.com`, `toko.` | the public | read one tenant's catalog, write `checkout_sessions` |
 | Seller (admin) | `app.tokophi.com` | a merchant's staff | everything inside ONE store |
 | Super Admin | `rich.tokophi.com` | us | **every tenant**, billing, impersonation |
-| Public API | `app.tokophi.com/api/public/**` | the public, no session | quote shipping, place orders, redeem vouchers, renew an expired payment instruction (one-order token), receive payment callbacks |
+| Public API | `app.tokophi.com/api/public/**` | the public, no session | quote shipping, place orders, redeem vouchers, renew an expired payment instruction (one-order token), receive payment callbacks, receive the Mengantar partner webhook (0137, signed; a pull trigger only) |
 | Landing | `tokophi.com` | the public | static, no DB |
 | Akun TokoΦ (buyer account, ADR 0016) | `account.tokophi.com` — **not deployed yet**; compose service ready (BUYER-ACCOUNT-DEPLOY) and CLOSED until a Google client is set: every path answers one 503 page before any cookie or DB read (`apps/account/src/lib/availability.ts`). Host trust = `security.allowedDomains` (account.tokophi.com, https) for Astro's origin check | a buyer, signed in with Google | read ONLY the orders that buyer claimed (token + consent), unlink a store, close the account. Cross-tenant by design, owner connection, every statement keyed `buyer_id` |
 
@@ -381,8 +381,9 @@ architecture decision before the PostgREST cutover.
   `server-only` guard), used for **CAPI tokens** in `store_tracking_channels` and, since Task 8.33,
   for the platform's own **provider keys** (§6). Both bind the ciphertext to its row/column through
   the GCM scope.
-- **Observed (0116).** The same cipher seals the Mengantar **Partner secret** (scope
-  `provider:mengantar:partner:<env>`) and every store's Mengantar **seller key** under the scope
+- **Observed (0116, 0137).** The same cipher seals the Mengantar **Partner secret** (scope
+  `provider:mengantar:partner:<env>`), the partner **Webhook Secret** (scope `provider:mengantar:webhook:<env>`,
+  a separate blob so one never decrypts as the other) and every store's Mengantar **seller key** under the scope
   `mengantar:<store>:<env>:<seller>:v<n>` (`mengantarKeyScope`) — a blob replayed into another store, env,
   seller or key version does not decrypt, and an undecryptable key fails CLOSED (`key_unreadable`: no
   cfg, the quote falls back to the default provider and a booking is refused). Registration is held
@@ -420,6 +421,19 @@ architecture decision before the PostgREST cutover.
 - **Decision.** There is deliberately **no bot gate** on these four routes. `isBot()` treats an empty
   User-Agent as a bot, and a privacy browser would have its order refused with nobody able to find
   out. Rate limit + caps are the floor; the wall is Cloudflare.
+- **Observed (0137) — `/api/public/mengantar/webhook`, the Mengantar partner webhook.** Provider-facing, one
+  URL for every seller TokoΦ registered. **The Webhook Secret is the only thing separating a genuine update from
+  a forged one** (Mengantar publishes no source IPs), so: 404 while the server's env has no secret; body read
+  through `readPublicBody` (16 KB cap on the stream); the secret comes from the 60 s provider cache
+  (`getProviderRows`), so an unauthenticated request costs an HMAC and no DB read; HMAC-SHA256 of
+  `${x-timestamp}.${raw body}` compared constant-time BEFORE a ±5-minute freshness check (replay); a delivery
+  from the other environment is refused (`x-environment: sandbox` only on sandbox); a test delivery is verified
+  and never acted on. **Even a validly signed body cannot write a status**: the route only triggers a PULL of
+  the order it names — same env, same `mg_seller_id`, still live, and the body's `externalUserId` must be the
+  one TokoΦ derives for that order's store — through the tracking writer with that store's own key. Worst case
+  for a leaked secret is extra reads of orders the attacker can name, never a forged state.
+  Secret at rest: AES-256-GCM, scope `provider:mengantar:webhook:<env>` (§7), owner-written, audited masked.
+  Known gap: no rate limit on failed signatures (cost is one HMAC, no I/O).
 - **Decision.** `storeSlug` in the body **is** the tenant selector here and is correct — these routes
   are served by `app.` while the shopper is on `<slug>.`, so the Host carries no tenant. Filed once as
   a cross-tenant bug; it is not one.

@@ -7,8 +7,9 @@
 
 
 > **2026-12-13 (0137): a sixth, provider-facing route — `mengantar/webhook`** (Mengantar partner webhook, partner
-> docs 2.1/2.2). Not a shopper route and not part of `readPublicBody`: it reads the RAW body (≤ 16 KB) because the
-> signature is over the exact bytes. Rules: 404 while the server's env has no Webhook Secret (Super Admin →
+> docs 2.1/2.2). Not a shopper route. It reads the body through `readPublicBody` as raw text (16 KB cap on the stream,
+> chunked too) and verifies over those exact bytes; the secret comes from the 60 s provider cache
+> (`getProviderRows`), so an unauthenticated request costs one HMAC and no DB read. Rules: 404 while the server's env has no Webhook Secret (Super Admin →
 > Pengiriman → Kurir & COD); refuse a delivery from the other env (`x-environment: sandbox` only on sandbox); verify
 > HMAC-SHA256 of `${x-timestamp}.${raw body}` constant-time BEFORE the 5-minute freshness check; `x-webhook-test`
 > is verified and ignored; a real update is answered 200 first and processed in `after()` by

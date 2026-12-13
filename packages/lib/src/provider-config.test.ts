@@ -5,6 +5,8 @@ import {
   PROVIDER_CONFIG_TTL_MS,
   _providerConfigCacheForTests,
   getProviderConfig,
+  getProviderRows,
+  mengantarWebhookSecret,
   invalidateProviderConfig,
   maskKey,
   providerConfigSync,
@@ -76,6 +78,17 @@ describe("getProviderConfig — injectable loader with a 60 s in-process cache",
     expect(loader).toHaveBeenCalledTimes(1);
     await getProviderConfig({ now: t0 + PROVIDER_CONFIG_TTL_MS });
     expect(loader).toHaveBeenCalledTimes(2);
+  });
+
+  it("getProviderRows serves the SAME cached rows (0137: the webhook secret costs no DB read per request)", async () => {
+    const loader = vi.fn(async () => ({ autolaris: null, mengantar: { productionWebhookSecret: "wh-prod-secret-0001" } }));
+    setProviderConfigLoader(loader);
+    const t0 = 2_000_000;
+    const r1 = await getProviderRows({ now: t0 });
+    const r2 = await getProviderRows({ now: t0 + 1000 });
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(mengantarWebhookSecret(r1?.mengantar, "production")).toBe("wh-prod-secret-0001");
+    expect(mengantarWebhookSecret(r2?.mengantar, "sandbox")).toBeNull();
   });
 
   it("invalidateProviderConfig forces the next call back to the loader", async () => {

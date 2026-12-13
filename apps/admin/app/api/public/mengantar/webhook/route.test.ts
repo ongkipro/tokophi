@@ -12,8 +12,12 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@tokophi/db/provider-config", () => ({
-  loadProviderRows: async () => state.rows,
   markMengantarWebhook: async (k: string) => void state.marks.push(k),
+}));
+vi.mock("@tokophi/lib/provider-config", async (orig) => ({
+  ...(await orig<typeof import("@tokophi/lib/provider-config")>()),
+  // The route reads the secret through the 60 s provider cache; the test serves the rows directly.
+  getProviderRows: async () => state.rows,
 }));
 vi.mock("@/lib/mengantar-tracking", () => ({ refreshMengantarFromWebhook: state.refresh }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => Promise<void>) => void state.afterFns.push(fn) }));
@@ -88,8 +92,12 @@ describe("POST /api/public/mengantar/webhook", () => {
     expect(state.marks).toEqual(["test"]);
   });
 
-  it("an oversized body is refused before any secret is read", async () => {
+  it("an oversized body is refused before any secret is read — declared or streamed without a length", async () => {
     expect((await POST(req("x".repeat(17 * 1024)))).status).toBe(413);
+    const big = "x".repeat(17 * 1024);
+    const stream = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(big)); c.close(); } });
+    const chunked = new Request("https://app.test/api/public/mengantar/webhook", { method: "POST", body: stream, duplex: "half" } as RequestInit);
+    expect((await POST(chunked)).status).toBe(413);
   });
 
   it("a signed body without a seller or an order reference is 400", async () => {

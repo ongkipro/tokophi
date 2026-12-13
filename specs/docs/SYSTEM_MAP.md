@@ -1,15 +1,16 @@
 # TokoΦ — SYSTEM MAP
 
-> **Provenance (2026-12-01 SOM-9 / ADR 0023 update):** Current counts: **100 tables**, **133 migrations**
-> (`0000`–`0132`). KiriminAja runtime modules (`@tokophi/lib/kiriminaja*`), `/api/public/kiriminaja/webhook`,
-> and KiriminAja credentials/switch were removed in SOM-9 (`no-kiriminaja-runtime.test.ts`); Mengantar Partner
-> Business API is the sole shipping provider (prepaid + COD), platform AutoLaris serves TokoΦ subscription
-> invoices only (`SOM-5`), and the platform ledger/payouts/refunds are read-only history (`SOM-6a`).
+> **Provenance (2026-12-13 refresh, `origin/main` after PR #570):** current counts **100 tables**, **138 migrations**
+> (`0000`–`0137`). Since the 2026-12-01 note: Mengantar is the **only** shipping provider for prepaid **and COD**
+> (SOM-8/SOM-9, ADR 0023 — KiriminAja runtime, webhook, keys and switch deleted, `no-kiriminaja-runtime.test.ts`);
+> the platform ledger, payouts and refunds are **read-only history** (SOM-6a); platform AutoLaris bills TokoΦ
+> subscriptions only (SOM-5); the Mengantar **partner webhook** (0137) can push status changes for every store's
+> shipments. What this refresh corrected is listed in [§13](#13-corrections-made-in-the-2026-12-13-refresh).
 > Earlier refresh **2026-11-30** against `origin/main` `bdb80839` (**source tree only**): counts at that
 > snapshot were **99 tables** / **127 migrations** (`0000`–`0126`). Numbers that can only come from a database
 > are marked *as of <date>, not re-measured* and name where they came from.
 > The first version (2026-07-13) was checked against the live dev DB; its correction table is in git history
-> (`git show 2647f559:specs/docs/SYSTEM_MAP.md`), and what this refresh corrected is listed in [§13](#13-corrections-made-in-the-2026-11-30-refresh).
+> (`git show 2647f559:specs/docs/SYSTEM_MAP.md`), and what the 2026-11-30 refresh corrected is listed in [§14](#14-corrections-made-in-the-2026-11-30-refresh).
 >
 > **For any route-level fact — which URL is which file, what it reads, what gates it — read
 > [`PAGE_MAP.md`](./PAGE_MAP.md)**, which is generated from the tree and pinned fresh by a test. This file keeps
@@ -40,7 +41,7 @@ carry priority 100 over the store wildcard (`tokophi-stores`, priority 1).
 | Package | What it is | Consumed by |
 |---|---|---|
 | `@tokophi/db` | Drizzle schema (`src/schema.ts`, 99 tables, 49 enums), the two pools `db` / `appDb` (`src/client.ts`), **`withTenant()`** (`src/rls.ts`), hand-written migrations, seed, verifiers (`verify-rls`, `verify-migrations`, `verify-ledger`), the provider-config loader and `mengantar-account`. Server-only. | admin, super-admin, storefront, account, affiliate |
-| `@tokophi/lib` | Shared logic, 50 subpath exports (`packages/lib/package.json`): `format`, `billing`, `validate`, `cache` (rate limit + login streak), `provider-config`, provider clients (`kiriminaja`, `autolaris`, `mengantar`, `mengantar-partner`), `tracking-ids`, `recovery`, `impersonation`, `claim-token`, `affiliate`, `signup-code`, `store-slug`, `features`, … | every app except docs |
+| `@tokophi/lib` | Shared logic, 52 subpath exports (`packages/lib/package.json`, counted 2026-12-13): `format`, `billing`, `validate`, `cache` (rate limit + login streak), `provider-config`, provider clients (`kiriminaja`, `autolaris`, `mengantar`, `mengantar-partner`), `tracking-ids`, `recovery`, `impersonation`, `claim-token`, `affiliate`, `signup-code`, `store-slug`, `features`, … | every app except docs |
 | `@tokophi/ui` | One UI library for **both** Next apps (UI-UNIFY, 2026-11-30): 25 shadcn primitives on **Base UI** (not Radix) at `@tokophi/ui/<name>`, 8 composed admin patterns at `@tokophi/ui/admin/<name>`, and the one token stylesheet `@tokophi/ui/styles.css` that both apps' `globals.css` `@import`. | admin, super-admin |
 | `@tokophi/sections` | The Store-Builder section contract: `SECTION_TYPES`, `SECTION_DEFAULTS`, `SECTIONS_BY_TEMPLATE_TYPE`, `StoredTemplateData` (the shape of `page_templates.sections`). No dependencies. | admin (Puck editor) **and** storefront (Astro renderer) — this is what stops the two from drifting. |
 
@@ -54,8 +55,7 @@ graph TB
         Affiliate["Store affiliate"]
         Operator["Platform operator (us)"]
         AL["AutoLaris (PSP: VA / QRIS / e-wallet)"]
-        KA["KiriminAja (courier aggregator)"]
-        MG["Mengantar (courier aggregator,<br/>per-store seller accounts)"]
+        MG["Mengantar (courier aggregator,<br/>per-store seller accounts, partner API)"]
     end
 
     subgraph Surfaces["Seven surfaces"]
@@ -71,7 +71,7 @@ graph TB
     subgraph Data["Data layer"]
         TENANT["withTenant / withCurrentTenant<br/>appDb (tokophi_app) + app.store_id GUC"]
         OWNER["owner-mode pool<br/>tokophi_platform (bypassrls)"]
-        PG[("PostgreSQL 16<br/>99 tables · 127 migrations (0000–0126)")]
+        PG[("PostgreSQL 16<br/>100 tables · 138 migrations (0000–0137)")]
         DISK["admin public/uploads<br/>(volume; MinIO deferred)"]
     end
 
@@ -98,13 +98,11 @@ graph TB
     OWNER --> PG
     ADM --> DISK
 
-    ADM -- "alCreatePayment" --> AL
+    ADM -- "subscription invoices only (SOM-5)" --> AL
     AL -- "POST /api/public/pay/callback<br/>(signed ?cb= / header / legacy ?token=)" --> ADM
-    ADM -- "kaShippingPrice / kaCreateOrder / kaTrack" --> KA
-    KA -- "POST /api/public/kiriminaja/webhook<br/>(a hint → verified pull)" --> ADM
-    ADM -- "mgEstimate / mgCreateOrder / tracking pull" --> MG
-    SA -- "kaServices() roster · alListPayment() channels" --> KA
-    SA -- "partner: register / rotate seller accounts" --> MG
+    ADM -- "estimate / create order / cancel / pay-unpaid / tracking pull<br/>(each store's OWN seller key)" --> MG
+    MG -- "POST /api/public/mengantar/webhook (0137)<br/>signed → trigger a pull, never a write" --> ADM
+    SA -- "partner: register / rotate / list sellers (KYC)" --> MG
 ```
 
 RLS coverage is not in the diagram on purpose: it can only be derived by asking Postgres. Run
@@ -120,7 +118,8 @@ RLS coverage is not in the diagram on purpose: it can only be derived by asking 
 | super-admin → admin | "Buka Dashboard Seller" (`impersonateStore`, **owner** rank) writes an `impersonation_grants` row (only the sha256 of a 256-bit handle, 120 s TTL) and returns `${ADMIN_URL}/impersonate?grant=…`; the admin route spends it with ONE conditional UPDATE and sets a 30-minute merchant `session` cookie on its own domain (cookies do not cross subdomains). `/impersonate/exit` ends it. | `apps/super-admin/lib/actions.ts` → `apps/admin/app/impersonate/route.ts` + `apps/admin/lib/impersonation.ts`; constants in `packages/lib/src/impersonation.ts` |
 | cron sidecars → admin | seven `wget` loops in compose, header `x-cron-secret` (a `?secret=` request is refused and logged) | `docker-compose.coolify.yml`, `apps/admin/lib/cron-auth.ts` |
 | AutoLaris → admin | webhook `POST /api/public/pay/callback` | `apps/admin/app/api/public/pay/callback/route.ts` |
-| KiriminAja → admin | webhook `POST /api/public/kiriminaja/webhook`, bearer = our active KA key; the body is only a hint, every named order is re-pulled | `apps/admin/app/api/public/kiriminaja/webhook/route.ts` |
+| Mengantar → admin | partner webhook `POST /api/public/mengantar/webhook` (0137): one URL for every seller TokoΦ registered, HMAC over the raw body with the env's Webhook Secret, dormant (404) without it; the body only names an order, which is then PULLED with that store's own key | `apps/admin/app/api/public/mengantar/webhook/route.ts` → `refreshMengantarFromWebhook` in `apps/admin/lib/mengantar-tracking.ts` |
+| admin / super-admin → Mengantar | per-store Public API (quote, book, cancel, pay-unpaid, track — the key sits in the URL path, redacted everywhere) and the partner API (register, key, rotate, list sellers incl. KYC) | `packages/lib/src/mengantar.ts`, `packages/lib/src/mengantar-partner.ts`, `packages/db/src/mengantar-account.ts` |
 | storefront → account / affiliate | links only: the claim link on `/checkout/sukses` (`ACCOUNT_APP_URL`, token minted by `/api/public/order` with `ACCOUNT_CLAIM_SECRET`, HMAC, 30 days) and the store's `/affiliate` page → `affiliate.tokophi.com/gabung?toko=<slug>` (`AFFILIATE_APP_URL`) | `apps/storefront/src/lib/{account-link,affiliate-link}.ts`, `packages/lib/src/claim-token.ts` |
 
 Everything else is **through the database**. There is no service mesh, no internal RPC, no queue. Work that must
@@ -227,7 +226,7 @@ erDiagram
         bigint total_idr
         text awb
         text ka_order_id
-        text shipping_provider "NULL = legacy = KiriminAja; mengantar (0116)"
+        text shipping_provider "NULL = historic KiriminAja order (read-only); mengantar"
         text mg_order_id
         text pay_token_hash "sha256 of the pay-retry secret (0118)"
     }
@@ -285,11 +284,10 @@ make a double post a database impossibility:
 | `ledger_one_retur_per_order` (0040) | a double-clicked "Retur" cannot double-refund |
 | `ledger_one_adjustment_component_per_booking` (0094) | one shipping adjustment per booking component |
 
-**What a sale credits** (`creditSaleForPayment`, `apps/admin/lib/ledger-credit.ts`): `order_financials.goods_proceeds_idr`
-plus the goods PPN added on top — never the gateway fee, COD fee or shipping, **except** on an order stamped
-`shipping_provider = 'mengantar'`, where the buyer-paid shipping passes through to the seller (the seller's own
-Mengantar wallet paid the courier). Legacy orders without `order_financials` credit `subtotal − discount`. Map of
-every money flow: `FINANCE.md`.
+**The ledger is history (SOM-6a, 2026-12-01).** New sales credit nothing: `creditSaleForPayment` and friends are
+explicit no-ops (§11). The rows above are what the ledger held before the cutover and are read, never extended. What
+a sale is worth to the seller is the view `order_seller_entitlements` (Hak Seller: goods after discount + added PPN +
+Mengantar ongkir; gross with an estimated net since 0135). Map of every money flow: `FINANCE.md`.
 
 ---
 
@@ -315,12 +313,13 @@ Route inventory, per-route reads/writes and gates: **[`PAGE_MAP.md` → Seller](
 
 | Route | Auth | Rate limit | What it does |
 |---|---|---|---|
-| `POST /api/public/ongkir` | none (CORS `*`) | 60/min/IP | `op=search` / `op=kelurahan` (area pickers) · `op=rates` → `quoteShipping()` (`lib/shipping-quote.ts`, the ONE price producer; KiriminAja or Mengantar per store), filtered by platform-enabled couriers ∩ the merchant's per-service picks (`store_shipping_methods`), each rate labelled with the **effective** COD flag. Origin is the seller's pickup district, never the client's. `op=instant` was removed. |
-| `POST /api/public/order` | none (CORS `*`) | 10/min/IP | The checkout boundary: re-normalises input, **re-quotes** shipping (a service missing from the fresh quote is refused), prices items from `product_variants`, enforces the five-condition COD gate (`lib/cod.ts`; **COD never via Mengantar**), writes `orders` (+ `shipping_provider` stamp) and `order_line_items`, decrements stock, creates a `cod` payment or an AutoLaris bill, attributes an affiliate code in a savepoint, flips the matching `checkout_sessions` row to `pulih`, mints the buyer-account claim token when `ACCOUNT_CLAIM_SECRET` is set, and schedules the plugin hook with `after()`. Body read via `readPublicBody()`; `items[]` capped at 100. |
+| `POST /api/public/ongkir` | none (CORS `*`) | 60/min/IP | `op=search` / `op=kelurahan` (area pickers) · `op=rates` → `quoteShipping()` (`lib/shipping-quote.ts`, the ONE price producer; Mengantar with the store's own account, refused while `MENGANTAR_ENV` is unset), filtered by platform-enabled couriers ∩ the merchant's per-service picks (`store_shipping_methods`), each rate labelled with the **effective** COD flag. Origin is the seller's pickup district, never the client's. `op=instant` was removed. |
+| `POST /api/public/order` | none (CORS `*`) | 10/min/IP | The checkout boundary: re-normalises input, **re-quotes** shipping (a service missing from the fresh quote is refused), prices items from `product_variants`, enforces the COD chain (`lib/cod.ts`, §10), writes `orders` (+ `shipping_provider` stamp) and `order_line_items`, decrements stock, creates a `cod` payment or an AutoLaris bill, attributes an affiliate code in a savepoint, flips the matching `checkout_sessions` row to `pulih`, mints the buyer-account claim token when `ACCOUNT_CLAIM_SECRET` is set, and schedules the plugin hook with `after()`. Body read via `readPublicBody()`; `items[]` capped at 100. |
 | `POST /api/public/promo` | none (CORS `*`) | 30/min/IP | Voucher preview through the same `applyDiscount` the order uses (store-scoped). |
 | `POST /api/public/pay/retry` | the order's one-time `payToken` (only its sha256 in `orders.pay_token_hash`) | 6/min/IP | "Bayar ulang": a new payment instruction for the same order, at most one live; copies the previous attempt's amounts (`lib/pay-retry.ts`). Every refusal is the same 404. |
 | `POST /api/public/pay/callback` | header `X-Callback-Token`, or the signed `?cb=<reff>.<hmac>` (bound to one reference), or the legacy `?token=` (unbound, kept until the vendor confirms a header — do not close it); 401 in production when `AUTOLARIS_CALLBACK_SECRET` is unset | 60/min/IP | Marks the payment paid → `orders.financial_status` → credits the ledger → extends subscriptions for invoice payments. |
-| `POST /api/public/kiriminaja/webhook` | bearer = the platform's active KiriminAja key (timing-safe), fails closed | — | Treats the body as a hint: extracts ≤ 50 order ids and runs a verified tracking pull for each. |
+| `POST /api/public/pay/callback/[plugin]/[handle]` | the store's own sealed plugin callback secret (`?cb=` HMAC bound to plugin + store + `reff_id`, or `x-callback-token`); the store is resolved by an opaque random handle | — | SOM-4: a per-store payment plugin (BYOK AutoLaris) settles buyer `payments`/`orders` with exact-amount checks and **zero** platform ledger writes; cross-store references refused. |
+| `POST /api/public/mengantar/webhook` (0137) | HMAC-SHA256 of `${x-timestamp}.${raw body}` with the env's partner Webhook Secret (60 s provider cache), constant-time, ±5 min; other-env deliveries refused; 404 while no secret | — (an unauthenticated request costs one HMAC, no I/O) | Test deliveries recorded and ignored. A real update is acked, then `after()` pulls the named order (same env + seller + store, still live) through the tracking writer; the body's status is never written. Rules: `rules/public-api.md`. |
 | `GET /api/cron/{billing,tracking,tracking-events,plugins,order-expiry,payment-advice,domains}` | `x-cron-secret` header (`lib/cron-auth.ts`); `?secret=` refused + logged; 401 in production without `CRON_SECRET` | — | Driven by compose sidecars, intervals 86400 / 900 / 60 / 900 / 300 / 900 / 300 s. `tracking` also sweeps Mengantar orders (`lib/mengantar-tracking.ts`) and retries queued Mengantar account registrations. Each tick records a `cron_runs` row. |
 | `GET /api/health/env` | `cron-auth` | — | "Did the environment reach this container?" — provider key sources, no values. |
 | `GET /api/uploads/[name]` | none (storefronts embed these) | — | Serves runtime-uploaded media; filename regex blocks traversal. |
@@ -371,7 +370,7 @@ routes: `/api/auth/signout` and `/api/csp-report` only.
 | `/tiket`, `/tiket/[id]` | support | `getAllTickets`, `getTicketAdmin` | `support_tickets`, `support_messages`, `stores` |
 | `/analitik` | admin | `getFinanceStats`, `getSubscriptionStats`, `getSystemStatus`, `getServerMetrics`, `getGmvByCity`, `getPlatformFloat`, `getConversion`, `getCourierCostAbsorbed`, `getStores` | `invoices`, `stores`, `orders`, `payments`, `cron_runs`, `ledger_entries`, `payouts`, `refunds` + `node:os` |
 | `/pengaturan` | admin | `getPaymentChannels`, `getPaymentGateways`, `getCouriers`, `getAggregator`, `getPlatformAdmins`, `getPlatformFinance`, `getProviderStatus`, `getKiriminajaBalance`, `getKiriminajaProbe` | `platform_payment_channels`, `platform_payment_gateways`, `platform_cod`, `platform_couriers`, `platform_admins`, `platform_finance`, `shipping_aggregator`, `shipping_provider_config` |
-| **`/pengiriman`** (Mengantar control) | admin | `getProviderStatus`, `listMengantarAccounts`, `listUnknownMengantar`, `listStrandedMengantar` (`lib/mengantar-ops.ts`) | `store_mengantar_accounts`, `shipment_bookings`, `orders`, `stores` |
+| **`/pengiriman`** (Mengantar control) | admin | `getProviderStatus` (incl. the partner webhook card), `listMengantarAccounts`, `listUnknownMengantar`, `listStrandedMengantar`, `mengantarSellerFacts` (live partner list, KYC — 60 s cache), share rules/summary, couriers + `platform_cod` (`lib/mengantar-ops.ts`, `lib/data.ts`) | `store_mengantar_accounts`, `shipment_bookings`, `orders`, `stores`, `shipping_provider_config`, `platform_couriers`, `platform_cod`, `platform_mengantar_shares` |
 | **`/kode-daftar`** (signup codes) | **owner** (`SHIPPING_PROVIDER_MIN_RANK`) | `listSignupCodes` (`lib/shipping-data.ts`) | `signup_codes`, `stores` |
 | **`/affiliate`** (affiliate accounts) | admin | `listAffiliateAccounts` (`lib/affiliate-accounts.ts`) | `affiliate_accounts`, `affiliate_sessions` |
 | `/log-sistem` | admin | `getActivityLog`, `getStoreOptions` | `platform_activity`, `stores` |
@@ -457,6 +456,11 @@ under (`Layout`, `CheckoutLayout`, `LandingLayout`) renders `MarketingPixels`.
 
 ## 8. Payments — AutoLaris (`packages/lib/src/autolaris.ts`)
 
+> **Scope since SOM-5 (ADR 0023):** the PLATFORM AutoLaris key bills **TokoΦ subscription invoices only**. Buyer orders
+> pay by direct bank transfer to the seller, COD, or a **per-store payment plugin** (the store's own AutoLaris key,
+> `apps/admin/lib/plugins/autolaris/`, callback `/api/public/pay/callback/[plugin]/[handle]`) — never the platform key
+> (`no-platform-autolaris-in-orders.test.ts`).
+
 - Config through `getProviderConfig()` (`@tokophi/lib/provider-config`): the Super Admin row
   (`platform_payment_gateways.credentials_enc`, 0111) first, `AUTOLARIS_API_KEY` second; `AUTOLARIS_BASE` (default
   `https://api-h2h.autolaris.com`) and `AUTOLARIS_CALLBACK_SECRET` stay env.
@@ -468,78 +472,63 @@ under (`Layout`, `CheckoutLayout`, `LandingLayout`) renders `MarketingPixels`.
 - The brand is never shown to shoppers or merchants (ADR 0004): the storefront sees `{code, label, kind}` only, and a
   provider's own error text is replaced before it reaches a shopper.
 - `payments.total` = `amount_idr` + the gateway admin fee (the shopper's fee schedule is `@tokophi/lib/payment-fees`,
-  an owner ruling — `FINANCE.md`). The ledger does **not** credit `payments.amount_idr`; see §3.
+  an owner ruling — `FINANCE.md`). Nothing is credited to the frozen ledger; see §11.
 - Bills are created with a signed callback URL (`payCallbackUrl()`, `packages/lib/src/pay-callback.ts`); the old
   reusable `?token=` is no longer minted.
 
-## 9. Shipping — two providers
+## 9. Shipping — Mengantar only (SOM-8/SOM-9, ADR 0023)
 
-### 9.1 KiriminAja (`packages/lib/src/kiriminaja.ts`)
+- **One provider for prepaid AND COD:** every store ships through **its own Mengantar seller account**
+  (`store_mengantar_accounts`, one row per store and env, seller key AES-GCM under `mengantarKeyScope`). TokoΦ is the
+  **partner**: it registers the account with the owner's email after consent (`packages/lib/src/mengantar-partner.ts`,
+  `packages/db/src/mengantar-account.ts` — the only reader of a sealed key, `openStoreMengantar` fails closed).
+  KiriminAja runtime, webhook, keys and switch were deleted in SOM-9; `kiriminaja_areas` / `kelurahan` stay as the
+  area reference, and historic orders with `orders.shipping_provider IS NULL` are read-only.
+- **Quote:** `quoteShipping()` (`apps/admin/lib/shipping-quote.ts`) — refuses while `MENGANTAR_ENV` is unset, opens the
+  store's account, prices **from the seller's pickup area** (`store_settings.sender_mengantar_area_id`), never a
+  client-chosen origin. `/api/public/order` re-quotes; a service missing from the fresh quote is refused.
+- **Book / cancel / pay:** `bookMengantar` (idempotent, the store's own wallet pays — zero TokoΦ ledger debit),
+  `cancelMengantar` (by the Mengantar `_id`, intent recorded before the call), "Bayar ongkir" = `pay-unpaid` for a
+  booking created with too little balance (`apps/admin/lib/mengantar-shipping.ts`).
+- **Track:** `apps/admin/lib/mengantar-tracking.ts` — `pollOne` pulls with the ORDER's own seller account and applies
+  through the one writer (`syncOrderFromTracking`, forward-only, state machine). Driven by `/api/cron/tracking`
+  (5 orders per store per tick, rotating) and, since 0137, by the **partner webhook** (`refreshMengantarFromWebhook`,
+  one order per verified delivery). A waybill (`cnote_no`) fills `orders.awb` but is not a pickup; status comes from
+  the provider's status only.
+- **Operator:** Super Admin `/pengiriman` — Kurir & COD (couriers, COD cap/provinces, partner credential + origin,
+  partner webhook card), Akun toko (each store's account, with Mengantar's KYC / email / phone verification from the
+  live partner list), Perlu tindakan (unknown bookings, stranded orders), Bagi hasil (partner discount share).
+- Rules and incident history: `rules/shipping-cod.md`; the webhook's trust boundary: `rules/public-api.md`, `SECURITY.md` §8.
 
-- Environment, key and order prefix are resolved per request (`provider-config`, 0111/0115): Super Admin row
-  (`shipping_aggregator`) first, `KIRIMINAJA_ENV` / `KIRIMINAJA_API_KEY` / `KIRIMINAJA_ORDER_PREFIX` second; unset env =
-  **sandbox**, and sandbox bookings look identical to production ones. Answer caches are scoped by `kaCacheScope`;
-  an empty answer is never cached.
-- **No list-couriers endpoint:** `kaServices()` prices one hardcoded reference route (origin `2099` Menteng → dest
-  `356` Coblong) and harvests the service list from the response — the roster is only as complete as that route.
-- Two-level control: Super Admin enables the courier pool (`platform_couriers.enabled`, synced by
-  `syncCouriersFromKiriminaja`); the merchant ticks individual services (`store_shipping_methods`, Jasa Kirim card).
-  Effective = platform-enabled ∩ picked, keyed `"<courier>:<service_type>"`.
-- Booking = `kaCreateOrder` → v6.2 `request_pickup` with the full payload (subdistrict ids, postcode, centroid
-  coordinates from `resolveAreaCoords`, item manifest, quoted insurance); quote and booking price the same box
-  (`stackedDims`, `lib/shipping-weight.ts`). Full integration map: `KIRIMINAJA.md`.
-- Tracking: `kaTrack` → `parseKaTracking` → `syncOrderFromKa` (`apps/admin/lib/ka-tracking.ts`), polled by
-  `/api/cron/tracking` and nudged by the webhook. A waybill is accepted only through `realWaybill`; booking returns
-  `awb: null`. `kaCreditBalance()` reads the platform float; `pin/validate` is never called.
+## 10. COD — a chain of agreements
 
-### 9.2 Mengantar (ADR 0018 / 0019, live 2026-11-12)
-
-- **The provider is a fact about the STORE**: `stores.shipping_provider` (0117, default `kiriminaja`), written only by
-  Super Admin (`setStoreShippingProvider`, owner rank, reason required) or by a signup code at provisioning
-  (`signup_codes.shipping_provider`). It sits under the platform switch `shipping_provider_config.active_provider`
-  (0116). Mengantar quotes only when switch ∧ store set to Mengantar ∧ connected account ∧ **not COD**; otherwise
-  KiriminAja. `quoteShipping()` is the one dispatch.
-- **Per-store seller accounts** (`store_mengantar_accounts`, per env, key AES-GCM): registered by TokoΦ as partner
-  (`packages/lib/src/mengantar-partner.ts`, `packages/db/src/mengantar-account.ts`) after the owner's consent; every
-  call uses that store's key (`packages/lib/src/mengantar.ts` — the key sits in the URL path, so every message is
-  redacted).
-- `orders.shipping_provider` decides booking, tracking and cancel for an existing order. Tracking is polling only
-  (`apps/admin/lib/mengantar-tracking.ts`, swept by `/api/cron/tracking`); a Mengantar `cnote_no` arrives at booking
-  and is not a pickup. Seller helpers: `apps/admin/lib/mengantar-{shipping,readiness}.ts`, Pengaturan →
-  `mengantar-card.tsx`. Operator screen: Super Admin `/pengiriman`.
-- Rules and incident history: `rules/shipping-cod.md` § Mengantar.
-
-## 10. COD — the five conditions
-
-`apps/admin/lib/cod.ts#getCodPolicy` loads three rows; the pure `cod-policy.ts#buildCodPolicy` decides. All five must agree:
+`apps/admin/lib/cod.ts#getCodPolicy` loads the rows; the pure `cod-policy.ts#buildCodPolicy` decides. All must agree:
 
 | # | Condition | Source |
 |---|---|---|
-| 1 | platform allows COD at all | `platform_cod.enabled` |
-| 2 | **this merchant** wants COD | `store_settings.cod_enabled` (0038, default **false**) |
-| 3 | order total ≤ the cap | `platform_cod.max_amount_idr` (0 = no cap) |
+| 1 | the platform allows COD | `platform_cod.enabled` |
+| 2 | **this merchant** wants COD | `store_settings.cod_enabled` (default **false**) |
+| 3 | the TOTAL the buyer pays ≤ the cap | `platform_cod.max_amount_idr` (0 = no cap) |
 | 4 | destination province is allow-listed | `platform_cod.allowed_provinces` (empty = anywhere) |
-| 5 | the **service** the shopper picked may carry it | `platform_couriers.services[].cod && codAllowed`, courier row `enabled` |
+| 5 | the picked courier is one this store lets collect cash | `store_settings.cod_couriers` (default `['spx']`) ∩ platform-enabled, non-instant couriers |
+| 6 | Mengantar can carry COD on this route, live | the rate's `!unsupported_cod && coverage_cod !== false` — always wins |
 
-*Configured values per AGENTS.md (not re-measured in the DB for this refresh):* cap Rp2.000.000, 6 provinces, SPX the
-only `codAllowed` courier. And a sixth, structural rule: **COD never travels Mengantar** — `/api/public/order` quotes a
-COD order on KiriminAja.
+`/api/public/ongkir` labels each rate with the EFFECTIVE flag; `/api/public/order` is the boundary and refuses a COD
+order that fails any condition. Condition 4's province is **derived** from the destination district the shopper
+picked (`areaById`, `kiriminaja_areas` reference table) — the typed province is never trusted. The COD fee shown to
+buyers is 3,33 % incl. PPN, min Rp2.775 (0135, `FINANCE.md`). The KiriminAja-era per-service `codAllowed` flag is
+read by nothing (SHIP-CONFIG-1204 stage D).
 
-Condition 4's province comes from the KiriminAja district id the quote was issued for (`provinceForDistrict`,
-`apps/admin/lib/data/areas.ts`), never from the typed address; an unverifiable district refuses COD (fail closed).
-Super Admin has no editor for `max_amount_idr` / `allowed_provinces`, and **`platform_cod.fee_pct` is read by
-nothing** (grepped 2026-11-30).
+## 11. Money — history, not a wallet (SOM-6a)
 
-## 11. Money — the release rule
-
-`platform_payout` is a single-row policy table: `release_on` (default `'selesai'`), `min_payout_idr` (default `50000`),
-`auto_approve`.
-
-- `release_on` is read by `settleOrderLedger()` (`apps/admin/lib/ledger-credit.ts`), defaulting to `selesai`: a parcel
-  can only be returned after it shipped, and COD cash does not exist at despatch.
-- `min_payout_idr` is read by `requestPayoutInTenant` (`apps/admin/lib/payout.ts`), falling back to `50_000`.
-- `auto_approve` is written and read by nothing (`apps/super-admin/lib/data.ts` says so in a comment). **Dead.**
-- A payout completes by compare-and-swap (`diproses → selesai`, `payout-transition.ts`); nothing is posted on completion.
+Buyer money no longer passes through TokoΦ: prepaid orders are paid to the seller's own bank/account (transfer or a
+per-store payment plugin), COD cash lands in the seller's own Mengantar wallet. The platform **ledger, payouts and
+refunds are frozen read-only history**: `creditSaleForPayment`, `settleOrderLedger`, `creditSalesForOrder` and
+`refundUncreditedPayment` are explicit no-ops, `requestPayoutInTenant` and `savePayoutPolicy` are closed, and Super
+Admin's compare-and-swap transitions (`payout-transition.ts`, `refund-transition.ts`) exist only to settle rows that were
+already open. Historic balances are DERIVED (`Σ amount_idr` by status, `getBalance()` in `apps/admin/lib/data/ledger.ts`
+is the one query). Revenue on the dashboard is `order_seller_entitlements.seller_entitlement_idr` (Hak Seller). Guard:
+`apps/admin/lib/som-ledger-readonly.test.ts`. Money map: `FINANCE.md`.
 
 ## 12. Billing in one paragraph
 
@@ -552,7 +541,22 @@ off), charged via `subscriptionCharge()`. `computeBilling()` returns the effecti
 
 ---
 
-## 13. Corrections made in the 2026-11-30 refresh
+## 13. Corrections made in the 2026-12-13 refresh
+
+| Section | Was | Now |
+|---|---|---|
+| header | 100 tables · 133 migrations (`0000`–`0132`) | 100 tables · 138 migrations (`0000`–`0137`). |
+| §1.1 / §1.2 | KiriminAja node, `POST /api/public/kiriminaja/webhook`, `kaServices()` roster | KiriminAja removed (SOM-9). Mengantar is the only courier edge; its partner webhook (0137) is a signed trigger for a pull. |
+| §1.1 | AutoLaris `alCreatePayment` for orders | Platform AutoLaris bills subscriptions only (SOM-5). |
+| §3 | "What a sale credits" via `creditSaleForPayment` | The ledger is frozen history (SOM-6a); seller value = `order_seller_entitlements`. |
+| §4.2 | `kiriminaja/webhook` row; COD "never via Mengantar"; quote "KiriminAja or Mengantar per store" | `mengantar/webhook` row; COD chain in §10; Mengantar-only quote; + `pay/callback/[plugin]/[handle]`. |
+| §5 | `/pengiriman` read four lists | + partner webhook card, live seller verification (KYC), shares, couriers, `platform_cod`. |
+| §8 | AutoLaris for every payment | Subscriptions only; buyer prepaid via transfer or a per-store plugin. |
+| §9 | "two providers", store-level `stores.shipping_provider` default `kiriminaja`, COD on KiriminAja, polling only | Mengantar only for prepaid and COD; default `mengantar`; cron sweep + partner webhook. |
+| §10 | five conditions incl. `codAllowed`, "COD never travels Mengantar" | Six links incl. the store courier allow-list and Mengantar's live route flag; `codAllowed` is dead. |
+| §11 | release rule, `min_payout_idr`, payouts complete by CAS | Ledger/payouts/refunds are read-only history; CAS only settles rows that were already open. |
+
+## 14. Corrections made in the 2026-11-30 refresh
 
 What this file said before, and what the tree shows now.
 

@@ -302,6 +302,24 @@ all (the courier collects at the door and settles days later).
 
 ## 5. Shipping — roster sync → merchant selection → ongkir → shipment
 
+> **Live flow (2026-12-13, Mengantar only — prepaid and COD).** The diagrams further down this section predate the
+> SOM-9 cutover and are kept as history.
+
+```mermaid
+flowchart TD
+    Q["POST /api/public/ongkir — quoteShipping()<br/>MENGANTAR_ENV must be set; the STORE's own account<br/>origin = store pickup area (never the client)"] --> R["rates labelled with the EFFECTIVE COD flag<br/>(lib/cod.ts chain + Mengantar's live route flag)"]
+    R --> O["POST /api/public/order — re-quotes, refuses a service<br/>missing from the fresh quote, COD boundary;<br/>orders.shipping_provider = 'mengantar', mg_env, mg_seller_id"]
+    O --> B["Seller: Atur pengiriman → bookMengantar()<br/>idempotent; the store's Mengantar wallet pays<br/>(zero TokoΦ ledger debit); short wallet → Bayar ongkir"]
+    B --> P["cron/tracking: pollOne() per live order,<br/>5 per store per tick, the order's own key"]
+    W["Mengantar partner webhook (0137)<br/>POST /api/public/mengantar/webhook<br/>HMAC raw body · ±5 min · env match"] --> F["after(): refreshMengantarFromWebhook()<br/>match env + seller + store, still live"]
+    F --> P2["pollOne() for THAT order"]
+    P --> S["syncOrderFromTracking() — the one writer<br/>forward-only, state machine; awb from cnote_no"]
+    P2 --> S
+```
+
+- The webhook only **triggers** a pull; its body's status is never written, so duplicate and out-of-order
+  deliveries are harmless and a leaked Webhook Secret cannot forge a state. Polling stays the reconciliation path.
+
 ```mermaid
 sequenceDiagram
     autonumber
