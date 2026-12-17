@@ -1,6 +1,8 @@
 # TokoΦ — Pre-Release Audit and Remediation Summary (2026-08-16)
 
-> **Status:** Observed audit report, not a production certification.
+> **Status:** Historical observed audit report (2026-08-16), not current production certification.
+>
+> **2026-12-18 Addendum:** Major architectural changes landed after this audit, notably Seller-Owned Money & Mengantar-only shipping (`ADR 0023`, migrations `0128`–`0137`), retirement of KiriminAja (`0133`), `apps/account` (dormant 503), `apps/affiliate`, `apps/docs`, and current platform status in [`../../STATUS.md`](../../STATUS.md) and [`STATUS.md`](STATUS.md).
 >
 > **Change boundary:** Source, configuration, schema, documentation, tests, and local runtime were inspected. No production mutation, deployment, payment, courier booking, payout, DNS change, or secret read was performed.
 >

@@ -8,8 +8,9 @@
 //      committed on `main` (`TOKOPHI_ACCOUNT_SPEC.md`, `openapi/account.yaml`, `openapi/headless.yaml`,
 //      `HEADLESS_STOREFRONT_SPEC.md`) — a reader following the authority map into a 404. Documents
 //      checked: `specs/README.md`, the docs table of `AGENTS.md` (backtick paths, since that table
-//      uses code spans rather than links), `specs/docs/tasks/OPEN.md`, and the root `STATUS.md`,
-//      `ARCHITECTURE.md`, `DECISIONS.md`, `OBSERVABILITY.md`, `RELEASE.md`.
+//      uses code spans rather than links), `specs/docs/tasks/OPEN.md`, and the root `README.md`,
+//      `PRD.md`, `CODEMAP.md`, `STATUS.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `OBSERVABILITY.md`,
+//      `RELEASE.md`.
 //   2. The authority table (`| Concern | Canonical owner |`) has one owner link per row and no
 //      concern twice — an ownership-map check, which Task 5.14's "Done when" asks for by name.
 //   3. Exactly ONE file is the execution queue. The README table encodes it as data: the row whose
@@ -31,7 +32,18 @@ import { dirname, join, normalize } from "node:path";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const README = "specs/README.md";
-const LINK_DOCS = [README, "specs/docs/tasks/OPEN.md", "STATUS.md", "ARCHITECTURE.md", "DECISIONS.md", "OBSERVABILITY.md", "RELEASE.md"];
+const LINK_DOCS = [
+  README,
+  "README.md",
+  "PRD.md",
+  "CODEMAP.md",
+  "specs/docs/tasks/OPEN.md",
+  "STATUS.md",
+  "ARCHITECTURE.md",
+  "DECISIONS.md",
+  "OBSERVABILITY.md",
+  "RELEASE.md",
+];
 
 const args = process.argv.slice(2);
 let only = null;

@@ -1,5 +1,7 @@
 # TokoΦ Overall Full-Stack Senior Master Engineering Report
 
+> **Historical / Superseded (2026-12-18):** Snapshot report from pre-launch single-pass audits. Live verification status now lives in [`../../STATUS.md`](../../STATUS.md), [`STATUS.md`](STATUS.md), and [`../../BUILD-LOG.md`](../../BUILD-LOG.md). The detailed `AUDIT_*.md` files referenced below were moved out of the public repo into private `ongkipro/tokophi-internal` (`audits/`).
+
 **Target Platform:** TokoΦ (Tokophi) Commerce SaaS System
 **Author:** Senior Full-Stack Master Engineering & Architecture Team
 **Evaluation Framework:** Dotfiles AI Alignment (`~/.omp/agent/AGENTS.md`), Multi-Domain Specialist Review (Batches 1–6)
@@ -35,27 +37,27 @@ TokoΦ is an enterprise-grade multi-tenant commerce SaaS monorepo built for high
 
 ## 2. Summary of Domain Audit Batches (Batches 1–6)
 
-### Batch 1: Security & Privacy (`specs/docs/AUDIT_SECURITY_PRIVACY.md`)
+### Batch 1: Security & Privacy (`ongkipro/tokophi-internal` `audits/`)
 - **Status:** **PASSED**
 - **Highlights:** Cookie session HMAC security verified, PostgreSQL Row-Level Security (RLS) tenant isolation confirmed via `packages/db/src/verify-rls.ts`, rate-limiting and payload body size caps enforced on public endpoints.
 
-### Batch 2: Payment & Checkout (`specs/docs/AUDIT_PAYMENT_CHECKOUT.md`)
+### Batch 2: Payment & Checkout (`ongkipro/tokophi-internal` `audits/`)
 - **Status:** **PASSED**
 - **Highlights:** Single-page conversion checkout funnel validated (`OrderFunnel.astro`), voucher pricing engine (`applyDiscount`) re-validated server-side inside order creation transactions, constant-time webhook signature validation verified.
 
-### Batch 3: Order, Stock & Dispatch (`specs/docs/AUDIT_ORDER_STOCK_DISPATCH.md`)
+### Batch 3: Order, Stock & Dispatch (`ongkipro/tokophi-internal` `audits/`)
 - **Status:** **PASSED**
 - **Highlights:** Order lifecycle state machine verified, inventory allocation and restocking routines tested, thermal AWB label generation (`/api/admin/labels`) verified, immutable double-entry ledger verified via `packages/db/src/verify-ledger.ts`.
 
-### Batch 4: Tracking & Shipping Signals (`specs/docs/AUDIT_TRACKING_SHIPPING.md`)
+### Batch 4: Tracking & Shipping Signals (`ongkipro/tokophi-internal` `audits/`)
 - **Status:** **PASSED**
 - **Highlights:** Background AWB status polling crons verified (`cron/tracking`), Meta CAPI + TikTok Events API + Google Ads dual-path signal engine validated with shared `event_id` deduplication and SHA-256 Advanced Matching PII normalizer.
 
-### Batch 5: Type Safety, Accessibility & Performance (`specs/docs/AUDIT_TYPE_A11Y_PERFORMANCE.md`)
+### Batch 5: Type Safety, Accessibility & Performance (`ongkipro/tokophi-internal` `audits/`)
 - **Status:** **PASSED**
 - **Highlights:** `astro check` passed with **0 Errors** across storefront (119 files) and landing (29 files); Core Web Vitals target (LCP < 1.2s, CLS = 0, INP < 100ms) achieved via HTML-first Astro rendering. Next.js app builds (`build:admin`, `build:super`) 100% successful.
 
-### Batch 6: Documentation & Architecture (`specs/docs/AUDIT_DOCUMENTATION.md`)
+### Batch 6: Documentation & Architecture (`ongkipro/tokophi-internal` `audits/`)
 - **Status:** **PASSED**
 - **Highlights:** Disk-authoritative specifications verified in `specs/docs/`, OpenAPI 3.1 contracts (`specs/openapi/`) validated against live route implementations.
 
@@ -89,7 +91,7 @@ This audit and report suite aligns with the senior engineering guidelines define
 
 ## 5. Master Engineering Directives & Final Certification
 
-1. **Production Deployment Execution:** System is ready for live deployment (`wrangler deploy` / Coolify container runner).
+1. **Production Deployment Execution:** Deployed via Coolify Docker Compose stack (`docker-compose.coolify.yml`, 7 app containers + 7 cron sidecars + Postgres/backup); manual deploy trigger in Coolify (`tokophi.com`).
 2. **Database Role Enforcement:** Apply `tokophi_app` unprivileged role to production database pool.
 3. **Ongoing Maintenance:** Maintain weekly regression runs of `npm test` and `verify-ledger`.
 

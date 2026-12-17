@@ -1,6 +1,6 @@
 # Observability Contract — tokophi
 
-Updated: 2026-09-11
+Updated: 2026-12-18
 Status: REQUIRED
 
 Probe format:
@@ -9,64 +9,47 @@ Probe format:
 Probe: <name>|<url>|<expected-status>|<contains-or-TBD>|<max-latency-ms>
 ```
 
-The expected status may be an exact code (`200`) or an inclusive range
-(`200-299`). Every configured probe is mandatory. Use stable, non-secret public
-endpoints only; private-network probes require an explicit local-test override.
+The expected status may be an exact code (`200`) or an inclusive range (`200-299`). Every configured probe is mandatory. Use stable, non-secret public endpoints only; private-network probes require an explicit local-test override.
 
-> `app.` and `rich.` answer **307** (middleware → `/login`) and that is healthy; a probe demanding
-> 200 there is red forever and gets ignored (`specs/docs/DEPLOY.md`). Redirects are not followed —
-> the 307 *is* the evidence. `ongkir-search` is the only probe that proves Postgres is alive
-> (`resolveArea()` → ILIKE over `kiriminaja_areas`); `ongkir-rates` proves the courier API accepts
-> us and is the probe that was **red on 2026-09-07** (IP allow-list) while everything else was green.
+> `app.` and `rich.` answer **307** (middleware → `/login`) and `affiliate.` answers **302** (middleware → `/masuk`) when unauthenticated — redirects are not followed and that redirect *is* healthy evidence (`specs/docs/DEPLOY.md`). `account.tokophi.com` is intentionally dormant (`503` on pages until `BUYER-ACCOUNT-ENABLE`; `/healthz` returns `200`). `ongkir-search` proves Postgres is alive (`resolveArea()` → ILIKE over `kiriminaja_areas`); `ongkir-rates` proves the demo store's Mengantar integration and partner API work end to end.
 
 Probe: landing|https://tokophi.com/|200|TBD|2000
 Probe: admin|https://app.tokophi.com/|307|TBD|2000
 Probe: super-admin|https://rich.tokophi.com/|307|TBD|2000
 Probe: storefront-demo|https://toko.tokophi.com/|200|TBD|2000
+Probe: docs|https://panduan.tokophi.com/|200|TBD|2000
+Probe: affiliate-health|https://affiliate.tokophi.com/healthz|200|TBD|2000
+Probe: account-health|https://account.tokophi.com/healthz|200|TBD|2000
 
-Two checks that decide whether the shop can SELL are POSTs and do not fit the one-line format; both are
-run by `ops/tokophi-probe.sh` and count as configured probes all the same:
+Two checks that decide whether the shop can SELL are POSTs and run via `ops/tokophi-probe.sh`:
 
-- `ongkir-search` (`db_ongkir`) — `POST https://app.tokophi.com/api/public/ongkir` body `{"op":"search","q":"Semarang"}` → 200 containing area rows (proves Postgres).
-- `ongkir-rates` (`ongkir_rates`, in the probe since 2026-12-02) — `POST …/api/public/ongkir` body `{"op":"rates","storeSlug":"batiknusantara","destinationId":<first id from the search answer>,"items":[{"handle":<first product on the demo shop's /produk>,"qty":1}]}` → `ok:true` with at least one rate (`"cost":`). Proves the demo store's Mengantar account is connected and the partner API answers. Read-only: a quote creates no order and no booking. Override with `TOKOPHI_PROBE_RATES_STORE` / `TOKOPHI_PROBE_RATES_SHOP`; skip with `TOKOPHI_PROBE_RATES=0`. ⚠️ It watches the DEMO store only: a merchant whose own Mengantar account is not connected stays invisible to it (measured 2026-12-02: search and this probe green while 9 stores awaiting owner consent quoted nothing).
+- `ongkir-search` (`db_ongkir`) — `POST https://app.tokophi.com/api/public/ongkir` body `{"op":"search","q":"Semarang"}` → `200` containing area rows (proves Postgres).
+- `ongkir-rates` (`ongkir_rates`) — `POST …/api/public/ongkir` body `{"op":"rates","storeSlug":"batiknusantara","destinationId":<first id>,"items":[{"handle":<first product on /produk>,"qty":1}]}` → `ok:true` with at least one rate (`"cost":`). Read-only: proves the demo store's Mengantar account is connected and the Partner API responds. ⚠️ Watches the DEMO store only; individual merchants whose Mengantar accounts await consent are not tested by this probe.
 
-## What actually exists (all of it verified by reading the file named)
+## Signal layers (verified against source)
 
 | Layer | Thing | Where it runs | What it catches |
 |---|---|---|---|
-| L1 | `ops/tokophi-watchdog.sh` — `docker start` for app containers left in `created`/`exited`; heartbeat to `/var/log/tokophi-watchdog.log` | **on the VPS**, cron every minute | 2026-07-14 shape: Coolify built but never started the containers |
-| L1b | `ops/tokophi-docker-cleanup.sh` — disk broom | on the VPS, hourly | 2026-07-18 shape: disk 100 % → Postgres crash-loop |
-| L2 | **`ops/tokophi-probe.sh`** — the checks: 5 public hosts, `POST /api/public/ongkir {op:"search"}`, `{op:"rates"}` for the demo store, disk % + free GB over ssh, L1 heartbeat freshness; pages a human after 3 consecutive failures | **must run OFF the box** (laptop / second VPS / CI), `*/5` cron | a container that is `running` and unhealthy — L1 structurally cannot see it; a shop that cannot price shipping |
-| T-11 | `ops/check-deploy-currency.sh` — Coolify's own `application_deployment_queues` vs the running image tag | on the VPS | a wedged serial deploy queue: all hosts green on OLD code (2026-08-06) |
-| env | `GET /api/health/env` (`apps/admin/app/api/health/env/route.ts`) — names + presence of every required env var, **never a value**; gated on the `x-cron-secret` header (`lib/cron-auth.ts`), fails closed | one request after every deploy | a value saved in Coolify that never reached the container |
-| cron | `cron_runs` (migration `0091`) — one upserted row per sidecar with its self-reported `interval_sec`; rendered at Super Admin → Analitik → Sistem (`app/(platform)/analitik/cron-liveness.ts`) in red once overdue | in-app | `cron-tracking` silent for a week while `awbFilled` sat at 0 |
-| cron-advice | `cron-payment-advice` (PR #392) — every 15 min asks the payment gateway's `advice` for each live prepaid bill and records the ANSWER DISTRIBUTION (`rc=… ket=…` counts, per-outcome tallies, a 20-row sample) into the same `cron_runs` row; settles nothing by construction | in-app, same card | the first real settlement answer from the provider becomes visible without anyone asking — go-live question #6 |
-| suite | `npm run verify -w @tokophi/storefront` — builds, starts ONE storefront, runs all six `check-*.mjs` (pixel defer, srcsets, image widths, h1 floor…) | dev / CI | perf and markup regressions build/lint/`astro check` cannot see |
-| data | `npm run verify-rls -w @tokophi/db` (12 checks, `54/55` tables today) · `npm run verify-ledger -w @tokophi/db` | dev, and ledger also against production (2026-08-05) | tenant leaks; orphan rows in the balance |
-| backup | `backup` sidecar healthcheck: unhealthy if no `*.dump` younger than 8 h; `backup-offsite`: unhealthy unless a real upload round succeeded within 8 h | on the VPS | a backup loop that is alive but writing nothing |
+| L1 | `ops/tokophi-watchdog.sh` — `docker start` for the 7 app containers left in `created`/`exited`; writes heartbeat `/var/run/tokophi-watchdog.last` | **on the VPS**, cron every minute | Coolify built container without starting it |
+| L1b | `ops/tokophi-docker-cleanup.sh` — Docker disk broom (aggressive cleanup at ≥ 65 %) | on the VPS, hourly | build cache / old images filling disk → Postgres crash-loop |
+| L2 (CI) | `.github/workflows/uptime.yml` — runs `ops/tokophi-probe.sh` with `TOKOPHI_PROBE_SKIP_SSH=1`, retrying once after 60 s before failing | **GitHub Actions**, every 10 min (`*/10 * * * *`) | public surface outage (502/503/522/302 loop), DB down, broken Mengantar demo quote |
+| L2 (full) | **`ops/tokophi-probe.sh`** — 5 public hosts + `ongkir-search` + `ongkir-rates` + SSH disk %/free GB + L1 heartbeat age | **off-box workstation** (`TOKOPHI_SSH_TARGET=tokophi-new-ops`) | everything above plus disk ≥ 65 % / < 25 GB free & dead L1 watchdog |
+| T-11 | `ops/check-deploy-currency.sh` — Coolify `application_deployment_queues` vs running container image SHA | on the VPS | wedged deploy queue serving old code behind green HTTP 200 |
+| env | `GET /api/health/env` (`apps/admin/app/api/health/env/route.ts`) — env presence check (never values), gated by `x-cron-secret` | post-deploy verification | env var saved in Coolify missing from container |
+| cron | `cron_runs` (`0091`) — upserted self-report for all 7 cron sidecars (`billing`, `tracking`, `tracking-events`, `plugins`, `order-expiry`, `payment-advice`, `domains`), rendered in Super Admin → Analitik → Sistem | in-app | silent or overdue cron workers |
+| cron-advice / plugins | `cron-payment-advice` (observe-only `alAdvice` over platform subscription invoices) & `cron-plugins` (AutoLaris BYOK `00/PAID` checks + Kelola sync) | in-app | subscription callback drift & BYOK prepaid reconciliation |
+| suite | `npm run verify -w @tokophi/storefront` — builds, starts storefront, runs all 8 registered `check-*.mjs` | dev / CI | perf, pixel deferral, srcset, width & H1 floor regressions |
+| data | `npm run verify-rls -w @tokophi/db` · `npm run verify-rls-app -w @tokophi/db` · `npm run verify-ledger -w @tokophi/db` | dev / CI | tenant isolation gaps; dangling ledger rows |
+| backup | `backup` (6-hourly `pg_dump`, keep 14 d) & `backup-offsite` (hourly rclone → Cloudflare R2, 30 d retention) healthchecks | on the VPS | stalled dumps or broken R2 offsite uploads |
 
-⚠️ **`verify-ledger` is NOT read-only** (AGENTS.md): `refusesDanglingInsert` opens a write
-transaction that inserts a probe store + dangling row to prove the FK trigger fires *today*, then
-always throws so it rolls back. Safe against production, confirmed by `select count(*) from stores
-where slug like 'fk-probe-%'` → 0 — but any "what touches production" audit must count it.
+⚠️ **`verify-ledger` is NOT read-only**: `refusesDanglingInsert` opens a write transaction that inserts a probe store + dangling row to prove the FK trigger fires, then always rolls back.
 
-## The gap, measured 2026-09-07
+## Remaining operational gaps (2026-12-18)
 
-**Nothing external watches the box.** Production was suspended by the hosting provider for ~70 h
-(2026-09-04 20:27 → 2026-09-07 18:47 WIB) and the first signal was a user report about a form. Every
-layer above except L2 runs *on* the VPS, so it went down with it; L2 (`tokophi-probe.sh`) exists,
-is designed for exactly this, and **nothing shows it installed off-box** — no cron on this workstation
-(`crontab -l`, 2026-09-08), no BUILD-LOG entry installing it anywhere, and a 70-hour silence that a
-5-minute probe with a pager could not have produced. `backup-offsite` was
-still `offsite-UNCONFIGURED` then, so the only copies of the database sat on the suspended machine —
-that half is closed since 2026-10-10 (R2 credentialed, `offsite-ok` hourly, restore from R2 proven;
-Task 8.4). Still open = install `ops/tokophi-probe.sh` on a machine that is not `volumdev`, with a
-pager behind it. Not code; an owner action.
+1. **Instant paging & SSH-side checks (`Task 8.1`):** `.github/workflows/uptime.yml` closes the silent-outage gap for public HTTP + DB + demo rates (alerting via GitHub Actions email after 2 failures), but skips SSH (`TOKOPHI_PROBE_SKIP_SSH=1`) due to the `/32` SSH firewall. `ops/tokophi-probe.sh::notify()` still outputs to stdout without a Telegram/SMTP instant pager, and off-box disk/L1-heartbeat checks run manually from the owner workstation.
+2. **Hosting billing guard (`Task 8.2`):** Vultr auto-top-up / automated low-balance alerting to the owner's channel remains an owner-console action.
 
-## Recommended production probes
+## Runbook & probe rules
 
-Add probes for database connectivity, background jobs, queue/worker health, or a
-critical-error sentinel when the application exposes stable HTTP endpoints for
-them. Keep vendor-specific credentials and query tokens out of this file.
-`api/health/env` is deliberately **not** listed as a probe above: it needs the cron secret, and this
-file must stay secret-free. The cron liveness table is read on a screen, not over a public URL.
+- Recovery runbook, deploy verification, and VPS troubleshooting: [`specs/docs/DEPLOY.md`](specs/docs/DEPLOY.md) and [`specs/docs/SLA-DRP.md`](specs/docs/SLA-DRP.md).
+- Keep credentials, SSH keys, raw IPs, and query tokens out of this file; `api/health/env` intentionally requires `x-cron-secret` and is not listed as a public `Probe:` above.

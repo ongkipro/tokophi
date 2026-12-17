@@ -4,11 +4,11 @@
 
 Every AI model (OMP, Claude, Codex, Pi, Antigravity, sub-agents) and human collaborator operating on this repository MUST strictly follow this mandatory 4-step task management, reporting, and execution log protocol:
 
-1. **Auto-Task Tracking (`specs/docs/TASKS.md`)**:
-   - Check `specs/docs/TASKS.md` before starting any work item.
-   - If working on a new task or sub-item, explicitly record or pick it in `specs/docs/TASKS.md`.
+1. **Auto-Task Tracking (`TASKS.md`)**:
+   - Check root `TASKS.md` (the single active execution queue; `specs/docs/TASKS.md` is the historical epic ledger) and `CODEMAP.md` (`codemap --find <terms>`) before starting any work item.
+   - If working on a new task or sub-item, explicitly record or pick it in root `TASKS.md` (archived tasks live in `docs/archive/`).
    - Maintain real-time state flags (`[ ]` todo → `[~]` in progress → `[x]` done).
-   - **Rule:** Never yield or complete work without marking its task entry `[x]` done in `TASKS.md`.
+   - **Rule:** Never yield or complete work without updating its entry in `TASKS.md` (and running `codemap --changed` / `codemap --check` when files/routes change).
 
 2. **Execution Logging & History (`BUILD-LOG.md`)**:
    - Every finished task, bug fix, feature implementation, or audit pass MUST append a structured log entry to `BUILD-LOG.md`.
@@ -49,7 +49,7 @@ are building one product together, not racing. Everything below was learned by b
     Do not hand-edit `stores` for this any more.
   - 🛑 **`SEED_FORCE=1` now REFUSES** when the database holds rows nothing writes back — orders,
     customers, ledger entries, media, Store Builder templates, flash sales, the platform operator
-    logins, the aggregator API key, the gateway credentials, and **the encrypted CAPI tokens in
+    logins, provider credentials, gateway credentials, and **the encrypted CAPI tokens in
     `store_tracking_channels`, which the seed does not write at all** (N42). It prints the count per
     table and stops. Re-run with **`SEED_DESTROY_CONFIG=1`** as well if you truly mean it — a second
     variable, because `SEED_FORCE=1` is a flag people copy out of a doc.
@@ -100,7 +100,7 @@ Put it in `CHANGELOG.md` / `STATUS.md` / here. If your change alters a contract 
 (a data-layer signature, a payment/shipping flag, a DB column), **say so in the commit body** — that is
 the message the other agent will actually see.
 
-Shopify-style commerce SaaS for Indonesia. **No Themes marketplace, no Apps/Plugins marketplace** (the Seller **Tema** menu is the Store Builder for the store's own templates). The only plugins are **first-party, compiled in, activated per store** at Pengaturan → Plugin (ADR 0021 — first one: Kelola CRM, `apps/admin/lib/plugins/`); a store that never activates one is untouched. **Backend live on local PostgreSQL** (Docker :5433, Drizzle): all 3 surfaces READ + all 12 admin editors WRITE the DB, plus local auth (login/session) + local media upload (see Database below). Bahasa Indonesia UI, IDR. **Prod target = self-hosted Postgres + PostgREST on a VPS (NOT Supabase), deferred.** Full spec: `specs/PRD.md` (in this repo).
+Shopify-style commerce SaaS for Indonesia. **No Themes marketplace, no Apps/Plugins marketplace** (the Seller **Tema** menu is the Store Builder for the store's own templates). The only plugins are **first-party, compiled in, activated per store** at Toko Online → Plugin (`/plugin`, `ADR 0021` — `kelola` CRM and `autolaris` BYOK payment gateway, `apps/admin/lib/plugins/`); a store that never activates one is untouched. **Backend live on local PostgreSQL** (Docker :5433, Drizzle): all surfaces READ + all Seller editors WRITE the DB, plus local auth (login/session) + local media upload (see Database below). Bahasa Indonesia UI, IDR. **Prod target = self-hosted Postgres on a VPS (NOT Supabase).** Full spec: `specs/PRD.md` (plus `ADR 0023` for Seller-Owned Money).
 
 ## 📛 Naming — say "Seller", never "admin panel"
 There are TWO admin surfaces and calling them both "admin" is what has repeatedly confused agents *and* users. The **UI copy** now says:
@@ -114,8 +114,8 @@ There are TWO admin surfaces and calling them both "admin" is what has repeatedl
 - ⚠️ **Copy + docs only.** Directories (`apps/admin`), packages (`@tokophi/admin`), routes (`/pengaturan`, …), env vars (`ADMIN_URL`), DB columns, RBAC capabilities and code identifiers (`AdminChrome`, `(admin)` route group) **keep the "admin" name** — renaming them is a large, risky refactor with zero user benefit.
 - The **store-user role** `admin` (Owner / Admin / Staf, in `store_users.role`) is a *role inside a seller's store*, NOT the surface. It stays "Admin".
 
-## Monorepo (npm workspaces) — 4 surfaces
-**LIVE on `tokophi.com`** (2026-07-13): `tokophi.com`/`www` = landing · `app.` = admin · `rich.` = super-admin · `toko.` = demo store · **`<slug>.tokophi.id` = that merchant's storefront** (`<slug>.tokophi.com` answers 301 → `.tokophi.id`, measured 2026-10-12) (ONE storefront container serves every store — the tenant is resolved from the `Host` header, ADR 0009). ⚠️ Every `tokophi.com` DNS record must stay **Cloudflare-proxied**: the wildcard's TLS is a Cloudflare **Origin CA** cert (LE can't issue a wildcard over HTTP-01) which browsers do NOT trust directly. See `DEPLOY.md`.
+## Monorepo (npm workspaces) — 7 surfaces
+**LIVE on `tokophi.com`** (2026-07-13): `tokophi.com`/`www` = landing · `app.` = admin · `rich.` = super-admin · `panduan.` = Panduan docs · `affiliate.` = Affiliate TokoΦ · `account.` = Akun TokoΦ (dormant 503) · `toko.` = demo store · **`<slug>.tokophi.id` = that merchant's storefront** (`<slug>.tokophi.com` answers 301 → `.tokophi.id`, measured 2026-10-12) (ONE storefront container serves every store — the tenant is resolved from the `Host` header, ADR 0009). ⚠️ Every `tokophi.com` DNS record must stay **Cloudflare-proxied**: the wildcard's TLS is a Cloudflare **Origin CA** cert (LE can't issue a wildcard over HTTP-01) which browsers do NOT trust directly. See `DEPLOY.md`.
 ```
 tokophi/
   apps/
@@ -127,8 +127,10 @@ tokophi/
     affiliate/    # @tokophi/affiliate — store affiliate programme, affiliates' own accounts (affiliate.tokophi.com, ADR 0022)
     docs/         # @tokophi/docs — the Panduan (help) site
   packages/
-    ui/           # @tokophi/ui — shared shadcn/Base UI components + cn + Tailwind v4 tokens (styles.css)
-    lib/          # @tokophi/lib — shared formatters (IDR/num/…)
+    db/           # @tokophi/db — Drizzle schema, pools, migrations, seeds, `withTenant` (server-only)
+    lib/          # @tokophi/lib — shared formatters, billing, fees, validation, Mengantar/AutoLaris clients
+    ui/           # @tokophi/ui — shared shadcn/Base UI components, `@tokophi/ui/admin/*` patterns, Tailwind v4 tokens (`styles.css`)
+    sections/     # @tokophi/sections — Store Builder section contract/types shared by Seller `/tema` and Storefront
 ```
 - **super-admin** imports shared code via `@tokophi/ui/<component>` + `@tokophi/lib/format`; Tailwind picks up the shared components via `@source` in its `globals.css`.
 - **Composed admin patterns live in `@tokophi/ui/admin/*`** (since 2026-11-30, UI-UNIFY 3): `page-header`, `empty-state`, `confirm-delete`, `responsive-table`, `search-input`, `tab-strip`, `list-pagination`, `kpi-tile` — usable by Seller AND Super Admin, domain-free by test (`packages/ui/src/ui-library.test.ts`). Both apps `@import "@tokophi/ui/styles.css"` (UI-UNIFY 1); never copy tokens into an app.
@@ -146,6 +148,10 @@ npm test        # vitest — INCLUDES the DB-coupled money suites (see below)
 npm run test:db # same, but a missing/unreachable test DB FAILS instead of skipping
 ```
 
+### Test strategy & Definition of done
+- **Offline fast checks:** `npm test` (Vitest + 4 Astro checks — DB suites skip if no `_test` DB), `npm run lint`, `npm run verify:source-size`, `npm run verify:openapi`, `npm run verify:doc-authority`, `npm run verify:traceability`, `node scripts/gen-page-map.mjs --check`, `codemap --check`.
+- **Release-grade checks (`test:release` + builds):** `npm run verify-migrations -w @tokophi/db`, `npm run test:db` (`TEST_DB_REQUIRED=1`, zero skipped DB suites), `npm run verify-rls -w @tokophi/db`, `npm run verify-rls-app -w @tokophi/db`, `npm run verify -w @tokophi/storefront`, `npm run build:all` (all 7 surfaces), plus browser proof for UI/money/checkout changes.
+
 ### Tests — the rules that keep the suite honest
 - `npm test` runs the DB-coupled money suites against `<DATABASE_URL>_test` (`test/db-setup.ts` creates and migrates it). The resolved name MUST end in `_test` or setup throws — never relax that. An unreachable DB SKIPS with a banner; **`npm run test:db` turns the skip into a failure — run it before a PR.**
 - A guard that reads source reads its **CODE, never its TEXT**: use `test/source-code.ts` — `codeOnly()` by default, `textWithoutComments()` only for claims about emitted markup, credentials or raw SQL (choose per assertion, say why in the file). Write assertions whitespace-tolerantly. **Prove every new guard red against a mutated COPY of its target before trusting it.** `<!-- -->` is not stripped (it is served to browsers). Never skip a directory by name and never bind a guard to a hardcoded file list — scan everything, name the exceptions.
@@ -160,7 +166,7 @@ npm run test:db # same, but a missing/unreachable test DB FAILS instead of skipp
 > development must match what GitHub `main` deploys). It holds all 17 stores incl. the demo store
 > `batiknusantara` (`toko.tokophi.com`) and real merchant/customer rows; `apps/admin/public/uploads`
 > mirrors the production uploads volume. Local env carries `DATABASE_URL` only — no provider keys —
-> so nothing local can reach KiriminAja/AutoLaris/real buyers. Rules that keep it precise:
+> so nothing local can reach Mengantar/AutoLaris/real buyers. Rules that keep it precise:
 > 1. **Re-sync before starting work and after every deploy:** `tokophi-sync-prod` (owner workstation,
 >    `~/.local/bin`). It refuses while a dev server is connected, backs up the local DB + uploads to
 >    `/data/backups/tokophi-local/` (HDD), restores a fresh production `pg_dump` into `tokophi_sync`,
@@ -175,7 +181,7 @@ npm run test:db # same, but a missing/unreachable test DB FAILS instead of skipp
 >    equal across repo journal, local and production.
 > Treat the data as production data: no dumps into the repo, chat or tickets.
 
-Local backend fully wired behind the data layer (all 4 surfaces read, all admin editors write; local auth + RBAC + RLS). Plain **PostgreSQL 16 in Docker** + **Drizzle** (annotated in `specs/docs/SCHEMA.md`: **100 tables · 138 migrations `0000`–`0137`**, snake_case, money = bigint IDR). **MULTI-tenant** — the `platformGate` control plane reaches every store. **RLS** covers every store-scoped table except `platform_activity` and enforces at runtime (admin reads/writes run inside a txn that sets `app.store_id` + `SET LOCAL ROLE tokophi_app`). The coverage count is DERIVED: **run `npm run verify-rls -w @tokophi/db` and believe its output, not any sentence** (it must stay green; nothing runs it automatically). `stores` is keyed by `id`, has no `store_id`, so the verifier cannot see it — policy `0058` is keyed on `id`. Storage (MinIO/S3) and PostgREST come with the VPS.
+Local backend fully wired behind the data layer (DB-backed across surfaces and Seller editors; local auth + RBAC + RLS). Plain **PostgreSQL 16 in Docker** + **Drizzle** (annotated in `specs/docs/SCHEMA.md`: **100 tables · 138 migrations `0000`–`0137`**, snake_case, money = bigint IDR). **MULTI-tenant** — the `platformGate` control plane reaches every store. **RLS** covers every store-scoped table except `platform_activity` and enforces at runtime (admin reads/writes run inside a txn that sets `app.store_id` + `SET LOCAL ROLE tokophi_app`). The coverage count is DERIVED: **run `npm run verify-rls -w @tokophi/db` and believe its output, not any sentence** (it must stay green; nothing runs it automatically). `stores` is keyed by `id`, has no `store_id`, so the verifier cannot see it — policy `0058` is keyed on `id`. Local uploads stay on disk (`apps/admin/public/uploads`) until S3/R2 migration.
 ```bash
 docker compose up -d db              # PostgreSQL 16 @ localhost:5433 (persisted volume)
 npm run migrate -w @tokophi/db     # apply versioned migrations (canonical)
@@ -214,7 +220,7 @@ npm run generate -w @tokophi/db    # ⚠️ READ THE WARNING BELOW BEFORE USING 
 - 🔴 **An operator suspension is a separate fact** (`stores.suspended_at`, 0086). `computeBilling` returns `status` (effective), **`billingStatus` (what the MONEY reads)** and `operatorSuspended`; never derive "did WE suspend this?" from the badge. `StoreBillingRow.suspendedAt` is required on purpose. A suspension REQUIRES a reason (≥5 chars); lifting restores billing state only. Audit lines report the OUTCOME re-read via `.returning()`.
 - 🔵 **Marking an invoice paid by hand is bookkeeping and does NOT move `current_period_end`** (owner ruling 2026-08-20). The only writers are `api/public/pay/callback`, `compStore`, `extendTrial`. Entitlement moves on payment events.
 - 🔴 **Payouts & refunds are frozen read-only for new requests (SOM-6a)**: `requestPayoutInTenant` and `savePayoutPolicy` are closed, while Super Admin terminal compare-and-swap transitions (`payout-transition.ts`, `refund-transition.ts`) stay active solely to settle pre-existing open rows; nothing is posted to the ledger on completion.
-- Platform AutoLaris (`platform_payment_channels`) is for **TokoΦ subscription invoices ONLY** (SOM-5 / ADR 0023); buyer orders use direct bank transfer (`transfer`), COD, or per-store payment plugins (never the platform key). `platform_payment_gateways.enabled` is a record, not a switch; provider brands (KiriminAja/AutoLaris) stay hidden from clients. `pct()` is a DELTA formatter — use `share()` for part-of-whole.
+- Platform AutoLaris (`platform_payment_channels`) is for **TokoΦ subscription invoices ONLY** (SOM-5 / ADR 0023); buyer orders use direct bank transfer (`transfer`), COD, or per-store payment plugins (never the platform key). `platform_payment_gateways.enabled` is a record, not a switch; provider brands (AutoLaris/Mengantar, plus historic KiriminAja) stay hidden from shoppers, while Seller may see Mengantar and opt-in plugin names (`ADR 0018`, `ADR 0023`). `pct()` is a DELTA formatter — use `share()` for part-of-whole.
 - Every super-admin per-store action is audit-logged to `platform_activity`. Client "Akun" lives at `/akun/{profil,keamanan,langganan}`; printable `/faktur/[number]`.
 
 **Full rules + incident history → `specs/docs/rules/billing.md`** — read it before touching billing, suspension, invoices, payouts, payment channels or the Akun screens.
@@ -259,7 +265,7 @@ migration or an explicit data fix — and the fix must be stated in the commit b
 else will apply it. Check the difference first:
 
 ```bash
-ssh -i ~/.ssh/tokophi_dev root@45.77.33.112 \
+ssh tokophi-new-ops \
   'docker exec -i $(docker ps --format "{{.Names}}" | grep -m1 "^postgres-") psql -U tokophi -d tokophi' <<'SQL'
 select mi.label, mi.target from menu_items mi
   join menus m on m.id = mi.menu_id join stores s on s.id = m.store_id
@@ -323,11 +329,11 @@ every deploy, and a hardcoded one fails with "No such container" the moment anyt
 
 **Full rules + incident history → `specs/docs/rules/checkout-validation.md`** — read it before touching `checkout.astro`, `@tokophi/lib/validate` or any checkout field.
 
-## The public API (`apps/admin/app/api/public/**`) — five shopper routes, no session, no Host
+## The public API (`apps/admin/app/api/public/**`) — seven public routes, no session, no Host
 
-`ongkir` · `order` · `promo` · `pay/retry` · `pay/callback` — the only unauthenticated write surface. Plus one provider webhook, `mengantar/webhook` (0137): dormant (404) without the env's Webhook Secret, HMAC over the RAW body + 5-min timestamp, ack-then-`after()`, and it only TRIGGERS a pull of that order (the body's status is never written).
+Shopper/checkout routes (`ongkir` · `order` · `promo` · `pay/retry`), payment callbacks (`pay/callback` · `pay/callback/[plugin]/[handle]`), and provider webhook (`mengantar/webhook`, `0137`): dormant `404` without the env's Webhook Secret, HMAC over the RAW body + 5-min timestamp, ack-then-`after()`, triggering only a pull of that order (the body's status is never written).
 - 🔴 **`pay/retry` ("Bayar ulang") is authorised by a ONE-ORDER SECRET (`payToken`, only its sha256 stored in `orders.pay_token_hash`), never by the order number**; every refusal is the same 404; at most one live instruction per order (`lib/pay-retry.ts` `retryDecision`/`instructionState`, under the order's row lock); a retry copies the previous attempt's amounts, never re-prices.
-- 🔵 **`storeSlug` IN THE BODY IS THE TENANT SELECTOR HERE, AND IT IS CORRECT** — these routes are served by `app.tokophi.com` while the shopper is on `<slug>.tokophi.com`, so the Host carries no tenant. Do NOT "fix" it to the Host header. The voucher error copy being a code-probing oracle is deliberate.
+- 🔵 **`storeSlug` IN THE BODY IS THE TENANT SELECTOR HERE, AND IT IS CORRECT** — these routes are served by `app.tokophi.com` while the shopper is on `<slug>.tokophi.id`, so the Host carries no tenant. Do NOT "fix" it to the Host header. The voucher error copy being a code-probing oracle is deliberate.
 - Read bodies through **`readPublicBody()`** (`lib/public-guard.ts`), never `req.json()`; `items[]` is capped (`MAX_CART_ITEMS` 100) on the RAW array.
 - 🔴 **A provider's own error text never reaches a shopper** (ADR 0004) — substitute `SHIPPING_QUOTE_UNAVAILABLE` / `PAY_START_FAILED` and `console.error` the original; seller-facing actions keep the provider's words.
 - There is deliberately **NO bot gate** on these four (they decide money; an empty User-Agent must not refuse an order). Rate limit + caps are the floor; the wall is Cloudflare.
@@ -337,12 +343,12 @@ every deploy, and a hardcoded one fails with "No such container" the moment anyt
 **Full rules + incident history → `specs/docs/rules/public-api.md`** — read it before touching any `api/public/**` route, a cron route, or the pay callback.
 
 ## Structure (apps/admin/)
-- `app/(admin)/` — route group. `page.tsx` = Dashboard (`/`). Sections: pesanan, produk, pelanggan, diskon, analitik, halaman(+baru), blog(+baru), navigasi, pengaturan.
+- `app/(admin)/` — route group. `page.tsx` = Dashboard (`/`). Sections: pesanan, produk, pelanggan, diskon, analitik, pemasaran, affiliate, halaman(+baru), blog(+baru), navigasi, tema, plugin, pengaturan.
 - `components/admin/` — shell (sidebar, topbar, nav-links, brand) + shared bits (page-header, order-status, kpi-card, *-chart, …) + per-screen subfolders.
-- `components/ui/` — shadcn/ui primitives (**on Base UI**).
-- `lib/types/domain.ts` — the admin's domain VIEW types (`Product`, `Order`, … carry `minutesAgo`/joined names, not row shapes); the unions that equal a DB enum are DERIVED from `@tokophi/db` via a type-only import. `lib/mock/store.ts` was deleted 2026-09-09 (Task 6.7): all 51 importers had been `import type` for months, and `apps/admin/lib/no-runtime-mock.test.ts` fails on any VALUE import from a `mock/` path.
-- `lib/data/` — thin data layer over the mock (`getSummary/getSeries/...`). **Swap these bodies for API later; keep signatures.**
-- `lib/format.ts` — `IDR()`, `num()`, `pct()`, `timeAgo()` (id-ID). `lib/nav.ts` — grouped `NAV_GROUPS`.
+- `@tokophi/ui` — shared shadcn/ui primitives (**on Base UI**) + `@tokophi/ui/admin/*` patterns (`apps/admin/components/ui/` was deleted in `b14bdc9`; `lib/mock/store.ts` deleted 2026-09-09, Task 6.7).
+- `lib/types/domain.ts` — the admin's domain VIEW types (`Product`, `Order`, … carry `minutesAgo`/joined names, not row shapes); enums derived from `@tokophi/db` via type-only imports; `apps/admin/lib/no-runtime-mock.test.ts` fails on any VALUE import from a `mock/` path.
+- `lib/data/` — RLS-scoped server read layer (`withCurrentTenant`) over PostgreSQL (`getSummary/getSeries/...`).
+- `@tokophi/lib/format` — `IDR()`, `num()`, `pct()`, `share()`, `timeAgo()` (`id-ID`). `lib/nav.ts` — grouped `NAV_GROUPS`.
 
 ## ⚠️ shadcn/ui here runs on **Base UI (`@base-ui/react`), NOT Radix** — the #1 source of mistakes:
 - **Triggers use the `render` prop, NOT `asChild`:** `<DropdownMenuTrigger render={<Button>…</Button>} />` (same for Sheet/Dialog/Tooltip).
@@ -409,11 +415,12 @@ every deploy, and a hardcoded one fails with "No such container" the moment anyt
 
 | Doc | Read it when |
 |---|---|
+| **`CODEMAP.md`** | **find code before scanning** (`codemap --find <terms>`, `codemap --changed`, `codemap --check`) |
 | **`specs/docs/rules/README.md`** | **you are about to touch an area whose section above ends in a `→ specs/docs/rules/…` pointer** — that is where the full rules and the incident history moved when this file hit Claude Code's 150k-char limit. Add new incident detail THERE and keep only the one-line rule here |
 | `specs/docs/FLOWS.md` | end-to-end flows. **§5 shipping · §8 ad click → order → conversion.** Read before touching checkout, ongkir, a shipment or a pixel |
 | **`specs/docs/SECURITY.md`** | **trust boundaries, identity/RBAC, tenant isolation, transport, secrets, encryption at rest, every rate limit with its real value — and the gaps we knowingly live with.** Read before touching auth, RLS, the public API or a zone setting. It owns the standing SHAPE; `AUDIT-SUMMARY.md` owns findings |
 | **`specs/docs/SLA-DRP.md`** | **availability & disaster recovery — SLI/SLO/SLA, RTO/RPO, single points of failure, the recovery runbook, the exercise plan.** ⚠️ Read §3 before trusting the backups: retention was **5 h 44 min** where "daily, keep-7" implied seven days (every deploy restarted the container, and `keep-7` counted FILES). Fixed in #171 — but the window **rebuilds over 14 days**, it is not 14 days today. Offsite copy to R2 is **live since 2026-10-10** and a restore from it was proven (Task 8.4) |
-| **`specs/docs/PAGE_MAP.md`** | **you need to find a SCREEN or ROUTE** — every URL of all four surfaces → its file, the `lib/data`/`lib/actions` modules it imports, its gate, the tests that name it. **Generated** (`node scripts/gen-page-map.mjs`); `test/page-map-fresh.test.ts` goes red when a page is added without regenerating. Findings from the sweep that built it: `specs/docs/tasks/2026-09-04-page-map-report.md` |
+| **`specs/docs/PAGE_MAP.md`** | **you need to find a SCREEN or ROUTE** — every URL across surfaces → its file, the `lib/data`/`lib/actions` modules it imports, its gate, the tests that name it. **Generated** (`node scripts/gen-page-map.mjs`); `test/page-map-fresh.test.ts` goes red when a page is added without regenerating. Findings from the sweep that built it: `specs/docs/tasks/2026-09-04-page-map-report.md` |
 | `specs/docs/CODE_MAP.md` | you need to find where a concern lives |
 | `specs/docs/STATUS.md` | **before you trust a number on a screen** — 🟢 real / 🟡 seeded / 🔴 fake |
 | `specs/docs/SCHEMA.md` | the DB, annotated from the catalog |
@@ -422,7 +429,7 @@ every deploy, and a hardcoded one fails with "No such container" the moment anyt
 | **`specs/docs/tasks/OPEN.md`** | **you are starting a session, or on a new machine** — the re-verified short list of open work, the setup, and the traps. `NEXT.md` is the long record and **goes stale** (a 2026-08-05 sweep found 11 entries marked open that had already shipped); this is the index into it. ⚠️ It also carries the disambiguation table for **N36–N43, which each appear TWICE** — quote task titles, never bare numbers. |
 | `specs/docs/BACKLOG.md` | what is actually open |
 | `specs/docs/DEPLOY.md` | ops, env, the cron sidecars, how to verify a deploy really landed |
-| `specs/PRD.md` · `specs/decisions/` | what the product is · **0012 conversion tracking · 0013 catalog ids**. ⚠️ **There is no ADR 0010** — a courier-policy ADR was held for that number and never written, on purpose (the curation it would have recorded was reversed; the live KiriminAja API is the roster). Courier policy = `packages/lib/src/couriers.ts` + "Shipping & COD" above; the reversal is `specs/docs/BACKLOG.md` → "RESOLVED 2026-07-21" |
+| `specs/PRD.md` · `specs/decisions/` | what the product is · **0012 conversion tracking · 0013 catalog ids · 0023 Seller-Owned Money**. ⚠️ **There is no ADR 0010** — a courier-policy ADR was held for that number and never written, on purpose (the curation it would have recorded was reversed; KiriminAja was the roster then, later replaced by Mengantar-only in SOM-9 / ADR 0023). Courier policy = `packages/lib/src/couriers.ts` + "Shipping & COD" above |
 
 Changelog: `CHANGELOG.md`. `apps/admin/AGENTS.md` = the "Next 16 has breaking changes" note.
 

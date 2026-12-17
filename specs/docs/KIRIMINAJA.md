@@ -1,5 +1,7 @@
 # KiriminAja — the courier API, by flow
 
+> **RETIRED RUNTIME (`SOM-9` / `ADR 0019` / `ADR 0023` / migration `0133`):** KiriminAja is no longer part of active TokoΦ checkout or shipping booking (`shipping_aggregator` dropped in `0133`, active couriers are seller-owned Mengantar only). Retained strictly as historical vendor-behavior evidence for legacy orders.
+
 What the vendor documents, what TokoΦ actually calls, and where the two differ. Read this with
 `FLOWS.md` §5 (which owns the *product* flow: address cascade → quote → order snapshot → booking →
 label). This file owns the *vendor contract*.

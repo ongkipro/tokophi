@@ -5,15 +5,17 @@
 > **Status — Decision:** Planning-ready is a controlled gate, not a claim that these documents are “perfect,” complete, or runtime proof. Code and runtime evidence remain authoritative for implemented behavior.
 >
 > **Owner — Decision:** Platform engineering owns this record. Unresolved cross-domain gates use the accountable role shown below.
+>
+> **Updated — Observed (2026-12-18):** Reconciled with root repository contracts (`AGENTS.md`, `CODEMAP.md`, `TASKS.md`, `STATUS.md`, `DECISIONS.md`) and current seven-surface production topology (`origin/main` `0744188e`).
 
 ## 1. Resolved context
 
 | Item | Claim | Resolution | Evidence / review gate |
 |---|---|---|---|
 | Depth profile | **Decision** | `platform` | Four public/operator surfaces, shared multi-tenant data, money movement, public HTTP endpoints, scheduled jobs, and production infrastructure are evidenced by [`../PRD.md`](../PRD.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), and `docker-compose.coolify.yml`. Owner: platform engineering. |
-| Product surfaces | **Observed** | Admin, super-admin, storefront, and landing | `apps/admin`, `apps/super-admin`, `apps/storefront`, `apps/landing`. |
-| Activated overlays | **Decision** | `multi-tenant`, `identity`, `public-api`, `custom-domain`, `localized-ui`, `commerce`, `personal-data`, `cross-border`, `high-availability`, `data-analytics` | Evidence: `packages/db/src/schema.ts`, `apps/admin/app/api/public`, `specs/docs/CUSTOM_DOMAIN.md`, `specs/docs/SLA-DRP.md`, and [`PRIVACY-COMPLIANCE.md`](PRIVACY-COMPLIANCE.md). Owner: platform engineering. |
-| Inactive overlays | **Decision** | `regulated-sector`, `ai-system`, `mobile-desktop`, `extension-plugin` | No canonical evidence activates these overlays. Re-evaluate before adding regulated-sector processing, an AI decision system, native clients, or an extension/plugin contract. [TBD owner=product lead; due=before approving any triggering initiative] |
+| Product surfaces | **Observed** | Admin (`apps/admin`), super-admin (`apps/super-admin`), storefront (`apps/storefront`), landing (`apps/landing`), account (`apps/account`, dormant 503), affiliate (`apps/affiliate`), and docs (`apps/docs`) | `apps/admin`, `apps/super-admin`, `apps/storefront`, `apps/landing`, `apps/account`, `apps/affiliate`, `apps/docs`. |
+| Activated overlays | **Decision** | `multi-tenant`, `identity`, `public-api`, `custom-domain`, `localized-ui`, `commerce`, `product-ui`, `personal-data`, `cross-border`, `high-availability`, `data-analytics`, `extension-plugin` (first-party compiled-in per `ADR 0021`, no marketplace) | Evidence: `packages/db/src/schema.ts`, `packages/ui/src/admin`, `design/admin-contract.json`, `apps/admin/app/api/public`, `apps/admin/lib/plugins`, `specs/docs/CUSTOM_DOMAIN.md`, `specs/docs/SLA-DRP.md`, and [`PRIVACY-COMPLIANCE.md`](PRIVACY-COMPLIANCE.md). Owner: platform engineering. |
+| Inactive overlays | **Decision** | `regulated-sector`, `ai-system`, `mobile-desktop` (plus external third-party plugin marketplace — forbidden) | No canonical evidence activates regulated-sector processing, AI decisioning, native clients, or a third-party plugin marketplace. Re-evaluate before approving any triggering initiative. [TBD owner=product lead; due=before approving any triggering initiative] |
 
 ## 2. Truth hierarchy
 
@@ -27,7 +29,7 @@
 6. Status, queue, and handoff documents.
 7. Historical/modeling aids, audit history, worklogs, screenshots, and root landing-feature documents.
 
-**Observed:** [`DATA_MODEL.md`](DATA_MODEL.md) is a historical/modeling aid; `packages/db/src/schema.ts` plus [`SCHEMA.md`](SCHEMA.md) are the current database truth. **Observed:** repository-root `PRD.md` and `TASKS.md` describe the landing feature; they are not platform canon. **Decision:** [`../PRD.md`](../PRD.md) remains the platform PRD, and [`tasks/OPEN.md`](tasks/OPEN.md) remains the active work queue.
+**Observed:** [`DATA_MODEL.md`](DATA_MODEL.md) is a historical/modeling aid; `packages/db/src/schema.ts` plus [`SCHEMA.md`](SCHEMA.md) are the current database truth. **Observed:** repository-root contracts ([`../../PRD.md`](../../PRD.md), [`../../TASKS.md`](../../TASKS.md), [`../../STATUS.md`](../../STATUS.md), [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md), [`../../DECISIONS.md`](../../DECISIONS.md), [`../../CODEMAP.md`](../../CODEMAP.md)) are the concise platform navigation & execution canon alongside [`../PRD.md`](../PRD.md) (detailed platform spec) and [`tasks/OPEN.md`](tasks/OPEN.md) (engineering handoff notes).
 
 ## 3. Canonical ownership matrix
 
@@ -67,12 +69,12 @@
 | Artifact | Claim | Reason and review gate |
 |---|---|---|
 | BRD | **Decision** | Existing product/production planning and accepted ADRs currently carry business decisions; creating a second summary would duplicate facts. [TBD owner=product lead; due=before an external commercial or regulatory commitment requires a dedicated BRD] |
-| Standalone billing specification | **Decision** | Money behavior is currently owned by the platform PRD, schema, requirements, and payment ADRs. [TBD owner=finance/product owner; due=before changing plans, custody, settlement, tax, refund, or payout policy] |
+| Standalone billing specification | **Decision** | Money behavior is currently owned by [`FINANCE.md`](FINANCE.md), [`PRICING.md`](PRICING.md), schema (`0128`–`0135`), requirements, and [`0023-mengantar-shipping-autolaris-payment.md`](../decisions/0023-mengantar-shipping-autolaris-payment.md). [TBD owner=finance/product owner; due=before changing plans, custody, settlement, tax, refund, or payout policy] |
 | Standalone IAM specification | **Decision** | Current identity policy is consolidated in `SECURITY.md` and code. [TBD owner=security owner; due=before adding a new identity provider, service identity, or authorization model] |
-| Standalone design-system specification | **Decision** | `packages/ui`, `specs/THEME_EDITOR_SPEC.md`, and UI inventory are sufficient current owners. [TBD owner=design-system owner; due=before external component consumers or a compatibility promise] |
+| Standalone design-system specification | **Decision** | `@tokophi/ui` (`packages/ui`, including `@tokophi/ui/admin/*`), [`../../design/admin-contract.json`](../../design/admin-contract.json), [`PATTERN_UIUX.md`](PATTERN_UIUX.md), and [`THEME_EDITOR_SPEC.md`](../THEME_EDITOR_SPEC.md) are sufficient current owners. |
 | Localization specification | **Decision** | The localized-UI overlay is active, but current Bahasa Indonesia/IDR behavior is owned by PRD and UI code. [TBD owner=product lead; due=before a second locale or currency] |
 | AI-system specification | **Decision** | No AI decision/runtime system is evidenced. [TBD owner=product lead; due=before processing user data with an AI system] |
-| Native mobile/desktop and extension/plugin specifications | **Decision** | No such product contracts are evidenced. [TBD owner=product lead; due=before approving either surface] |
+| Native mobile/desktop and third-party extension marketplace specifications | **Decision** | No such product contracts are evidenced (first-party plugins follow `ADR 0021`). [TBD owner=product lead; due=before approving either surface] |
 
 ## 5. Evidence-backed gaps
 
@@ -84,7 +86,7 @@
 | P1 | **Observed** | Scheduled jobs expose `cron_runs` and container logs, but stale/failing runs do not page an owner; backup and deploy-currency signals also require pull-based inspection. Evidence: `apps/admin/app/api/cron/record-run.ts`, `docker-compose.coolify.yml`, `ops/check-deploy-currency.sh`. | [TBD owner=service owner; due=before production-readiness approval] |
 | P1 | **Observed** | Repository-root [`TASKS.md`](../../TASKS.md) records deployment, backup, security, and operational risks; [`tasks/OPEN.md`](tasks/OPEN.md) is its short handoff. Readiness documentation does not close those implementation risks. | Engineering lead; triage at each release gate. |
 | P2 | **Observed** | Historical documents still contain stale snapshots and future/mock wording; explicit banners and the truth hierarchy prevent them from outranking code but do not make every paragraph current. | Documentation owner; correct when touched or when a contradiction affects planning. |
-| P2 | **Proposal** | Enforce the passing deterministic link/table/reference/primary check in CI so later documentation changes cannot reintroduce the repaired baseline. | [TBD owner=documentation owner; due=before enforcing the validator in CI] |
+| P2 | **Done (partial) / Proposal** | Release & documentation guards (`verify:guards`, `release-guards.test.ts`, `doc-counts.test.ts`, `.github/workflows/ci.yml`, `.github/workflows/uptime.yml`) are now wired in CI; remaining observability gaps (`8.1`, `8.2`) are tracked in [`../../TASKS.md`](../../TASKS.md) and [`../../OBSERVABILITY.md`](../../OBSERVABILITY.md). | Documentation owner; tracked in [`../../TASKS.md`](../../TASKS.md) & [`../../OBSERVABILITY.md`](../../OBSERVABILITY.md). |
 
 ## 6. Planning-ready gate
 

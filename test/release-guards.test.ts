@@ -134,7 +134,9 @@ describe("verify-traceability.mjs (Task 5.15)", () => {
   it("goes red when an active task requires an id that is not in REQUIREMENTS", () => {
     const dir = tmp();
     const copy = join(dir, "TASKS.md");
-    const text = readFileSync(join(ROOT, "TASKS.md"), "utf8").replace("- **Requirement:** `NF-15`", "- **Requirement:** `NF-999`");
+    const orig = readFileSync(join(ROOT, "TASKS.md"), "utf8");
+    expect(orig).toContain("- **Requirement:** `F-S4`");
+    const text = orig.replace("- **Requirement:** `F-S4`", "- **Requirement:** `NF-999`");
     expect(text).toContain("NF-999");
     writeFileSync(copy, text);
     const r = run("verify-traceability.mjs", ["--tasks", copy]);

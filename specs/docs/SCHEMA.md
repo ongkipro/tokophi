@@ -573,8 +573,8 @@ carry meaning were named by hand.
 ```bash
 docker compose up -d db            # PostgreSQL 16 @ localhost:5433
 npm run migrate  -w @tokophi/db    # apply (canonical)
-npm run generate -w @tokophi/db    # after editing src/schema.ts
-npm run seed     -w @tokophi/db    # idempotent — TRUNCATES first
+# ⚠️ Write new migrations BY HAND (idempotent SQL + _journal.json; see specs/docs/rules/migrations.md) — NEVER `npm run generate` (meta snapshots stop at 0095)
+npm run seed     -w @tokophi/db    # local DB is prod-copy (tokophi-sync-prod) — only run seed on scratch/test DBs
 npm run reset    -w @tokophi/db    # drop public + drizzle schemas
 npm run verify-rls -w @tokophi/db  # prove isolation under tokophi_app
 ```
@@ -595,7 +595,7 @@ cannot disagree with where the package goes. A hostile client can type "DKI Jaka
 it cannot forge a district id that prices to a different province.
 
 **2. `platform_cod.fee_pct` exists, is seeded to `0`, and NOTHING READS IT.** Two grep hits in the
-entire repo: the schema definition and the seed. **There is no COD fee.** It is a column, not a feature.
+entire repo: the schema definition and the seed. **There is no TokoΦ platform COD fee.** (Active Mengantar COD carries Mengantar's own 3,33% incl. PPN courier COD fee calculated in `order_seller_entitlements`, `0135`.)
 
 ---
 
@@ -608,7 +608,7 @@ entire repo: the schema definition and the seed. **There is no COD fee.** It is 
 | `store_stats` | a rollup that contradicted `orders`. No longer read |
 | `plans`, `plan_key`, `stores.plan` | legacy 3-tier pricing. The product has **one** plan |
 | `fulfillments` | never written, never read |
-| `store_payment_methods` | superseded by the platform channel list (ADR 0004). *(`store_shipping_methods` is **not** dead — it is the per-service shipping selection the checkout filters on; see §3.)* |
+| `store_payment_methods` | backfilled with `transfer` (`0128`) under Seller-Owned Money (`ADR 0023`) for seller manual bank transfer / plugin display alongside legacy channel rows. *(`store_shipping_methods` is **not** dead — it is the per-service shipping selection the checkout filters on; see §3.)* |
 | `domains` | custom-domain resolution is a `return null` stub |
 | `wa_messages`, `notification_templates` | WhatsApp is a `wa.me` deep link, not an API |
 | `platform_cod.fee_pct`, `platform_payout.auto_approve` | stored, never read |
