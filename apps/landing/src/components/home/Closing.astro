@@ -1,123 +1,108 @@
 ---
-// Centered borderless porcelain closing band (inspired by adsbook.id ClosingCta.astro):
-// clean architectural closure with the 4 real post-signup steps and one primary CTA.
-import { PRICE } from "../../lib/offer";
-import PhiOrnament from "../PhiOrnament.astro";
+// Closing (2026-12-18): one compact indigo CTA card — the last strong colour block before the
+// blueprint footer. Idea from adform.id's final CTA card, adapted: white blueprint hairlines and
+// the logo Φ on its construction; owner then asked "buat lebih simple, jangan terlalu besar":
+// one line of heading, one short line, two buttons, three figures read from offer.ts.
+import LogoMark from "../LogoMark.astro";
+import { COURIER_COUNT, PRICE } from "../../lib/offer";
 
 interface Props {
   signupUrl: string;
   secondary?: { href: string; label: string };
   tight?: boolean;
-  showSteps?: boolean;
 }
-const {
-  signupUrl,
-  secondary = { href: "/harga/", label: "Lihat rincian harga" },
-  tight = false,
-  showSteps = true,
-} = Astro.props;
-
-const steps = [
-  "Daftar tanpa kartu kredit",
-  "Ditinjau tim TokoΦ",
-  "Isi rekening & produk",
-  "Bagikan alamat toko",
-] as const;
+const { signupUrl, secondary = { href: "/harga/", label: "Lihat rincian harga" }, tight = false } = Astro.props;
 ---
 
 <section class:list={["section closing-wrap", tight && "closing-tight"]} aria-labelledby="closing-title">
-  <div class="closing-band">
-    <PhiOrnament class="closing-phi" steps={7} />
-    <div class="closing-inner">
-      <h2 id="closing-title" class="h2">Daftar sekarang, mulai jualan setelah disetujui.</h2>
-      <p class="lede">Uji coba {PRICE.trialDays} hari tanpa kartu kredit dan 0% komisi penjualan. Setelah toko disetujui, susun katalog dan terima pesanan langsung ke rekening Anda.</p>
-      {showSteps && (
-        <ol class="closing-steps">
-          {steps.map((s, i) => <li><span aria-hidden="true">{i + 1}</span>{s}</li>)}
-        </ol>
-      )}
+  <div class="closing-card">
+    <LogoMark class="closing-phi" />
+    <div class="closing-copy">
+      <h2 id="closing-title" class="closing-title">Mulai jualan di toko sendiri.</h2>
+      <p>Uji coba gratis {PRICE.trialDays} hari. Toko aktif setelah ditinjau tim TokoΦ.</p>
       <div class="closing-actions">
-        <a href={signupUrl} class="btn btn-primary btn-lg">Coba gratis {PRICE.trialDays} hari</a>
-        <a href={secondary.href} class="btn btn-ghost btn-lg">{secondary.label}</a>
+        <a href={signupUrl} class="btn btn-lg closing-primary">Coba gratis {PRICE.trialDays} hari</a>
+        <a href={secondary.href} class="btn btn-lg closing-ghost">{secondary.label}</a>
       </div>
     </div>
+    <dl class="closing-facts">
+      <div><dd>{PRICE.trialDays} hari</dd><dt>Uji coba gratis</dt></div>
+      <div><dd>0%</dd><dt>Komisi penjualan</dt></div>
+      <div><dd>{COURIER_COUNT}</dd><dt>Kurir ekspedisi</dt></div>
+    </dl>
   </div>
 </section>
 
 <style>
   .closing-tight { padding-top: clamp(1rem, 3vw, 2rem); }
-  .closing-band {
+  .closing-card {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    padding: clamp(2.75rem, 6vw, 4.5rem) clamp(1.35rem, 4vw, 3rem);
-    border-radius: 1.75rem;
-    background: var(--color-tile);
-    text-align: center;
-  }
-  .closing-inner {
-    position: relative;
-    z-index: 1;
     display: grid;
-    justify-items: center;
-    gap: 1rem;
-    max-width: 56rem;
-    margin-inline: auto;
-  }
-  .closing-inner .h2 { max-width: 34rem; }
-  .closing-inner .lede { margin-top: 0; max-width: 42rem; }
-  .closing-band > :global(.closing-phi) {
-    position: absolute;
-    z-index: 0;
-    right: -3.5rem;
-    bottom: -4.5rem;
-    width: min(24rem, 36%);
-    rotate: 180deg;
-    color: var(--color-primary);
-    opacity: 0.1;
-    pointer-events: none;
-  }
-  .closing-steps {
-    list-style: none;
-    margin: 0.4rem 0 0.25rem;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.55rem;
-  }
-  .closing-steps li {
-    display: inline-flex;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.42rem 0.9rem 0.42rem 0.45rem;
-    border-radius: 999px;
-    background: var(--color-surface);
-    font-size: 0.875rem;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    max-width: 64rem;
+    margin-inline: auto;
+    padding: clamp(1.75rem, 4vw, 2.75rem) clamp(1.5rem, 4.5vw, 3.25rem);
+    border-radius: 1.5rem;
+    background-color: #4338ca;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.09) 1px, transparent 1px),
+      linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+      radial-gradient(120% 120% at 0% 0%, #5b52f0 0%, #4338ca 55%, #3730a3 100%);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px, 100% 100%;
+    color: #fff;
+    box-shadow: 0 24px 50px -28px rgb(55 48 163 / 0.6);
+  }
+  .closing-card :global(.closing-phi) {
+    position: absolute;
+    z-index: -1;
+    right: 30%;
+    top: 50%;
+    height: 170%;
+    width: auto;
+    translate: 0 -50%;
+    color: rgb(255 255 255 / 0.06);
+  }
+  .closing-copy { display: grid; justify-items: start; gap: 0.6rem; }
+  .closing-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
     font-weight: 600;
-    color: var(--color-ink);
-    box-shadow: 0 6px 18px -8px rgb(20 21 42 / 0.12);
+    line-height: 1.15;
+    text-wrap: balance;
   }
-  .closing-steps span {
-    display: grid;
-    place-items: center;
-    width: 1.45rem;
-    height: 1.45rem;
-    border-radius: 999px;
-    background: var(--color-primary-soft);
-    color: var(--color-primary-ink);
-    font: 700 0.8125rem/1 var(--font-mono);
+  .closing-copy p { color: rgb(255 255 255 / 0.85); font-size: 1rem; line-height: 1.55; }
+  .closing-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.6rem; }
+  .closing-primary { background: #fff; color: #3730a3; }
+  .closing-primary:hover { background: #eef0ff; }
+  .closing-ghost { background: rgb(255 255 255 / 0.12); color: #fff; }
+  .closing-ghost:hover { background: rgb(255 255 255 / 0.2); }
+  .closing-card :global(.btn:focus-visible) { outline-color: #fff; }
+
+  .closing-facts { display: grid; gap: 1rem; margin: 0; }
+  .closing-facts div { display: grid; gap: 0.1rem; }
+  .closing-facts dd {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.4rem, 1.1rem + 0.9vw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.1;
   }
-  .closing-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
-    margin-top: 0.6rem;
-  }
+  .closing-facts dt { color: rgb(255 255 255 / 0.78); font-size: 0.8125rem; }
+
   @media (max-width: 759px) {
-    .closing-band { border-radius: 1.35rem; }
-    .closing-band > :global(.closing-phi) { display: none; }
+    .closing-card { grid-template-columns: 1fr; }
+    .closing-facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding-top: 1.25rem;
+      border-top: 1px solid rgb(255 255 255 / 0.2); /* separates figures from the call when stacked */
+    }
+    .closing-card :global(.closing-phi) { right: -2rem; height: 120%; }
   }
   @media (max-width: 479px) {
     .closing-actions { width: 100%; }

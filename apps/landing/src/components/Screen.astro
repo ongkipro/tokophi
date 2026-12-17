@@ -1,7 +1,6 @@
 ---
-// Bezel-free borderless porcelain pedestal (inspired by adsbook.id ShotFrame, adapted to TokoΦ).
-// Retires both the fake macOS 3-dot browser bar and the heavy 6px dark phone bezel: real captures
-// sit intact inside a clean rounded surface with one razor optical edge and ambient depth shadow.
+// A real capture, rounded, with one soft shadow — no browser chrome, no phone bezel, no pedestal
+// behind it and no outline around it.
 import { FILES, type ScreenName } from "../lib/screens";
 
 interface Props {
@@ -12,8 +11,6 @@ interface Props {
   class?: string;
   sizes?: string;
   narrow?: ScreenName;
-  /** Render the floating screenshot directly without adding a second porcelain pedestal (when inside a porcelain container). */
-  bare?: boolean;
   /** Optional editorial micro-caption under the stage. */
   caption?: string;
 }
@@ -25,7 +22,6 @@ const {
   class: className,
   sizes,
   narrow,
-  bare = false,
   caption,
 } = Astro.props;
 const [, large, w, h] = FILES[name];
@@ -35,7 +31,7 @@ const set = (n: ScreenName) => {
 };
 ---
 
-<figure class:list={["shot", `shot-${kind}`, bare && "is-bare", className]}>
+<figure class:list={["shot", `shot-${kind}`, className]}>
   <div class="shot-stage">
     <div class="shot-frame">
       <picture>
@@ -58,38 +54,24 @@ const set = (n: ScreenName) => {
 </figure>
 
 <style>
+  /* One layer only: the capture itself, rounded, lifted by a soft shadow. No porcelain stage behind
+     it and no outline around it (owner 2026-12-18: "kurangi border, line, frame di dalam frame"). */
   .shot {
     margin: 0;
     display: grid;
-    gap: 0.7rem;
+    gap: 0.8rem;
   }
-  .shot-stage {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    border-radius: var(--radius-tile);
-    background:
-      radial-gradient(circle at 50% 25%, rgb(79 70 229 / 0.065), transparent 72%),
-      var(--color-tile);
-    padding: clamp(1.1rem, 2.8vw, 2rem);
-  }
-  .is-bare .shot-stage {
-    padding: 0;
-    background: transparent;
-    border-radius: 0;
-  }
+  .shot-stage { display: flex; justify-content: center; }
   .shot-frame {
     width: 100%;
     overflow: hidden;
     border-radius: 0.9rem;
     background: #ffffff;
-    outline: 1px solid rgb(20 21 42 / 0.08);
-    outline-offset: -1px;
-    box-shadow: var(--shadow-float);
+    box-shadow: 0 1px 2px rgb(20 21 42 / 0.06), var(--shadow-float);
   }
   .shot-phone .shot-frame {
-    max-width: 26rem;
-    border-radius: 1.15rem;
+    max-width: 22rem;
+    border-radius: 1.4rem;
   }
   .shot-frame img {
     display: block;
@@ -104,18 +86,7 @@ const set = (n: ScreenName) => {
     color: var(--color-muted);
   }
 
-  @media (prefers-color-scheme: dark) {
-    .shot-frame {
-      outline-color: rgb(255 255 255 / 0.14);
-    }
-  }
   @media (max-width: 759px) {
-    .shot-stage {
-      border-radius: 1.25rem;
-      padding: 0.9rem;
-    }
-    .shot-phone .shot-frame {
-      max-width: 17.5rem;
-    }
+    .shot-phone .shot-frame { max-width: 17.5rem; }
   }
 </style>

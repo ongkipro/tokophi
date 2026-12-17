@@ -1,11 +1,9 @@
 ---
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import Hero from "../components/home/Hero.astro";
-import HomeBento from "../components/home/HomeBento.astro";
-import ProductShowcase from "../components/home/ProductShowcase.astro";
-import Demo from "../components/home/Demo.astro";
+import OrderStory from "../components/home/OrderStory.astro";
+import Compare from "../components/home/Compare.astro";
 import Closing from "../components/home/Closing.astro";
-import FeeTable from "../components/FeeTable.astro";
 import Pricing from "../components/Pricing.astro";
 import { BILLING } from "@tokophi/lib/billing";
 import { COURIER_COUNT, PRICE } from "../lib/offer";
@@ -13,7 +11,6 @@ import { IDENTITY } from "../lib/identity";
 import { PANDUAN_URL } from "../lib/navigation";
 
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
-const demoUrl = import.meta.env.PUBLIC_DEMO_URL || "https://batiknusantara.tokophi.id";
 const title = `TokoΦ: Toko Online dengan Transfer Langsung, COD & ${COURIER_COUNT} Kurir`;
 const description = `Toko online di alamat sendiri: Transfer Bank langsung ke rekening Anda, COD, plugin QRIS/VA, program afiliasi, dan ${COURIER_COUNT} kurir. Coba gratis ${PRICE.trialDays} hari.`;
 const url = "https://tokophi.com/";
@@ -48,45 +45,32 @@ const jsonLd = {
 };
 ---
 
-{/* Zero-overlap Borderless Gallery homepage: Hero -> 6-pillar bento -> 4-tab real UI gallery ->
-    unified Pricing + transparent Fees -> live Demo -> single Closing band -> bright porcelain Footer. */}
+{/* Homepage, kept short (owner 2026-12-18: "halaman utama kurang simple"): Hero (Φ stage, 100dvh)
+    -> OrderStory (adform.id-style spine: the order flow told on the real Seller screens) ->
+    comparison with marketplace / manual selling -> one price -> closing (the demo lives on /demo/). The feature bento and the fee table live on /fitur and
+    /harga (#biaya); the price block links there. */}
 <MarketingLayout {title} {description} path="/" {jsonLd} mainClass="home-main">
   <Hero {signupUrl} />
-  <HomeBento />
-  <ProductShowcase />
+  <OrderStory />
+  <Compare />
 
   <section class="section pricing-band" id="harga" aria-labelledby="harga-title">
-    <Pricing {signupUrl} />
-    <div class="fees-block" aria-labelledby="fees-title">
-      <h3 id="fees-title" class="fees-heading">Siapa membayar apa.</h3>
-      <p class="fees-sub">Rincian biaya terbuka sejak awal — langganan adalah satu-satunya biaya ke TokoΦ.</p>
-      <div class="fees-wrap"><FeeTable /></div>
-    </div>
+    <Pricing {signupUrl} compact />
+    <p class="fees-link">Ongkir dan biaya COD dibayar pembeli. <a class="text-link" href="/harga/">Rincian harga &amp; biaya</a></p>
   </section>
 
-  <Demo {demoUrl} />
   <Closing {signupUrl} />
 </MarketingLayout>
 
 <style>
-  .fees-block {
-    margin-top: clamp(3.5rem, 6.5vw, 5rem);
-    padding-top: clamp(2.5rem, 5vw, 3.5rem);
-    border-top: var(--hairline-soft);
-  }
-  .fees-heading {
-    font-family: var(--font-serif);
-    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.12;
-  }
-  .fees-sub {
-    margin-top: 0.65rem;
-    max-width: 40rem;
+  .fees-link {
+    justify-content: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin-top: 1.75rem;
     color: var(--color-muted);
     font-size: 0.96875rem;
-    line-height: 1.6;
   }
-  .fees-wrap { margin-top: 1.75rem; }
 </style>

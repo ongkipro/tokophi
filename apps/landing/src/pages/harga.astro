@@ -1,5 +1,6 @@
 ---
 import MarketingLayout from "../layouts/MarketingLayout.astro";
+import BlueprintBackdrop from "../components/BlueprintBackdrop.astro";
 import Pricing from "../components/Pricing.astro";
 import FeeTable from "../components/FeeTable.astro";
 import Closing from "../components/home/Closing.astro";
@@ -32,10 +33,11 @@ const jsonLd = {
 
 <MarketingLayout {title} {description} path="/harga/" {jsonLd}>
   <section class="section pricing-hero" aria-labelledby="harga-title">
+    <BlueprintBackdrop />
     <Pricing {signupUrl} headingLevel="h1" />
   </section>
 
-  <section class="band band-tile" aria-labelledby="fees-title">
+  <section class="band band-tile" id="biaya" aria-labelledby="fees-title">
     <div class="section">
       <h2 id="fees-title" class="h2">Siapa membayar apa.</h2>
       <p class="lede">Biaya ongkir dan COD tampil jelas di checkout. Langganan adalah satu-satunya biaya yang Anda bayarkan ke TokoΦ.</p>
@@ -48,6 +50,6 @@ const jsonLd = {
 </MarketingLayout>
 
 <style>
-  .pricing-hero { padding-top: clamp(2.5rem, 5.5vw, 4.5rem); }
+  .pricing-hero { position: relative; isolation: isolate; padding-top: clamp(3rem, 7vw, 6rem); }
   .fees-wrap { margin-top: clamp(1.75rem, 3.5vw, 2.5rem); }
 </style>

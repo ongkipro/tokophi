@@ -346,3 +346,11 @@ body:not([data-has-sidebar]) .content-panel:has(.tp-footer) { padding-bottom: 0;
 }
 .pagination-links a:hover { border-color: var(--sl-color-accent); }
 .pagination-links .link-title { font-size: var(--sl-text-base); font-weight: 600; line-height: 1.35; }
+
+/* "Di halaman ini" listing only the page's own overview link (no h2/h3 in the article) is noise:
+   hide the desktop rail's list and the mobile bar in that case. */
+starlight-toc:has(> nav > ul > li:only-child):not(:has(li li)),
+mobile-starlight-toc:has(ul > li:only-child):not(:has(li li)) { display: none; }
+/* The mobile bar is position:fixed and Starlight reserves its height; give that space back too. */
+:root:has(mobile-starlight-toc ul > li:only-child):not(:has(mobile-starlight-toc li li)) { --sl-mobile-toc-height: 0rem; }
+

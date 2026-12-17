@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import BlueprintBackdrop from "../components/BlueprintBackdrop.astro";
 import { IDENTITY, IDENTITY_COMPLETE, MISSING_IDENTITY, whatsappDisplay } from "../lib/identity";
 
 // ⚠️ EVERY FACTUAL CLAIM BELOW WAS READ OUT OF THIS CODEBASE, and each one carries the file it
@@ -18,6 +19,19 @@ import { IDENTITY, IDENTITY_COMPLETE, MISSING_IDENTITY, whatsappDisplay } from "
 // There is NO mailer in this product and NO cookie banner, so this document describes neither.
 // If you change what the product collects, change this page in the same commit.
 
+// Table of contents, built from the section headings below (ids + titles must stay in step).
+const toc = [
+  { id: "siapa", n: 1, label: "Siapa yang memproses data Anda" },
+  { id: "data", n: 2, label: "Data yang kami kumpulkan" },
+  { id: "tujuan", n: 3, label: "Untuk apa data itu dipakai" },
+  { id: "berbagi", n: 4, label: "Kepada siapa data dibagikan" },
+  { id: "lokasi", n: 5, label: "Di mana data disimpan" },
+  { id: "retensi", n: 6, label: "Berapa lama disimpan" },
+  { id: "hak", n: 7, label: "Hak Anda" },
+  { id: "perubahan", n: 8, label: "Perubahan kebijakan ini" },
+  { id: "kontak", n: 9, label: "Kontak" },
+];
+
 const title = "Kebijakan Privasi TokoΦ: Data yang Diproses dan Hak Anda";
 const description =
   "Data apa yang diproses TokoΦ, untuk apa, dibagikan ke siapa, dan cara memakai hak Anda menurut UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.";
@@ -25,13 +39,17 @@ const description =
 
 <Base {title} {description} path="/privasi/">
   <div class="shell">
+    <BlueprintBackdrop class="bp-short" />
     <SiteHeader />
 
-    <main class="doc">
+    <main class="legal">
+      <header class="doc legal-head">
+      <p class="legal-kicker">Legal</p>
       <h1>Kebijakan Privasi</h1>
+      <p class="legal-date">Berlaku dan terakhir diperbarui <time datetime="2026-12-18">18 Desember 2026</time></p>
       <p class="doc-lede">
         Halaman ini menjelaskan data pribadi apa yang diproses dalam layanan TokoΦ, untuk keperluan
-        apa, kepada siapa data itu diberikan, dan bagaimana Anda menggunakan hak Anda berdasarkan
+        apa, kepada siapa data itu diberikan, dan bagaimana Anda menggunakan hak Anda berdasarkan{" "}
         <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi</strong>. Identitas
         penyelenggara ada di <a href="#kontak">bagian 9</a>.
       </p>
@@ -64,7 +82,23 @@ const description =
         )
       }
 
-      <h2>1. Siapa yang memproses data Anda</h2>
+        <ul class="legal-key" aria-label="Pokok kebijakan">
+          <li><strong>Data tidak dijual.</strong> Tidak ada email pemasaran.</li>
+          <li><strong>tokophi.com tanpa cookie</strong> dan tanpa analitik pihak ketiga.</li>
+          <li><strong>Pembeli tidak wajib akun.</strong> Data pesanan dikendalikan toko tempat Anda belanja.</li>
+          <li><strong>Server di Singapura.</strong> Hak Anda mengikuti UU PDP.</li>
+        </ul>
+      </header>
+
+      <div class="legal-body">
+        <nav class="toc" aria-label="Daftar isi">
+          <p>Daftar isi</p>
+          <ol>
+            {toc.map((t) => <li><a href={`#${t.id}`}><span>{t.n}</span>{t.label}</a></li>)}
+          </ol>
+        </nav>
+        <article class="doc legal-doc">
+      <h2 id="siapa">1. Siapa yang memproses data Anda</h2>
       <p>
         TokoΦ adalah platform tempat penjual di Indonesia membuat dan mengelola toko online. Ada dua
         peran yang berbeda dan perbedaannya menentukan ke mana Anda mengajukan permintaan:
@@ -83,7 +117,7 @@ const description =
         </li>
       </ul>
 
-      <h2>2. Data yang kami kumpulkan</h2>
+      <h2 id="data">2. Data yang kami kumpulkan</h2>
 
       <h3>a. Saat Anda membuka tokophi.com</h3>
       <p>
@@ -147,7 +181,7 @@ const description =
         </li>
       </ul>
 
-      <h2>3. Untuk apa data itu dipakai</h2>
+      <h2 id="tujuan">3. Untuk apa data itu dipakai</h2>
       <ul>
         <li>Menjalankan layanan: membuat toko, menampilkan katalog, memproses pesanan.</li>
         <li>
@@ -164,7 +198,7 @@ const description =
         pemasaran. TokoΦ tidak memiliki sistem pengiriman email massal.
       </p>
 
-      <h2>4. Kepada siapa data dibagikan</h2>
+      <h2 id="berbagi">4. Kepada siapa data dibagikan</h2>
       <ul>
         <li>
           <strong>Pemilik toko tempat Anda berbelanja</strong>, untuk memproses dan mengirim pesanan
@@ -201,7 +235,7 @@ const description =
         </li>
       </ul>
 
-      <h2>5. Di mana data disimpan</h2>
+      <h2 id="lokasi">5. Di mana data disimpan</h2>
       <p>
         Basis data dan berkas layanan ini berjalan di server yang berlokasi di{" "}
         <strong>Singapura</strong>. Artinya data pribadi Anda diproses di luar wilayah Indonesia.
@@ -209,7 +243,7 @@ const description =
         antara pilihan yang tersedia.
       </p>
 
-      <h2>6. Berapa lama disimpan</h2>
+      <h2 id="retensi">6. Berapa lama disimpan</h2>
       <p>
         Data akun toko disimpan selama toko masih aktif. Data pesanan dan catatan pembayaran
         disimpan lebih lama karena merupakan bukti transaksi yang dibutuhkan untuk penyelesaian
@@ -217,7 +251,7 @@ const description =
         menjadi pesanan tidak dibutuhkan selamanya.
       </p>
 
-      <h2>7. Hak Anda</h2>
+      <h2 id="hak">7. Hak Anda</h2>
       <p>Berdasarkan UU No. 27 Tahun 2022, Anda berhak untuk:</p>
       <ul>
         <li>mengetahui data pribadi apa tentang Anda yang kami proses dan meminta salinannya;</li>
@@ -233,7 +267,7 @@ const description =
         melalui <a href="/kontak/">halaman Kontak</a>.
       </p>
 
-      <h2>8. Perubahan kebijakan ini</h2>
+      <h2 id="perubahan">8. Perubahan kebijakan ini</h2>
       <p>
         Bila cara kerja layanan berubah, halaman ini ikut diperbarui. Perubahan yang berdampak
         besar akan kami sampaikan kepada pemilik toko melalui Dashboard Seller.
@@ -282,8 +316,11 @@ const description =
           </p>
         )
       }
+        </article>
+      </div>
     </main>
 
     <SiteFooter />
   </div>
 </Base>
+

@@ -15,7 +15,7 @@ export const FAQ: readonly Faq[] = [
   },
   {
     q: "Berapa biaya TokoΦ per bulan?",
-    a: `Satu paket dengan semua fitur terbuka: ${PRICE.monthly} per bulan atau ${PRICE.annual} per tahun (setara ${PRICE.annualPerMonth} per bulan, hemat ${PRICE.annualDiscountPct}). Tersedia uji coba gratis ${PRICE.trialDays} hari tanpa kartu kredit, dan TokoΦ tidak memotong komisi dari hasil penjualan Anda.`,
+    a: `Satu paket dengan semua fitur terbuka: ${PRICE.monthly} per bulan atau ${PRICE.annual} per tahun (setara ${PRICE.annualPerMonth} per bulan, hemat ${PRICE.annualDiscountPct}). Tersedia uji coba gratis ${PRICE.trialDays} hari, dan TokoΦ tidak memotong komisi dari hasil penjualan Anda.`,
   },
   {
     q: "Apakah toko online di TokoΦ bisa COD?",

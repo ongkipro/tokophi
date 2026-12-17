@@ -1,0 +1,316 @@
+---
+// The homepage body story (2026-12-18). Structure first read from adform.id (one spine, a node per
+// step, a real screen per step, one floating card), then reworked on the owner's word — "jangan
+// copas, inovasi dan sesuaikan", "buat lebih interaktif, image jangan terlalu besar":
+// an interactive stepper. Left: the five steps on one spine, each a native <details name> (exclusive
+// accordion, no JS) — open one to read it. Right (≥900 px): ONE sticky preview of moderate size that
+// shows the open step's real Seller screen on the hero's golden-ratio rings, with its floating card.
+// Narrow: no preview column; the open step carries its own small screen.
+// Step numbers live only in the nodes (owner: "presisikan atau tidak ada sama sekali").
+// Claims are mechanisms already stated on the site; floating cards repeat the step copy (aria-hidden).
+import Icon from "../Icon.astro";
+import Screen from "../Screen.astro";
+import type { ScreenName } from "../../lib/screens";
+import { COURIER_COUNT } from "../../lib/offer";
+
+type IconName = "layout-template" | "shopping-cart" | "banknote" | "truck" | "megaphone";
+interface Step {
+  title: string;
+  body: string;
+  points: readonly string[];
+  screen: ScreenName;
+  narrow?: ScreenName;
+  phone?: boolean;
+  alt: string;
+  card: { icon: IconName; title: string; note: string };
+}
+
+const steps: readonly Step[] = [
+  {
+    title: "Toko dengan tampilan sendiri.",
+    body: "Susun beranda, kategori, dan halaman produk dari 14 jenis bagian, dengan warna, logo, dan huruf brand Anda. Tanpa coding.",
+    points: ["Pratinjau tampilan desktop dan ponsel", "Tampil di namatoko.tokophi.id atau domain sendiri"],
+    screen: "seller-store-builder",
+    narrow: "seller-store-builder-narrow",
+    alt: "Store Builder TokoΦ menampilkan susunan beranda toko demo dengan daftar bagian yang bisa ditambahkan",
+    card: { icon: "layout-template", title: "14 jenis bagian", note: "Susun beranda tanpa coding" },
+  },
+  {
+    title: "Pembeli checkout tanpa akun.",
+    body: "Dari link iklan, bio, atau chat, pembeli langsung mengisi alamat. Ongkir dihitung dari alamat pickup Anda, lalu pembeli memilih kurir dan cara bayar.",
+    points: ["Transfer Bank, COD, atau QRIS & VA lewat plugin", "Tanpa daftar akun dan tanpa unduh aplikasi"],
+    screen: "storefront-checkout",
+    phone: true,
+    alt: "Checkout toko demo TokoΦ menampilkan pilihan kurir SPX COD, Transfer bank tanpa biaya admin, dan Bayar di Tempat (COD)",
+    card: { icon: "shopping-cart", title: "Ongkir otomatis", note: "Dari alamat pickup Anda" },
+  },
+  {
+    title: "Pembayaran masuk ke rekening Anda.",
+    body: "Transfer Bank masuk langsung ke rekening toko; tandai lunas sekali klik. Pesanan COD dibayar saat paket tiba.",
+    points: ["Filter per status, kurir, dan metode bayar", "Ringkasan omzet 30 hari di menu Keuangan"],
+    screen: "seller-pesanan",
+    alt: "Halaman Pesanan Saya di Dashboard Seller TokoΦ menampilkan daftar pesanan Transfer Bank dan lencana komisi afiliasi",
+    card: { icon: "banknote", title: "Tandai lunas", note: "Konfirmasi Transfer Bank sekali klik" },
+  },
+  {
+    title: "Booking kurir sekaligus, resi terisi sendiri.",
+    body: "Pilih pesanan siap kirim, booking ke kurir yang dipilih pembeli, lalu cetak label thermal. Nomor resi dan status pengiriman diperbarui otomatis.",
+    points: [`${COURIER_COUNT} kurir ekspedisi`, "Pembatalan dan retur tercatat di riwayat pesanan"],
+    screen: "seller-pengiriman-massal",
+    alt: "Halaman Pengiriman Massal di Dashboard Seller TokoΦ untuk booking kurir, ambil resi, dan cetak label thermal",
+    card: { icon: "truck", title: "Resi otomatis", note: "Label thermal siap cetak" },
+  },
+  {
+    title: "Tahu pesanan mana yang datang dari iklan.",
+    body: "Pixel dan konversi server untuk Meta, TikTok, dan Google dihitung dari pesanan toko Anda sendiri. Buka program afiliasi agar kreator ikut menjual.",
+    points: ["Setujui afiliator dan atur persentase komisi", "Unduh laporan komisi dalam CSV"],
+    screen: "seller-affiliate",
+    alt: "Halaman Affiliate di Dashboard Seller TokoΦ: ringkasan afiliator aktif, pendaftar menunggu, dan komisi siap dibayar",
+    card: { icon: "megaphone", title: "Meta · TikTok · Google", note: "Dari data pesanan toko" },
+  },
+] as const;
+---
+
+<section class="story band bp-sheet" id="cara-kerja" aria-labelledby="story-title">
+  <div class="story-head">
+    <h2 id="story-title" class="h2">Dari klik iklan sampai paket terkirim.</h2>
+    <p class="lede">Satu alur di satu Dashboard Seller. Pilih langkahnya untuk melihat layar aslinya.</p>
+  </div>
+
+  <div class="story-grid">
+    <div class="steps">
+      {steps.map((s, i) => (
+        <details class="step" name="story-step" data-i={i} open={i === 0}>
+          <summary>
+            <span class="node" aria-hidden="true">{i + 1}</span>
+            <span class="s-title">{s.title}</span>
+            <span class="s-chev" aria-hidden="true"><Icon name="chevron-down" size={18} /></span>
+          </summary>
+          <div class="s-body">
+            <p>{s.body}</p>
+            <ul>
+              {s.points.map((pt) => <li><Icon name="check" size={16} /><span>{pt}</span></li>)}
+            </ul>
+            <div class:list={["s-media", s.phone && "is-phone"]}>
+              <Screen name={s.narrow ?? s.screen} kind={s.phone ? "phone" : "desktop"} alt={s.alt} sizes="(max-width: 899px) 80vw, 1px" />
+            </div>
+          </div>
+        </details>
+      ))}
+    </div>
+
+    <div class="preview">
+      <svg class="rings" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+        <circle cx="200" cy="200" r="196" />
+        <circle cx="200" cy="200" r="121.1" />
+        <circle cx="200" cy="200" r="74.9" />
+        <line x1="0" y1="200" x2="400" y2="200" />
+        <line x1="200" y1="0" x2="200" y2="400" />
+      </svg>
+      {steps.map((s, i) => (
+        <figure class:list={["pv", s.phone && "is-phone"]} data-i={i}>
+          <Screen name={s.screen} kind={s.phone ? "phone" : "desktop"} alt={s.alt} sizes={s.phone ? "260px" : "(min-width: 900px) 520px, 1px"} />
+          <div class="card" aria-hidden="true">
+            <span class="card-icon"><Icon name={s.card.icon} size={18} /></span>
+            <span class="card-text"><b>{s.card.title}</b><span>{s.card.note}</span></span>
+          </div>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .story {
+    padding-block: clamp(4rem, 8vw, 6.5rem);
+    scroll-margin-top: 4.75rem;
+    /* No ruler here (owner); the grid fades in from the canvas so hero and story meet without a seam. */
+    background-image:
+      linear-gradient(var(--color-canvas), rgb(255 255 255 / 0) 10rem),
+      linear-gradient(var(--bp-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bp-major) 1px, transparent 1px),
+      linear-gradient(var(--bp-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bp-line) 1px, transparent 1px);
+    background-size: 100% 100%, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    background-repeat: no-repeat, repeat, repeat, repeat, repeat;
+  }
+  .story-head { max-width: 40rem; margin-inline: auto; text-align: center; }
+  .story-head .lede { margin-inline: auto; }
+
+  .story-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(2.5rem, 6vw, 5.5rem);
+    align-items: start;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  /* ── Steps on one spine ────────────────────────────────────────────────── */
+  .steps { --node: 2.5rem; position: relative; display: grid; gap: 0.35rem; }
+  .steps::before {
+    content: "";
+    position: absolute;
+    top: 1.5rem;
+    bottom: 1.5rem;
+    left: calc(0.75rem + var(--node) / 2 - 1px);
+    width: 2px;
+    border-radius: 2px;
+    background: rgb(79 70 229 / 0.16);
+  }
+  .step {
+    position: relative;
+    border-radius: 1.1rem;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .step[open] {
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px rgb(79 70 229 / 0.1), 0 18px 40px -24px rgb(20 21 42 / 0.3);
+  }
+  summary {
+    display: grid;
+    grid-template-columns: var(--node) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    border-radius: 1.1rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--color-primary-ink); outline-offset: 2px; }
+  .node {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--node);
+    height: var(--node);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-primary-ink);
+    box-shadow: inset 0 0 0 1.5px rgb(79 70 229 / 0.35);
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .step[open] .node {
+    background: var(--color-primary);
+    color: #fff;
+    box-shadow: 0 0 0 5px rgb(79 70 229 / 0.14);
+  }
+  .s-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.1rem, 1rem + 0.45vw, 1.3rem);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--color-muted);
+    transition: color 0.2s ease;
+  }
+  summary:hover .s-title, .step[open] .s-title { color: var(--color-ink); }
+  .s-chev { color: var(--color-muted); transition: rotate 0.2s ease; }
+  .step[open] .s-chev { rotate: 180deg; color: var(--color-primary-ink); }
+
+  .s-body {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0 1.25rem 1.25rem calc(0.75rem + var(--node) + 1rem);
+  }
+  .s-body p { color: var(--color-muted); font-size: 1rem; line-height: 1.65; }
+  .s-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+  .s-body li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.9375rem; line-height: 1.5; }
+  .s-body li :global(svg) { flex: none; margin-top: 0.2rem; color: var(--color-primary-ink); }
+  .s-media { display: none; }
+
+  /* ── Preview: one moderate, sticky screen for the open step ────────────── */
+  .preview {
+    position: sticky;
+    top: 6.5rem;
+    display: grid;
+    place-items: center;
+    min-height: 26rem;
+    isolation: isolate;
+  }
+  .rings {
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: min(115%, 34rem);
+    translate: -50% -50%;
+    fill: none;
+    stroke: rgb(79 70 229 / 0.16);
+    stroke-width: 1;
+    overflow: visible;
+  }
+  .rings circle { stroke-dasharray: 3 7; }
+  .pv {
+    grid-area: 1 / 1;
+    position: relative;
+    margin: 0;
+    width: min(100%, 32rem);
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 0.75rem;
+    transition: opacity 0.35s ease, translate 0.35s ease, visibility 0s linear 0.35s;
+  }
+  .pv.is-phone { width: min(100%, 16rem); }
+  .story:has(.step[data-i="0"][open]) .pv[data-i="0"],
+  .story:has(.step[data-i="1"][open]) .pv[data-i="1"],
+  .story:has(.step[data-i="2"][open]) .pv[data-i="2"],
+  .story:has(.step[data-i="3"][open]) .pv[data-i="3"],
+  .story:has(.step[data-i="4"][open]) .pv[data-i="4"],
+  .story:not(:has(.step[open])) .pv[data-i="0"] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 0.35s ease, translate 0.35s ease, visibility 0s;
+  }
+  .card {
+    position: absolute;
+    left: -1.25rem;
+    bottom: -1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.9rem 0.6rem 0.6rem;
+    border-radius: 1rem;
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px rgb(79 70 229 / 0.1), 0 18px 40px -18px rgb(20 21 42 / 0.35);
+  }
+  .card-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 0.7rem;
+    background: var(--color-primary);
+    color: #fff;
+  }
+  .card-text { display: grid; gap: 0.1rem; }
+  .card-text b { color: var(--color-ink); font-size: 0.9375rem; font-weight: 650; white-space: nowrap; }
+  .card-text span { color: var(--color-muted); font-size: 0.8125rem; white-space: nowrap; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .step[open] .s-body { animation: step-open 0.3s ease both; }
+    .rings { animation: story-rings 60s linear infinite; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pv, .step, .node, .s-title, .s-chev { transition: none; }
+  }
+  @keyframes step-open { from { opacity: 0; translate: 0 -0.35rem; } }
+  @keyframes story-rings { to { rotate: 360deg; } }
+
+  /* ── Narrow: the accordion alone; the open step shows its own small screen ── */
+  @media (max-width: 899px) {
+    .story-head { text-align: left; margin-inline: 0; }
+    .story-head .lede { margin-inline: 0; }
+    .story-grid { grid-template-columns: 1fr; }
+    .preview { display: none; }
+    .s-body { padding: 0 1rem 1.1rem; }
+    .s-media { display: block; width: min(100%, 24rem); margin-top: 0.5rem; }
+    .s-media.is-phone { width: min(100%, 14rem); }
+  }
+</style>

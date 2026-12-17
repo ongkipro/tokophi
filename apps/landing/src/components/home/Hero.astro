@@ -1,90 +1,258 @@
 ---
+// Hero (2026-12-18). Composition from adsbook.id's first viewport (owner: "referensi adsbook.id itu
+// sempurnakan"): the brand mark centred, what the product joins flowing into it, short centred copy
+// underneath. Owner refinements the same day: full viewport and adaptive on mobile; "simple aja,
+// animasi dimaksimalkan"; header + hero on a blueprint sheet with rulers; Φ flat, no plinth.
+//
+// Built in SVG + CSS only (0 KB JS). The Φ is the logo's own outline (LogoMark). Around it: the
+// drafting construction — two circles in the golden ratio (r and r/φ) and the axes — and six capability tokens
+// whose streams run into Φ, one lit at a time. The blueprint sheet behind it and the header is the
+// shared BlueprintBackdrop (every marketing page opens on it).
+//
+// Adaptive: the hero is 100svh minus the header and the stage's WIDTH follows the height left after
+// the copy. Wide = 2:1 stage, narrow = its own near-square stage with the tokens orbiting Φ. Tokens
+// size off the stage (container units, 12 px floor). The H1 is the LCP element; the stage is
+// aria-hidden because the lede says the same things in words.
 import Icon from "../Icon.astro";
-import Screen from "../Screen.astro";
-import PhiOrnament from "../PhiOrnament.astro";
+import LogoMark from "../LogoMark.astro";
+import BlueprintBackdrop from "../BlueprintBackdrop.astro";
 import { COURIER_COUNT, PRICE } from "../../lib/offer";
 
 interface Props { signupUrl: string }
 const { signupUrl } = Astro.props;
+
+// Anchor points: desktop in a 1200×600 viewBox, mobile in 600×640. The HTML pills use the same
+// numbers as percentages so a pill always sits on the end of its stream.
+const TOKENS = [
+  { label: "Transfer Bank", icon: "banknote" as const, x: 200, y: 130, mx: 125, my: 60, d: "M200 130Q440 130 600 300", md: "M125 60Q230 60 300 300" },
+  { label: "QRIS & VA", icon: "qr-code" as const, x: 150, y: 300, mx: 90, my: 300, d: "M150 300Q420 300 600 300", md: "M90 300Q216 300 300 300" },
+  { label: "COD", icon: "wallet" as const, x: 215, y: 470, mx: 470, my: 60, d: "M215 470Q446 470 600 300", md: "M470 60Q368 60 300 300" },
+  { label: "Meta · TikTok · Google", icon: "megaphone" as const, x: 990, y: 130, mx: 445, my: 575, d: "M990 130Q756 130 600 300", md: "M445 575Q358 575 300 300" },
+  { label: "Store Builder", icon: "layout-template" as const, x: 1050, y: 300, mx: 130, my: 575, d: "M1050 300Q780 300 600 300", md: "M130 575Q232 575 300 300" },
+  { label: `${COURIER_COUNT} kurir`, icon: "truck" as const, x: 985, y: 470, mx: 510, my: 300, d: "M985 470Q754 470 600 300", md: "M510 300Q384 300 300 300" }
+];
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 ---
 
 <section class="hero" aria-labelledby="hero-title">
-  <PhiOrnament class="hero-phi" />
-  <div class="hero-copy">
-    <h1 id="hero-title" class="hero-title">
-      Toko online lengkap, dari pembayaran sampai pengiriman.
-    </h1>
-    <p class="hero-lede">
-      Buka toko di alamat sendiri, terima pembayaran langsung ke akun Anda, dan kirim lewat {COURIER_COUNT} kurir dari satu Dashboard Seller.
-    </p>
-    <div class="hero-actions">
-      <a href={signupUrl} class="btn btn-primary btn-lg">Coba gratis {PRICE.trialDays} hari</a>
-      <a href="#demo" class="btn btn-ghost btn-lg">Lihat toko demo</a>
-    </div>
-    <ul class="hero-terms">
-      <li><Icon name="check" size={16} />Setelah uji coba {PRICE.monthly}/bulan, atau hemat {PRICE.annualDiscountPct} dengan bayar tahunan</li>
-      <li><Icon name="check" size={16} />Tanpa kartu kredit · 0% komisi dari hasil penjualan</li>
+  <BlueprintBackdrop />
+
+  <div class="stage" aria-hidden="true">
+    <svg class="stage-svg stage-wide" viewBox="0 0 1200 600" focusable="false">
+      <g class="construct">
+        <line x1="250" y1="300" x2="950" y2="300" />
+        <line x1="600" y1="20" x2="600" y2="580" />
+        <circle class="c-outer" cx="600" cy="300" r="250" />
+        <circle cx="600" cy="300" r="154.5" />
+      </g>
+      <g>
+        {TOKENS.map((t, i) => (
+          <g class={`stream s${i}`}>
+            <path class="stream-base" d={t.d} />
+            <path class="stream-flow" d={t.d} />
+          </g>
+        ))}
+      </g>
+    </svg>
+
+    <svg class="stage-svg stage-narrow" viewBox="0 0 600 640" focusable="false">
+      <g class="construct">
+        <line x1="40" y1="300" x2="560" y2="300" />
+        <line x1="300" y1="30" x2="300" y2="610" />
+        <circle class="c-outer" cx="300" cy="300" r="200" />
+        <circle cx="300" cy="300" r="123.6" />
+      </g>
+      <g>
+        {TOKENS.map((t, i) => (
+          <g class={`stream s${i}`}>
+            <path class="stream-base" d={t.md} />
+            <path class="stream-flow" d={t.md} />
+          </g>
+        ))}
+      </g>
+    </svg>
+
+    <div class="mark"><LogoMark /></div>
+
+    <ul class="tokens">
+      {TOKENS.map((t, i) => (
+        <li class={`token t${i}`} style={`--x:${pct(t.x, 1200)};--y:${pct(t.y, 600)};--mx:${pct(t.mx, 600)};--my:${pct(t.my, 640)}`}>
+          <Icon name={t.icon} size={16} />
+          <span>{t.label}</span>
+        </li>
+      ))}
     </ul>
   </div>
 
-  <div class="hero-media">
-    <Screen
-      name="seller-produk"
-      alt="Dashboard Seller TokoΦ: daftar produk toko demo Batik Nusantara dengan harga, stok, dan status"
-      loading="eager"
-      bare
-      narrow="seller-produk-narrow"
-      sizes="(min-width: 1024px) 58vw, 94vw"
-    />
+  <div class="hero-copy">
+    <h1 id="hero-title" class="hero-title">Jualan online, <span class="accent">dari bayar sampai kirim.</span></h1>
+    <p class="hero-lede">Toko di alamat sendiri, Transfer Bank dan COD, ongkir dan resi otomatis dari {COURIER_COUNT} kurir.</p>
+    <div class="hero-actions">
+      <a href={signupUrl} class="btn btn-primary btn-lg">
+        Coba gratis {PRICE.trialDays} hari
+        <span class="btn-chip" aria-hidden="true"><Icon name="arrow-right" size={16} /></span>
+      </a>
+      <a href="/demo/" class="btn btn-ghost btn-lg">Lihat toko demo</a>
+    </div>
+    <p class="hero-terms">Lalu {PRICE.monthly}/bulan · 0% komisi penjualan</p>
   </div>
 </section>
 
 <style>
+  /* ── Frame: exactly one viewport under the sticky header ───────────────── */
   .hero {
+    --copy-h: 20.5rem; /* 2-line H1 + 2-line lede + buttons + terms + padding */
     position: relative;
     isolation: isolate;
+    min-height: calc(100svh - var(--header-h));
     display: grid;
-    grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
-    align-items: center;
-    gap: clamp(2rem, 4.5vw, 3.75rem);
-    padding-block: clamp(2rem, 4.5vw, 3.75rem) clamp(1.25rem, 3vw, 2.25rem);
+    align-content: center;
+    justify-items: center;
+    padding-block: 0.5rem 2rem;
+    text-align: center;
   }
+
+  /* ── Stage: its width follows the height that is left ──────────────────── */
+  .stage {
+    position: relative;
+    width: min(100%, 72rem, max(24rem, calc((100svh - var(--header-h) - var(--copy-h)) * 2)));
+    aspect-ratio: 2 / 1;
+    margin-bottom: -1%;
+    container-type: inline-size;
+  }
+  .stage-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .stage-narrow { display: none; }
+  .construct { fill: none; stroke: rgb(79 70 229 / 0.22); stroke-width: 1; }
+  .construct circle { stroke-dasharray: 3 7; }
+  .stream-base { fill: none; stroke: rgb(79 70 229 / 0.14); stroke-width: 1.25; }
+  .stream-flow {
+    fill: none;
+    stroke: #4f46e5;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 4 14;
+    opacity: 0;
+  }
+  /* Φ: the logo's own outline, flat on the sheet, centred on the construction. */
+  .mark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: 62%;
+    translate: -50% -50%;
+    color: var(--color-primary);
+    filter: drop-shadow(0 0 22px #fbfbff) drop-shadow(0 0 8px #fbfbff);
+  }
+  .mark :global(svg) { display: block; height: 100%; width: auto; }
+
+  .tokens { list-style: none; margin: 0; padding: 0; }
+  .token {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    translate: -50% -50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.55em 1em;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgb(79 70 229 / 0.1), 0 10px 24px -14px rgb(20 21 42 / 0.3);
+    color: var(--color-muted);
+    font-size: clamp(0.75rem, 1.3cqi, 0.9375rem);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .token :global(svg) { flex: none; width: 1.15em; height: 1.15em; color: var(--color-primary-ink); }
+
+  /* ── Copy ──────────────────────────────────────────────────────────────── */
+  .hero-copy { position: relative; display: grid; justify-items: center; max-width: 48rem; }
   .hero-title {
     font-family: var(--font-serif);
-    font-size: min(var(--fs-display), 3.15rem);
+    font-size: clamp(2.1rem, 1.2rem + 2.6vw, 3.4rem);
     font-weight: 600;
     letter-spacing: -0.02em;
-    line-height: 1.05;
+    line-height: 1.06;
     text-wrap: balance;
   }
+  .accent { color: var(--color-primary); }
   .hero-lede {
-    margin-top: 1.15rem;
+    margin-top: 0.9rem;
     max-width: 34rem;
     color: var(--color-muted);
     font-size: var(--fs-lede);
-    line-height: 1.65;
+    line-height: 1.55;
+    text-wrap: balance;
   }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
-  .hero-terms { display: grid; gap: 0.45rem; margin-top: 1.35rem; color: var(--color-muted); font-size: 0.9rem; }
-  .hero-terms li { display: flex; align-items: flex-start; gap: 0.5rem; }
-  .hero-terms :global(svg) { flex: none; margin-top: 0.2rem; color: var(--color-primary-ink); }
+  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
+  .btn-chip {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-right: -0.55rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .hero-terms { margin-top: 0.9rem; color: var(--color-muted); font-size: 0.875rem; }
 
-  .hero-media { position: relative; min-width: 0; }
-  .hero > :global(.hero-phi) {
-    position: absolute;
-    z-index: -1;
-    top: 1%;
-    right: -1%;
-    width: 51%;
-    color: var(--color-primary);
-    opacity: 0.12;
+  /* ── Motion: streams flow into Φ in turn, the construction turns, Φ breathes ── */
+  @media (prefers-reduced-motion: no-preference) {
+    .stream-flow { animation: hero-flow 1.2s linear infinite, hero-stream-on 12s ease-in-out infinite; }
+    .token { animation: hero-token-on 12s ease-in-out infinite; }
+    .c-outer { animation: hero-ring 40s linear infinite; }
+    .mark { animation: hero-breathe 6s ease-in-out infinite alternate; }
+    /* Stream i and token i share a phase: lit for 2 s each, in turn. */
+    .s1 .stream-flow { animation-delay: 0s, -10s; }
+    .s2 .stream-flow { animation-delay: 0s, -8s; }
+    .s3 .stream-flow { animation-delay: 0s, -6s; }
+    .s4 .stream-flow { animation-delay: 0s, -4s; }
+    .s5 .stream-flow { animation-delay: 0s, -2s; }
+    .t1 { animation-delay: -10s; }
+    .t2 { animation-delay: -8s; }
+    .t3 { animation-delay: -6s; }
+    .t4 { animation-delay: -4s; }
+    .t5 { animation-delay: -2s; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .stream-flow { opacity: 0.35; }
+  }
+  @keyframes hero-flow { to { stroke-dashoffset: -36; } }
+  @keyframes hero-stream-on {
+    0%, 15% { opacity: 1; }
+    19%, 96% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes hero-token-on {
+    0%, 15% { color: var(--color-ink); box-shadow: 0 0 0 2px var(--color-primary), 0 14px 30px -12px rgb(79 70 229 / 0.45); }
+    19%, 96% { color: var(--color-muted); box-shadow: 0 0 0 1px rgb(79 70 229 / 0.1), 0 10px 24px -14px rgb(20 21 42 / 0.3); }
+    100% { color: var(--color-ink); box-shadow: 0 0 0 2px var(--color-primary), 0 14px 30px -12px rgb(79 70 229 / 0.45); }
+  }
+  @keyframes hero-ring { to { stroke-dashoffset: -400; } }
+  @keyframes hero-breathe { from { scale: 1; } to { scale: 1.035; } }
 
-  @media (max-width: 1023px) {
-    .hero { grid-template-columns: 1fr; padding-block: 2rem 2.75rem; }
-    .hero > :global(.hero-phi) { display: none; }
-  }
-  @media (max-width: 479px) {
+  /* ── Narrow: near-square stage, tokens orbit Φ ─────────────────────────── */
+  @media (max-width: 759px) {
+    .hero {
+      --copy-h: 19.5rem; /* 2–3 line H1, 3-line lede, stacked buttons, terms */
+      padding-block: 0.25rem 1.5rem;
+    }
+    .stage {
+      width: min(100%, 28rem, max(18rem, calc((100svh - var(--header-h) - var(--copy-h)) * 0.9375)));
+      aspect-ratio: 600 / 640;
+      margin-bottom: 0.5rem;
+    }
+    .stage-wide { display: none; }
+    .stage-narrow { display: block; }
+    .mark { top: 46.875%; height: 47%; }
+    .token {
+      left: var(--mx);
+      top: var(--my);
+      gap: 0.3em;
+      padding: 0.4em 0.7em;
+      font-size: 0.75rem;
+    }
+    .hero-actions { width: 100%; margin-top: 1.25rem; }
     .hero-actions :global(.btn) { flex: 1 1 100%; }
   }
 </style>
