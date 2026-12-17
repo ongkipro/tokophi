@@ -1,96 +1,56 @@
 # Architecture — tokophi
 
-Updated: 2026-09-11
-Expected stack: Existing repository — npm-workspaces monorepo: Next.js (admin, super-admin) + Astro SSR (storefront) + static Astro (landing) over PostgreSQL 16 / Drizzle
+Updated: 2026-12-18
+Expected stack: Existing repository — npm-workspaces monorepo: Next.js 16 (Seller, Super Admin) + Astro 7 SSR (Storefront, Account, Affiliate) + Astro 7 static (Landing, Panduan docs) over PostgreSQL 16 / Drizzle
 
-> **This is the RECORD of what is built, not the design.** It is a one-screen index; every section
-> points at the document that owns the detail. Design and rationale: `specs/docs/ARCHITECTURE.md`,
-> `specs/PRD.md`, `specs/decisions/`. Every count below was read off disk on 2026-09-11 (the
-> command is named beside it); re-derive, never copy.
+> **This is the RECORD of what is built, not the design.** Design rationale and edges live in `specs/docs/ARCHITECTURE.md`, `specs/docs/SYSTEM_MAP.md`, `specs/PRD.md`, and `specs/decisions/`. Machine-checked code index: [`CODEMAP.md`](CODEMAP.md). Schema counts: [`specs/docs/SCHEMA.md`](specs/docs/SCHEMA.md).
 
 ## Selected capabilities
 
 | Capability | Decision | Proven operational |
 |---|---|---|
-| Database | PostgreSQL 16 + Drizzle (`packages/db`), RLS on store-scoped tables | Yes — `npm run verify-rls -w @tokophi/db` → `RLS verified` (2026-09-08) |
-| Authentication | Local email/password (scrypt) → jose JWT in httpOnly `session` cookie; RBAC (`lib/rbac.ts`) + RLS | Yes — live logins on `app.` / `rich.` since 2026-07-13 |
-| Deployment target | Self-hosted: Cloudflare → Coolify/Traefik → Docker Compose on one Vultr VPS | Yes — live on `tokophi.com` since 2026-07-13 (`specs/docs/DEPLOY.md`) |
+| Database | PostgreSQL 16 + Drizzle (`packages/db`), RLS on store-scoped tables | Yes — `npm run verify-rls -w @tokophi/db` & `verify-rls-app` run in CI; schema head `0137` (`specs/docs/SCHEMA.md`) |
+| Authentication | Seller: scrypt + jose HS256 JWT + optional TOTP / Google OAuth; Super Admin: `platform_admins` rank per request; Buyer: Google OAuth (`apps/account`, dormant); Affiliate: email/password + Cloudflare Email reset (`apps/affiliate`) | Yes — live in production (`app.`, `rich.`, `affiliate.`); `account.` deployed dormant (503) |
+| Payments & Shipping | **Seller-Owned Money (`ADR 0023`)** & **Mengantar-only (`SOM-9`)**: direct bank transfer, opt-in BYOK payment plugins (`/plugin`), per-store Mengantar accounts (`SOM-7/8`), frozen read-only ledger (`SOM-6a`); platform AutoLaris for subscriptions only (`SOM-5`) | Yes — live on `tokophi.com`; Mengantar partner webhook (`0137`) deployed dormant awaiting Webhook Secret |
+| Deployment target | Self-hosted: Cloudflare (edge/WAF/Email/SaaS) → Coolify/Traefik → Docker Compose (`docker-compose.coolify.yml`) on dedicated Vultr Singapore host (`ongkipro/tokophi-internal`) | Yes — live since 2026-07-13; dedicated host since 2026-11-01 (`specs/docs/DEPLOY.md`) |
 
 ## Current system
 
-**Monorepo (4 surfaces, 2 shared packages + db).** `apps/admin` = the merchant's **Seller** panel
-(`app.tokophi.com`); `apps/super-admin` = the platform control plane (`rich.tokophi.com`);
-`apps/storefront` = one multi-tenant Astro SSR container, tenant resolved from the `Host` header in
-`src/middleware.ts` (ADR 0009) → `<slug>.tokophi.id` (canonical) with `<slug>.tokophi.com` redirecting;
-`apps/landing` = static apex. Shared: `packages/ui`, `packages/lib` (formatters, billing, fees,
-password mint, KiriminAja/AutoLaris clients), `packages/db`. Route-level map of all four surfaces:
-**`specs/docs/PAGE_MAP.md`** (generated, `node scripts/gen-page-map.mjs`); concern-level map:
-`specs/docs/CODE_MAP.md`, `specs/docs/SYSTEM_MAP.md`.
+**Monorepo (7 deployable surfaces, 4 shared packages).**
+- `apps/admin` (`@tokophi/admin`, `app.tokophi.com`): Next.js 16 Seller panel + hosts all `/api/public/*`, `/api/cron/*`, `/api/health/env`, and `/api/uploads/*` endpoints.
+- `apps/super-admin` (`@tokophi/super-admin`, `rich.tokophi.com`): Next.js 16 platform control plane.
+- `apps/storefront` (`@tokophi/storefront`, `<slug>.tokophi.id` + custom domains): one Astro 7 SSR container resolving tenant from the `Host` header in `src/middleware.ts` (`ADR 0009`); `<slug>.tokophi.com` 301s to `.tokophi.id`.
+- `apps/landing` (`@tokophi/landing`, `tokophi.com`): Astro 7 static front door with zero DB dependency.
+- `apps/docs` (`@tokophi/docs`, `panduan.tokophi.com`): Astro 7 + Starlight 0.42 static Seller guide (`PANDUAN_SPEC.md`).
+- `apps/affiliate` (`@tokophi/affiliate`, `affiliate.tokophi.com`): Astro 7 SSR affiliate portal (`ADR 0022`), self-service email password reset (`0136`).
+- `apps/account` (`@tokophi/account`, `account.tokophi.com`): Astro 7 SSR `Akun TokoΦ` buyer order hub (`ADR 0016`), deployed dormant (`503` until `BUYER-ACCOUNT-ENABLE`).
+- Shared packages: `packages/db` (`@tokophi/db`), `packages/lib` (`@tokophi/lib`), `packages/ui` (`@tokophi/ui`, shadcn on Base UI + `@tokophi/ui/admin/*` + `design/admin-contract.json`), `packages/sections` (`@tokophi/sections`).
+- Route & concern maps: [`CODEMAP.md`](CODEMAP.md), [`specs/docs/PAGE_MAP.md`](specs/docs/PAGE_MAP.md) (generated), [`specs/docs/CODE_MAP.md`](specs/docs/CODE_MAP.md), [`specs/docs/SYSTEM_MAP.md`](specs/docs/SYSTEM_MAP.md).
 
-**Data layer.** `packages/db/src/schema.ts` → **83 `pgTable`s**; `drizzle/meta/_journal.json` →
-**109 migrations, `0000_familiar_sugar_man` … `0108_order_ship_kelurahan`** (⚠️ hand-written — `npm run
-generate` diffs against a snapshot frozen at `0095` and emits a batch-aborting migration; AGENTS.md). Money is `bigint` IDR.
-Two pools (`packages/db/src/client.ts`): `db` = owner (`DATABASE_URL`), `appDb` = restricted
-(`APP_DATABASE_URL`, role proved against `pg_roles` when `DATABASE_RUNTIME_ROLE=app`), and
-`withTenant()` / `withCurrentTenant()` (`apps/admin/lib/tenant.ts`) are `appDb`'s only callers — they
-set `app.store_id` and `SET LOCAL ROLE tokophi_app` so RLS policies apply. Verifier output today:
-`store-scoped tables with RLS: 54/55` (exception `platform_activity`), `11 un-RLS'd child tables, all
-reviewed`. Annotated catalog: `specs/docs/SCHEMA.md`. Ledger/balance invariants: AGENTS.md "Order
-lifecycle" + `npm run verify-ledger -w @tokophi/db`.
+**Data layer.** Canonical schema in `packages/db/src/schema.ts` and hand-written idempotent migrations in `packages/db/drizzle/` (live counts in `specs/docs/SCHEMA.md`; never `npm run generate`). Money is `bigint` IDR (`_idr`). Two connection pools in `packages/db/src/client.ts` (`planPools()` in `db-identity.ts`):
+- `db`: owner-mode pool (`DATABASE_URL`, backed in production by `PLATFORM_DATABASE_URL` = `tokophi_platform`, non-superuser with `BYPASSRLS` and no DDL privileges) for auth pre-session reads, `api/public/**`, cron sweeps, provisioning, Super Admin, Storefront, Account, and Affiliate.
+- `appDb`: restricted pool (`APP_DATABASE_URL` = `tokophi_app`, non-superuser, no `BYPASSRLS`), enabled on `admin` via `DATABASE_RUNTIME_ROLE=app` and used exclusively by `withTenant()` / `withCurrentTenant()` (`SET LOCAL ROLE tokophi_app` + `app.store_id` GUC). Identity is verified against `pg_roles` once at startup before serving.
 
-**Identity.** Merchant: `apps/admin/lib/auth.ts` (`SESSION_COOKIE = "session"`, JWT signed with
-`AUTH_SECRET`), edge `middleware.ts` checks the cookie, `store_users.role` re-read per request; RBAC
-capability matrix `lib/rbac-policy.ts`. Platform: `apps/super-admin/lib/platform-session.ts` — rank
-comes from `platform_admins` on every request, never the cookie; `platform-rank.ts` ladder
-`support < admin < owner`; per-route floor `lib/route-roles.ts`. Impersonation = one-time exchange via
-`impersonation_grants` (migration 0098). Boundaries, rate limits, known gaps: **`specs/docs/SECURITY.md`**.
+**Identity & authorization.** Merchant: `apps/admin/lib/auth.ts` (`session` cookie, `store_users.role` re-read per request) + `requireCapability()` (`lib/rbac.ts`, `lib/rbac-policy.ts`). Platform: `apps/super-admin/lib/platform-session.ts` (`platform_admins` rank re-read per request, `support < admin < owner`, `platformRouteGate()` + `platformGate()`). Impersonation: one-time 256-bit exchange via `impersonation_grants` (`0098`). Buyer (`apps/account`): Google OAuth + `buyer_sessions`. Affiliate (`apps/affiliate`): scrypt + `affiliate_sessions` (`0125`) + email reset tokens (`0136`).
 
-**Providers (platform-managed, brands hidden from merchants — ADR 0004).** Shipping + COD:
-KiriminAja (`packages/lib/src/kiriminaja.ts`; `KIRIMINAJA_ENV` defaults to sandbox **and production
-still runs sandbox** — every live ongkir is a sandbox figure until Task 8.9's first real booking; quote =
-`apps/admin/lib/shipping-quote.ts`; COD decision = `apps/admin/lib/cod.ts`; village ids in BOTH id
-spaces — Kemendagri `kelurahan.id` for postcodes, courier `kelurahan.ka_kelurahan_id` for bookings,
-74 017/78 764 filled by `packages/db/scripts/build-ka-kelurahan-ids.mjs`; contract notes
-`specs/docs/KIRIMINAJA.md`). Client-facing labels never name a provider: `@tokophi/lib/provider-label`
-(`TokoΦ Kirim` / `TokoΦ Bayar`), guarded repo-wide by `provider-label.test.ts`. Payments: AutoLaris
-(`packages/lib/src/autolaris.ts`, `pay-callback.ts`); fee schedule enforced at `/api/public/order`
-(`payment-fees.ts`). Money map: **`specs/docs/FINANCE.md`**. Flows: `specs/docs/FLOWS.md` §5, §8.
+**Providers & money (`ADR 0021`, `ADR 0023`).**
+- Shipping + COD: Mengantar-only via per-store Mengantar seller accounts (`packages/db/src/mengantar-account.ts`, `packages/lib/src/mengantar*.ts`, `apps/admin/lib/shipping-quote.ts`, `apps/admin/lib/cod.ts`, `apps/admin/lib/mengantar-shipping.ts`, `apps/admin/lib/mengantar-tracking.ts`), Partner API 2.2 webhook (`/api/public/mengantar/webhook`, `0137`). KiriminAja runtime was removed in `SOM-9`; static reference tables (`kiriminaja_areas`, `kelurahan`) stay read-only.
+- Buyer payments: direct bank transfer (`transfer`, Rp0 platform fee, `0128`), COD (`3,33%` incl. PPN settled through seller's Mengantar wallet), or opt-in per-store plugins (`apps/admin/lib/plugins/`, e.g. `autolaris` BYOK + `kelola` CRM, `store_plugins`). Platform AutoLaris (`platform_payment_channels`) bills TokoΦ subscriptions only (`SOM-5`, `createSubscriptionInvoice()`). `ledger_entries`, `payouts`, and `refunds` are frozen read-only (`SOM-6a`). Money map: [`specs/docs/FINANCE.md`](specs/docs/FINANCE.md).
 
-**Deploy topology.** Cloudflare (proxied, Origin CA wildcard) → Coolify/Traefik on Vultr `volumdev`
-(45.77.33.112) → `docker-compose.coolify.yml` services: `postgres`, `migrate` (exits 0), `seed`,
-`admin`, `super-admin`, `storefront`, `landing`, **six** cron sidecars `cron` (billing), `cron-tracking`,
-`cron-tracking-events`, `cron-order-expiry`, `cron-domains`, `cron-payment-advice` (observe-only
-reconciliation, PR #392) — each self-reports to `cron_runs` and is listed on Super Admin → Analitik →
-Sistem, census in `apps/admin/lib/cron-auth.test.ts`; `backup` (6-hourly `pg_dump`, keep 14 d),
-`backup-offsite` (rclone → R2 bucket `volumdev-backups/postgres`, hourly, 30 d remote retention; credentialed 2026-10-10). Runbook + every gotcha:
-**`specs/docs/DEPLOY.md`**; availability/DR: `specs/docs/SLA-DRP.md`.
+**Deploy topology.** Cloudflare edge (proxied, Origin CA wildcard, Cloudflare for SaaS on `.tokophi.cc`, Cloudflare Email Sending on `cf-bounce.tokophi.com`) → Coolify/Traefik on dedicated Vultr Singapore VPS (`ongkipro/tokophi-internal`) → `docker-compose.coolify.yml`: `postgres`, `migrate` (exits 0), `seed` (exits 0), 7 slim multi-stage app containers (`admin`, `super-admin`, `storefront`, `landing`, `docs`, `account`, `affiliate`), **7** cron sidecars (`cron`, `cron-tracking`, `cron-tracking-events`, `cron-plugins`, `cron-order-expiry`, `cron-payment-advice`, `cron-domains`), `backup`, and `backup-offsite` (rclone → R2). Runbook: [`specs/docs/DEPLOY.md`](specs/docs/DEPLOY.md); DR: [`specs/docs/SLA-DRP.md`](specs/docs/SLA-DRP.md).
 
-## Boundaries
+## Threats and controls
 
-- Tenant boundary = `app.store_id` GUC under `tokophi_app` (RLS) **plus** an explicit `storeId`
-  WHERE on every table without `store_id` (AGENTS.md "child-table rule"). Owner-pool exceptions,
-  deliberately: auth's pre-session read, `apps/admin/app/api/public/**`, cron, provisioning,
-  super-admin, storefront.
-- Public write surface = the four `api/public/*` routes (`ongkir`, `order`, `promo`, `pay/callback`),
-  body-capped by `readPublicBody()`; tenant is `storeSlug` in the body by design (see AGENTS.md).
-- Secrets never in URLs: cron routes take `x-cron-secret` (`apps/admin/lib/cron-auth.ts`); the pay
-  callback signs `?cb=<reff>.<hmac>`.
+Detailed trust boundaries, encryption at rest (`INTEGRATION_TOKEN_KEY` AES-256-GCM), rate limits, webhook verification, and open security gaps live in [`specs/docs/SECURITY.md`](specs/docs/SECURITY.md):
+- Tenant isolation: RLS via `appDb` + explicit `store_id` checks on un-RLS'd child tables (`AGENTS.md` child-table rule) and tenant-validated IDs on `api/public/**` (`storeSlug` selector).
+- Public write surface (`apps/admin/app/api/public/**`): 7 routes (`ongkir`, `order`, `promo`, `pay/retry`, `pay/callback`, `pay/callback/[plugin]/[handle]`, `mengantar/webhook`), body-capped with `readPublicBody()`, signed callbacks (`?cb=` HMAC / `x-callback-token` / Mengantar HMAC + 5-min window), and header-only `CRON_SECRET` (`lib/cron-auth.ts`).
+- Residual risks tracked in `SECURITY.md` & `TASKS.md`: in-process rate-limit fallback (Cloudflare WAF at edge), Coolify panel / origin-by-IP hardening (`Task 8.8`), and optional secret-header deprecation on legacy `?token=` callbacks until vendor confirms headers.
 
-## Data
+## Data & Decisions
 
-Authoritative store: Postgres on the `tokophi-pgdata` volume. Migrations are the only schema
-channel (`npm run migrate -w @tokophi/db`; write them idempotent; `npm run verify-migrations`).
-Backups: on-box dumps in `tokophi-backups` (`tokophi-YYYYMMDD-HHMMSS.dump`), mirrored hourly to
-Cloudflare R2 by `backup-offsite` (since 2026-10-10; a restore from R2 reproduced production row
-counts exactly — BUILD-LOG 2026-10-10). The seed is not a migration — it never
-changes an existing store.
-
-## Decisions
-
-Index in `DECISIONS.md`; full ADRs in `specs/decisions/`.
+- Authoritative store: Postgres (`tokophi-pgdata` volume); schema truth in `packages/db/src/schema.ts` and `specs/docs/SCHEMA.md`; migrations via `npm run migrate -w @tokophi/db` (hand-written, idempotent; `npm run verify-migrations -w @tokophi/db`).
+- Decision index: [`DECISIONS.md`](DECISIONS.md) → [`specs/decisions/`](specs/decisions/).
 
 ## Verification
 
-`npm test` (vitest incl. real-Postgres money suites + `astro check`) · `npm run verify-rls -w @tokophi/db`
-· `npm run verify-ledger -w @tokophi/db` · `npm run verify -w @tokophi/storefront` (six browser checks)
-· `node scripts/gen-page-map.mjs --check` · `npm run build:admin` / `build:super` · `npm run lint -w @tokophi/admin`.
+`npm test` (offline Vitest + 4 Astro checks) · `npm run test:release` (`verify-migrations`, `test:db` against `_test`, `verify-rls`, `verify-rls-app`, storefront `verify` 8/8) · `npm run verify:guards` (`verify:source-size`, `verify:openapi`, `verify:doc-authority`, `verify:traceability`, `verify-migrations`, `verify-rls`) · `codemap --check` · `node scripts/gen-page-map.mjs --check` · `npm run build:all` · `npm run lint`.

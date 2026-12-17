@@ -76,12 +76,14 @@
   number that will be billed.
 - Guards: `packages/lib/src/billing.test.ts` → `subscriptionCharge`.
 
-## 2. Order money (buyer → platform → seller)
+## 2. Order money (buyer → seller / historical platform-custody pre-SOM)
+
+> **Post-SOM update (`ADR 0023` / migration `0135`, active checkout since Dec 2026):** Active stores run under **Seller-Owned Money (Mengantar-only COD + manual transfer / BYOK plugin, Rp0 admin fee)**. Product omset, shipping, and COD fee (`3,33%` incl. PPN) flow through the seller's own Mengantar wallet or direct payment account, so `order_seller_entitlements` computes gross seller entitlement (`net_est_idr`) instead of holding seller product funds in platform custody. The historical pre-SOM calculation below still applies to legacy platform-held/AutoLaris orders already in the ledger.
 
 `calculateOrderFinance` (`@tokophi/lib/order-finance`) is the canonical, immutable calculation; its
 output is frozen into `order_financials` at order creation.
 
-**The split (owner ruling):**
+**Historical pre-SOM split (retained for legacy orders):**
 
 > **The seller receives GOODS OMSET + GOODS PPN. Shipping fees and payment-admin fees are
 > platform money.**
@@ -114,8 +116,7 @@ booking unpaid until the seller presses "Bayar ongkir"). So on an order stamped
 - What Mengantar charges the seller (its own price / volume discount) is between the seller and Mengantar;
   the difference to what the buyer paid is the seller's, not the platform's.
 - **COD travels Mengantar (SOM-8 / ADR 0023):** on Mengantar stores, COD is enabled per store (`store_settings.cod_enabled`) and per courier (`store_settings.cod_couriers`, defaulting to `['spx']`; seller toggles other couriers on/off), bounded by `platform_cod` (kill-switch + cap + province allow-list) and Mengantar's per-route capability (`!unsupported_cod && coverage_cod !== false`). COD cash settles directly into the seller's own Mengantar wallet (never TokoΦ's ledger).
-- KiriminAja orders (and every store without a connected Mengantar account — owner O6 fallback) keep the
-  rule above: shipping is platform money, the service delta is debited from the seller.
+- Historical KiriminAja orders (prior to `SOM-9` / migration `0133` which retired KiriminAja from runtime) and legacy non-Mengantar orders keep the pre-SOM split above: shipping is platform money, and the service delta is debited from the seller.
 - A cancelled / returned Mengantar order reverses the WHOLE sale credit (goods + shipping) like any other
   order; whether Mengantar refunds the seller's wallet on cancel is UNVERIFIED (sandbox E2E step 8).
 

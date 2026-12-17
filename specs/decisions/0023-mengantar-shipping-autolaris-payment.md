@@ -1,8 +1,8 @@
 # ADR 0023 — Seller-owned money: each store brings its own AutoLaris and Mengantar account; TokoΦ earns subscription + a Mengantar partner share and holds no seller funds
 
-**Status:** Proposed · **Date:** 2026-12-01 · **Decided by:** the owner, 2026-12-01 (direction; phases and
-safeguards below are assistant-proposed and need the owner's acceptance). **Task:** `SHIP-MENGANTAR-ONLY`
-(`specs/docs/TASKS.md`).
+**Status:** Accepted (2026-12-18 — owner confirmed; `SOM-1..10` live in production; open partner-share payout mechanics in §3 remain tracked) · **Date:** 2026-12-01 · **Decided by:** the owner, 2026-12-01. **Task:** `SHIP-MENGANTAR-ONLY` (`specs/docs/TASKS.md`).
+
+> **Update 2026-12-18:** Phases 1–4 shipped in production (`SOM-1..10`, migrations `0128`–`0133`, `0135`, `0137`): direct `transfer` default, `AutoLaris` BYOK plugin (`/plugin`), platform AutoLaris restricted to subscriptions (`SOM-5`), frozen read-only ledger/payouts/refunds (`SOM-6a`), per-store Mengantar accounts + partner share schema (`SOM-7`), Mengantar COD (`SOM-8`, `0131`), and KiriminAja runtime removal (`SOM-9`, `0132`/`0133`). Partner webhook secret (`0137`), sandbox partner creds (`D2`/`D3`), 9 `awaiting_consent` stores, live SPX/COD proofs, and Mengantar partner-share rebate settlement confirmation remain open operational items.
 **Amends:** ADR 0021 (a payment-method hook for the AutoLaris plugin), ADR 0004 (merchants no longer receive platform-owned payment/shipping — they bring their own
 accounts), ADR 0015 (the Seller ledger stops being the store's money book for BYOK stores), ADR 0018 (the partner
 model becomes the only shipping model, with a platform share), ADR 0019 (the default provider changes in phase 4).

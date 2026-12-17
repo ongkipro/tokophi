@@ -4,7 +4,7 @@
 > `PAGE_MAP.md` (every route → file → data/actions → gate, **generated**), `SCHEMA.md` (data model),
 > `FLOWS.md` (sequences), `DEPLOY.md` (ops).
 >
-> **Provenance.** Refreshed **2026-11-30** against `origin/main` `bdb80839`, **source tree only** (no database
+> **Provenance.** Refreshed **2026-12-18** against `origin/main` `0744188e`, **source tree only** (no database
 > queried): every path, export and package name below was checked with `ls`/`rg`. Route tables are NOT kept here —
 > they are in `PAGE_MAP.md`, which a test keeps fresh (this file once said "admin — 39 routes" while the directory
 > held 55). Keep this file in sync when you add a surface, package, table, or major feature.
@@ -17,7 +17,7 @@ TokoΦ is a **Shopify-style commerce SaaS for Indonesia** — Bahasa Indonesia U
 one PostgreSQL.** **Single-plan billing** (3-day trial → Rp178.500/mo, annual Rp1.713.600, no first-month promo,
 optional signup-code discount on the first paid invoice — ADR 0020; prices ex-tax; PPN 11% only when the global
 `platform_finance.subscription_ppn_enabled` toggle is ON — default OFF, `0101`), all features unlocked. Provider brands
-(KiriminAja/AutoLaris/Mengantar) are hidden from merchants and shoppers (ADR 0004).
+(KiriminAja/AutoLaris) are hidden from merchants and shoppers (`ADR 0004`); **Mengantar** is visible as the seller's own courier integration (`ADR 0018`, `ADR 0023`).
 
 | Surface (UI name) | Package | Stack | Who uses it | Port |
 |---|---|---|---|---|
@@ -70,7 +70,8 @@ tokophi/
     sections/       # @tokophi/sections — Store Builder section registry (ADR 0009)
   scripts/          # gen-page-map.mjs (+ page-descriptions.json), verify-{source-size,openapi,doc-authority,traceability}.mjs
   ops/              # tokophi-probe.sh (live probe; scheduled by .github/workflows/uptime.yml)
-  specs/            # PRD, AFFILIATE_SPEC, decisions/ (ADRs 0001–0022, no 0010), docs/ (this map, rules/, tasks/)
+  specs/            # PRD, AFFILIATE_SPEC, decisions/ (ADRs 0001–0023, no 0010), docs/ (this map, rules/, tasks/)
+  CODEMAP.md        # machine-checked repository map (`npm run verify:codemap` / `codemap --check`)
   docker-compose.coolify.yml   # prod stack: postgres + migrate + seed + 7 apps + 7 cron sidecars + backup + backup-offsite
 ```
 
@@ -165,7 +166,7 @@ buying never requires an account; the buyer account is the separate `apps/accoun
 - **catalog** — products, product_variants, product_media, product_options, inventory_levels (product save writes stock only when changed, compare-and-set on the loaded value — `updateProduct`, O-04), collections (+ products/conditions), media, product_taxonomy
 - **purchasing** — suppliers, purchase_orders, purchase_order_items, stock_transfers
 - **orders / money** — orders, order_line_items, order_financials, payments, fulfillments, shipment_bookings, ledger_entries, payouts, refunds, platform_payout
-- **shipping** — kiriminaja_areas, kelurahan, mengantar_areas, store_mengantar_accounts, shipping_aggregator, shipping_provider_config, platform_couriers, platform_cod, store_shipping_methods
+- **shipping** — `mengantar_areas`, `store_mengantar_accounts`, `shipping_provider_config`, `platform_couriers`, `platform_cod`, `store_shipping_methods`, plus historical `kiriminaja_areas` and `kelurahan` (`shipping_aggregator` dropped in `0133` after `SOM-9`)
 - **customers / CRM** — customers (`registered_at` NULL = Tamu; Seller totals/segment DERIVED from orders in `lib/data/customers.ts`, the stored `orders_count`/`total_spent_idr`/`segment` are seed-only — O-03), customer_addresses, checkout_sessions, customer_segments, reviews, leads, followups, wa_templates, wa_messages
 - **discounts** — discounts, discount_usages, flash_sales, flash_sale_items
 - **content / builder** — pages, blogs, articles, menus, menu_items, page_templates, promo_pages, landing_pages
