@@ -231,6 +231,16 @@ Everything here is in `BUILD-LOG.md` under the date shown; this list exists so t
 - [x] **LANDING-CLEAN-1218** — clean light pass (no dark scheme, one container level, fewer rules), TokoΦ SVG logo + favicon + logo.png, sticky header, `OrderFlow` + `Compare` sections; adsbook-style hero v3 (blueprint sheet, flat Φ, 100svh adaptive), `LogoMark` + `public/logo-phi.svg`, simpler homepage (no bento, compact pricing). Branch `feat/landing-clean-1218`. Then (same day): OrderStory stepper, Compare/Pricing switches, compact Closing, /syarat, legal footer row, Panduan brand sync + og:image, SEO/GEO screen. Record: `apps/landing/DESIGN.md`, `apps/docs/DESIGN.md`, BUILD-LOG 2026-12-18.
 - [x] **LANDING-OG-1218** — regenerate `apps/landing/public/og.png` with the new logo. Done 2026-12-18: blueprint sheet + outlined wordmark + geometric Φ on its construction, hero headline; 1200×630. ⚠️ The image bakes in 3 hari / Rp 178.500 / 8 kurir — re-render it if `BILLING` or the courier roster changes.
 
+## Pembaruan & Status (proposal 2026-12-18 — `specs/docs/tasks/2026-12-18-pembaruan-status-pages.md`)
+- [ ] **PS-0** — reserve `status`, `logs`, `changelog`, `pembaruan` in `RESERVED_SLUGS` (`packages/lib/src/store-slug.ts`; only `panduan` is reserved today) + read-only prod check for stores already holding those slugs. **Do first — closes a subdomain-squatting hole.** · S
+- [ ] **PS-1** — owner decisions (§6 of the proposal): name/host of Pembaruan, status hosting, data store, uptime %. · S
+- [ ] **PS-2** — Pembaruan pages (`/pembaruan/`, `/pembaruan/<slug>/`, RSS, footer links). · M
+- [ ] **PS-3** — backfill 15–25 seller-language entries from CHANGELOG.md (2026-09 →). · M
+- [ ] **PS-4** — `uptime.yml` writes a JSON result per run; component map. · M
+- [ ] **PS-5** — status site on Cloudflare Pages (`status.tokophi.com`, off the VPS) + incidents. · M
+- [ ] **PS-6** — `pembaruan.`/`logs.`/`changelog.tokophi.com` → 301 `tokophi.com/pembaruan/`; DEPLOY.md + SLA-DRP.md links. · S
+- [ ] **LEGAL-MAIL-1218** — `/privasi` source note still says "There is NO mailer"; since #548 TokoΦ sends transactional email (affiliate password reset + notices, `packages/lib/src/mail.ts`). Add a line on transactional email (what, to whom, provider category) to section 2/4 and fix the note. Owner/counsel review. · S
+
 ## Suggested order (dependencies)
 1. **Epic 0** de-dup + turbo (clean base).
 2. **Epic 3** data-layer seam (unblocks a smooth M3) — do in parallel with Epic 1 polish.
