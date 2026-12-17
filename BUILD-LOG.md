@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-18 02:45 UTC] — DEPLOY `c14d34f9` (PR #575 LANDING-CLEAN-1218) + docs #576 · Main Session
+- **Task / Scope ID:** `LANDING-CLEAN-1218`, `LANDING-OG-1218`; proposal `PS-0`..`PS-6` + `LEGAL-MAIL-1218` recorded as Task 9.7 (not built).
+- **Shipped:** #575 squash `c14d34f9` (landing redesign, `/syarat`, `/privasi` rework, footer legal row, `og.png`, Panduan brand/legal sync + `og.png`; `RESERVED_SLUGS` NOT yet extended — PS-0 open). #576 squash `31ad87c5` (devkit audit docs/CI/guard; docs-only, NOT deployed — no runtime change).
+- **Deploy:** Coolify queue `[]` and disk 21% before; triggered by hand, deployment finished after ~20 min. All app images on `c14d34f9…` and `(healthy)`; `migrate`/`seed` `Exited (0)`.
+- **Verification:** `ops/tokophi-probe.sh` exit 0 (disk 29%); live `tokophi.com`, `/syarat/`, `/privasi/`, `/og.png`, `panduan.tokophi.com`, `/og.png` all 200; sitemap 9 URLs; no "kartu kredit"; Playwright 1440/390 no overflow, legal row present, stepper switches, 0 console errors. Local CI on the final tree: `npm test` 257 files passed, landing build ok, Panduan `check` ok (139 routes / 53 pages / 54 links). One real failure found and fixed pre-merge: `PAGE_MAP` lacked `/syarat` (`scripts/page-descriptions.json`).
+- **Worktrees:** `landing-clean`, `devkit-audit-1218`, `checkpoint-1210` removed; patches of their uncommitted changes (and the modified `.env.coolify.example`, left for owner review, not in #576) in `~/Documents/work/notes/tokophi-worktree-archive-2026-12-18/`. `dev-main` kept (local tailnet config + uploads copy).
+
 ### [2026-12-17 19:16 UTC] — DEVKIT-AUDIT-1218 · Main Session
 - **Task / Scope ID:** `DEVKIT-AUDIT-1218` (`development-kit` full-repo documentation, codemap, CI/env/hygiene audit; executed in isolated worktree `chore/devkit-audit-1218` on `origin/main` `0744188e`, prod `760e64a6`; left uncommitted/unstaged for owner review/commit).
 - **Batch A (`R2` fast lane — codemap, hot-doc archiving, root & `specs/` contracts, authority/traceability guards):**
