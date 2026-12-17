@@ -44,6 +44,14 @@ export default defineConfig({
         { tag: "meta", attrs: { name: "theme-color", content: "#4338ca" } },
         { tag: "meta", attrs: { name: "author", content: "TokoΦ" } },
         { tag: "meta", attrs: { name: "publisher", content: "TokoΦ" } },
+        // Share image (public/og.png, 1200×630, same blueprint style as tokophi.com/og.png). Starlight
+        // emits og:title/description/url and twitter:card but no image, so every shared link was bare.
+        { tag: "meta", attrs: { property: "og:image", content: "https://panduan.tokophi.com/og.png" } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { property: "og:image:type", content: "image/png" } },
+        { tag: "meta", attrs: { property: "og:image:alt", content: "Panduan TokoΦ: langkah demi langkah untuk Seller, afiliator, dan pembeli" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: "https://panduan.tokophi.com/og.png" } },
       ],
     }),
   ],

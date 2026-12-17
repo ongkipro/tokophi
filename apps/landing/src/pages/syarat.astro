@@ -1,0 +1,159 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import BlueprintBackdrop from "../components/BlueprintBackdrop.astro";
+import { FEES, PRICE } from "../lib/offer";
+
+// Syarat & Ketentuan (owner 2026-12-18: "sisanya kerjakan"). Like /privasi, every clause states how
+// the product ALREADY works, read from the code — nothing here is a new policy:
+//   · prices, trial, annual bonus month, grace days .. packages/lib/src/billing.ts (via lib/offer.ts)
+//   · new-store review, read-only while pending ..... apps/landing/src/pages/cara-kerja.astro + billing rules
+//   · read-only after the grace period, store stays up  specs/docs/rules/billing.md (computeBilling)
+//   · operator suspension needs a recorded reason ..... stores.suspended_at (0086), AGENTS.md "Billing"
+//   · sale money goes straight to the seller ......... ADR 0023 (SOM): transfer to the seller's bank,
+//     COD through the store's own shipping account, QRIS/VA through the store's own gateway plugin
+//   · COD fee ......................................... lib/offer.ts FEES.cod
+// Not reviewed by counsel yet: the page says so, as /privasi does.
+
+const toc = [
+  { id: "layanan", n: 1, label: "Layanan TokoΦ" },
+  { id: "akun", n: 2, label: "Akun dan peninjauan toko" },
+  { id: "langganan", n: 3, label: "Uji coba, harga, dan tagihan" },
+  { id: "uang", n: 4, label: "Uang penjualan" },
+  { id: "toko", n: 5, label: "Tanggung jawab pemilik toko" },
+  { id: "penangguhan", n: 6, label: "Penangguhan toko" },
+  { id: "perubahan", n: 7, label: "Perubahan ketentuan" },
+  { id: "kontak", n: 8, label: "Kontak" },
+];
+
+const title = "Syarat & Ketentuan TokoΦ: Langganan, Tagihan, dan Tanggung Jawab";
+const description = `Ketentuan memakai TokoΦ: uji coba ${PRICE.trialDays} hari, harga langganan, tagihan, uang penjualan yang langsung ke rekening toko, dan tanggung jawab pemilik toko.`;
+---
+
+<Base {title} {description} path="/syarat/">
+  <div class="shell">
+    <BlueprintBackdrop class="bp-short" />
+    <SiteHeader />
+
+    <main class="legal">
+      <header class="doc legal-head">
+        <p class="legal-kicker">Legal</p>
+        <h1>Syarat &amp; Ketentuan</h1>
+        <p class="legal-date">Berlaku dan terakhir diperbarui <time datetime="2026-12-18">18 Desember 2026</time></p>
+        <p class="doc-lede">
+          Ketentuan ini berlaku bagi pemilik toko yang memakai TokoΦ. Dengan mendaftar, Anda menyetujui
+          ketentuan di bawah ini dan <a href="/privasi/">Kebijakan Privasi</a>.
+        </p>
+        <p class="doc-note">
+          Versi beta. Isi dokumen ini sesuai dengan cara kerja TokoΦ saat ini dan belum ditinjau oleh
+          penasihat hukum. Pertanyaan dapat dikirim lewat <a href="#kontak">bagian 8</a>.
+        </p>
+        <ul class="legal-key" aria-label="Pokok ketentuan">
+          <li><strong>0% komisi penjualan.</strong> Cukup biaya langganan.</li>
+          <li><strong>Uji coba {PRICE.trialDays} hari,</strong> lalu {PRICE.monthly}/bulan.</li>
+          <li><strong>Uang penjualan langsung ke Anda,</strong> tidak ditampung TokoΦ.</li>
+          <li><strong>Tagihan lewat {PRICE.graceDays} hari:</strong> Dashboard baca-saja, toko tetap buka.</li>
+        </ul>
+      </header>
+
+      <div class="legal-body">
+        <nav class="toc" aria-label="Daftar isi">
+          <p>Daftar isi</p>
+          <ol>
+            {toc.map((t) => <li><a href={`#${t.id}`}><span>{t.n}</span>{t.label}</a></li>)}
+          </ol>
+        </nav>
+        <article class="doc legal-doc">
+          <h2 id="layanan">1. Layanan TokoΦ</h2>
+          <p>
+            TokoΦ adalah perangkat lunak untuk membuat dan menjalankan toko online: alamat toko,
+            Store Builder, halaman checkout, pengelolaan pesanan, pemesanan pengiriman, pengukuran
+            iklan, dan program afiliasi, semuanya dari Dashboard Seller.
+          </p>
+          <p>
+            TokoΦ <strong>bukan penjual</strong> barang yang ditawarkan di toko Anda. Jual beli terjadi
+            antara toko Anda dan pembelinya.
+          </p>
+
+          <h2 id="akun">2. Akun dan peninjauan toko</h2>
+          <ul>
+            <li>Pendaftaran memerlukan nama toko, alamat email, dan kata sandi.</li>
+            <li>
+              Setiap toko baru ditinjau tim TokoΦ lebih dulu. Selama menunggu, Dashboard Seller sudah
+              bisa dibuka namun belum bisa diubah.
+            </li>
+            <li>
+              Anda bertanggung jawab menjaga kerahasiaan kata sandi akun Anda dan akun tim yang Anda
+              undang. Verifikasi dua langkah (2FA) tersedia dan kami sarankan untuk diaktifkan.
+            </li>
+          </ul>
+
+          <h2 id="langganan">3. Uji coba, harga, dan tagihan</h2>
+          <ul>
+            <li>Toko baru mendapat uji coba gratis {PRICE.trialDays} hari dengan semua fitur terbuka.</li>
+            <li>
+              Setelah uji coba, langganan berlaku <strong>{PRICE.monthly} per bulan</strong> atau{" "}
+              <strong>{PRICE.annual} per tahun</strong> (setara {PRICE.annualPerMonth} per bulan). Satu
+              paket, tanpa biaya tambahan per fitur.
+            </li>
+            <li>Bila Anda membayar tahunan langsung setelah uji coba, masa aktifnya 13 bulan.</li>
+            <li>Kode referral yang dimasukkan saat mendaftar memberi potongan pada tagihan pertama.</li>
+            <li>Tagihan langganan dibayar melalui Virtual Account.</li>
+            <li>
+              Bila tagihan belum dibayar {PRICE.graceDays} hari setelah jatuh tempo, Dashboard Seller
+              menjadi <strong>baca-saja</strong>. Toko Anda tetap dapat dikunjungi pembeli. Akses penuh
+              kembali setelah tagihan dibayar.
+            </li>
+          </ul>
+
+          <h2 id="uang">4. Uang penjualan</h2>
+          <ul>
+            <li>TokoΦ tidak memotong komisi dari penjualan Anda.</li>
+            <li>Pembayaran Transfer Bank masuk langsung ke rekening yang Anda daftarkan.</li>
+            <li>Dana pesanan COD diterima melalui akun pengiriman milik toko Anda.</li>
+            <li>
+              QRIS dan Virtual Account untuk pesanan berjalan lewat plugin dengan akun penyedia
+              pembayaran milik Anda sendiri.
+            </li>
+            <li>
+              Ongkir dan biaya COD dibayar pembeli saat checkout. Biaya COD: {FEES.cod}.
+            </li>
+          </ul>
+          <p>Karena itu TokoΦ tidak menampung, menahan, atau mencairkan uang penjualan toko Anda.</p>
+
+          <h2 id="toko">5. Tanggung jawab pemilik toko</h2>
+          <ul>
+            <li>Kebenaran informasi produk, harga, dan stok yang Anda tampilkan.</li>
+            <li>Pemrosesan, pengiriman, pengembalian, dan layanan kepada pembeli Anda.</li>
+            <li>
+              Data pembeli di toko Anda: Anda adalah pengendali data atas pesanan tersebut, seperti
+              dijelaskan di <a href="/privasi/#siapa">Kebijakan Privasi</a>.
+            </li>
+            <li>Mematuhi peraturan perundang-undangan yang berlaku atas barang dan cara Anda berjualan.</li>
+          </ul>
+
+          <h2 id="penangguhan">6. Penangguhan toko</h2>
+          <p>
+            TokoΦ dapat menangguhkan toko yang melanggar ketentuan ini atau menyalahgunakan layanan.
+            Setiap penangguhan oleh tim TokoΦ wajib disertai alasan yang dicatat. Penangguhan karena
+            tagihan diatur di <a href="#langganan">bagian 3</a>.
+          </p>
+
+          <h2 id="perubahan">7. Perubahan ketentuan</h2>
+          <p>
+            Bila cara kerja layanan berubah, halaman ini ikut diperbarui beserta tanggalnya. Perubahan
+            yang berdampak besar akan kami sampaikan kepada pemilik toko melalui Dashboard Seller.
+          </p>
+
+          <h2 id="kontak">8. Kontak</h2>
+          <p>
+            Identitas penyelenggara dan cara menghubungi kami ada di <a href="/kontak/">halaman Kontak</a>.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <SiteFooter />
+  </div>
+</Base>

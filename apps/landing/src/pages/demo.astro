@@ -30,8 +30,8 @@ const tries = [
   <section class="band band-tile" aria-labelledby="try-title">
     <div class="section try">
       <div class="try-media">
-        <div data-settle><Screen name="storefront-beranda-mobile" kind="phone" bare alt="Beranda toko demo Batik Nusantara di ponsel" sizes="(min-width: 1024px) 280px, 76vw" /></div>
-        <div data-settle><Screen name="storefront-produk-mobile" kind="phone" bare alt="Halaman produk Celana Kulot Wide Leg di toko demo: foto, harga, stok, pilihan warna dan ukuran" sizes="(min-width: 1024px) 280px, 76vw" /></div>
+        <div data-settle><Screen name="storefront-beranda-mobile" kind="phone" alt="Beranda toko demo Batik Nusantara di ponsel" sizes="(min-width: 1024px) 280px, 76vw" /></div>
+        <div data-settle><Screen name="storefront-produk-mobile" kind="phone" alt="Halaman produk Celana Kulot Wide Leg di toko demo: foto, harga, stok, pilihan warna dan ukuran" sizes="(min-width: 1024px) 280px, 76vw" /></div>
       </div>
       <div class="try-copy">
         <h2 id="try-title" class="h2">Yang bisa dicoba.</h2>
@@ -56,7 +56,7 @@ const tries = [
   .try { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(2rem, 5.5vw, 5rem); align-items: center; }
   .try-media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 1.5rem); align-items: end; }
   .try-list { margin-top: clamp(1.5rem, 3vw, 2rem); counter-reset: try; }
-  .try-list li { padding-block: 1rem; border-top: var(--hairline-soft); counter-increment: try; }
+  .try-list li { padding-block: 0.75rem; counter-increment: try; }
   .try-list h3 { font-size: var(--fs-item); font-weight: 650; }
   .try-list h3::before { content: counter(try) ". "; color: var(--color-primary-ink); }
   .try-list p { margin-top: 0.3rem; color: var(--color-muted); font-size: 1rem; line-height: 1.62; }

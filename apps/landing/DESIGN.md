@@ -123,6 +123,118 @@ Chrome: opacity 0 below the fold → 0.91 entering → 1 once in view.
 - **Header & Mobile Menu:** Non-sticky gallery header with outlined secondary `Coba gratis` CTA (preserving one solid primary CTA per viewport) and single clean navigation labels (`Fitur`, `Cara kerja`, `Bayar & kirim`, `Harga`, `Demo`); mobile `<dialog>` opens as a top-anchored floating card with `01`–`05` index + one-line route hints.
 - **Typography & Contrast:** Source Serif 4 display (`-0.02em` tracking) + system sans (`16px` dominant body size), `--color-slate-soft` darkened to `#555b7a` (≥5.6:1 on `#f4f5fb`), zero `<12px` micro-text.
 
+### Clean light pass (2026-12-18 — owner: "bg bersih clean aja bukan dark gelap. kurangi border, line, frame di dalam frame"; "tambahkan workflow kelebihan dibandingkan competitor")
+
+Supersedes the dark-scheme parity and the "non-sticky header" line above.
+
+- **One light theme.** The `prefers-color-scheme: dark` palette is removed (`color-scheme: light`,
+  one `theme-color`); a visitor on a dark-mode phone now sees the same white page. The body's radial
+  indigo wash is removed too.
+- **One container level, no frame inside a frame.** `Screen.astro` = the capture itself, rounded, one
+  soft shadow — no porcelain stage behind it, no outline (the `bare` prop is gone). Bento tiles hold
+  their facts directly (no white widget card inside the tile, no rule between rows). Pricing,
+  showcase, header menu, footer, closing: the hairlines between parts are gone; spacing separates.
+  Rules kept on purpose: fee-table rows (a table you read across) and between FAQ items (accordion).
+  The selected billing cycle keeps a 2px ring: a state indicator, not decoration.
+- **Ghost buttons** are a porcelain fill (white on a tile band), no outline. The header CTA is a soft
+  indigo pill. Uppercase tracked micro-labels (legend, readout label, footer group titles, fee-table
+  head) became plain semibold text.
+- **Header is sticky** on 92% white with a blur, no rule under it — the page grew to 9 sections and
+  "Coba gratis" should stay reachable.
+- **Ornament:** `PhiOrnament` draws the spiral only (the square grid read as box lines behind the
+  hero screenshot); it stays in the hero and inner-page intros, and left the closing (it was clipped
+  into straight edges there).
+- **Logo:** `components/Logo.astro` + `public/logo.svg` — "Toko" outlined from Source Serif 4 at 600
+  (fontTools + HarfBuzz kerning, so no font or Greek glyph is needed at render time) + a Φ drawn to the
+  same serif contrast in `#4f46e5`. Ink follows `currentColor`. `favicon.svg` and the 512px
+  `logo.png` (JSON-LD) use the same Φ, white on the indigo tile.
+- **New sections:** `OrderFlow` right after the hero (4 steps an order actually takes: guest checkout
+  priced from the pickup address → Transfer Bank / COD → bulk booking + thermal label → waybill filled
+  by the tracking cron). `Compare` after the bento: TokoΦ vs marketplace vs manual selling (WA/form),
+  by CATEGORY, never a brand, general terms only, and honest where the alternative is equal (a
+  marketplace also automates shipping). A note says marketplace rules differ. TokoΦ cells come from
+  the claim table; do not add a competitor fact that is not generally true of the whole category.
+- **Reference input:** Chamjo (mobile app screens) has no marketing sites; it was used only to confirm
+  the buyer-side patterns Indonesian sellers know (Tokopedia "Detail pembayaran" line-item fees, Zalora
+  VA instruction) — they back the fee table's line-by-line form, nothing else.
+
+- **Hero stage (2026-12-18, owner: "hero tambahkan visual dan animasi biar menarik"):** the hero
+  media is one frame of real Seller screens that crossfade Produk → Pesanan → Store Builder (12 s
+  loop, ~4 s each), three step labels under it light up in sync ("Katalog produk", "Pesanan &
+  pembayaran", "Tampilan toko"), and the demo storefront phone floats over the bottom-right corner
+  (it covers the last table columns; the full tables are in the showcase). CSS keyframes only, 0 KB
+  JS. Frame 1 is the LCP image and never fades (frames 2-3 fade in over it). Reduced motion and
+  ≤1023px get the single first frame, no phone, no labels — and a 1×1 `<source>` keeps those hidden
+  images from downloading on phones. Each label uses the full `animation` shorthand: a shared
+  `animation: 12s …` + per-label `animation-name` was dropped by the build (duration 0s).
+
+- **Hero = Φ stage, adsbook.id composition (2026-12-18, owner: "referensi adsbook.id itu
+  sempurnakan untuk tokophi"; supersedes the crossfade stage above).** Read from adsbook.id's own
+  source (`~/Projects/adsbook.id/src/platform/site/KineticHero3D.astro`, `index.astro`) and the live
+  render. Transferred: the brand mark standing on a dial with what the product joins flowing into it,
+  centred copy underneath, the last words of the H1 in the accent colour ending on a full stop, one
+  small pill above the H1, the primary button with an arrow chip, and the real product shown right
+  after the hero. Adapted: Φ instead of the "a." mark; tokens are TokoΦ's real capabilities
+  (Transfer Bank, QRIS & VA, COD, N kurir, Meta · TikTok · Google, Store Builder); built as SVG + CSS
+  (streams = dashed paths flowing toward Φ, one token + stream lit at a time, dial ring turning, Φ
+  floating) instead of adsbook's canvas/WebGL bundle — 0 KB JS, the H1 is the LCP. Not transferred:
+  the mono "telemetry" pill with an order id (it would be an invented record), the dark ink headline
+  sans (TokoΦ keeps the Source Serif brand face), the 3D canvas. Narrow: dial + Φ, tokens wrap into a
+  chip row, no streams, no pill. Measured at 1440×900: the whole hero incl. both buttons is above the
+  fold (actions bottom 794 px).
+
+- **Hero v3 — blueprint sheet, flat Φ, full viewport (2026-12-18, owner: "hero 100vh dan adaptif
+  dinamis juga di mobile", "simple aja biar design animasi di maksimalkan ukurannya, hero + header
+  ini ada bg ornament garis seperti lembar blueprint kertas. logo phi di center ini tanpa tatakan").
+  Supersedes the dial/plinth stage above. Header + hero sit on one drafting sheet (24 px minor /
+  120 px major indigo grid at 4.5 % / 9 %, ruler ticks 8/40/120 px on the top and side edges, fading
+  out at the bottom); the sticky header is transparent at the top and turns solid within 5rem of
+  scroll (`animation-timeline: scroll()`, unsupported browsers keep the solid header). Φ is the
+  logo's own outline (`components/LogoMark.astro`, standalone `public/logo-phi.svg`), flat, on two
+  dashed circles in the golden ratio (r, r/φ) and the axes; six capability tokens stream into it,
+  one at a time. The hero is `100svh − header`; the stage WIDTH is derived from the height left
+  after the copy (`--copy-h`), so it fills a 1366×680 laptop and a 1920×1080 monitor alike; tokens
+  size off the stage (container units, 12 px floor). Narrow: its own 600×640 stage, tokens orbit Φ.
+  Copy cut to one line each: H1 "Jualan online, dari bayar sampai kirim.", one-sentence lede, CTA
+  pair, "Tanpa kartu kredit · lalu {monthly}/bulan". Measured: hero = exactly one viewport at
+  1280×800, 1366×680, 1440×900, 1920×1080, 390×844; 375×667 overflows the terms line by 21 px
+  (buttons visible). 0 token overlaps, 0 horizontal overflow.
+- **Homepage simplified (owner: "halaman utama kurang simple").** HomeBento removed (its six
+  capabilities are the hero tokens, OrderFlow and Compare; the full list is /fitur) and the fee
+  table moved off the homepage (it stays on /harga `#biaya` and /pembayaran-pengiriman);
+  `<Pricing compact>` drops the terms notes on the homepage and a single line links to /harga.
+
+Homepage order now: Header → Hero (blueprint Φ stage) → ProductShowcase → OrderFlow → Compare →
+Pricing (compact) → Demo → Closing → Footer.
+
+### Blueprint system + Chamjo-led sections (2026-12-18)
+
+Owner: "pakai chamjo coba cek yang cocok untuk menyempurnakan … kurang menarik ui ux … footer juga
+kasih ruler"; "sapu semua halaman … hero pakai ruler bg-nya seperti hero halaman utama"; "svg jangan
+lupa".
+- **One blueprint system** in `global.css`: `.bp-sheet` (grid), `.bp-ruler` (top ticks),
+  `.bp-backdrop` + `components/BlueprintBackdrop.astro` (full-bleed sheet behind the first section
+  AND the header, top + side rulers, bottom fade; `.bp-short` on long documents, anchored to the
+  centred `.shell` because `.doc` is a left-aligned 46rem column). Every page opens on it: home,
+  fitur, cara-kerja, pembayaran-pengiriman, harga, demo, kontak, privasi, 404. On those pages the
+  sticky header is transparent at the top and solid within 5rem (`body:has(.bp-backdrop)`).
+- **PageIntro** (4 inner pages): the old spiral ornament is gone (`PhiOrnament.astro` deleted);
+  the right side carries a small copy of the hero mark — the logo Φ on golden-ratio circles + axes.
+- **Logo files:** `public/logo.svg` (wordmark), `public/logo-phi.svg` (filled Φ mark, indigo),
+  `components/Logo.astro` / `components/LogoMark.astro` (inline, currentColor).
+- **Chamjo references read** (mobile library; what transferred to the web):
+  Stockbit e-IPO onboarding (screens 60579/60577: a real screen with a floating status card over it)
+  + Talenta / Livin' coach marks (61062/60617: a numbered "1/4" bubble pointing at one feature) →
+  **ProductShowcase**: numbered tabs (01–04), "01 / 04" step label, the screen on a blueprint panel,
+  one floating coach card per panel (icon, the one thing to notice, "1/4").
+  Wise "Your card is on its way" + Stockbit IPO timeline (58980/60168 order-tracking) →
+  **OrderFlow**: icon nodes on one track that fills as it scrolls into view (view timeline;
+  horizontal ≥900 px, vertical on phones; full and static without support / reduced motion).
+  Livin' KA-SBN pricing (60688: two key figures as a pair) was considered for Pricing and not
+  applied this pass.
+- **Footer** on the blueprint sheet with the ruler along its top edge and the full TokoΦ wordmark
+  set across the width at 7 % ink, cropped by the page bottom.
+
 ## Page anatomy — homepage (`/`, Borderless Gallery v2)
 
 | # | Section | Content | Layout (wide → narrow) |
@@ -461,3 +573,62 @@ Pass 18 (2026-12-09, branch `feat/landing-overhaul-1209` — Borderless Gallery 
   - Round 2 (`REVISE`, 3 findings) fixed: removed `seller-keuangan` capture (whose demo data had Omzet == Hasil bersih) and replaced `/pembayaran-pengiriman#keuangan` with a balanced 2×2 summary flowing into `FeeTable`; tightened checkout crop (`780×1190`) and widened phone frames to `26rem` (`~414px`) so checkout text renders crisp at 1440px; aligned both `/demo` phone bottoms on a single baseline (`y≈1167px`).
   - Round 3 (`Verdict: PASS`): all 3 items confirmed resolved, zero regressions.
 - Automated & browser verification: `npm run check:landing` (38 files, 0 errors/warnings/hints), `npm run build -w @tokophi/landing` (899ms), 11 vitest guard suites / 53 tests PASS (`ai-visibility`, `no-html-comments`, `som-public-copy`, `provider-label`, `astro-cookie-dep`, `page-map-fresh`, `raw-palette-ratchet`, `no-conflict-markers`, `public-repo-hygiene`, `security-headers`, `release-guards`), `ui-audit check` **0 FAIL** across all 6 routes (`/`, `/fitur/`, `/pembayaran-pengiriman/`, `/harga/`, `/cara-kerja/`, `/demo/`), Playwright checks PASS (`showcaseTabs`, `pricingToggle`, `mobileMenu`, 0 console/page errors, 0 broken images, 0 horizontal overflow at 1440px & 390px).
+
+### Body after adform.id (2026-12-18)
+
+Owner: "https://adform.id/ untuk body mungkin dibuat seperti itu", then "jangan copas, inovasi dan
+sesuaikan", then "setelah hero ini tidak perlu ruler". Read live at 1440 (full page + scrolled
+viewports). Transferred: one vertical spine with a node per step and rows alternating left/right
+(screen ↔ copy), rings behind each screen, one floating card per screen; a saturated final CTA card
+with three key figures. Adapted, not copied: light blueprint sheet instead of adform's dark navy
+band (owner asked for a clean light page); rings are the hero's golden-ratio construction; the spine
+fills as it is read (view timeline); the step number lives only in the node; desktop screens reach
+up to +30 % toward the page edge (capped 1.5rem from the viewport) so the UI stays legible while
+the spine keeps the centre; the CTA card carries white blueprint hairlines and the logo Φ on its
+construction; its figures are read from offer.ts (trial days, 0 % commission, courier count). Not
+transferred: adform's invented dashboard numbers, logo wall of partners, illustrated road, skyline.
+- `components/home/OrderStory.astro` replaces ProductShowcase + OrderFlow (both deleted): 5 rows —
+  Store Builder, guest checkout, payment, bulk shipping + auto waybill, ads + affiliates.
+- `components/home/Closing.astro` is the indigo card on every page that uses it.
+- Ruler ticks: hero/page backdrops and the footer only; the story's grid fades in from the canvas.
+
+Homepage order now: Header → Hero → OrderStory → Compare → Pricing (compact) → Demo → Closing card →
+Footer.
+
+### Interactive body, smaller screens (2026-12-18, later)
+
+Owner: "buat lebih interaktif juga menarik, image jangan terlalu besar"; the demo block "tidak
+perlu"; closing "lebih simple, jangan terlalu besar, tanpa kartu kredit tidak perlu"; one TokoΦ in
+the compare header ("phinya jangan duplicate").
+- OrderStory is now a stepper: 5 steps on one spine as native `<details name>` (exclusive, no JS);
+  one sticky preview (≤32rem desktop, ≤16rem phone) swaps to the open step's real screen via `:has()`.
+  Narrow: the open step carries its own small screen. Replaces the zig-zag rows.
+- Compare: a pill switch (Marketplace / Jualan manual, native radios) shows ONE alternative next to
+  TokoΦ; still a real table; the header uses the Logo wordmark only.
+- Pricing: the same pill switch (Tahunan / Bulanan) over one plan card (price + CTA | included);
+  /harga keeps the terms notes under it.
+- Homepage Demo section removed (Demo.astro deleted); the hero's "Lihat toko demo" goes to /demo/.
+- Closing: compact card — one heading, one line, two buttons, three figures from offer.ts.
+
+Homepage order now: Header → Hero → OrderStory → Compare → Pricing → Closing → Footer.
+
+### Legal + footer + copy sweep (2026-12-18, later)
+
+- "Tanpa kartu kredit" removed from every page (owner): hero terms now "Lalu {monthly}/bulan · 0%
+  komisi penjualan"; /cara-kerja step 1 "Daftar akun toko"; FAQ answer trimmed.
+- Footer: legal links (Kebijakan Privasi · Hak atas data pribadi) sit on the copyright line, right
+  aligned; stacked left on phones. The "namatoko.tokophi.id" line left the bottom row.
+- /privasi: "Legal" kicker, four key points restated from the sections (not new claims), a sticky
+  table of contents (≥1024 px; a tinted two-column box below), an id on every section. Section text
+  unchanged. No "last updated" date: the owner/counsel sets the effective date.
+
+### Syarat & Ketentuan, share image (2026-12-18, later)
+
+- `/syarat/` added (owner: "sisanya kerjakan"): same legal layout as /privasi (kicker, date, beta
+  note, four key points, sticky TOC — styles now shared in `global.css` "Legal pages"). Every clause
+  restates how the product already works (sources listed in the page's frontmatter comment); not
+  reviewed by counsel, and the page says so. Both legal pages: effective 18 Desember 2026 (owner).
+- Footer legal row: Kebijakan Privasi · Syarat & Ketentuan only (owner: rights live inside the policy;
+  no cookie policy because tokophi.com sets no cookie).
+- `public/og.png` re-rendered from the hero (blueprint sheet, outlined wordmark, Φ on its golden-
+  ratio construction, hero headline). It bakes in 3 hari / Rp 178.500 / 8 kurir: re-render on change.

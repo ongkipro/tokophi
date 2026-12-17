@@ -6737,3 +6737,80 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
   - Production is only read.
 - **Run:** 101 tables / 180,122 rows identical to production; local migrations 127 = repo journal; 391 upload files mirrored; previous DB kept as `tokophi_pre_sync_20261116_175350`; backups in `/data/backups/tokophi-local`.
 - **Verification:** the `main` checkout's Seller app against the synced DB: `/`, `/pesanan`, `/keuangan`, `/affiliate` → 200; 0 missing-relation errors in the server log; `git status` clean.
+
+### [2026-12-18 00:10 UTC] — LANDING-CLEAN-1218 · tokophi.com clean light pass, TokoΦ SVG logo, order workflow + comparison
+
+- **Executor:** Main Session (owner request: clean light background instead of dark, fewer borders/lines/nested frames, an SVG text logo "Toko" + Φ, a workflow + advantages vs competitors, polish header/hero/body/footer).
+- **Branch:** `feat/landing-clean-1218` (worktree from `origin/main` `09d7a718`). Nothing outside `apps/landing` and these log/task lines.
+- **Files:** `apps/landing/src/styles/global.css`, `layouts/Base.astro`, `components/{Logo,Screen,SiteHeader,SiteFooter,Pricing,FeeTable,FaqList,DetailSection,PhiOrnament}.astro`, `components/home/{Hero,HomeBento,ProductShowcase,Closing,OrderFlow,Compare}.astro`, `pages/{index,demo,cara-kerja}.astro`, `public/{logo.svg,logo.png,favicon.svg}`, `apps/landing/DESIGN.md`.
+- **Changes:** dark colour scheme and body wash removed; screenshots one layer (no stage, no outline); bento widget cards and row rules removed; hairlines in pricing/showcase/menu/footer/closing removed; sticky white header; outlined logo component; new `OrderFlow` (4 steps) and `Compare` (TokoΦ / marketplace / manual, by category) sections; narrow fixes (scrollable showcase tabs, closing steps aligned, compare row headings). Removed an unsourced "1:1" mark from the ads tile.
+- **Verification:** `astro check` 0 errors / 0 warnings; `astro build` complete; `vitest` landing + copy suites 4 files / 18 tests passed (DB suites skipped — no DB needed for these); Playwright renders at 1440 and 390 inspected (home full page, /fitur/, mobile menu): no horizontal overflow at 390, 0 console errors/warnings, compare row headings single-line on mobile, menu dialog opens/closes.
+- **Not done:** no commit, no push, no deploy. og.png not regenerated (still shows the previous wordmark).
+
+### [2026-12-18 00:20 UTC] — LANDING-CLEAN-1218 (cont.) · animated hero stage
+
+- **Executor:** Main Session (owner: "hero tambahkan visual dan animasi jika perlu biar menarik").
+- **Files:** `apps/landing/src/components/home/Hero.astro`, `apps/landing/DESIGN.md`.
+- **Change:** hero media = real Seller screens crossfading (Produk → Pesanan → Store Builder) with synced step labels + floating demo-store phone; CSS only; LCP frame never fades; reduced motion / narrow = static first frame, hidden images not downloaded (1×1 source).
+- **Verification:** `astro check` 0/0/0, `astro build` complete, vitest 3 files / 11 tests passed; Playwright 1440: frames 2 and 3 + matching label captured mid-cycle, 6 hero animations running, 0 console warnings/errors; 390: `currentSrc` of the three extra images is the 1×1 GIF, no horizontal overflow.
+
+### [2026-12-18 00:30 UTC] — LANDING-CLEAN-1218 (cont.) · hero rebuilt on the adsbook.id composition
+
+- **Executor:** Main Session (owner: "referensi adsbook.id itu sempurnakan untuk tokophi").
+- **Reference read:** `~/Projects/adsbook.id` source (`KineticHero3D.astro`, `CompetitorCompare.astro`, homepage `index.astro`) + live adsbook.id at 1440 (full page).
+- **Files:** `apps/landing/src/components/home/Hero.astro` (rewritten: Φ on a dial, 6 capability tokens streaming into it, centred copy, accent H1 ending, arrow-chip CTA), `apps/landing/src/pages/index.astro` (ProductShowcase moved right after the hero), `apps/landing/DESIGN.md`.
+- **Verification:** `astro check` 0/0/0; `astro build` complete; vitest 3 files / 11 tests passed; Playwright 1440×900: whole hero incl. both buttons above the fold (actions bottom 794 px), 21 running animations, 0 console warnings/errors; 390×844: no horizontal overflow, primary CTA in the first viewport, tokens as wrapped chips.
+
+### [2026-12-18 01:40 UTC] — LANDING-CLEAN-1218 (cont.) · blueprint hero v3 + simpler homepage
+
+- **Executor:** Main Session (owner: "hero 100vh dan adaptif dinamis juga di mobile … halaman utama kurang simple"; "bg ornament garis seperti lembar blueprint … logo phi di center tanpa tatakan"; "create svg logo fill tokophi (logo phi)").
+- **Files:** `apps/landing/src/components/home/Hero.astro` (rewritten: blueprint sheet + rulers behind header and hero, flat Φ on golden-ratio construction, 100svh adaptive stage, shorter copy, scroll-driven header), `components/LogoMark.astro` (new, filled Φ, currentColor), `public/logo-phi.svg` (new, indigo filled Φ), `components/Pricing.astro` (`compact` prop), `pages/index.astro` (HomeBento + FeeTable off the homepage, link to /harga), `pages/harga.astro` (`id="biaya"` on the fee band), `components/home/HomeBento.astro` (deleted, no other caller), `test/som-public-copy.test.ts` (skip tracked files already deleted in the working tree — ENOENT otherwise; scope unchanged), `apps/landing/DESIGN.md`.
+- **Verification:** `astro check` 0/0/0; `astro build` complete; vitest 3 files / 11 tests passed; Playwright: hero exactly one viewport at 1280×800, 1366×680, 1440×900, 1920×1080, 390×844 (375×667: terms line +21 px, buttons visible); 0 token overlaps or off-screen tokens at 7 sizes; no horizontal overflow; header background `rgba(0,0,0,0)` at top → `rgba(255,255,255,0.92)` after scroll; 0 console warnings/errors.
+
+### [2026-12-18 01:45 UTC] — LANDING-CLEAN-1218 (cont.) · blueprint on every page, Chamjo-led showcase + timeline, ruler footer
+
+- **Executor:** Main Session (owner: "pakai chamjo … kurang menarik ui ux … footer juga kasih ruler"; "sapu semua halaman … hero pakai ruler bg-nya seperti hero halaman utama"; "svg jangan lupa").
+- **Research:** Chamjo screen types onboarding / coach_mark / order_tracking / pricing; applied Stockbit 60579/60577, Talenta 61062, Livin' 60617, Wise 58980, Stockbit 60168 (details in `apps/landing/DESIGN.md` "Blueprint system + Chamjo-led sections").
+- **Files:** `apps/landing/src/styles/global.css` (`.bp-sheet`, `.bp-ruler`, `.bp-backdrop`, `--header-h`, header scroll rule), `components/BlueprintBackdrop.astro` (new), `components/PageIntro.astro`, `components/home/Hero.astro` (uses the shared backdrop), `components/home/ProductShowcase.astro`, `components/home/OrderFlow.astro`, `components/SiteFooter.astro`, `pages/{harga,kontak,privasi,404}.astro`, `components/PhiOrnament.astro` (deleted, no caller), `apps/landing/DESIGN.md`.
+- **Verification:** `astro check` 0/0/0; `astro build` complete; vitest 3 files / 11 tests passed; Playwright on 9 routes × {1440×900, 390×844}: backdrop present and full-bleed (left 0, width = viewport), no horizontal overflow, header transparent at top; homepage showcase / timeline / footer inspected at both widths; sticky header verified at top 0 after scroll; only console error = the intended 404 status on `/tidak-ada/`.
+
+### [2026-12-18 01:50 UTC] — LANDING-CLEAN-1218 (cont.) · OrderFlow step numbers removed
+
+- **Executor:** Main Session (owner, on the 01–04 labels: "presisikan atau tidak ada sama sekali").
+- **Files:** `apps/landing/src/components/home/OrderFlow.astro` — the "01–04" labels under the nodes are gone; the track carries the order visually and the `<ol>` carries it for assistive tech.
+- **Verification:** `astro check` 0/0; `astro build` complete; vitest 3 files / 11 tests passed; Playwright 1440: all four nodes share top 314 px, every title starts at its node's left edge (152/446/740/1034) and shares top 386 px; 390: nodes and titles in one column (x 20 / 90).
+
+### [2026-12-18 02:00 UTC] — LANDING-CLEAN-1218 (cont.) · adform.id-inspired body (OrderStory spine + CTA card)
+
+- **Executor:** Main Session (owner: "https://adform.id/ untuk body …", "jangan copas, inovasi dan sesuaikan", "setelah hero ini tidak perlu ruler").
+- **Reference:** adform.id read live with Playwright at 1440 (full page + scrolled viewports for its scroll-revealed sections).
+- **Files:** `apps/landing/src/components/home/OrderStory.astro` (new), `components/home/Closing.astro` (indigo CTA card + offer.ts figures), `pages/index.astro`, `pages/cara-kerja.astro` (link text to `/#cara-kerja`), `components/home/{ProductShowcase,OrderFlow}.astro` (deleted, no other caller), `apps/landing/DESIGN.md`.
+- **Verification:** `astro check` 0/0; `astro build` complete; vitest 3 files / 11 tests passed; Playwright: no horizontal overflow at 390 / 1024 / 1280 / 1440 / 1920 on `/` (ring overflow fixed with `overflow-x: clip`), desktop screens stop 24 px from the viewport edge at every width, closing card renders on /harga (4 steps), /cara-kerja (0 steps, `showSteps={false}`), /fitur at 1440 and 390; story section has no ruler (`::before` content none); 0 console warnings/errors.
+
+### [2026-12-18 02:40 UTC] — LANDING-CLEAN-1218 (cont.) · interactive stepper, compare/pricing switches, demo removed, compact closing
+
+- **Executor:** Main Session (owner: "lebih interaktif, image jangan terlalu besar", demo "tidak perlu", closing "lebih simple … tanpa kartu kredit tidak perlu", "phinya jangan duplicate").
+- **Files:** `apps/landing/src/components/home/{OrderStory,Compare,Closing,Hero}.astro`, `components/Pricing.astro`, `lib/icons.ts` (+ Lucide `chevron-down`, path read from lucide-react), `pages/{index,cara-kerja}.astro`, `components/home/Demo.astro` (deleted, no other caller), `apps/landing/DESIGN.md`.
+- **Verification:** `astro check` 0/0; `astro build` complete; vitest 3 files / 11 tests passed; Playwright: stepper opens one step at a time and shows only its preview (opacity 1 on the open index, 0 elsewhere; preview 512 px wide at 1440); compare switch hides the other column at 1440 and 390; pricing switch shows exactly one readout; /harga keeps 4 terms notes; closing card 276 px tall at 1440; no `#demo`; no horizontal overflow at 390 / 1440; compare header renders one wordmark.
+
+### [2026-12-18 03:10 UTC] — LANDING-CLEAN-1218 (cont.) · credit-card copy removed, legal on the footer line, /privasi structure
+
+- **Executor:** Main Session (owner: "bersihkan semua halaman tanpa kartu kredit … legal 1 baris di footer kanan sejajar copyright dan sempurnakan halaman legal").
+- **Files:** `apps/landing/src/components/home/Hero.astro`, `lib/faq.ts`, `pages/cara-kerja.astro`, `components/SiteFooter.astro`, `pages/privasi.astro` (TOC, section ids, key points, missing space before "UU No. 27" fixed), `components/home/Compare.astro` (single Logo wordmark), `apps/landing/DESIGN.md`.
+- **Verification:** `astro check` 0/0; `astro build` complete; vitest 3 files / 11 tests passed; `grep -ri "kartu kredit"` over src + dist = 0; Playwright 9 routes × {1440, 390}: no horizontal overflow, only console error is the intended 404; TOC link `#hak` scrolls to section 7; text scan for glued words across 8 routes = none.
+
+### [2026-12-18 03:40 UTC] — LANDING-CLEAN-1218 (cont.) + LANDING-OG-1218 · Syarat & Ketentuan, Panduan brand sync, share image
+
+- **Executor:** Main Session (owner: "hari ini" = legal effective date; "sisanya kerjakan dan sempurnakan"; "termasuk halaman panduan"; footer legal = Privasi + Syarat only).
+- **Files:** `apps/landing/src/pages/syarat.astro` (new), `pages/privasi.astro` (date; styles moved), `styles/global.css` (shared legal styles), `components/SiteFooter.astro`, `public/og.png`, `apps/landing/DESIGN.md`; `apps/docs/src/components/{SiteHeader,SiteFooter}.astro`, `apps/docs/src/styles/custom.css`, `apps/docs/public/favicon.svg`, `apps/docs/DESIGN.md`; `specs/docs/TASKS.md` (LANDING-OG-1218 [x]).
+- **Pre-check:** the 86 dirty `apps/docs` paths in the main checkout (`feat/affiliate-email-1207`) are OLDER copies of work already on main (52 byte-identical, 3 differ because main is ahead with the 2026-12-09 footer fix) — no live Panduan edit was overwritten.
+- **Verification:** landing `astro check` 0/0, `astro build` complete (`/syarat/` in sitemap), vitest 3 files / 11 tests passed; Panduan `npm run check` = check-routes + build 54 pages + pagefind + `check-seo: ok — 53 pages, 32 images` + `check-links: ok — 54 pages`; Playwright: /syarat and /privasi TOC anchors all resolve at 1440/390, no overflow, no console error on a fresh load; Panduan TOC hidden on /mulai/ (desktop + mobile, h1 115 px vs 163 px) and kept on a multi-section article; og.png rendered 1200×630 with Source Serif 4 loaded.
+
+### [2026-12-18 04:05 UTC] — LANDING-CLEAN-1218 (cont.) · SEO / GEO / AI-visibility screen before deploy
+
+- **Executor:** Main Session (owner: "review dan screening keseluruhan halaman -> seo, geo, ai seo pakai dotfiles"), skills `seo-website-builder` + `ai-traffic-os`.
+- **Landing, 9 built routes** (`check-page.mjs <dist html> <canonical>`): 0 FAIL; one WARN fixed (OrderStory affiliate alt 126 → under 125 chars); INFO only: no JSON-LD on inner pages, H1 ≠ title wording on 5 pages (title kept as the search phrase). Titles 56–70 chars, descriptions 133–152 chars (owner ranges). Sitemap lists 9 URLs incl. `/syarat/`.
+- **AI crawlers:** `ai-bots.mjs public/robots.txt` = 0 fail (every training/user/agent bot allowed, matching the 2026-12-05 ruling). LIVE `https://tokophi.com` and `panduan.tokophi.com` still show Cloudflare's Managed robots.txt blocking Google-Extended and others — a zone setting, owner's switch (`specs/docs/CLOUDFLARE-PERF.md` §3), not changed here.
+- **Panduan:** every page failed `og:image` (pre-existing: Starlight emits no image). Added `apps/docs/public/og.png` (1200×630, same blueprint style) + og:image/size/type/alt + twitter:image in `astro.config.mjs` head. Sample of 4 pages now 0 fail; `npm run check` = 139 routes ok, check-seo ok (53 pages), check-links ok (54 pages).
+- **Repo suite:** `npx vitest run test apps/landing apps/docs` (filter matched the whole suite) exit 0; DB-coupled suites skipped (no test DB in this worktree; nothing DB-related changed).
+

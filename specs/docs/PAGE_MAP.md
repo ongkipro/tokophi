@@ -53,7 +53,7 @@
 | Seller (merchant panel) | 59 | 4 | 23 |
 | Super Admin (platform control plane) | 15 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
-| Landing (tokophi.com, static, no DB) | 9 | — | 1 |
+| Landing (tokophi.com, static, no DB) | 10 | — | 1 |
 | Akun TokoΦ (buyer account, account.tokophi.com, SSR auth — ADR 0016) | 11 | — | 5 |
 | Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) | 12 | — | 2 |
 
@@ -236,7 +236,7 @@
 
 ## Landing (tokophi.com, static, no DB) — `apps/landing`
 
-9 pages · 1 endpoints
+10 pages · 1 endpoints
 
 ### Pages
 
@@ -251,6 +251,7 @@
 | `/kontak` | Contact. | `apps/landing/src/pages/kontak.astro` | `Base` | — | `identity` `navigation` |  |  | — |
 | `/pembayaran-pengiriman` | Payment channels, COD rules, couriers, payout, and the who-pays-which-fee table, all from code constants. | `apps/landing/src/pages/pembayaran-pengiriman.astro` | `MarketingLayout` | — | `faq` `offer` |  |  | `apps/storefront/src/lib/transfer-copy-guard.test.ts` |
 | `/privasi` | Privacy policy. | `apps/landing/src/pages/privasi.astro` | `Base` | — | `identity` |  |  | — |
+| `/syarat` | Terms of service (Syarat & Ketentuan). | `apps/landing/src/pages/syarat.astro` | `Base` | — | `offer` |  |  | — |
 
 ### Endpoints
 

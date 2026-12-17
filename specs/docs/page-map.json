@@ -3210,6 +3210,25 @@
           "setHtml": false,
           "tests": [],
           "whatItIs": "Sitemap for the apex."
+        },
+        {
+          "url": "/syarat",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/landing/src/pages/syarat.astro",
+          "layout": [
+            "Base"
+          ],
+          "data": [],
+          "lib": [
+            "offer"
+          ],
+          "locals": false,
+          "db": false,
+          "gate": [],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "Terms of service (Syarat & Ketentuan)."
         }
       ]
     },

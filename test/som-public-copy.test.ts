@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { textWithoutComments } from "./source-code";
 
@@ -24,7 +24,9 @@ function publicCopyFiles(): string[] {
       (f) =>
         (f.startsWith("apps/landing/src/") && /\.(astro|tsx?)$/.test(f) && !f.includes(".test.")) ||
         (f.startsWith("apps/docs/src/content/docs/") && /\.(md|mdx)$/.test(f)),
-    );
+    )
+    // A tracked file deleted in the working tree (not yet staged) ships no copy; reading it is ENOENT.
+    .filter((f) => existsSync(f));
 }
 
 function scan(text: string): string[] {

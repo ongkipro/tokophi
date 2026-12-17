@@ -8,10 +8,10 @@ import { PANDUAN_URL } from "../lib/navigation";
 
 const signupUrl = import.meta.env.PUBLIC_SIGNUP_URL || "https://app.tokophi.com/daftar";
 const title = "Cara Kerja TokoΦ: dari Daftar sampai Pesanan Pertama Terkirim";
-const description = "Alur membuka toko di TokoΦ: daftar tanpa kartu kredit, ditinjau tim, siapkan produk dan pengiriman, lalu terima pesanan. Plus jadwal tagihan langganannya.";
+const description = "Alur membuka toko di TokoΦ: daftar, ditinjau tim, siapkan produk dan pengiriman, lalu terima pesanan. Plus jadwal tagihan langganannya.";
 
 const start = [
-  { title: "Daftar tanpa kartu kredit", body: "Isi nama toko, email, dan kata sandi. Profil pemilik dan alamat penjemputan paket bisa dilengkapi sekarang atau setelah masuk." },
+  { title: "Daftar akun toko", body: "Isi nama toko, email, dan kata sandi. Profil pemilik dan alamat penjemputan paket bisa dilengkapi sekarang atau setelah masuk." },
   { title: "Ditinjau tim TokoΦ", body: "Setiap toko baru diperiksa lebih dulu. Selama menunggu, Dashboard Seller sudah bisa dibuka, namun belum bisa diubah." },
   { title: "Siapkan katalog & rekening", body: "Setelah disetujui, tambah produk, atur tampilan di Store Builder, isi rekening bank penerima transfer, dan hubungkan pengiriman toko." },
   { title: "Bagikan dan terima pesanan", body: "Bagikan alamat toko di bio, WhatsApp, iklan, atau lewat program afiliasi. Pesanan dan pengiriman dikelola dari satu Dashboard Seller." },
@@ -46,7 +46,7 @@ const billing = [
         ))}
       </ol>
       <div class="start-media" data-settle>
-        <Screen name="seller-daftar-mobile" kind="phone" bare alt="Formulir daftar TokoΦ di ponsel: nama toko, email, dan kata sandi" sizes="(min-width: 1024px) 320px, 82vw" />
+        <Screen name="seller-daftar-mobile" kind="phone" alt="Formulir daftar TokoΦ di ponsel: nama toko, email, dan kata sandi" sizes="(min-width: 1024px) 320px, 82vw" />
       </div>
     </div>
   </section>
@@ -57,7 +57,7 @@ const billing = [
       <p class="lede">Operasional harian berjalan dari satu Dashboard Seller: susun katalog, atur tampilan, terima pesanan, konfirmasi pembayaran, booking kurir massal, hingga pantau iklan dan afiliasi.</p>
     </div>
     <ul class="daily-links">
-      <li><a class="text-link" href="/#cara-kerja">Lihat galeri tampilan Seller</a><span>Store Builder, pesanan, pengiriman massal, dan afiliasi</span></li>
+      <li><a class="text-link" href="/#cara-kerja">Lihat alur di layar Seller</a><span>Store Builder, checkout, pesanan, pengiriman massal, dan afiliasi</span></li>
       <li><a class="text-link" href="/fitur/">Rincian setiap fitur</a><span>Daftar lengkap 5 kelompok fitur yang sudah termasuk</span></li>
       <li><a class="text-link" href={`${PANDUAN_URL}/mulai/`}>Panduan memulai toko</a><span>Langkah persiapan rekening, pengiriman, dan pesanan pertama</span></li>
     </ul>
@@ -80,7 +80,7 @@ const billing = [
     </div>
   </section>
 
-  <Closing {signupUrl} showSteps={false} />
+  <Closing {signupUrl} />
 </MarketingLayout>
 
 <style>
@@ -132,12 +132,11 @@ const billing = [
     gap: clamp(2rem, 5vw, 4.5rem);
     align-items: start;
   }
-  .daily-links { list-style: none; margin: 0; padding: 0; border-top: var(--hairline-soft); }
+  .daily-links { list-style: none; margin: 0; padding: 0; }
   .daily-links li {
     display: grid;
     gap: 0.25rem;
-    padding-block: 1rem;
-    border-bottom: var(--hairline-soft);
+    padding-block: 0.75rem;
   }
   .daily-links span { font-size: 0.9rem; color: var(--color-muted); line-height: 1.5; }
 

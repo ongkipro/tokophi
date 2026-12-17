@@ -60,6 +60,14 @@
 - **Done when:** Workflows reference pinned SHAs and pass on GitHub Actions; `ops/tokophi-watchdog.sh` runs on VPS with env-provided UUID and zero UUID literals remain in public `HEAD`.
 - **Status:** `[ ]` **OPEN — follow-up after Wave B**.
 
+### Task 9.7: Pembaruan (changelog) + Status pages, and landing legal follow-ups (`PS-0`…`PS-6`, `LEGAL-MAIL-1218`)
+- **Requirement:** `NF-3`
+- **Tracing:** `specs/docs/tasks/2026-12-18-pembaruan-status-pages.md` (proposal; owner decisions in its §6), `specs/docs/TASKS.md` "Pembaruan & Status".
+- **Target Files:** `packages/lib/src/store-slug.ts` (`RESERVED_SLUGS`), `apps/landing/src/pages/pembaruan/`, `.github/workflows/uptime.yml`, a Cloudflare Pages status site, `apps/landing/src/pages/privasi.astro`.
+- **Change:** **PS-0 first** — reserve `status`, `logs`, `changelog`, `pembaruan` (only `panduan` is reserved today) after a read-only production check for stores already holding them. Then owner decisions (PS-1), Pembaruan pages + backfill (PS-2/PS-3), off-VPS status data + site (PS-4/PS-5), redirects (PS-6). `LEGAL-MAIL-1218`: `/privasi` predates the transactional mailer (#548) and must mention it.
+- **Done when:** each PS item meets the done-when in the proposal's §5; `status.tokophi.com` renders with the VPS unreachable.
+- **Status:** `[ ]` **OPEN — proposal 2026-12-18; PS-0 is small and closes a subdomain-squatting hole.**
+
 ---
 
 ## Stage 5–8: Remaining Open / Partial / Owner-Blocked Engineering Tasks

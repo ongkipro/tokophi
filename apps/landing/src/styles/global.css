@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   TokoΦ — Borderless Gallery front door (tokophi.com).
-   Pure white gallery canvas + soft indigo-tinted porcelain tiles (#f4f5fb, 0px border)
-   + crisp floating product surfaces + Source Serif 4 display matching the Φ mark.
-   Full dark scheme support without colour inversion.
+   TokoΦ — clean light front door (tokophi.com).
+   One light theme only (owner 2026-12-18: "bg bersih clean, bukan dark"): white canvas, soft
+   porcelain tiles (#f4f5fb) as the ONE container level, no borders around blocks, no frame inside
+   a frame. Sections separate by whitespace or a canvas/tile shift. Source Serif 4 display.
    ────────────────────────────────────────────────────────────────────────── */
 @font-face {
   font-family: "Source Serif 4";
@@ -42,7 +42,6 @@
   --radius-tile: 1.5rem;
   --hairline-soft: 1px solid rgb(20 21 42 / 0.07);
   --shadow-float: 0 22px 50px -14px rgb(20 21 42 / 0.11), 0 3px 8px -2px rgb(20 21 42 / 0.04);
-  --wash: rgb(238 240 255 / 0.65);
 
   --fs-display: clamp(2.35rem, 1.65rem + 2.3vw, 3.4rem);
   --fs-h2: clamp(1.85rem, 1.38rem + 1.55vw, 2.55rem);
@@ -52,40 +51,12 @@
   --fs-small: 0.875rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-
-    --color-canvas: #090a14;
-    --color-tile: #13152a;
-    --color-surface: #1a1d38;
-    --color-ink: #eef0fd;
-    --color-muted: #a6accf;
-    --color-ink-muted: #a6accf;
-    --color-slate-soft: #9ba2c9;
-    --color-line: #262a4b;
-    --color-hairline: #3b4070;
-
-    --color-primary: #4f46e5;
-    --color-primary-hover: #5c54f0;
-    --color-primary-ink: #a9b0ff;
-    --color-primary-soft: #1d2045;
-    --color-on-primary: #ffffff;
-
-    --hairline-soft: 1px solid rgb(238 240 253 / 0.09);
-    --shadow-float: 0 24px 54px -14px rgb(0 0 0 / 0.55), 0 2px 8px -2px rgb(0 0 0 / 0.35);
-    --wash: rgb(79 70 229 / 0.14);
-  }
-}
-
 html {
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   background-color: var(--color-canvas);
-  background-image: radial-gradient(ellipse 62% 520px at 50% 0, var(--wash), transparent 76%);
-  background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
   overflow-x: clip;
@@ -114,25 +85,13 @@ body {
   min-width: 0;
 }
 
-/* ── Wordmark ─────────────────────────────────────────────────────────────── */
+/* ── Wordmark (outlined SVG, components/Logo.astro) ──────────────────────── */
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--color-ink);
   border-radius: 0.5rem;
-}
-
-.wordmark-text {
-  font-size: 1.2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
-.wordmark-phi {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  color: var(--color-primary-ink);
 }
 
 .cta {
@@ -259,13 +218,12 @@ body {
 }
 
 .btn-ghost {
-  border: 1px solid var(--color-line);
-  background-color: var(--color-surface);
+  background-color: var(--color-tile);
   color: var(--color-ink);
 }
 .btn-ghost:hover {
-  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-line));
-  background-color: var(--color-tile);
+  background-color: color-mix(in srgb, var(--color-primary-soft) 70%, var(--color-tile));
+  color: var(--color-primary-ink);
 }
 .btn-lg { min-height: 3.125rem; padding-inline: 1.6rem; font-size: 0.96875rem; }
 
@@ -288,7 +246,7 @@ body {
 .band-white { background: var(--color-canvas); }
 
 .section {
-  padding-block: clamp(3.75rem, 7.5vw, 6.25rem);
+  padding-block: clamp(3rem, 5.5vw, 4.75rem);
   scroll-margin-top: 4.75rem;
 }
 
@@ -348,3 +306,156 @@ p, li, td { text-wrap: pretty; }
   from { opacity: 0.01; transform: translateY(1.75rem); }
   to { opacity: 1; transform: none; }
 }
+
+/* A ghost button on a tile band would disappear into it — lift it to the surface colour there. */
+.band-tile .btn-ghost { background-color: var(--color-surface); }
+
+/* ── Blueprint sheet (2026-12-18) ─────────────────────────────────────────────
+   The drafting grid of the hero, reused where the page wants the same paper: the showcase stage,
+   the closing + footer. 24 px minor / 120 px major indigo lines; .bp-ruler adds ruler ticks
+   (8 / 40 / 120 px) along the top edge. Decorative only. */
+.bp-sheet {
+  --bp-line: rgb(79 70 229 / 0.045);
+  --bp-major: rgb(79 70 229 / 0.09);
+  background-color: #fbfbff;
+  background-image:
+    linear-gradient(var(--bp-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-major) 1px, transparent 1px),
+    linear-gradient(var(--bp-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-line) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: center top;
+}
+/* Full-bleed backdrop behind a page's first section and the header (components/BlueprintBackdrop). */
+:root { --header-h: 4.5rem; }
+@media (max-width: 759px) { :root { --header-h: 4rem; } }
+.bp-backdrop {
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--header-h));
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  pointer-events: none;
+}
+/* Short variant for long documents (kontak, privasi, 404): the sheet covers the title area only. */
+/* Placed as the first child of .shell (a .doc column is not centred, so it cannot bleed from there). */
+.shell:has(> .bp-backdrop) { position: relative; isolation: isolate; }
+.shell > .bp-backdrop.bp-short { top: 0; bottom: auto; height: calc(var(--header-h) + clamp(16rem, 30vw, 22rem)); }
+.bp-tick { position: absolute; color: rgb(79 70 229 / 0.35); }
+.bp-tick-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background:
+    linear-gradient(90deg, currentColor 1px, transparent 1px) center top / 120px 14px repeat-x,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) center top / 40px 9px repeat-x,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) center top / 8px 5px repeat-x;
+}
+.bp-tick-left,
+.bp-tick-right {
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  background:
+    linear-gradient(currentColor 1px, transparent 1px) left top / 14px 120px repeat-y,
+    linear-gradient(currentColor 1px, transparent 1px) left top / 9px 40px repeat-y,
+    linear-gradient(currentColor 1px, transparent 1px) left top / 5px 8px repeat-y;
+}
+.bp-tick-left { left: 0; }
+.bp-tick-right { right: 0; scale: -1 1; }
+@media (max-width: 759px) {
+  .bp-backdrop { background-size: 96px 96px, 96px 96px, 16px 16px, 16px 16px; }
+  .bp-tick-left, .bp-tick-right { display: none; }
+}
+/* On a page that opens on the sheet, the sticky header is part of it at the top and turns solid
+   within 5rem of scroll (scroll-driven; browsers without it keep the solid header). */
+@supports (animation-timeline: scroll()) {
+  body:has(.bp-backdrop) .site-header {
+    animation: bp-header-solid linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 5rem;
+  }
+}
+@keyframes bp-header-solid {
+  from { background-color: rgb(255 255 255 / 0); backdrop-filter: none; }
+  to { background-color: rgb(255 255 255 / 0.92); backdrop-filter: saturate(1.4) blur(10px); }
+}
+
+.bp-ruler { position: relative; }
+.bp-ruler::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  color: rgb(79 70 229 / 0.35);
+  background:
+    linear-gradient(90deg, currentColor 1px, transparent 1px) center top / 120px 14px repeat-x,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) center top / 40px 9px repeat-x,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) center top / 8px 5px repeat-x;
+  pointer-events: none;
+}
+
+/* ── Legal pages (privasi, syarat): key points, sticky TOC ────────────────── */
+  .legal { flex: 1 1 auto; padding-bottom: clamp(2rem, 5vw, 4rem); }
+  .legal-head { max-width: 48rem; padding-bottom: 0; }
+  .legal-kicker { color: var(--color-primary-ink) !important; font-size: 0.8125rem !important; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .legal-head h1 { margin-top: 0.35rem; }
+  .legal-date { margin-top: 0.5rem !important; font-size: 0.875rem !important; }
+  .legal-key {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.75rem !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+  .legal-key li {
+    margin: 0 !important;
+    padding: 0.9rem 1rem;
+    border-radius: 0.9rem;
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px rgb(79 70 229 / 0.1);
+    font-size: 0.9rem !important;
+    line-height: 1.5 !important;
+  }
+
+  .legal-body {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 46rem);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .toc { position: sticky; top: 6rem; padding-top: 2.35rem; }
+  .toc > p { color: var(--color-ink); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .toc ol { display: grid; gap: 0.1rem; margin-top: 0.75rem; list-style: none; padding: 0; }
+  .toc a {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.55rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+  .toc a span { min-width: 1ch; color: var(--color-primary-ink); font-variant-numeric: tabular-nums; }
+  .toc a:hover { background: var(--color-tile); color: var(--color-ink); }
+  .legal-doc { padding-top: 0; }
+  .legal-doc h2 { scroll-margin-top: 6rem; }
+
+  @media (max-width: 1023px) {
+    .legal-body { grid-template-columns: 1fr; }
+    .toc { position: static; padding: 1rem 1.1rem; border-radius: 0.9rem; background: var(--color-tile); }
+    .toc ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 559px) {
+    .legal-key, .toc ol { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .toc a { transition: none; } }
