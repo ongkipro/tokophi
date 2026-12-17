@@ -1,0 +1,16 @@
+---
+// Blueprint backdrop for the first section of every marketing page (owner 2026-12-18: "hero pakai
+// ruler bg-nya seperti hero halaman utama"). Place it as the FIRST child of a section that is
+// `position: relative; isolation: isolate`. It bleeds to the viewport edges and runs up behind the
+// sticky header (which is transparent at the top of these pages — see .bp-backdrop in global.css),
+// carries ruler ticks on the top and side edges, and fades out at the bottom.
+// Decorative: aria-hidden. Sheet + ruler drawing = .bp-sheet / tick gradients in global.css.
+interface Props { class?: string }
+const { class: className } = Astro.props;
+---
+
+<div class:list={["bp-backdrop", "bp-sheet", className]} aria-hidden="true">
+  <span class="bp-tick bp-tick-top"></span>
+  <span class="bp-tick bp-tick-left"></span>
+  <span class="bp-tick bp-tick-right"></span>
+</div>

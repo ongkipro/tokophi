@@ -193,3 +193,14 @@ Renders re-captured and independently re-verified by `claude` (`ai-ask claude`, 
 ### Footer alignment polish (2026-12-09, owner review on live `/mulai/`)
 - Owner flagged asymmetric spacing on article footers (`kiri ada space kanan ndak`): Starlight shifts `.sl-container` flush-right (`margin-inline: auto 0`) at `>= 72rem`, leaving a 124px left gutter at 1680px while `.tp-footer::before`'s `-24px` inset touched the TOC border on the right.
 - Fix (**Pola A**, `SiteFooter.astro` + `custom.css`): centred `[data-has-sidebar] .main-pane .sl-container` (`margin-inline: auto` at `>= 72rem`), retired the `.tp-footer::before` grey box on sidebar pages in favour of a hairline `border-top` aligned 100% with the article column & pagination card, and kept the symmetric full-bleed tinted band on Home (`/`). Verified in Chrome across `1280` (`24/24px`), `1440` (`26/26px`, light + dark), `1680` (`86/86px` doc, `300/300px` home), and `390px` (0 overflow).
+
+### Brand sync with tokophi.com (2026-12-18)
+
+Owner: "termasuk halaman panduan juga sempurnakan ui ux-nya". Panduan keeps its own UI (ruling
+2026-10-12); only the brand mark and the legal row follow the landing:
+- Header and footer Φ are the landing's geometric mark (`apps/landing/src/components/LogoMark.astro`
+  path), not a font glyph; "Toko" stays in Panduan's sans. `public/favicon.svg` = the landing's.
+- Footer: © on the left, Kebijakan Privasi · Syarat & Ketentuan (tokophi.com) on the right of the same
+  line; "Kebijakan Privasi" left the TokoΦ column.
+- "Di halaman ini" is hidden when it would list only the page's own overview (no h2/h3), on the
+  desktop rail and the mobile bar; the mobile bar's reserved height is released too (`custom.css`).

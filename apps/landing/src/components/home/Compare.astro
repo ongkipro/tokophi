@@ -1,0 +1,178 @@
+---
+// "Why TokoΦ" as an honest comparison against the two things an Indonesian seller already uses:
+// a marketplace and selling by hand over WhatsApp/forms. Compared by CATEGORY, never by brand, and
+// in general terms only (marketplace rules differ, so the note says so). Where the alternative is
+// just as good (a marketplace also automates shipping), the table says so — a comparison that
+// claims a clean sweep is not believed. TokoΦ cells use facts from DESIGN.md "Claim sources".
+// 2026-12-18 (owner: "buat lebih interaktif … belum ui ux-nya"): one comparison at a time. A native
+// radio switch picks the alternative (Marketplace or Jualan manual); the table stays a real table,
+// the other alternative's column is hidden by :has(). Two columns read well on a phone too.
+import Icon from "../Icon.astro";
+import Logo from "../Logo.astro";
+import { PRICE } from "../../lib/offer";
+
+const rows = [
+  {
+    topic: "Alamat toko",
+    us: "Domain sendiri atau namatoko.tokophi.id, hanya berisi produk Anda",
+    market: "Halaman toko di dalam marketplace, berdampingan dengan penjual lain",
+    manual: "Chat dan katalog terpisah, tanpa halaman toko",
+  },
+  {
+    topic: "Biaya per pesanan",
+    us: `0% komisi. Cukup langganan flat ${PRICE.monthly}/bulan`,
+    market: "Biaya admin atau layanan dipotong dari setiap pesanan",
+    manual: "Tidak ada, tetapi waktu habis untuk rekap manual",
+  },
+  {
+    topic: "Uang penjualan",
+    us: "Transfer langsung ke rekening Anda; dana COD ke akun pengiriman toko",
+    market: "Ditahan platform, cair setelah pesanan selesai",
+    manual: "Langsung ke rekening, dicek satu per satu",
+  },
+  {
+    topic: "Ongkir & resi",
+    us: "Otomatis dari alamat pickup, booking massal, resi terisi sendiri",
+    market: "Otomatis",
+    manual: "Hitung ongkir dan salin resi sendiri",
+  },
+  {
+    topic: "Iklan Meta, TikTok, Google",
+    us: "Pixel + konversi server dihitung dari pesanan toko Anda",
+    market: "Mengikuti alat iklan dan aturan platform",
+    manual: "Sulit tahu pesanan mana yang datang dari iklan",
+  },
+  {
+    topic: "Data pembeli",
+    us: "Tercatat sebagai pelanggan toko; keranjang ditinggal bisa disapa via WhatsApp",
+    market: "Kontak pembeli umumnya dibatasi aturan platform",
+    manual: "Tersebar di riwayat chat",
+  },
+] as const;
+---
+
+<section class="section compare" aria-labelledby="compare-title">
+  <div class="compare-head">
+    <h2 id="compare-title" class="h2">Kenapa toko sendiri di TokoΦ?</h2>
+    <p class="lede">Bandingkan dengan cara jualan yang paling umum.</p>
+  </div>
+
+  <fieldset class="switch">
+    <legend class="sr-only">Bandingkan TokoΦ dengan</legend>
+    <label><input type="radio" name="compare-with" value="market" checked /><span>Marketplace</span></label>
+    <label><input type="radio" name="compare-with" value="manual" /><span>Jualan manual (WA / form)</span></label>
+  </fieldset>
+
+  <div class="board">
+    <table>
+      <caption class="sr-only">Perbandingan TokoΦ dengan marketplace dan jualan manual</caption>
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col" class="us"><Logo class="us-logo" title="TokoΦ" /></th>
+          <th scope="col" class="c-market">Marketplace</th>
+          <th scope="col" class="c-manual">Jualan manual</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row">{r.topic}</th>
+            <td class="us"><Icon name="check" size={18} /><span>{r.us}</span></td>
+            <td class="c-market"><span>{r.market}</span></td>
+            <td class="c-manual"><span>{r.manual}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="compare-note">Perbandingan umum. Ketentuan biaya dan pencairan tiap marketplace berbeda; cek ketentuan platform yang Anda pakai.</p>
+</section>
+
+<style>
+  .compare-head { max-width: 40rem; margin-inline: auto; text-align: center; }
+  .compare-head .lede { margin-inline: auto; }
+
+  /* ── The switch: two native radios as one pill ─────────────────────────── */
+  .switch {
+    display: flex;
+    width: fit-content;
+    margin: clamp(1.75rem, 3.5vw, 2.25rem) auto 0;
+    padding: 0.3rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-tile);
+  }
+  .switch label { position: relative; cursor: pointer; }
+  .switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+  .switch span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.6rem;
+    padding: 0.4rem 1.2rem;
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .switch label:hover span { color: var(--color-ink); }
+  .switch input:checked + span {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 2px 10px -3px rgb(20 21 42 / 0.18);
+  }
+  .switch input:focus-visible + span { outline: 2px solid var(--color-primary-ink); outline-offset: 2px; }
+
+  /* Only the picked alternative is shown. */
+  .compare:has(input[value="market"]:checked) .c-manual,
+  .compare:has(input[value="manual"]:checked) .c-market { display: none; }
+  @supports not selector(:has(*)) { .c-manual { display: none; } }
+
+  /* ── Board: a table, TokoΦ as one raised column ─────────────────────────── */
+  .board { max-width: 62rem; margin: clamp(1.5rem, 3vw, 2rem) auto 0; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  thead th, thead td { padding: 1rem 1.25rem; text-align: left; font-size: 0.9375rem; font-weight: 650; }
+  thead th:not(.us) { color: var(--color-muted); }
+  tbody th {
+    width: 26%;
+    padding: 1.05rem 1.25rem 1.05rem 0;
+    text-align: left;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    vertical-align: top;
+  }
+  tbody td { padding: 1.05rem 1.25rem; font-size: 0.9375rem; line-height: 1.55; vertical-align: top; }
+  tbody td:not(.us) { color: var(--color-muted); }
+  tbody tr + tr th, tbody tr + tr td:not(.us) { border-top: 1px solid var(--color-line, rgb(20 21 42 / 0.08)); }
+  .us { background: var(--color-surface); box-shadow: inset 1px 0 0 rgb(79 70 229 / 0.18), inset -1px 0 0 rgb(79 70 229 / 0.18); }
+  thead .us { border-radius: 1.1rem 1.1rem 0 0; box-shadow: inset 0 1px 0 rgb(79 70 229 / 0.18), inset 1px 0 0 rgb(79 70 229 / 0.18), inset -1px 0 0 rgb(79 70 229 / 0.18); }
+  tbody tr:last-child .us { border-radius: 0 0 1.1rem 1.1rem; box-shadow: inset 0 -1px 0 rgb(79 70 229 / 0.18), inset 1px 0 0 rgb(79 70 229 / 0.18), inset -1px 0 0 rgb(79 70 229 / 0.18); }
+  td.us { display: table-cell; color: var(--color-ink); }
+  td.us :global(svg) { float: left; margin: 0.1rem 0.55rem 0 0; color: var(--color-primary); }
+  td.us span { display: block; overflow: hidden; }
+  thead th.us :global(.us-logo) { display: block; height: 1.35rem; width: auto; }
+  .compare-note { max-width: 62rem; margin: 1rem auto 0; color: var(--color-muted); font-size: 0.8125rem; }
+
+  @media (prefers-reduced-motion: reduce) { .switch span { transition: none; } }
+
+  /* ── Narrow: each row = topic, then the two answers side by side ───────── */
+  @media (max-width: 699px) {
+    .compare-head { text-align: left; margin-inline: 0; }
+    .compare-head .lede { margin-inline: 0; }
+    .switch { margin-inline: 0; max-width: 100%; }
+    .switch span { padding-inline: 0.9rem; font-size: 0.875rem; }
+    table, tbody { display: block; }
+    thead { display: block; }
+    thead tr { display: grid; grid-template-columns: 1fr 1fr; }
+    thead td { display: none; }
+    thead th { padding: 0.75rem 0.9rem; }
+    tbody tr { display: grid; grid-template-columns: 1fr 1fr; }
+    tbody th { grid-column: 1 / -1; width: auto; padding: 1rem 0 0.4rem; border-top: 0 !important; }
+    tbody td { padding: 0.5rem 0.9rem 0.9rem; font-size: 0.875rem; }
+    tbody tr + tr td:not(.us) { border-top: 0; }
+    td.us :global(svg) { display: none; }
+    .us, thead .us, tbody tr:last-child .us { border-radius: 0.9rem; box-shadow: inset 0 0 0 1px rgb(79 70 229 / 0.18); }
+  }
+</style>

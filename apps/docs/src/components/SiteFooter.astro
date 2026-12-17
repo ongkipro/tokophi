@@ -9,7 +9,7 @@ const SITE = "https://tokophi.com";
 const cols = [
   { title: "Panduan", links: [["Mulai di sini", "/mulai/"], ["Tampilan & Plugin", "/tampilan/"], ["Program Afiliasi", "/afiliasi/"], ["Akun Pembeli", "/akun-pembeli/"], ["Kamus & FAQ", "/faq/"]] },
   { title: "Layanan", links: [["Masuk Seller", `${APP}/login`], ["Daftar gratis", `${APP}/daftar`], ["Portal Afiliator", "https://affiliate.tokophi.com"], ["Buat tiket Bantuan", `${APP}/bantuan`]] },
-  { title: "TokoΦ", links: [["tokophi.com", `${SITE}/`], ["Kontak", `${SITE}/kontak/`], ["Kebijakan Privasi", `${SITE}/privasi/`]] },
+  { title: "TokoΦ", links: [["tokophi.com", `${SITE}/`], ["Kontak", `${SITE}/kontak/`]] },
 ];
 ---
 
@@ -17,7 +17,7 @@ const cols = [
 <footer class="tp-footer">
   <div class="tp-footer-inner">
     <div class="tp-footer-brand">
-      <a href="/" class="tp-footer-word">Toko<span>Φ</span> <small>Panduan</small></a>
+      <a href="/" class="tp-footer-word" aria-label="Panduan TokoΦ">Toko<span aria-hidden="true"><svg class="tp-phi" viewBox="2400 -790 660 1006" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z"/></svg></span> <small>Panduan</small></a>
       <p>Panduan dari tim TokoΦ untuk Seller, afiliator, dan pembeli. Butuh bantuan toko? Buat tiket dari menu <strong>Bantuan</strong> di Dashboard Seller.</p>
     </div>
     {cols.map((c) => (
@@ -27,7 +27,13 @@ const cols = [
       </nav>
     ))}
   </div>
-  <p class="tp-footer-legal">© {new Date().getFullYear()} TokoΦ</p>
+  <div class="tp-footer-legal">
+    <p>© {new Date().getFullYear()} TokoΦ</p>
+    <nav aria-label="Legal">
+      <a href={`${SITE}/privasi/`}>Kebijakan Privasi</a>
+      <a href={`${SITE}/syarat/`}>Syarat &amp; Ketentuan</a>
+    </nav>
+  </div>
 </footer>
 
 <style>
@@ -71,7 +77,8 @@ const cols = [
     color: var(--sl-color-white);
     text-decoration: none;
   }
-  .tp-footer-word span { color: var(--sl-color-accent); font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+  .tp-footer-word span { display: inline-flex; align-self: center; color: var(--sl-color-accent); }
+  .tp-footer-word :global(.tp-phi) { height: 1.15em; width: auto; }
   :global([data-theme="dark"]) .tp-footer-word span { color: var(--sl-color-accent-high); }
   .tp-footer-word small { margin-inline-start: 0.4rem; font-weight: 400; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
   .tp-footer-brand p { margin-top: 0.6rem; max-width: 22rem; line-height: 1.6; }
@@ -86,5 +93,16 @@ const cols = [
   .tp-footer a { color: var(--sl-color-gray-2); text-decoration: none; }
   .tp-footer nav a:hover { color: var(--sl-color-accent); text-decoration: underline; text-underline-offset: 3px; }
   .tp-footer a:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
-  .tp-footer-legal { margin-top: 2rem; font-size: var(--sl-text-xs); }
+  /* Legal on the copyright line, right-aligned — same pattern as tokophi.com's footer. */
+  .tp-footer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    margin-top: 2rem;
+    font-size: var(--sl-text-xs);
+  }
+  .tp-footer-legal nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+  .tp-footer-legal a:hover { color: var(--sl-color-accent); text-decoration: underline; text-underline-offset: 3px; }
 </style>

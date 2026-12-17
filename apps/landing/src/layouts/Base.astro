@@ -30,8 +30,8 @@ const ogImage = new URL("/og.png", `${site}/`).href;
     <meta name="publisher" content={IDENTITY.legalName ?? "TokoΦ"} />
     <meta name="generator" content={Astro.generator} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#090a14" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="TokoΦ" />

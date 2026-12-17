@@ -1,0 +1,16 @@
+---
+// The Φ of the TokoΦ wordmark on its own, filled — the same outline as Logo.astro (Source Serif 4
+// wght 600 geometry, see DESIGN.md). Colour = currentColor; size it with width or height.
+// Standalone file for other uses: public/logo-phi.svg (indigo #4f46e5).
+interface Props { class?: string; title?: string }
+const { class: className, title } = Astro.props;
+---
+
+<svg
+  class:list={["logo-mark", className]}
+  viewBox="2400 -790 660 1006"
+  {...(title ? { role: "img", "aria-label": title } : { "aria-hidden": "true", focusable: "false" })}
+>
+  {title && <title>{title}</title>}
+  <path fill="currentColor" d="M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z" />
+</svg>

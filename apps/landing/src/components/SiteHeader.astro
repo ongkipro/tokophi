@@ -1,5 +1,6 @@
 ---
 import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
 import { MARKETING_ROUTES, isCurrentRoute } from "../lib/navigation";
 import { PRICE } from "../lib/offer";
 
@@ -14,12 +15,12 @@ const loginUrl = loginUrlProp || "https://app.tokophi.com/login";
 const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
 ---
 
-{/* Clean non-sticky gallery header (adsbook.id pattern): outlined secondary CTA so every viewport
-    has strictly one filled primary button, plus top-anchored floating mobile dropdown panel. */}
+{/* Sticky header on a near-opaque white (no rule under it). The header CTA is a soft tinted pill (no outline) so each viewport keeps one
+    solid primary button; the mobile menu is a top-anchored floating card with no inner rules. */}
 <header class="site-header">
   <div class="site-header-inner">
     <a href="/" class="wordmark" aria-label="TokoΦ, halaman utama">
-      <span class="wordmark-text">Toko<span class="wordmark-phi">Φ</span></span>
+      <Logo />
     </a>
 
     <nav class="desktop-nav" aria-label="Navigasi utama">
@@ -47,7 +48,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
   <dialog id="site-menu" class="site-menu" aria-label="Menu navigasi">
     <div class="site-menu-card">
       <div class="site-menu-head">
-        <span class="wordmark-text">Toko<span class="wordmark-phi">Φ</span></span>
+        <Logo class="menu-logo" />
         <button type="button" class="menu-button" data-menu-close>
           <Icon name="x" size={20} />
           <span class="sr-only">Tutup menu</span>
@@ -92,8 +93,11 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
 
 <style>
   .site-header {
-    position: relative;
+    position: sticky;
+    top: 0;
     z-index: 40;
+    background: rgb(255 255 255 / 0.92);
+    backdrop-filter: saturate(1.4) blur(10px);
     margin-inline: calc(50% - 50vw);
     padding-inline: max(clamp(1.25rem, 4.5vw, 3.5rem), calc((100vw - 78rem) / 2 + clamp(1.25rem, 4.5vw, 3.5rem)));
   }
@@ -140,8 +144,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     align-items: center;
     padding-inline: 1.1rem;
     border-radius: 999px;
-    border: 1.5px solid var(--color-primary);
-    background: transparent;
+    background: var(--color-primary-soft);
     color: var(--color-primary-ink);
     font-size: 0.875rem;
     font-weight: 600;
@@ -149,7 +152,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     text-decoration: none;
     transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
   }
-  .header-cta:hover { background: var(--color-primary-soft); color: var(--color-primary-ink); }
+  .header-cta:hover { background: color-mix(in srgb, var(--color-primary) 16%, var(--color-primary-soft)); }
   .header-cta:active { transform: scale(0.97); }
   .menu-button {
     display: none;
@@ -157,14 +160,14 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     height: 2.5rem;
     align-items: center;
     justify-content: center;
+    border: 0;
     border-radius: 999px;
-    border: var(--hairline-soft);
-    background: var(--color-surface);
+    background: var(--color-tile);
     color: var(--color-ink);
     cursor: pointer;
-    transition: background-color 0.16s ease, border-color 0.16s ease;
+    transition: background-color 0.16s ease, color 0.16s ease;
   }
-  .menu-button:hover { background: var(--color-tile); border-color: var(--color-primary); color: var(--color-primary-ink); }
+  .menu-button:hover { background: var(--color-primary-soft); color: var(--color-primary-ink); }
 
   /* Top-anchored floating gallery menu on mobile (never vertically clipped). */
   .site-menu {
@@ -188,16 +191,15 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     padding: 0.85rem;
     border-radius: 1.35rem;
     background: var(--color-surface);
-    border: var(--hairline-soft);
     box-shadow: 0 24px 56px -12px rgb(20 21 42 / 0.18), 0 2px 8px -2px rgb(20 21 42 / 0.06);
   }
   .site-menu-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.2rem 0.5rem 0.65rem;
-    border-bottom: var(--hairline-soft);
+    padding: 0.2rem 0.5rem 0.35rem;
   }
+  .site-menu-head :global(.menu-logo) { height: 1.45rem; }
   .site-menu-head .menu-button { display: inline-flex; }
   .site-menu nav ul { margin-top: 0.4rem; display: grid; gap: 0.1rem; }
   .site-menu nav a {
@@ -225,9 +227,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
   .site-menu-actions {
     display: grid;
     gap: 0.5rem;
-    margin-top: 0.65rem;
-    padding-top: 0.65rem;
-    border-top: var(--hairline-soft);
+    margin-top: 0.85rem;
   }
 
   @media (max-width: 1023px) {

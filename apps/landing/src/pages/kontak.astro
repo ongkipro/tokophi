@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import BlueprintBackdrop from "../components/BlueprintBackdrop.astro";
 import { IDENTITY, HAS_CONTACT, MISSING_IDENTITY, whatsappDisplay } from "../lib/identity";
 import { PANDUAN_URL } from "../lib/navigation";
 
@@ -19,6 +20,7 @@ const description =
 
 <Base {title} {description} path="/kontak/">
   <div class="shell">
+    <BlueprintBackdrop class="bp-short" />
     <SiteHeader />
 
     <main class="doc">

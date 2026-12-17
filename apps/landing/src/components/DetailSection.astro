@@ -28,7 +28,6 @@ const side = phone || Boolean(screen?.beside);
           narrow={screen.narrow}
           alt={screen.alt}
           kind={screen.kind}
-          bare={tinted}
           sizes={phone ? "(min-width: 1024px) 440px, 90vw" : side ? "(min-width: 1024px) 600px, 94vw" : "(min-width: 1280px) 1100px, 94vw"}
         />
       </div>
@@ -54,7 +53,7 @@ const side = phone || Boolean(screen?.beside);
     gap: 0 clamp(2rem, 5vw, 4.25rem);
     margin-top: clamp(2rem, 4vw, 2.75rem);
   }
-  .detail-list li { padding-block: 1.15rem; border-top: var(--hairline-soft); }
+  .detail-list li { padding-block: 0.85rem; }
   .detail-list h3 { font-size: var(--fs-item); font-weight: 650; line-height: 1.38; color: var(--color-ink); }
   .detail-list p { margin-top: 0.35rem; max-width: 34rem; color: var(--color-muted); font-size: 1rem; line-height: 1.62; }
 

@@ -227,6 +227,20 @@ Everything here is in `BUILD-LOG.md` under the date shown; this list exists so t
 - [x] **SHIP-CONFIG-1204 — shipping & COD configuration consolidated (Seller one 3-step page, Super Admin one Pengiriman menu)** · DONE 2026-12-07 (`e488eb54`, `c6053e64`, `30337d9b`; BUILD-LOG) · **M** · owner 2026-12-04 ("terlalu berantakan dan tumpang tindih"). Scan + proposal: `specs/docs/tasks/2026-12-04-shipping-config-consolidation.md` — COD on 4 switches over 3 screens, Mengantar setup split over two Super Admin menus, Kode Daftar still asks for a provider, COD cap/provinces without UI. Built in four stages A–D.
 - [x] **UI-REVIEW-1116 open** · P1: ~~O-01~~ · ~~O-02~~ · ~~O-03~~ · ~~O-04~~ · ~~O-05 discount schedule toggle~~ fixed 2026-12-07 (UI-1207, PR #546) · ~~O-06~~ · ~~O-07~~ · ~~O-08~~ · ~~O-09~~ · ~~O-10~~ · ~~O-11 Halaman SEO~~ fixed 2026-12-02 (PR #532, migration `0134_page_seo`, live `15958885`) · ~~O-12~~ · P2: ~~O-17, O-19, O-20, O-24, O-25~~ (2026-12-02 `feat/rev-1130-p2-polish`) · ~~O-18 / O-21 mobile tables~~ (Super Admin all tables + Seller Halaman/Blog/Promo/Diskon, PR #531) · ~~O-22 Notifikasi switches that saved nothing~~ (PR #531) · ~~O-23 dead controls~~ (Halaman template/views, Blog tag/comments, checkbox without bulk action — PR #531) · ~~O-13…O-16~~ fixed 2026-12-07 (UI-1207, PR #546: phone tables, Pengaturan section URL, Navigasi, customer/affiliate/store caps) — **all items of this review are closed**. ~~**Env:** ENV-1~~ resolved 2026-11-16.
 
+## Landing (tokophi.com)
+- [x] **LANDING-CLEAN-1218** — clean light pass (no dark scheme, one container level, fewer rules), TokoΦ SVG logo + favicon + logo.png, sticky header, `OrderFlow` + `Compare` sections; adsbook-style hero v3 (blueprint sheet, flat Φ, 100svh adaptive), `LogoMark` + `public/logo-phi.svg`, simpler homepage (no bento, compact pricing). Branch `feat/landing-clean-1218`. Then (same day): OrderStory stepper, Compare/Pricing switches, compact Closing, /syarat, legal footer row, Panduan brand sync + og:image, SEO/GEO screen. Record: `apps/landing/DESIGN.md`, `apps/docs/DESIGN.md`, BUILD-LOG 2026-12-18.
+- [x] **LANDING-OG-1218** — regenerate `apps/landing/public/og.png` with the new logo. Done 2026-12-18: blueprint sheet + outlined wordmark + geometric Φ on its construction, hero headline; 1200×630. ⚠️ The image bakes in 3 hari / Rp 178.500 / 8 kurir — re-render it if `BILLING` or the courier roster changes.
+
+## Pembaruan & Status (proposal 2026-12-18 — `specs/docs/tasks/2026-12-18-pembaruan-status-pages.md`)
+- [ ] **PS-0** — reserve `status`, `logs`, `changelog`, `pembaruan` in `RESERVED_SLUGS` (`packages/lib/src/store-slug.ts`; only `panduan` is reserved today) + read-only prod check for stores already holding those slugs. **Do first — closes a subdomain-squatting hole.** · S
+- [ ] **PS-1** — owner decisions (§6 of the proposal): name/host of Pembaruan, status hosting, data store, uptime %. · S
+- [ ] **PS-2** — Pembaruan pages (`/pembaruan/`, `/pembaruan/<slug>/`, RSS, footer links). · M
+- [ ] **PS-3** — backfill 15–25 seller-language entries from CHANGELOG.md (2026-09 →). · M
+- [ ] **PS-4** — `uptime.yml` writes a JSON result per run; component map. · M
+- [ ] **PS-5** — status site on Cloudflare Pages (`status.tokophi.com`, off the VPS) + incidents. · M
+- [ ] **PS-6** — `pembaruan.`/`logs.`/`changelog.tokophi.com` → 301 `tokophi.com/pembaruan/`; DEPLOY.md + SLA-DRP.md links. · S
+- [ ] **LEGAL-MAIL-1218** — `/privasi` source note still says "There is NO mailer"; since #548 TokoΦ sends transactional email (affiliate password reset + notices, `packages/lib/src/mail.ts`). Add a line on transactional email (what, to whom, provider category) to section 2/4 and fix the note. Owner/counsel review. · S
+
 ## Suggested order (dependencies)
 1. **Epic 0** de-dup + turbo (clean base).
 2. **Epic 3** data-layer seam (unblocks a smooth M3) — do in parallel with Epic 1 polish.

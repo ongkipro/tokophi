@@ -16,7 +16,7 @@ const APP = "https://app.tokophi.com";
 
 <div class="tp-header">
   <a href="/" class="tp-brand" aria-label="Panduan TokoΦ, ke beranda">
-    <span class="tp-word">Toko<span class="tp-mark" aria-hidden="true">Φ</span></span>
+    <span class="tp-word">Toko<span class="tp-mark" aria-hidden="true"><svg class="tp-phi" viewBox="2400 -790 660 1006" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z"/></svg></span></span>
     <span class="tp-section">Panduan</span>
   </a>
 
@@ -65,13 +65,10 @@ const APP = "https://app.tokophi.com";
     font-size: 1.25rem;
     letter-spacing: -0.01em;
   }
-  .tp-mark {
-    color: var(--sl-color-accent);
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 400;
-    font-size: 1.35rem;
-    line-height: 1;
-  }
+  /* Φ is the landing's geometric mark (apps/landing/src/components/LogoMark.astro), not a font glyph:
+     same shape on every platform, no Greek-glyph fallback. Sized to sit on the "Toko" baseline. */
+  .tp-mark { display: inline-flex; color: var(--sl-color-accent); line-height: 1; }
+  .tp-mark :global(.tp-phi) { height: 1.2em; width: auto; translate: 0 0.02em; }
   :global([data-theme="dark"]) .tp-mark { color: var(--sl-color-accent-high); }
   .tp-section {
     padding-left: 0.75rem;

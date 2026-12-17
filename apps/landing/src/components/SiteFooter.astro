@@ -1,4 +1,5 @@
 ---
+import Logo from "./Logo.astro";
 import { IDENTITY } from "../lib/identity";
 import { AFFILIATE_URL, MARKETING_ROUTES, PANDUAN_URL } from "../lib/navigation";
 import { COURIER_COUNT, PRICE } from "../lib/offer";
@@ -18,12 +19,14 @@ const demoUrl = import.meta.env.PUBLIC_DEMO_URL || "https://batiknusantara.tokop
 const year = new Date().getFullYear();
 ---
 
-{/* Cohesive light porcelain footer (adsbook.id borderless gallery finish): stays bright and unified with the canvas. */}
-<footer class:list={["site-footer", "band", className]}>
+{/* Footer on the blueprint sheet (owner 2026-12-18: "footer juga kasih ruler seperti hero"): ruler
+    ticks along its top edge open it like the hero, and the full TokoΦ wordmark, set huge and cropped
+    by the page bottom, closes it. Separated from the page by the sheet itself, no rules. */}
+<footer class:list={["site-footer", "band", "bp-sheet", "bp-ruler", className]}>
   <div class="footer-top">
     <div class="footer-lead">
       <a href="/" class="wordmark" aria-label="TokoΦ, halaman utama">
-        <span class="wordmark-text">Toko<span class="wordmark-phi">Φ</span></span>
+        <Logo />
       </a>
       <p>Toko online dengan Transfer Bank langsung ke rekening Anda, COD, plugin QRIS &amp; Virtual Account, program afiliasi, dan {COURIER_COUNT} kurir dalam satu Dashboard Seller.</p>
       <p class="footer-price">Uji coba {PRICE.trialDays} hari, lalu {PRICE.monthly}/bulan. 0% komisi penjualan.</p>
@@ -49,25 +52,36 @@ const year = new Date().getFullYear();
       <ul>
         <li><a href={PANDUAN_URL}>Panduan TokoΦ</a></li>
         <li><a href="/kontak/">Kontak</a></li>
-        <li><a href="/privasi/">Kebijakan Privasi</a></li>
       </ul>
     </nav>
   </div>
 
   <div class="footer-bottom">
     <p>&copy; {year} {IDENTITY.legalName ?? "TokoΦ"}</p>
-    <p>Setiap toko beralamat <span class="host">namatoko.tokophi.id</span></p>
+    <nav class="footer-legal" aria-label="Legal">
+      <a href="/privasi/">Kebijakan Privasi</a>
+      <a href="/syarat/">Syarat &amp; Ketentuan</a>
+    </nav>
   </div>
+
+  <div class="footer-mark" aria-hidden="true"><Logo /></div>
 </footer>
 
 <style>
   .site-footer {
     margin-top: clamp(2rem, 5vw, 4rem);
-    padding-block: clamp(3.25rem, 6vw, 4.75rem) 2rem;
-    background: var(--color-tile);
-    border-top: var(--hairline-soft);
+    padding-block: clamp(3.5rem, 6vw, 5rem) 0;
+    overflow: hidden;
     color: var(--color-muted);
   }
+  /* The wordmark across the full width, its lower part cut off by the page edge. */
+  .footer-mark {
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+    margin-bottom: -6%;
+    color: var(--color-ink);
+    opacity: 0.07;
+  }
+  .footer-mark :global(.logo) { display: block; width: 100%; height: auto; }
   .footer-top {
     display: grid;
     grid-template-columns: minmax(0, 1.65fr) repeat(3, minmax(0, 0.7fr));
@@ -87,10 +101,8 @@ const year = new Date().getFullYear();
 
   .footer-group > p {
     color: var(--color-ink);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 0.9375rem;
+    font-weight: 650;
   }
   .footer-group ul { display: grid; gap: 0.2rem; margin-top: 0.75rem; }
   .footer-group a {
@@ -105,17 +117,20 @@ const year = new Date().getFullYear();
   .footer-group a:hover { color: var(--color-primary-ink); text-decoration: underline; text-underline-offset: 3px; }
 
   .footer-bottom {
+    align-items: center;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1.5rem;
     margin-top: clamp(2.5rem, 5vw, 3.5rem);
-    padding-top: 1.4rem;
-    border-top: var(--hairline-soft);
     color: var(--color-muted);
     font-size: 0.85rem;
   }
-  .host { color: var(--color-ink); font-family: var(--font-mono); font-size: 0.8rem; }
+  /* Legal on the copyright line (owner: "1 baris di footer kanan sejajar text copyright"). */
+  .footer-legal { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+  .footer-legal a { color: var(--color-muted); text-decoration: none; }
+  .footer-legal a:hover { color: var(--color-primary-ink); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 559px) { .footer-bottom { flex-direction: column-reverse; align-items: flex-start; } }
 
   @media (max-width: 1023px) {
     .footer-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
