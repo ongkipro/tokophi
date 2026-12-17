@@ -8,6 +8,26 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-17 19:16 UTC] — DEVKIT-AUDIT-1218 · Main Session
+- **Task / Scope ID:** `DEVKIT-AUDIT-1218` (`development-kit` full-repo documentation, codemap, CI/env/hygiene audit; executed in isolated worktree `chore/devkit-audit-1218` on `origin/main` `0744188e`, prod `760e64a6`; left uncommitted/unstaged for owner review/commit).
+- **Batch A (`R2` fast lane — codemap, hot-doc archiving, root & `specs/` contracts, authority/traceability guards):**
+  - Added: `CODEMAP.md`, `docs/archive/TASKS-2026-12-18.md`, `docs/archive/STATUS-2026-12-18.md`, `specs/docs/tasks/2026-12-08-system-docs-uiux-backlog.md`.
+  - Deleted: `pnpm-workspace.yaml`, `drizzle/meta/_journal.json` (and empty root `drizzle/` directory).
+  - Modified: `AGENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `OBSERVABILITY.md`, `PRD.md`, `README.md`, `RELEASE.md`, `STATUS.md`, `TASKS.md`, `scripts/verify-doc-authority.mjs`, `specs/PRD.md`, `specs/README.md`, `specs/decisions/0023-mengantar-shipping-autolaris-payment.md`, `specs/docs/AUDIT-SUMMARY.md`, `specs/docs/CODE_MAP.md`, `specs/docs/DEVELOPMENT_READINESS.md`, `specs/docs/FINANCE.md`, `specs/docs/KIRIMINAJA.md`, `specs/docs/PRICING.md`, `specs/docs/SCHEMA.md`, `specs/docs/STATUS.md`, `specs/docs/TOKOPHI_MASTER_ENGINEERING_REPORT.md`, `specs/docs/tasks/OPEN.md`, `test/release-guards.test.ts`.
+  - Reconciled docs to 7 surfaces (`admin`, `super-admin`, `storefront`, `landing`, `account` [dormant 503], `affiliate`, `docs`), 4 packages (`@tokophi/{db,lib,ui,sections}`), 100 tables / 138 migrations (`0000`–`0137`), accepted `ADR 0023` (Seller-Owned Money & Mengantar-only, `3,33%` incl. PPN / min `Rp2.775` COD, Rp0 transfer/BYOK, `SOM-6a` frozen ledger), and verified `codemap` + `verify:doc-authority` (`README.md`, `PRD.md`, `CODEMAP.md` added).
+- **Batch B (`R3` strict lane — hygiene redactions, guard hardening, CI/env/package templates):**
+  - Modified: `.env.coolify.example`, `.github/workflows/ci.yml`, `package.json`, `specs/docs/tasks/2026-12-13-checkpoint.md`, `specs/docs/tasks/2026-09-08-browser-verification.md`, `test/public-repo-hygiene.test.ts`, `BUILD-LOG.md`.
+  - Redacted home/tailnet IPs in `2026-12-13-checkpoint.md`, 7 home/laptop IP lines in `BUILD-LOG.md` (`154`, `341`, `574`, `575`, `4767`, `6675`, `6695`), 2 laptop IP lines in `2026-09-08-browser-verification.md`, 15 suspended slugs + active custom-domain tenant + 1 ephemeral deploy ID in the `2026-12-10` `BUILD-LOG.md` entry, and active custom-domain tenant slug in `2026-12-13-checkpoint.md:26` (other ephemeral Coolify deploy IDs, retired pre-Nov-2026 Vultr IP, pre-Dec `BUILD-LOG.md` slugs, and `ops/tokophi-watchdog.sh` default app UUID left untouched / deferred per `DEC-014` & Task 9.6).
+  - Hardened `test/public-repo-hygiene.test.ts` (replaced hardcoded plaintext VPS IP / UUID literals with SHA-256 hash blocklist `FORBIDDEN_UUID_SHA256` for high-entropy app UUIDs, optional `TOKOPHI_FORBIDDEN_IDENTIFIERS` / `TOKOPHI_FORBIDDEN_UUIDS` env blocklists, full-Markdown `liveIpScannableText` scan with named `HISTORICAL_IP_ARCHIVE_FILES` exemptions + Dec 2026+ `BUILD-LOG.md` slicing, and non-stubbed mutation proofs).
+  - Rewrote `.env.coolify.example` across 10 sections matching all 41 `${VAR}` entries in `docker-compose.coolify.yml` (keeping `ACCOUNT_CLAIM_SECRET=` & `ACCOUNT_GOOGLE_REDIRECT_URI=` empty so dormant `apps/account` stay gated, and fixing `MENGANTAR_PICKUP_MODE=scheduledPickup` & `v25.0` comment); added top-level `permissions: contents: read` in `.github/workflows/ci.yml`; added `docs` check to `build:all` and `verify:codemap` script to `package.json`.
+- **Verification proof:**
+  - `codemap --check --expect-profile project`: exit 0 (`127 tracked members; 1170 of 1170 eligible files under a member`).
+  - `verify:source-size` ok (`checkout.astro` 2916/2955, `product-editor.tsx` 1426/1562); `verify:openapi` ok (`17` ops, `53` route×method, `27` exemptions); `verify:doc-authority` ok (`11` docs); `verify:traceability` ok (`133` reqs / `84 MET`, `13/13` active tasks, `42` informational orphans); `gen-page-map.mjs --check` ok; `verify-migrations` ok (`138` entries through `0137_mengantar_partner_webhook`).
+  - `.env.coolify.example` ↔ `docker-compose.coolify.yml` diff: `0` missing, `0` extra (`41/41` vars match).
+  - Sizes: `STATUS.md` `3,883` B, `TASKS.md` `15,701` B, `specs/docs/STATUS.md` `8,966` B, `AGENTS.md` `59,458` B.
+  - `package.json` JSON + `.github/workflows/ci.yml` YAML valid; targeted 14-suite `npx vitest run` subset: **14/14 test files, 92/92 tests PASS** (DB-coupled suites skipped intentionally in DB-less worktree).
+  - Independent `R3` diff review (`research` subagent `a3f4724e`): Round 1 `NEEDS_CHANGES` (8 findings) resolved with `0` regressions → Round 2 **PASS** (`2026-12-17 19:16 UTC`).
+
 ### [2026-12-13 UTC] — CHECKPOINT · Main Session
 - Owner: "checkpoint". Pause record written to `specs/docs/tasks/2026-12-13-checkpoint.md` (production state, everything shipped
   since 2026-12-08, owner actions, local dev state). Local snapshot: `dev-freeze` → `/data/backups/dev-freeze/tokophi-20261214-0056/` (all refs +
@@ -114,15 +134,14 @@
   owner 1000:1000 (0 root files), homepage template pointed at it on prod and local. Verified on toko.tokophi.com: loads, 0 broken images.
 
 ### [2026-12-10 09:45 UTC] — DEPLOY `a2e2a51c` (PR #563) + demo store refresh + 15 unpaid stores suspended · Main Session
-- **Suspensions (owner 2026-12-10: "toko yang belum membayar nonaktifkan semuanya", petanihandal excluded).** Every store except the demo had
-  never paid (all `dibayar` invoices Rp0). 15 stores suspended in ONE txn with a 15-row guard, mirroring `suspendStore`
-  (`suspended_at`, reason "Langganan TokoΦ belum dibayar…", `status='suspended'`, one `platform_activity` line each naming the owner):
-  zanobyshop, permata-store, beautyinyu, valoish-store, difa-pack, hamandia, nerium-id, she-store, amanahofficial, beauty-of-angel,
-  carukesi, nerium, atthario-shop, cogan-mens-care, ulya-digital-studio. VIP flags left as they were (lift = "Aktifkan" per store).
-  Verified: all 15 `<slug>.tokophi.id` answer 503 "Toko sedang tidak aktif"; petanihandal → taniniaga.com 200; batiknusantara 200.
+- **Suspensions (owner 2026-12-10: "toko yang belum membayar nonaktifkan semuanya", excluding the one active custom-domain tenant).** Every store except the demo had
+  never paid (all `dibayar` invoices Rp0). 15 unpaid merchant stores suspended in ONE txn with a 15-row guard, mirroring `suspendStore`
+  (`suspended_at`, reason "Langganan TokoΦ belum dibayar…", `status='suspended'`, one `platform_activity` line each naming the owner) —
+  merchant store slugs redacted from public log (`2026-12-18` hygiene pass). VIP flags left as they were (lift = "Aktifkan" per store).
+  Verified: all 15 `<slug>.tokophi.id` (redacted) answer 503 "Toko sedang tidak aktif"; excluded custom-domain tenant 200; `batiknusantara` 200.
 - **PR #563** (`a2e2a51c`): Seller /produk titles one line (table, phone card, grid; width cap on the cell's inner block); storefront PDP
   gallery + product feed read `product_media` rows (`data/product-images.ts`, pure + tested) — merchants with several uploads showed one.
-  CI 7/7; dump `/tmp/pre-demo-20261210T090303Z.dump` (1017); Coolify `qobqmq1jaloa4f2xpmy6mba7`; all containers `a2e2a51c` healthy,
+  CI 7/7; dump `/tmp/pre-demo-20261210T090303Z.dump` (1017); Coolify deploy `<coolify-deploy-id>`; all containers `a2e2a51c` healthy,
   migrate/seed Exited (0); probe exit 0. Closed #562 (pre-rebase duplicate).
 - **Demo store `batiknusantara` (prod + local):** 24 products rewritten (titles 40–51 chars, short 128–154, 3-paragraph descriptions,
   real fabrics, colour/size variants, stock; numbers kept so orders/reviews stay attached; variants used by orders renamed in place, 1
@@ -132,7 +151,7 @@
   owner name "Rina Kusuma", test-looking buyer names renamed; `seed:recent` (db-jobs image) → 171 orders + 660 carts over 30 days,
   flash sale. Verified on toko.tokophi.com at 1366/390: 0 broken images, 0 old seed images, PDP 3 thumbnails, no horizontal overflow.
   Note: platform analytics now include the demo's new dummy orders (owner accepted).
-- Ops: home IP changed → Vultr rule #15 182.253.122.71/32 added, #14 deleted (owner whitelisted the API). Server images: kept `a2e2a51c`
+- Ops: home IP changed → Vultr rule #15 `<owner-home-ip>/32` added, #14 deleted (owner whitelisted the API). Server images: kept `a2e2a51c`
   + rollback `09d7a718`; disk 29 %. No independent review of this pass.
 
 ### [2026-12-09 02:11 UTC] — DOCS-FOOTER-ALIGN · Panduan article footer Pola A hairline + symmetric column centering (branch `feat/landing-overhaul-1209`) · Main Session
@@ -319,7 +338,7 @@
   when compose points migrate/seed back at the Seller image (1 fails).
 
 ### [2026-12-08 06:55 UTC] — DEPLOY · `b26d9c86` (PR #548 AFFILIATE-PW-RESET + AFFILIATE-NOTIFY) live · Main Session
-- Workstation IP changed to 182.253.122.67: Vultr firewall rule #14 (SSH /32) added; rule #13 (118.99.113.0) left for the owner to decide.
+- Workstation IP changed to `<prior-home-ip>`: Vultr firewall rule #14 (SSH /32) added; rule #13 (`<prior-home-ip>`) left for the owner to decide.
 - Coolify env `CF_EMAIL_ACCOUNT_ID` + `CF_EMAIL_TOKEN` created via the API straight from `secrets-env` (value never printed);
   in-container check: `affiliate` and `admin` both see lengths 32 / 53.
 - CI 7/7; dump `/tmp/pre-affmail-20261208T061908Z.dump` (1008 entries); Coolify `pjcuw33ickcciho3gmf9yjca` finished 06:48 UTC; every
@@ -552,8 +571,8 @@ Executor: Main Session. Owner: "aku butuh di index ai … ketika orang cari seo 
 
 ### [2026-12-05 08:40 UTC] — DEPLOY · `02d82dba` (PR #533 UI-1204) then `b80ccf56` (PR #534 landing) live on production
 Executor: Main Session. Owner: "sudah comit push deploy", "ya lanjut deploy".
-- **Access:** workstation IP changed to `118.99.113.0`; Vultr firewall group `5e35bcaa…` rule #13 added (tcp/22 from that /32, owner-
-  approved, ~1 min to apply). Old rule #12 `182.253.122.67/32` left in place pending the owner.
+- **Access:** workstation IP changed to `<prior-home-ip>`; Vultr firewall group `5e35bcaa…` rule #13 added (tcp/22 from that /32, owner-
+  approved, ~1 min to apply). Old rule #12 `<prior-home-ip>/32` left in place pending the owner.
 - **#533 → `02d82dba`:** CI 7/7; safety dump `/tmp/pre-ui1204-20261205T0747.dump` (4.0 MB, 600); Coolify `tyiaoupzgfwacrfqvfldz9o6`
   finished 08:13 UTC (~20 min). 7 web containers on the sha and healthy, `migrate`/`seed` Exited (0); probe exit 0; cron-tracking
   `ok:true … errors:0`; Panduan `pesanan/tab-dan-status` serves the new copy.
@@ -4745,7 +4764,7 @@ operational rules actually live. Re-downloaded first and byte-identical, so both
 
 **🔴 The blocker is undocumented, and that is the finding.** Nothing in 18 KB says an API key is bound to an IP,
 yet the sandbox enforces it. Measured from TWO networks: the refusal always names the CALLER's address
-(`45.77.33.112` from the VPS, `182.253.50.97` from a laptop), and a **garbage key answers `"Unauthorized."`
+(`45.77.33.112` from the VPS, `<owner-laptop-ip>` from a laptop), and a **garbage key answers `"Unauthorized."`
 instead** — so the key authenticates FIRST and the IP check runs after. That proves both our keys are valid and
 that the allow-list, not the credential, is what refuses us. It also means the block cannot be reasoned about
 from the docs: it needs vendor support.
@@ -6653,7 +6672,7 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 ### [2026-11-16 05:55 UTC] — OPS · Deployed #488 (`f8923bc0`) to production
 
 - **Executor:** Main Session. Owner: "kalo sudah comit push deploy dulu" → PR #488 merged (all 7 CI checks green), manual Coolify deploy `w32qcxsmdga7nbmoczkr1hz5` queued 05:39, `finished` 05:51 UTC.
-- **Access:** the owner's workstation IP changed; owner added it to Vultr API access control, and SSH rule #12 (`182.253.122.67/32`, tcp 22) was added to firewall group `5e35bcaa` per `tokophi-access.md`. The old rule #11 (`118.99.113.0/32`) is still there — owner to decide whether to remove it.
+- **Access:** the owner's workstation IP changed; owner added it to Vultr API access control, and SSH rule #12 (`<prior-home-ip>/32`, tcp 22) was added to firewall group `5e35bcaa` per `tokophi-access.md`. The old rule #11 (`<prior-home-ip>/32`) is still there — owner to decide whether to remove it.
 - **Landed (two polls a minute apart):** account/admin/affiliate/docs/landing/storefront/super-admin all on image `f8923bc0…` and `(healthy)`; postgres, backup and every cron sidecar `(healthy)`; `backup-offsite` not healthy — expected, R2 still answers 401 (pending owner token).
 - **Signals that had to change:** `GET toko.tokophi.com/api/chat/poll` **200 → 404**; `chat-widget` on the storefront home **1 → 0**; `app.`/`rich.` 307, `toko.`/apex 200.
 - **Backup tile inputs, read inside `super-admin`:** `/backups` holds 58 dumps, newest `tokophi-20261116-052718.dump` with its `.globals.sql` twin; `/offsite-state/last-ok` = 2026-11-15 07:58 UTC (the last good R2 round before the 401); `touch /backups/x` → `Read-only file system`. So the dashboard tile reads local ok · offsite stale = **Bermasalah** — the truth until the new R2 token is applied.
@@ -6673,7 +6692,7 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Apply:** `tokophi-r2-apply` → key accepted from the workstation (98 objects in `postgres/`) → 4 env vars PATCHed into Coolify (values via stdin, never printed) → redeploy `e4vl7alwe0yzweg8kjhhilwo` (06:54 → 07:16, image `a5ede6ac`).
 - **Landed:** `offsite-ok 2026-11-16T07:16:50Z bucket=volumdev-backups retention=30d`; `/offsite-state/last-ok` = 1794813410 (07:16:50) read inside `super-admin` → the Super Admin backup tile turns OK; every container `(healthy)` incl. `backup-offsite` (unhealthy since 2026-11-15). **R-22 closed:** first `.globals.sql` offsite (4 files, e.g. `tokophi-20261116-052718.globals.sql` beside its `.dump`); 106 objects total.
 - **Bucket lock (`postgres/`, 29 d) proven by refusal, with an incident in the test:** the overwrite probe targeted "the newest `.globals.sql`", but none existed offsite yet, so the target name was EMPTY and the probe re-uploaded the whole prefix with identical bytes. Every object younger than 29 d was refused (`409 ObjectLockedByBucketPolicy`) — the lock works. 8 dumps from 2026-10-16…18 (older than 29 d, unlocked) were rewritten with their own bytes (content intact) but their server time became 2026-11-16, so they are now locked until ~2026-12-15. Effect: the hourly prune logs `Couldn't delete … 409` for them until then; `rclone delete` is not `&&`-chained, so each round still ends `offsite-ok` (observed 07:16:50). ~20 MB extra storage for a month. Lesson: a probe that writes must refuse an empty target name.
-- **Firewall:** old SSH rule `118.99.113.0/32` (#11) deleted on the owner's word ("hapus boleh"); only `182.253.122.67/32` (#12) remains for port 22.
+- **Firewall:** old SSH rule `<prior-home-ip>/32` (#11) deleted on the owner's word ("hapus boleh"); only `<prior-home-ip>/32` (#12) remains for port 22.
 
 ### [2026-11-16 10:20 UTC] — REVIEW + FIX · UI-REVIEW-1116 Seller + Super Admin (buttons, actions, system, UX) — branch `fix/seller-superadmin-review-1116`, not committed
 

@@ -9,7 +9,7 @@ Pause point for whoever resumes. Facts below were checked at the time of writing
 - Safety dump on the VPS: `/tmp/pre-mgrev-20261213T142827Z.dump` (1021 entries).
 - GitHub Actions works again (billing fixed 2026-12-13); PRs #566 and #568 were deployed on **local CI** while it was blocked
   (recorded in BUILD-LOG).
-- Firewall: SSH allowed only from rule #15 `182.253.122.71/32` (home IP changed 2026-12-10). Vultr API access control also needs
+- Firewall: SSH allowed only from rule #15 `<owner-home-ip>/32` (see `~/.config/ai-local/tokophi-access.md`; home IP changed 2026-12-10). Vultr API access control also needs
   the current IP — the owner whitelists it.
 
 ## Shipped since 2026-12-08 (newest first)
@@ -23,7 +23,7 @@ Pause point for whoever resumes. Facts below were checked at the time of writing
 | #563 | Seller product titles one line; storefront PDP + feeds show every uploaded photo |
 | #559 / #556 | VOLUM-UI-1208 admin size contract (+ Gemini Neon xhigh review fixes); product title ≤ 70 / short description ≤ 180 |
 
-Data changes (production, not code): **15 stores that never paid suspended** 2026-12-10 (petanihandal and the demo
+Data changes (production, not code): **15 stores that never paid suspended** 2026-12-10 (one active custom-domain tenant and the demo
 excluded; reason shown to the owner; lift = "Aktifkan" per store); demo store `batiknusantara` refreshed (24 products,
 75 Gemini photos, profile, 30 days of dummy orders via `seed:recent`); demo TikTok pixel (dummy id) disabled.
 
@@ -43,7 +43,7 @@ excluded; reason shown to the owner; lift = "Aktifkan" per store); demo store `b
 
 - Worktree `~/Projects/.worktrees/tokophi/dev-main` (detached on `main`) runs the dev servers against the local `tokophi`
   DB (a production copy, synced 2026-12-09 + the demo refresh): Seller `:3000`, Super Admin `:3001`, storefront `:4327`
-  (`STORE_SLUG=batiknusantara`), reachable on the tailnet at `http://100.127.67.86:<port>`. Its two `next.config.ts` files
+  (`STORE_SLUG=batiknusantara`), reachable on the tailnet at `http://<tailnet-ip>:<port>`. Its two `next.config.ts` files
   carry an uncommitted `allowedDevOrigins` line for the tailnet (local only — it trips `env-census.test.ts` there, by
   design). PIDs and logs in `/tmp/dev-main/`. The local DB is still at **137** migrations: run `tokophi-sync-prod` (stop the
   dev servers first) to pick up 0137.

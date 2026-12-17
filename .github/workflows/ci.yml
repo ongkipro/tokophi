@@ -14,6 +14,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 # A second push supersedes the first: the answer that matters is the one about the latest commit.
 concurrency:
   group: ci-${{ github.ref }}

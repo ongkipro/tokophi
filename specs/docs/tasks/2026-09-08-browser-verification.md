@@ -233,7 +233,7 @@ Integrasi Kurir
 Agregator pengiriman: KiriminAja · 8/10 kurir aktif
 [sandbox] [Aktif] [Ditolak · 20.04 WIB]  (Test koneksi)
 
-HTTP 401: Your IP address 182.253.50.97 were not allowed to access this API. #1
+HTTP 401: Your IP address <owner-laptop-ip> were not allowed to access this API. #1
 ```
 
 - state word rendered: **`Ditolak`** (`refused`) — `Terhubung` is **absent** from the page ✅
@@ -249,7 +249,7 @@ Screenshot: `t83-pengaturan-kurir.png` (and `t83-pengaturan.png` for the default
 
 ```
 KiriminAja (kurir)
-Ditolak · HTTP 401: Your IP address 182.253.50.97 were not allowed to access this API. #1
+Ditolak · HTTP 401: Your IP address <owner-laptop-ip> were not allowed to access this API. #1
 
 AutoLaris (pembayaran)   Terhubung
 Database (PostgreSQL)    8 toko
