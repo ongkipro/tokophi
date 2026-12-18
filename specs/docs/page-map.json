@@ -125,7 +125,8 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/data/topbar-balance.test.ts"
+            "apps/admin/lib/data/topbar-balance.test.ts",
+            "apps/admin/lib/mobile-touch-css.test.ts"
           ],
           "whatItIs": "'Analitik' — sales, funnel, devices, products; every figure from `orders`/`analytics_events`, '—' when there is no source."
         },

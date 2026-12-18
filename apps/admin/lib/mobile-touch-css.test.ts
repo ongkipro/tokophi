@@ -109,3 +109,16 @@ describe("seller dashboard on phones", () => {
     expect(src).toMatch(/className\s*=\s*"max-sm:hidden"/);
   });
 });
+
+// Phase 7 (2026-12-18): on desktop the sales chart was a fixed 300px plot inside a card stretched to the
+// activity feed beside it, leaving a blank band (~150px at 1440). The plot takes the card's height from lg up.
+describe("seller dashboard sales chart", () => {
+  const read = (f: string) => textWithoutComments(readFileSync(join(__dirname, "..", f), "utf8"));
+  it("fills its card from lg up and keeps 300px as the floor", () => {
+    expect(read("components/admin/sales-chart.tsx")).toMatch(/h-\[300px\]\s+w-full\s+lg:h-full\s+lg:min-h-\[300px\]/);
+    // Opt-in: Analitik renders the same chart and must keep the plain 300px plot (it grew to 615px otherwise).
+    expect(read("components/admin/sales-chart.tsx")).toMatch(/fill\s*\?/);
+    expect(read("app/(admin)/analitik/analitik-client.tsx")).not.toMatch(/<\s*SalesChart[^>]*\bfill\b/);
+    expect(read("app/(admin)/dashboard-client.tsx")).toMatch(/"lg:min-h-0\s+lg:flex-1"/);
+  });
+});

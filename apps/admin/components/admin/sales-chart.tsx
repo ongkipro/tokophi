@@ -9,9 +9,11 @@ const config = {
   prev: { label: "Periode lalu", color: "var(--muted-foreground)" },
 } satisfies ChartConfig;
 
-export function SalesChart({ points }: { points: SeriesPoint[] }) {
+// `fill`: from lg up the plot takes its card's height (the dashboard row stretches to the activity feed).
+// Opt-in on purpose: in Analitik the same class made the plot 615px tall.
+export function SalesChart({ points, fill = false }: { points: SeriesPoint[]; fill?: boolean }) {
   return (
-    <ChartContainer config={config} className="h-[300px] w-full">
+    <ChartContainer config={config} className={fill ? "h-[300px] w-full lg:h-full lg:min-h-[300px]" : "h-[300px] w-full"}>
       <AreaChart data={points} margin={{ left: 4, right: 8, top: 8 }}>
         <defs>
           <linearGradient id="fillSales" x1="0" y1="0" x2="0" y2="1">
