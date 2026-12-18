@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-18 05:30 UTC] — AUTH-UI-1218 phase 2a: Seller mobile touch targets · Main Session
+- **Audit first (real Chromium, throwaway DB seeded, Seller owner login):** signed-in Affiliate and Akun screens (home, komisi, akun, gabung, orders, stores) at 1440/390: already one family, no overflow, nothing restyled. Seller Dashboard and Pesanan at 390: two real defects, measured: Tabs triggers 25px tall (baseline 44), and the Pesanan search placeholder cut to "Cari no. pesa". The topbar's 36px boxes are NOT a defect: `HIT` extends the tap zone to 44px on purpose (a wider box brings back the 320px overflow).
+- **Changed:** `packages/ui/src/components/ui/tabs.tsx` (below `md`, horizontal triggers are `h-11`, list `h-auto`; desktop unchanged h-8, 17 users), `apps/admin/components/admin/pesanan/order-filters.tsx` (below `sm` the "Cari" button is an icon button with the same accessible name; inner icon hidden so the field keeps its width). Guard `packages/ui/src/tabs-touch-target.test.ts` (proven red on a mutated copy; uses `textWithoutComments` because `codeOnly` blanks class strings).
+- **Verification:** 390: tab 44px, placeholder intact, no overflow; 1440: tab still 25px. `npm run audit:responsive` logic run via a scratch copy using system Chrome (repo's Playwright browser not installed): 253 route x width combinations, no horizontal overflow. eslint clean; `vitest run packages/ui apps/admin/components` 75 passed. Scratch script and throwaway DB removed.
+- **Not done:** Button size was deliberately NOT changed globally (topbar overflow constraint). Super Admin pass and the rest of Seller (~170 pages) remain.
+
 ### [2026-12-18 04:50 UTC] — AUTH-UI-1218 phase 1b: Affiliate + Akun front doors · Main Session
 - **Owner scope answer:** start the wider UI pass with "Akun + Affiliate" (phase 1). Rule applied across all three surfaces: sign-IN form on the RIGHT, sign-UP on the LEFT.
 - **Changed:** `apps/affiliate` `layouts/Layout.astro` (`bare` mode), new `components/FrontDoor.astro` (split frame, payout-lifecycle panel from the existing `HowItWorks` facts, theme tokens so dark mode works), pages `masuk` / `daftar` / `lupa-sandi` / `atur-sandi` (form no longer double-wrapped in a Card). `apps/account` `components/AuthFrame.astro` rewritten as the split frame (used by `masuk`, `belum-dibuka`; panel reuses sentences already on the Akun pages, nothing new claimed). Guard `apps/affiliate/src/front-door-sides.test.ts` (proven red on a mutated side). `specs/docs/PAGE_MAP.md` + `page-map.json` regenerated.
