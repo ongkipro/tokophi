@@ -208,7 +208,7 @@ export function KategoriClient({ collections, storefrontBase }: { collections: C
                       <div className="min-w-0 flex-1">
                         <Link
                           href={`/produk/kategori/${c.id}`}
-                          className="line-clamp-2 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="line-clamp-2 max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           title={c.name}
                           onClick={(e) => e.stopPropagation()}
                         >

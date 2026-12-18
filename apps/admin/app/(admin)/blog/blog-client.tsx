@@ -243,7 +243,7 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
                   <TableCell className="max-w-sm py-3.5 pl-4 md:w-[34%] md:px-4">
                     <Link
                       href={`/blog/${p.id}`}
-                      className="line-clamp-2 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="line-clamp-2 max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       title={p.title}
                       onClick={(e) => e.stopPropagation()}
                     >
