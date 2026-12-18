@@ -8,7 +8,13 @@
 
 ## Log History & Execution Entries
 
-### [2026-12-18 12:10 UTC] — AUTH-UI-1218 phase 5: Volum contract sweep + phone controls · Main Session
+### [2026-12-18 11:45 UTC] — DEPLOY 0b463a35 (#584 + #585 + #586 + #587) · Main Session
+- **Deployed:** /daftar one-screen desktop (#584), 44px phone touch targets Super Admin + Seller (#585), Seller row menus/title links/Akun nav (#586), Volum contract sweep + toggles and pagination (#587). One manual Coolify trigger, queue empty and disk 40% before.
+- **Delay:** production SSH was unreachable for hours: the Vultr firewall group allowed SSH only from the previous owner IP (changed after a power cut). Added one tcp/22 allow rule for the current /32 per the access runbook; the old rule was left in place for the owner to remove.
+- **Verified live:** 7 app containers on `0b463a35` and healthy ~2 min after "finished"; `migrate` and `seed` Exited (0); `ops/tokophi-probe.sh` exit 0; 200 on apex, /harga/, app /login and /daftar, rich /login, affiliate /masuk, toko, panduan; the served Seller CSS contains the new pagination rule.
+- **Correction:** the phase 5 entry below was first stamped 12:10 UTC from a wrong clock reading; it now carries its merge time.
+
+### [2026-12-18 11:09 UTC] — AUTH-UI-1218 phase 5: Volum contract sweep + phone controls · Main Session
 - **Measured:** `design/admin-contract.json` (volum-default) with the skill's `admin-geometry` `run()` behind a login-cookie wrapper, dev servers on a throwaway seeded DB. **Seller 42 static routes x 390/1366: 1 failure** (`/promo/html/baru` textarea 12px on phones) -> **0 after the fix**. **Super Admin 12 routes x 390/1366: 10 clean; `/` and `/analitik` fail `accent-surfaces` (7 distinct, max 5)** at 1366: the subscription-status distribution bar uses one colour per state, left as is (data encoding, depends on which states have stores; the 2026-12-08 sweep on a prod clone had 0). Seller 320px overflow sweep: 42 routes, 0 overflow.
 - **Changed:** `packages/ui` checkbox + switch (tap overlay reaches 44px below md; hit-test on 6 dense routes: 0 controls covered), pagination (aria labels and default texts Indonesian, was "Go to previous page"); `apps/admin/app/globals.css` + `apps/super-admin/app/globals.css` (pagination links and `input[type=date]` 44px below md); status segments in `diskon/[id]/discount-editor.tsx` and `halaman/[id]/page-editor.tsx` (`max-md:min-h-11`); `promo/html/[id]/landing-editor-client.tsx` (dropped `text-xs` so the Textarea's own 16px phone / 14px desktop sizes apply); PAGE_MAP regenerated.
 - **Verified:** guards in `apps/admin/lib/mobile-touch-css.test.ts`, `apps/super-admin/lib/mobile-touch-css.test.ts`, `packages/ui/src/tabs-touch-target.test.ts`, each proven red on a mutated copy; full `vitest run` 263 files / 2319 tests passed; eslint clean on touched app files; screenshots at 390 of Pesanan and the Saldo pager.
