@@ -101,27 +101,29 @@ const groups = [
   </PageIntro>
 
   {groups.map((g, i) => (
-    <DetailSection id={g.id} title={g.title} lede={g.lede} items={g.items} screen={g.screen} tinted={i % 2 === 0} />
+    <DetailSection id={g.id} title={g.title} lede={g.lede} items={g.items} screen={g.screen} tinted={i % 2 === 0} settle={i > 0} />
   ))}
 
   <Closing {signupUrl} />
 </MarketingLayout>
 
 <style>
-  .jump { margin-top: clamp(1.75rem, 3.5vw, 2.5rem); }
-  .jump ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .jump { margin-top: clamp(1.5rem, 3.5vw, 2.25rem); }
+  .jump ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; margin: 0; padding: 0; }
   .jump a {
     display: inline-flex;
     align-items: center;
-    min-height: 2.5rem;
-    padding-inline: 1.05rem;
-    border-radius: 999px;
-    background: var(--color-tile);
+    min-height: 2.75rem;
+    min-width: 2.75rem;
     color: var(--color-ink);
-    font-size: 0.9rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    text-decoration: none;
-    transition: background-color 0.16s ease, color 0.16s ease;
+    text-decoration: underline;
+    text-decoration-color: var(--color-hairline);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+    transition: color 0.16s ease, text-decoration-color 0.16s ease;
   }
-  .jump a:hover { background: var(--color-primary-soft); color: var(--color-primary-ink); }
+  .jump a:hover { color: var(--color-primary-ink); text-decoration-color: var(--color-primary); }
+  @media (prefers-reduced-motion: reduce) { .jump a { transition: none; } }
 </style>

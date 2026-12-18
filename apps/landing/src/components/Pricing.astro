@@ -84,6 +84,8 @@ const includes = [
   .cycles {
     display: flex;
     width: fit-content;
+    min-width: 0;
+    max-width: 100%;
     margin: clamp(1.75rem, 3.5vw, 2.25rem) 0 0;
     padding: 0.3rem;
     border: 0;
@@ -97,7 +99,7 @@ const includes = [
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 2.6rem;
+    min-height: 2.75rem;
     padding: 0.4rem 1.25rem;
     border-radius: 999px;
     color: var(--color-muted);
@@ -154,7 +156,7 @@ const includes = [
     font-variant-numeric: tabular-nums;
   }
   .r-price small { color: var(--color-muted); font-size: 1rem; }
-  .r-sub { color: var(--color-muted); font-size: 0.9375rem; line-height: 1.55; }
+  .r-sub { color: var(--color-muted); font-size: 1rem; line-height: 1.55; }
   .r-sub strong { color: var(--color-ink); }
   .r-cta { margin-top: 0.75rem; }
 
@@ -167,8 +169,8 @@ const includes = [
     align-content: start;
     gap: 0.7rem;
   }
-  .included li { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.9375rem; line-height: 1.5; color: var(--color-ink); }
-  .included :global(svg) { flex: none; margin-top: 0.2rem; color: var(--color-primary-ink); }
+  .included li { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 1rem; line-height: 1.55; color: var(--color-ink); }
+  .included :global(svg) { flex: none; margin-top: 0.25rem; color: var(--color-primary-ink); }
 
   .cycle-notes { display: grid; gap: 0.5rem; max-width: 58rem; margin-top: 1.5rem; }
   .cycle-notes p { color: var(--color-muted); font-size: 0.875rem; line-height: 1.6; }
@@ -178,9 +180,14 @@ const includes = [
     .plan { grid-template-columns: 1fr; }
     .included { padding: 1.5rem 0 0; border-left: 0; border-top: 1px solid rgb(20 21 42 / 0.08); }
   }
+  @media (max-width: 699px) {
+    .is-compact .pricing-head { text-align: left; margin-inline: 0; }
+    .is-compact .pricing-head .lede { margin-inline: 0; }
+    .is-compact .cycles { margin-inline: 0; }
+  }
   @media (max-width: 479px) {
     .r-cta { width: 100%; }
-    .cycles span { padding-inline: 1rem; }
+    .cycles span { padding-inline: 0.85rem; }
   }
   @media (prefers-reduced-motion: reduce) { .cycles span { transition: none; } }
   @media (forced-colors: active) {

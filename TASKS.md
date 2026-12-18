@@ -68,14 +68,22 @@
 - **Done when:** each PS item meets the done-when in the proposal's §5; `status.tokophi.com` renders with the VPS unreachable.
 - **Status:** `[~]` **IN PROGRESS — `PS-0` DONE 2026-12-18** (`status`/`logs`/`changelog`/`pembaruan` reserved in `RESERVED_SLUGS`; read-only prod query: 0 stores held them). `PS-1` (owner decisions) blocks `PS-2`..`PS-6`; `LEGAL-MAIL-1218` DONE (privasi now names transactional email).
 
----
-
 ### Task 9.8: Front doors and a Chamjo-guided UI pass over Seller, Super Admin, Affiliate and Akun (`AUTH-UI-1218`)
 - **Requirement:** `NF-3`
 - **Target Files:** `apps/admin/components/admin/front-door/`, `apps/admin/app/login/`, `apps/admin/app/daftar/`; then `apps/admin`, `apps/super-admin`, `apps/affiliate`, `apps/account` screens against `design/admin-contract.json`.
 - **Change:** DONE 2026-12-18: login/daftar side swap + login polish (see BUILD-LOG). OPEN: the wider tidy-up the owner asked for ("merapikan keseluruhan halaman admin dashboard, super admin, affiliate, akun; mungkin menggabungkan Shopee, Tokopedia, Lazada"). Chamjo holds MOBILE BUYER app screens, so it informs account/affiliate/mobile Seller patterns, not desktop tables. The scope (~170 pages, money paths included) needs the owner's phasing before any edit.
 - **Done when:** per phase, ui-audit + both-width browser proof + the admin-contract guards green; no money/checkout behaviour changes.
 - **Status:** `[~]` **IN PROGRESS — phase 1 (owner chose Akun + Affiliate first) front doors DONE for Seller, Affiliate, Akun (2026-12-18).** Still open in phase 1: the SIGNED-IN affiliate/akun screens (dashboard, komisi, akun, pesanan) — need a throwaway DB with fixtures (`ai-testdb`) to render. Later phases: Seller Dashboard + Pesanan, Super Admin.
+
+### Task 9.9: Mobile UI/UX Polish Across All 9 `apps/landing` Routes
+- **Requirement:** `NF-3`
+- **Scope ID:** `LANDING-MOBILE-1218`
+- **Target Files:** `apps/landing/src/styles/global.css`, `apps/landing/src/components/SiteHeader.astro`, `apps/landing/src/components/SiteFooter.astro`, `apps/landing/src/components/home/Hero.astro`, `apps/landing/src/components/home/OrderStory.astro`, `apps/landing/src/components/home/Compare.astro`, `apps/landing/src/components/home/Closing.astro`, `apps/landing/src/components/Pricing.astro`, `apps/landing/src/components/PageIntro.astro`, `apps/landing/src/components/DetailSection.astro`, `apps/landing/src/pages/index.astro`, `apps/landing/src/pages/fitur.astro`, `apps/landing/src/pages/cara-kerja.astro`, `apps/landing/src/pages/harga.astro`, `apps/landing/src/pages/pembayaran-pengiriman.astro`.
+- **Change:** Polished mobile (`360/390/412`) and tablet (`768`) layouts without altering `1440` desktop, copy claims, or `scroll-timeline` longhands: fixed `768px` `--header-h` ruler clip, fitted hero `.hero-terms` above the fold at `360x740` and capped `768px` hero void, cleared all 3 `lcp-entrance` FAILs, fixed `Compare` `.switch` `360px` clipping and removed 7 boxed mobile rows, raised non-inline targets to `>= 44px` and body prose to `>= 16px`, removed mobile menu indices / jump pills / step badge cards / legal borders / `Closing` internal overflow.
+- **Done when:** `astro check` (`0` errors), `npm run build -w @tokophi/landing`, `vitest run apps/landing test/som-public-copy.test.ts` (`14/14` pass), 39 Playwright production checks (`0` overflow/errors/small targets/broken images), `ui-audit` (`0` new FAIL; `lcp-entrance` cleared across inner routes), `check-page.mjs` (`0 fail, 0 warn`), and independent visual critique (`PASS`) all succeed; logged in `BUILD-LOG.md` and opened PR without merge/deploy.
+- **Status:** `[x]` **DONE** (2026-12-18; PR #582 / branch `fix/landing-mobile-1218`, logged in `BUILD-LOG.md`; stopped at PR before merge/deploy).
+
+---
 
 ## Stage 5–8: Remaining Open / Partial / Owner-Blocked Engineering Tasks
 

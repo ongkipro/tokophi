@@ -56,10 +56,9 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
       </div>
       <nav aria-label="Navigasi utama (seluler)">
         <ul>
-          {MARKETING_ROUTES.map((route, i) => (
+          {MARKETING_ROUTES.map((route) => (
             <li>
               <a href={route.href} aria-current={isCurrentRoute(currentPath, route.href) ? "page" : undefined}>
-                <span class="m-idx" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <span class="m-body">
                   <span class="m-label">{route.label}</span>
                   <span class="m-hint">{route.hint}</span>
@@ -115,7 +114,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     color: var(--color-muted);
     font-size: 0.9375rem;
     font-weight: 550;
@@ -123,6 +122,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     text-decoration: none;
     transition: color 0.16s ease;
   }
+  .desktop-nav a { min-width: 2.75rem; justify-content: center; }
   .desktop-nav a:hover, .login-link:hover, .desktop-nav a[aria-current="page"] { color: var(--color-ink); }
   .desktop-nav a[aria-current="page"] { color: var(--color-primary-ink); }
   .desktop-nav a[aria-current="page"]::after {
@@ -140,7 +140,7 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
   /* Outlined action so the hero/section carries the single filled primary CTA per viewport. */
   .header-cta {
     display: inline-flex;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     align-items: center;
     padding-inline: 1.1rem;
     border-radius: 999px;
@@ -156,8 +156,8 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
   .header-cta:active { transform: scale(0.97); }
   .menu-button {
     display: none;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
     align-items: center;
     justify-content: center;
     border: 0;
@@ -204,26 +204,19 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
   .site-menu nav ul { margin-top: 0.4rem; display: grid; gap: 0.1rem; }
   .site-menu nav a {
     display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.6rem 0.75rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem;
     border-radius: 0.85rem;
     text-decoration: none;
     color: var(--color-ink);
     transition: background-color 0.15s ease;
   }
   .site-menu nav a:hover, .site-menu nav a[aria-current="page"] { background: var(--color-tile); }
-  .m-idx {
-    margin-top: 0.2rem;
-    font: 600 0.8125rem/1 var(--font-mono);
-    letter-spacing: 0.04em;
-    color: var(--color-slate-soft);
-  }
   .m-body { display: grid; gap: 0.1rem; min-width: 0; }
-  .m-label { font-size: 0.96875rem; font-weight: 650; line-height: 1.25; }
-  .m-hint { font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
-  .site-menu nav a[aria-current="page"] .m-label,
-  .site-menu nav a[aria-current="page"] .m-idx { color: var(--color-primary-ink); }
+  .m-label { font-size: 1rem; font-weight: 650; line-height: 1.25; }
+  .m-hint { font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); }
+  .site-menu nav a[aria-current="page"] .m-label { color: var(--color-primary-ink); }
   .site-menu-actions {
     display: grid;
     gap: 0.5rem;
@@ -234,6 +227,11 @@ const signupUrl = signupUrlProp || "https://app.tokophi.com/daftar";
     .site-header-inner { grid-template-columns: 1fr auto; min-height: 4rem; }
     .desktop-nav, .login-link { display: none; }
     .menu-button { display: inline-flex; }
+  }
+  @media (max-width: 479px) {
+    .site-header-inner { gap: 0.75rem; }
+    .header-actions { gap: 0.5rem; }
+    .header-cta { padding-inline: 0.95rem; }
   }
   @media (max-width: 359px) {
     .header-cta { display: none; }
