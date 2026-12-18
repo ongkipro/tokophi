@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-18 13:32 UTC] — AUTH-UI-1218 phase 7: Akun + Affiliate re-audit, Seller dashboard chart · Main Session
+- **Akun (signed in, fixtures in a throwaway DB):** `apps/account/scripts/check-ui.mjs` on 10 routes x 7 viewports (light + dark) with the cross-account negative sweep on 4 records: 0 layout, heading, label, alt or leak problems. Its 40 reported failures were all console errors from the local setup (image hosts that do not resolve, Vite 403 on the borrowed `node_modules`), not from the app. **Affiliate (signed in):** 6 routes at 360/390/1440: 0 overflow, one h1 each, no control under 44px except the 1px skip link. No change needed in either app.
+- **Seller dashboard:** with sales data present, the desktop sales chart was a fixed 300px plot in a card stretched to the activity feed, leaving a blank band. `SalesChart` gained an opt-in `fill` prop used only by the dashboard (`dashboard-client.tsx`); measured gap under the plot 16px at 1024 and 1440, phone unchanged at 300px, Analitik unchanged at 300px (a first, non-opt-in version made it 615px and was dropped).
+- **Tried and rejected:** two KPI tiles per row on phones. At 390px labels became "Penju..." and values "R...", so the single column stays.
+- **Verified:** guard in `apps/admin/lib/mobile-touch-css.test.ts` proven red on a mutated copy; full `vitest run` 263 files / 2327 tests; eslint 0 errors on touched files; 0 console errors on the dashboard and Analitik.
+- **Known:** with data, the Seller dashboard shows 6 distinct accent surfaces at 1366 (contract max 5): the five sales-channel colours of the donut plus the primary. Left as is, same reasoning as the Super Admin status bar. `npm run seed:recent` fails on a freshly seeded database ("no shippable orders to sample from"); it works on the production copy it was written for. For the audit the order dates were shifted with SQL in the throwaway DB only.
+
 ### [2026-12-18 12:35 UTC] — DEPLOY 630f30d8 (#589) · Main Session
 - **Deployed:** phase 6 (Seller dashboard and detail screens on phones, Super Admin Tiket/Analitik clipping). One manual Coolify trigger; queue empty and disk 45% before.
 - **Verified live:** 7 app containers on `630f30d8`, healthy ~2 min after "finished"; `migrate` and `seed` Exited (0); `ops/tokophi-probe.sh` exit 0; 200 on apex, app /login and /daftar, rich /login, affiliate /masuk, panduan. `toko.tokophi.com` gave no response once right after the restart, then 200 three times (one at 7.8 s): a cold start, not an outage.

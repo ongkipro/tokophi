@@ -173,7 +173,8 @@ export function DashboardClient({
               <span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t-2 border-dashed border-muted-foreground" /> Periode lalu</span>
             </CardAction>
           </CardHeader>
-          <CardContent><SalesChart points={points} /></CardContent>
+          {/* The row stretches to the activity feed beside it; the chart takes that height instead of leaving a blank band under a fixed 300px plot. */}
+          <CardContent className="lg:min-h-0 lg:flex-1"><SalesChart points={points} fill /></CardContent>
         </Card>
 
         <Card className="lg:col-span-1">
