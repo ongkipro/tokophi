@@ -218,7 +218,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <button className="rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring" aria-label="Akun">
+                  <button className="rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center" aria-label="Akun">
                     <Avatar className="size-8">
                       <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">{inits}</AvatarFallback>
                     </Avatar>
