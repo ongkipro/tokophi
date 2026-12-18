@@ -19,3 +19,13 @@ describe("super-admin phone touch targets", () => {
     expect(mobile).toMatch(/size-8[\s\S]*?min-width:\s*2\.75rem/);
   });
 });
+
+describe("super admin phone controls, phase 5", () => {
+  it("pagination links and date inputs are 44px below md", () => {
+    const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const block = /@media\s*\(max-width:\s*767px\)\s*\{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? "";
+    const heightRule = block.split("min-height")[0] ?? "";
+    expect(heightRule).toMatch(/\[data-slot="pagination-link"\]/);
+    expect(heightRule).toMatch(/input\[type="date"\]/);
+  });
+});

@@ -15,8 +15,13 @@
   [data-slot="dialog-trigger"],
   [data-slot="dropdown-menu-trigger"],
   [data-slot="input"],
+  [data-slot="pagination-link"],
+  input[type="date"],
   select:not([multiple]) {
     min-height: 2.75rem;
+  }
+  [data-slot="pagination-link"] {
+    min-width: 2.75rem;
   }
   /* Icon-only squares need the width too, or they become 32x44 slivers (the Akun avatar menu is one). */
   :where([data-slot="button"], [data-slot="dialog-trigger"], [data-slot="dropdown-menu-trigger"]):where([class*="size-7"], [class*="size-8"], [class*="size-9"]) {

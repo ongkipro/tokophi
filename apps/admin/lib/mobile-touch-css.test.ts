@@ -58,3 +58,23 @@ describe("seller Navigasi item row", () => {
     expect(src).toMatch(/gap-1\.5\s+max-md:flex-wrap/);
   });
 });
+
+// Phase 5 (2026-12-18), measured with the Volum geometry contract plus a 390px control audit.
+describe("seller phone controls, phase 5", () => {
+  it("pagination links and date inputs are covered by the content rule", () => {
+    const selectors = mobile.split("{")[0] ?? "";
+    expect(selectors).toMatch(/\[data-slot="pagination-link"\]/);
+    expect(selectors).toMatch(/input\[type="date"\]/);
+  });
+  it("the landing HTML textarea keeps the Textarea sizes: 16px on phones (12px makes iOS zoom), 14px on desktop", () => {
+    const src = textWithoutComments(readFileSync(join(__dirname, "..", "app/(admin)/promo/html/[id]/landing-editor-client.tsx"), "utf8"));
+    expect(src).toMatch(/className\s*=\s*"font-mono"/);
+    expect(src).not.toMatch(/"font-mono\s+text-xs"/);
+  });
+  for (const f of ["app/(admin)/diskon/[id]/discount-editor.tsx", "app/(admin)/halaman/[id]/page-editor.tsx"]) {
+    it(`${f} status segments are 44px below md`, () => {
+      const src = textWithoutComments(readFileSync(join(__dirname, "..", f), "utf8"));
+      expect(src).toMatch(/transition-colors\s+max-md:min-h-11/);
+    });
+  }
+});

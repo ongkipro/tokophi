@@ -369,6 +369,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "Voucher editor — a blank period = no end date; an edit never moves `starts_at`."
@@ -407,6 +408,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
@@ -517,6 +519,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
@@ -1230,6 +1233,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "Landing HTML editor (same owner-only rule for the markup)."
@@ -1274,6 +1278,7 @@
           "tests": [
             "apps/admin/lib/admin-link-targets.test.ts",
             "apps/admin/lib/landing-html-gate.test.ts",
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/promo-ai.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
