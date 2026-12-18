@@ -359,7 +359,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
                 <button
                   type="button"
                   onClick={() => setStatus("aktif")}
-                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-11 ${
                     status === "aktif"
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -370,7 +370,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
                 <button
                   type="button"
                   onClick={() => setStatus("terjadwal")}
-                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-11 ${
                     status === "terjadwal"
                       ? "bg-secondary text-secondary-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -381,7 +381,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
                 <button
                   type="button"
                   onClick={() => setStatus("nonaktif")}
-                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-11 ${
                     status === "nonaktif"
                       ? "bg-ink/10 text-foreground"
                       : "text-muted-foreground hover:text-foreground"

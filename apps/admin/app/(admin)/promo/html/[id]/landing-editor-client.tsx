@@ -193,7 +193,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
             onChange={(e) => set("html", e.target.value)}
             placeholder="<section>…tempel HTML halaman landing kamu di sini…</section>"
             rows={18}
-            className="font-mono text-xs"
+            className="font-mono"
             disabled={!canWrite || !canEditHtml}
           />
           <p className="text-xs text-muted-foreground">

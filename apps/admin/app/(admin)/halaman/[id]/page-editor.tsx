@@ -318,7 +318,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
                 <button
                   type="button"
                   onClick={() => setPublished(true)}
-                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-11 ${
                     published
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -329,7 +329,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
                 <button
                   type="button"
                   onClick={() => setPublished(false)}
-                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`flex-1 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-11 ${
                     !published
                       ? "bg-secondary text-secondary-foreground"
                       : "text-muted-foreground hover:text-foreground"

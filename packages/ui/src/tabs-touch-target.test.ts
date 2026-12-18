@@ -27,3 +27,21 @@ describe("responsive table card title link", () => {
     expect(card).toMatch(/<\s*Link\s+href\s*=\s*\{\s*href\s*\}\s+className\s*=\s*"[^"]*\bmin-h-11\b/);
   });
 });
+
+// Checkbox is 16px and Switch 18px tall by design; an invisible overlay is the tap zone. Below md it must
+// reach 44px. Pagination speaks Indonesian to screen readers (it said "Go to previous page").
+describe("toggle tap zones and pagination labels", () => {
+  const read = (f: string) => textWithoutComments(readFileSync(join(__dirname, f), "utf8"));
+  it("checkbox overlay is 44px below md", () => {
+    expect(read("components/ui/checkbox.tsx")).toMatch(/max-md:after:-inset-3\.5/);
+  });
+  it("switch overlay is 44px tall below md", () => {
+    expect(read("components/ui/switch.tsx")).toMatch(/max-md:after:-inset-y-3\.5/);
+  });
+  it("pagination labels are Indonesian", () => {
+    const src = read("components/ui/pagination.tsx");
+    expect(src).toMatch(/"Halaman sebelumnya"/);
+    expect(src).toMatch(/"Halaman berikutnya"/);
+    expect(src).not.toMatch(/Go to (previous|next) page/);
+  });
+});
