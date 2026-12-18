@@ -36,3 +36,16 @@
 @utility scrollbar-none {
   scrollbar-width: none;
 }
+
+/* Phone touch targets for the CONTENT area (owner pass 2026-12-18). Measured at 390px on Seller routes:
+   content buttons and inputs were 32-36px; the house baseline is 44px. Scoped to `main` and dialogs on
+   purpose: the topbar keeps its 32px boxes with an overlay tap zone (a wider box there brings the 320px
+   overflow back), so the shared Button primitive must not change. Below md only; desktop is untouched. */
+@media (max-width: 767px) {
+  :where(main, [role="dialog"]) :where([data-slot="button"], [data-slot="input"], select:not([multiple])) {
+    min-height: 2.75rem;
+  }
+  :where(main, [role="dialog"]) [data-slot="button"]:where([class*="size-7"], [class*="size-8"], [class*="size-9"]) {
+    min-width: 2.75rem;
+  }
+}

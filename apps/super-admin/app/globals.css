@@ -4,3 +4,22 @@
 @utility scrollbar-none {
   scrollbar-width: none;
 }
+
+/* Phone touch targets (owner pass 2026-12-18). Measured on every Super Admin route at 390px: the theme
+   toggle was 36px, Akun 32px, size-sm buttons 32px, inputs 36px; the house baseline is 44px.
+   Scoped HERE, not in the shared Button: the Seller topbar deliberately keeps 32px boxes and extends the
+   tap zone with an overlay (a wider box brings the 320px overflow back), so changing the primitive would
+   undo that. Below md only; desktop is untouched. An unlayered rule beats the layered h-8/h-9 utilities. */
+@media (max-width: 767px) {
+  [data-slot="button"],
+  [data-slot="dialog-trigger"],
+  [data-slot="dropdown-menu-trigger"],
+  [data-slot="input"],
+  select:not([multiple]) {
+    min-height: 2.75rem;
+  }
+  /* Icon-only squares need the width too, or they become 32x44 slivers (the Akun avatar menu is one). */
+  :where([data-slot="button"], [data-slot="dialog-trigger"], [data-slot="dropdown-menu-trigger"]):where([class*="size-7"], [class*="size-8"], [class*="size-9"]) {
+    min-width: 2.75rem;
+  }
+}

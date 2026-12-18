@@ -1,0 +1,21 @@
+// Phone touch targets for Super Admin live in its own globals.css, below md only (see the comment there for why
+// the shared Button is NOT the place). This pins the rule so a tidy-up cannot silently drop it.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const mobile = /@media\s*\(max-width:\s*767px\)\s*\{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? "";
+
+describe("super-admin phone touch targets", () => {
+  it("buttons and inputs are at least 44px tall below md", () => {
+    expect(mobile).toMatch(/\[data-slot="button"\][\s\S]*?min-height:\s*2\.75rem/);
+    expect(mobile).toMatch(/\[data-slot="input"\]/);
+    // The Akun menu and the "Tambah" dialogs are triggers, not data-slot="button": they were the last 32px survivors.
+    expect(mobile).toMatch(/\[data-slot="dropdown-menu-trigger"\]/);
+    expect(mobile).toMatch(/\[data-slot="dialog-trigger"\]/);
+  });
+  it("icon-only squares get the width as well", () => {
+    expect(mobile).toMatch(/size-8[\s\S]*?min-width:\s*2\.75rem/);
+  });
+});
