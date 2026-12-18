@@ -24,7 +24,7 @@ describe("front doors", () => {
   // /daftar must fit one desktop screen (owner request 2026-12-18; measured before: step 1 was 1115px tall at
   // 1440x900). Two things keep it that way and both are easy to undo by accident.
   it("/daftar opts into the wide shell, /login does not", () => {
-    expect(codeOnly(read("app/daftar/page.tsx"))).toMatch(/<\s*FrontDoorShell[^>]*\bwide\b/s);
+    expect(codeOnly(read("app/daftar/page.tsx"))).toMatch(/<\s*FrontDoorShell[^>]*\bwide\b/);
     expect(codeOnly(read("app/login/page.tsx"))).not.toMatch(/\bwide\b/);
   });
 
