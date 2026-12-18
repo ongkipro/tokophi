@@ -122,3 +122,20 @@ describe("seller dashboard sales chart", () => {
     expect(read("app/(admin)/dashboard-client.tsx")).toMatch(/"lg:min-h-0\s+lg:flex-1"/);
   });
 });
+
+// Shell (2026-12-18, owner: "samakan konsep volum admin biar tidak banyak garis"): the sidebar carries no rule
+// of its own and the content is one rounded panel on the sidebar tone, as in Volum admin's inset layout.
+describe("seller shell follows the Volum inset concept", () => {
+  const read = (f: string) => textWithoutComments(readFileSync(join(__dirname, "..", f), "utf8"));
+  it("sidebar has no right rule and no rules under the brand or the subscription badge", () => {
+    const s = read("components/admin/sidebar.tsx");
+    expect(s).not.toMatch(/border-r\b/);
+    expect(s).not.toMatch(/"[^"]*\bborder-b\b[^"]*"/);
+  });
+  it("content is one rounded panel on the sidebar tone", () => {
+    const c = read("components/admin/admin-chrome.tsx");
+    expect(c).toMatch(/min-h-screen\s+w-full\s+bg-sidebar/);
+    expect(c).toMatch(/lg:rounded-lg\s+lg:border\s+lg:border-border\/60/);
+    expect(c).not.toMatch(/<main[^>]*bg-muted/);
+  });
+});
