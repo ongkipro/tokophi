@@ -1,0 +1,58 @@
+---
+// The affiliate front door (masuk, daftar, lupa-sandi, atur-sandi): the same shape as the Seller's
+// /login and /daftar (apps/admin front-door-shell.tsx) so the product reads as one family.
+//   · sign-IN puts the form on the RIGHT, sign-UP on the LEFT, so two doors never look like one page;
+//   · below `lg` the side panel is hidden and the form is the page (the audience is mostly on a phone).
+// The panel is the payout lifecycle, the same facts as HowItWorks.astro (nothing invented, no figures).
+// Colours are theme tokens, not literals: this app follows the visitor's light/dark preference.
+// The Φ path is the landing's LogoMark (Astro apps cannot share components, so this copy is deliberate).
+import Layout from "../layouts/Layout.astro";
+
+interface Props {
+  title: string;
+  heading: string;
+  lead?: string;
+  /** Which side the form sits on at `lg` and up. */
+  side?: "left" | "right";
+}
+const { title, heading, lead, side = "left" } = Astro.props;
+const PHI = "M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z";
+const FLOW = [
+  { k: "Pesanan", t: "Pesanan lewat link atau kode Anda dicatat." },
+  { k: "Ditahan", t: "Setelah pesanan selesai, komisi ditahan selama masa tahan toko." },
+  { k: "Siap", t: "Lewat masa tahan, komisi siap dibayar. Toko mentransfer di luar TokoΦ." },
+  { k: "Lunas", t: "Berstatus sudah dibayar saat toko menandainya lunas." },
+] as const;
+---
+<Layout title={title} bare>
+  <div class:list={["grid min-h-dvh", side === "right" ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-[46fr_54fr]"]}>
+    <main id="content" tabindex="-1" class:list={["flex flex-col px-5 pt-6 pb-10 sm:px-10 lg:justify-center lg:px-14 lg:py-10", side === "right" && "lg:order-2"]}>
+      <div class="mx-auto w-full max-w-[26rem]">
+        <a class="inline-flex min-h-11 items-center gap-2 rounded-md font-bold tracking-tight" href="/masuk">
+          <span>Toko<span class="text-primary">Φ</span></span> <span class="text-sm font-medium text-muted-foreground">Affiliate</span>
+        </a>
+        <h1 class="mt-5 text-[clamp(1.6rem,3vw,2.1rem)]">{heading}</h1>
+        {lead && <p class="mt-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{lead}</p>}
+        <div class="mt-6 flex flex-col gap-4"><slot /></div>
+        <div class="mt-7 border-t pt-4 text-sm text-muted-foreground"><slot name="footer" /></div>
+      </div>
+    </main>
+    <aside
+      class="relative hidden overflow-hidden px-14 py-16 lg:flex lg:flex-col lg:justify-center"
+      style="background-color: var(--background); background-image: linear-gradient(rgb(79 70 229 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(79 70 229 / 0.09) 1px, transparent 1px), linear-gradient(rgb(79 70 229 / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(79 70 229 / 0.045) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: center top;"
+    >
+      <svg aria-hidden="true" viewBox="2400 -790 660 1006" class="pointer-events-none absolute -right-12 -bottom-16 h-[28rem] w-auto text-primary opacity-[0.08]"><path fill="currentColor" d={PHI} /></svg>
+      <div class="relative max-w-md">
+        <p class="font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase">Dari pesanan sampai komisi</p>
+        <ol class="mt-5 space-y-5">
+          {FLOW.map((f) => (
+            <li class="grid grid-cols-[4.5rem_1fr] gap-4 text-[0.9375rem] leading-relaxed">
+              <span class="pt-0.5 font-mono text-xs tracking-[0.16em] text-primary uppercase">{f.k}</span>
+              <span class="text-foreground/80">{f.t}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </aside>
+  </div>
+</Layout>

@@ -1,8 +1,7 @@
 ---
 // Sign in: email + password (ADR 0022). Plain form POST to itself — works with JS off. "Lupa kata sandi?"
 // leads to the emailed reset link when the mail sender is configured, otherwise to support (ForgotPassword).
-import Layout from "../layouts/Layout.astro";
-import { Card, CardContent } from "@tokophi/ui/card";
+import FrontDoor from "../components/FrontDoor.astro";
 import { Button } from "@tokophi/ui/button";
 import { Alert, AlertTitle } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
@@ -35,14 +34,7 @@ if (Astro.request.method === "POST") {
 }
 const signupHref = next === "/" ? "/daftar" : `/daftar?next=${encodeURIComponent(next)}`;
 ---
-<Layout title="Masuk">
-  <div class="mx-auto flex max-w-md flex-col gap-5">
-    <header class="flex flex-col gap-2">
-      <h1>Masuk ke Affiliate TokoΦ</h1>
-      <p class="text-sm text-muted-foreground">Gunakan akun affiliate, bukan akun belanja TokoΦ.</p>
-    </header>
-    <Card>
-      <CardContent>
+<FrontDoor title="Masuk" heading="Masuk ke Affiliate TokoΦ" lead="Gunakan akun affiliate, bukan akun belanja TokoΦ." side="right">
         <form method="post" novalidate class="flex flex-col gap-4">
           {error && <Alert variant="destructive" id="form-err"><AlertTitle>{error}</AlertTitle></Alert>}
           <input type="hidden" name="next" value={next} />
@@ -56,8 +48,5 @@ const signupHref = next === "/" ? "/daftar" : `/daftar?next=${encodeURIComponent
           </div>
           <Button type="submit" className="min-h-11">Masuk</Button>
         </form>
-      </CardContent>
-    </Card>
-    <p class="text-center text-sm text-muted-foreground">Belum punya akun? <a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href={signupHref}>Daftar jadi affiliate</a></p>
-  </div>
-</Layout>
+  <p slot="footer">Belum punya akun? <a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href={signupHref}>Daftar jadi affiliate</a></p>
+</FrontDoor>

@@ -1,8 +1,7 @@
 ---
 // Sign up (ADR 0022): name, email, WhatsApp, password → an affiliate account, signed in. Applying to a
 // store is a separate, explicit step (`/gabung`), and the seller still approves it.
-import Layout from "../layouts/Layout.astro";
-import { Card, CardContent } from "@tokophi/ui/card";
+import FrontDoor from "../components/FrontDoor.astro";
 import { Button } from "@tokophi/ui/button";
 import { Alert, AlertTitle } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
@@ -38,14 +37,7 @@ const desc = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(" ") |
 const firstInvalid = (["name", "email", "phone", "password"] as const).find((k) => errors[k]);
 const signinHref = next === "/" ? "/masuk" : `/masuk?next=${encodeURIComponent(next)}`;
 ---
-<Layout title="Daftar">
-  <div class="mx-auto flex max-w-md flex-col gap-5">
-    <header class="flex flex-col gap-2">
-      <h1>Daftar jadi affiliate</h1>
-      <p class="text-sm text-muted-foreground">Setelah membuat akun, pilih toko yang ingin Anda promosikan dan ajukan pendaftaran.</p>
-    </header>
-    <Card>
-      <CardContent>
+<FrontDoor title="Daftar" heading="Daftar jadi affiliate" lead="Setelah membuat akun, pilih toko yang ingin Anda promosikan dan ajukan pendaftaran." side="left">
         <form method="post" novalidate class="flex flex-col gap-4">
           {errors.form && <Alert variant="destructive"><AlertTitle>{errors.form}</AlertTitle></Alert>}
           {firstInvalid && !errors.form && <Alert variant="destructive"><AlertTitle>Periksa lagi isian yang ditandai di bawah.</AlertTitle></Alert>}
@@ -73,8 +65,5 @@ const signinHref = next === "/" ? "/masuk" : `/masuk?next=${encodeURIComponent(n
           </div>
           <Button type="submit" className="min-h-11">Buat akun</Button>
         </form>
-      </CardContent>
-    </Card>
-    <p class="text-center text-sm text-muted-foreground">Sudah punya akun? <a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href={signinHref}>Masuk</a></p>
-  </div>
-</Layout>
+  <p slot="footer">Sudah punya akun? <a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href={signinHref}>Masuk</a></p>
+</FrontDoor>

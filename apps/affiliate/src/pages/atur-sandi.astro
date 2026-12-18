@@ -3,8 +3,7 @@
 // already sends `Referrer-Policy: no-referrer` and `no-store`, so it does not leak through a Referer or a
 // cache. The link is spent by ONE conditional UPDATE (data/auth.ts `resetPassword`), which also revokes every
 // session; the user then signs in with the new password.
-import Layout from "../layouts/Layout.astro";
-import { Card, CardContent } from "@tokophi/ui/card";
+import FrontDoor from "../components/FrontDoor.astro";
 import { Button } from "@tokophi/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import PasswordField from "../components/PasswordField.astro";
@@ -28,11 +27,7 @@ if (Astro.request.method === "POST") {
 }
 const live = done || error?.field === "next" ? true : error ? false : await resetTokenLive(db, token);
 ---
-<Layout title="Atur kata sandi baru">
-  <div class="mx-auto flex max-w-md flex-col gap-5">
-    <h1>Atur kata sandi baru</h1>
-    <Card>
-      <CardContent>
+<FrontDoor title="Atur kata sandi baru" heading="Atur kata sandi baru" side="right">
         {done ? (
           <div class="flex flex-col gap-4">
             <Alert variant="success" role="status">
@@ -56,7 +51,4 @@ const live = done || error?.field === "next" ? true : error ? false : await rese
             <Button type="submit" className="min-h-11">Simpan kata sandi</Button>
           </form>
         )}
-      </CardContent>
-    </Card>
-  </div>
-</Layout>
+</FrontDoor>

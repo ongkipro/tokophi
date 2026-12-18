@@ -75,7 +75,7 @@
 - **Target Files:** `apps/admin/components/admin/front-door/`, `apps/admin/app/login/`, `apps/admin/app/daftar/`; then `apps/admin`, `apps/super-admin`, `apps/affiliate`, `apps/account` screens against `design/admin-contract.json`.
 - **Change:** DONE 2026-12-18: login/daftar side swap + login polish (see BUILD-LOG). OPEN: the wider tidy-up the owner asked for ("merapikan keseluruhan halaman admin dashboard, super admin, affiliate, akun; mungkin menggabungkan Shopee, Tokopedia, Lazada"). Chamjo holds MOBILE BUYER app screens, so it informs account/affiliate/mobile Seller patterns, not desktop tables. The scope (~170 pages, money paths included) needs the owner's phasing before any edit.
 - **Done when:** per phase, ui-audit + both-width browser proof + the admin-contract guards green; no money/checkout behaviour changes.
-- **Status:** `[~]` **IN PROGRESS — front doors DONE; wider pass awaiting owner scope.**
+- **Status:** `[~]` **IN PROGRESS — phase 1 (owner chose Akun + Affiliate first) front doors DONE for Seller, Affiliate, Akun (2026-12-18).** Still open in phase 1: the SIGNED-IN affiliate/akun screens (dashboard, komisi, akun, pesanan) — need a throwaway DB with fixtures (`ai-testdb`) to render. Later phases: Seller Dashboard + Pesanan, Super Admin.
 
 ## Stage 5–8: Remaining Open / Partial / Owner-Blocked Engineering Tasks
 
