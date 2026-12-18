@@ -70,6 +70,13 @@
 
 ---
 
+### Task 9.8: Front doors and a Chamjo-guided UI pass over Seller, Super Admin, Affiliate and Akun (`AUTH-UI-1218`)
+- **Requirement:** `NF-3`
+- **Target Files:** `apps/admin/components/admin/front-door/`, `apps/admin/app/login/`, `apps/admin/app/daftar/`; then `apps/admin`, `apps/super-admin`, `apps/affiliate`, `apps/account` screens against `design/admin-contract.json`.
+- **Change:** DONE 2026-12-18: login/daftar side swap + login polish (see BUILD-LOG). OPEN: the wider tidy-up the owner asked for ("merapikan keseluruhan halaman admin dashboard, super admin, affiliate, akun; mungkin menggabungkan Shopee, Tokopedia, Lazada"). Chamjo holds MOBILE BUYER app screens, so it informs account/affiliate/mobile Seller patterns, not desktop tables. The scope (~170 pages, money paths included) needs the owner's phasing before any edit.
+- **Done when:** per phase, ui-audit + both-width browser proof + the admin-contract guards green; no money/checkout behaviour changes.
+- **Status:** `[~]` **IN PROGRESS — front doors DONE; wider pass awaiting owner scope.**
+
 ## Stage 5–8: Remaining Open / Partial / Owner-Blocked Engineering Tasks
 
 ### Task 5.19: Resolve COD Return Economics and Reserve Policy
