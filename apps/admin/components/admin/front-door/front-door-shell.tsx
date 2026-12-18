@@ -55,6 +55,7 @@ export function FrontDoorShell({
   slug,
   claimable = false,
   formSide = "left",
+  wide = false,
   children,
   footer,
 }: {
@@ -75,6 +76,13 @@ export function FrontDoorShell({
    * sebagai satu halaman. Di bawah `lg` panelnya tersembunyi dan pilihan ini tak berpengaruh.
    */
   formSide?: "left" | "right";
+  /**
+   * Kolom formulir lebih lebar di `lg` dan jarak vertikal lebih rapat. HANYA `/daftar`: ia punya lima
+   * kolom isian + tombol Google + penunjuk langkah, dan di kolom 26rem semuanya bertumpuk — langkah ①
+   * setinggi 1115px, jadi halaman menggulir di SEMUA ukuran desktop (diukur 2026-12-18, 1440×900,
+   * 1366×768, 1280×720). Lebih lebar memungkinkan kolom berpasangan; `/login` tidak butuh itu.
+   */
+  wide?: boolean;
   children: React.ReactNode;
   footer: React.ReactNode;
 }) {
@@ -96,8 +104,8 @@ export function FrontDoorShell({
           baris "Sudah punya toko?" dipaku, dan hanya isinya yang bergerak: tidak ada pantulan
           halaman, tidak ada bilah alamat yang muncul-hilang, dan orang tak pernah kehilangan jalan
           keluar. Di `lg` semuanya kembali ke tata letak biasa. */}
-      <main className={`flex h-svh flex-col overflow-hidden px-6 pb-5 pt-6 sm:px-10 lg:h-auto lg:min-h-svh lg:justify-center lg:overflow-visible lg:px-14 lg:py-10 ${formSide === "right" ? "lg:order-2" : ""}`}>
-        <div className="mx-auto flex min-h-0 w-full max-w-[26rem] flex-1 flex-col lg:flex-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
+      <main className={`flex h-svh flex-col overflow-hidden px-6 pb-5 pt-6 sm:px-10 lg:h-auto lg:min-h-svh lg:overflow-visible lg:px-14 ${wide ? `lg:justify-start lg:pb-6 lg:pt-[max(1.5rem,6vh)] [@media(min-width:1024px)_and_(max-height:820px)]:pb-3 [@media(min-width:1024px)_and_(max-height:820px)]:pt-3` : "lg:justify-center lg:py-10"} ${formSide === "right" ? "lg:order-2" : ""}`}>
+        <div className={`mx-auto flex min-h-0 w-full ${wide ? "max-w-[26rem] lg:max-w-[34rem]" : "max-w-[26rem]"} flex-1 flex-col lg:flex-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500`}>
           {/* Tautan KELUAR ke situs pemasaran — lihat `MARKETING_HOME`. `py-2` bukan hiasan: tanpa itu
               targetnya 28px, di bawah lantai sentuh 44px, padahal ini satu-satunya jalan keluar. */}
           <a
@@ -112,15 +120,17 @@ export function FrontDoorShell({
           {/* `overscroll-contain`: gulir yang mentok di sini TIDAK diteruskan ke halaman, jadi tak
               ada efek karet di belakangnya. */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
-            <p className="mt-4 font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground lg:mt-6">{eyebrow}</p>
+            {/* /daftar (wide) dijangkar ke ATAS, bukan dipusatkan: tinggi isinya berubah per langkah, dan blok yang dipusatkan membuat judul melompat naik-turun tiap "Lanjut". */}
+            {/* Layar desktop pendek (≤820px tinggi): eyebrow adalah baris pertama yang dikorbankan — judulnya sudah menyebut isi halaman. */}
+            <p className={`mt-4 font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground lg:mt-6 ${wide ? "[@media(min-width:1024px)_and_(max-height:820px)]:hidden" : ""}`}>{eyebrow}</p>
             {/* Satu-satunya `h1` halaman ini — lantai a11y yang dijaga `admin-h1-floor.test.ts`. */}
-            <h1 className="mt-2 text-[clamp(1.75rem,3.4vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.035em]">{title}</h1>
+            <h1 className={`mt-2 ${wide ? "text-[clamp(1.75rem,3vw,2.1rem)]" : "text-[clamp(1.75rem,3.4vw,2.35rem)]"} font-semibold leading-[1.1] tracking-[-0.035em]`}>{title}</h1>
             <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted-foreground">{lead}</p>
 
-            <div className="mt-6 pb-1 lg:mt-7">{children}</div>
+            <div className={`mt-6 pb-1 ${wide ? "lg:mt-5" : "lg:mt-7"}`}>{children}</div>
           </div>
 
-          <div className="mt-4 shrink-0 border-t pt-4 text-sm text-muted-foreground lg:mt-7 lg:pt-5">{footer}</div>
+          <div className={`mt-4 shrink-0 border-t pt-4 text-sm text-muted-foreground ${wide ? "lg:mt-5 lg:pt-4" : "lg:mt-7 lg:pt-5"}`}>{footer}</div>
         </div>
       </main>
 

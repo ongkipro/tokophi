@@ -69,6 +69,7 @@ export default async function DaftarPage({ searchParams }: { searchParams: Promi
     <FrontDoorShell
       eyebrow="Buka toko online"
       claimable
+      wide
       // Judulnya menamai HASILNYA, bukan formulirnya. "Buat toko online Anda" menyuruh; ini
       // menggambarkan apa yang orang itu dapatkan sesudah tiga langkah. Jangan menjanjikan "tayang
       // hari ini": setiap toko baru ditinjau dulu (lib/provision.ts), jadi lead-nya menyebut itu.
