@@ -1816,6 +1816,7 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/front-door-sides.test.ts",
             "apps/admin/lib/mengantar-consent.test.ts"
           ],
           "whatItIs": "Self-serve store sign-up → review queue in Super Admin."
@@ -1914,6 +1915,7 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/front-door-sides.test.ts",
             "apps/super-admin/lib/platform-shell-contract.test.ts",
             "packages/lib/src/no-published-credentials.test.ts"
           ],
@@ -2374,6 +2376,7 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/front-door-sides.test.ts",
             "apps/super-admin/lib/platform-shell-contract.test.ts",
             "packages/lib/src/no-published-credentials.test.ts"
           ],
@@ -3615,9 +3618,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/affiliate/src/pages/atur-sandi.astro",
-          "layout": [
-            "Layout"
-          ],
+          "layout": [],
           "data": [
             "auth"
           ],
@@ -3657,9 +3658,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/affiliate/src/pages/daftar.astro",
-          "layout": [
-            "Layout"
-          ],
+          "layout": [],
           "data": [
             "auth"
           ],
@@ -3672,7 +3671,9 @@
           "db": true,
           "gate": [],
           "setHtml": false,
-          "tests": [],
+          "tests": [
+            "apps/affiliate/src/front-door-sides.test.ts"
+          ],
           "whatItIs": "Sign-up: name, email, WhatsApp, password (scrypt). Rate-limited per IP (signup bucket, fails closed)."
         },
         {
@@ -3786,9 +3787,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/affiliate/src/pages/lupa-sandi.astro",
-          "layout": [
-            "Layout"
-          ],
+          "layout": [],
           "data": [
             "auth"
           ],
@@ -3810,9 +3809,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/affiliate/src/pages/masuk.astro",
-          "layout": [
-            "Layout"
-          ],
+          "layout": [],
           "data": [],
           "lib": [
             "nav",

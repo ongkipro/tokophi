@@ -3,8 +3,7 @@
 // The answer is the same either way (lib/password-reset.ts). The link's origin is AFFILIATE_APP_URL —
 // never the request's Host header, which an attacker could set to send a victim a link to their own site.
 // Without a configured sender the page keeps the support route instead of a form that would do nothing.
-import Layout from "../layouts/Layout.astro";
-import { Card, CardContent } from "@tokophi/ui/card";
+import FrontDoor from "../components/FrontDoor.astro";
 import { Button } from "@tokophi/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
@@ -30,14 +29,7 @@ if (enabled && Astro.request.method === "POST") {
   else error = r.error;
 }
 ---
-<Layout title="Lupa kata sandi">
-  <div class="mx-auto flex max-w-md flex-col gap-5">
-    <header class="flex flex-col gap-2">
-      <h1>Lupa kata sandi</h1>
-      <p class="text-sm text-muted-foreground">Masukkan email akun affiliate Anda. Kami kirim link untuk membuat kata sandi baru.</p>
-    </header>
-    <Card>
-      <CardContent>
+<FrontDoor title="Lupa kata sandi" heading="Lupa kata sandi" lead="Masukkan email akun affiliate Anda. Kami kirim link untuk membuat kata sandi baru." side="right">
         {!enabled ? (
           <p class="text-sm text-muted-foreground">
             Hubungi <a class="font-medium text-foreground underline underline-offset-4 wrap-anywhere" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Lupa kata sandi Affiliate TokoΦ")}`}>{SUPPORT_EMAIL}</a> dari email akun Anda untuk meminta kata sandi sementara.
@@ -59,8 +51,5 @@ if (enabled && Astro.request.method === "POST") {
             <Button type="submit" className="min-h-11">Kirim link</Button>
           </form>
         )}
-      </CardContent>
-    </Card>
-    <p class="text-center text-sm text-muted-foreground"><a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href="/masuk">Kembali ke halaman masuk</a></p>
-  </div>
-</Layout>
+  <p slot="footer"><a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href="/masuk">Kembali ke halaman masuk</a></p>
+</FrontDoor>
