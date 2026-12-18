@@ -8,6 +8,10 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-18 03:30 UTC] — LANDING-HEADER-FIX + PS-0 · Main Session
+- **LANDING-HEADER-FIX (#578 `eefcfb36`, deployed):** live tokophi.com header was solid white over the blueprint sheet; local was transparent with the ruler. Root cause: the production CSS minifier merged `animation` + `animation-timeline` into one shorthand that Chrome 159 rejects (`CSS.supports` false), dropping the whole animation (also the below-fold `settle`). Fix: partial longhands in `apps/landing/src/styles/global.css`; guard `apps/landing/src/scroll-timeline-css.test.ts` (proven red on a shorthand mutation). Verified on the production build in Chromium 1440/390: transparent at top, solid after scroll, no overflow.
+- **PS-0:** `packages/lib/src/store-slug.ts` reserves `status`, `logs`, `changelog`, `pembaruan` (+ `store-slug.test.ts`, proven red on a deleted entry). Read-only production query: none of them held by any of 18 stores. Suites: `packages/lib` + `apps/storefront` + `provision` 76 files / 924 tests passed.
+
 ### [2026-12-18 02:45 UTC] — DEPLOY `c14d34f9` (PR #575 LANDING-CLEAN-1218) + docs #576 · Main Session
 - **Task / Scope ID:** `LANDING-CLEAN-1218`, `LANDING-OG-1218`; proposal `PS-0`..`PS-6` + `LEGAL-MAIL-1218` recorded as Task 9.7 (not built).
 - **Shipped:** #575 squash `c14d34f9` (landing redesign, `/syarat`, `/privasi` rework, footer legal row, `og.png`, Panduan brand/legal sync + `og.png`; `RESERVED_SLUGS` NOT yet extended — PS-0 open). #576 squash `31ad87c5` (devkit audit docs/CI/guard; docs-only, NOT deployed — no runtime change).

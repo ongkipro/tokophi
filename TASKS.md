@@ -66,7 +66,7 @@
 - **Target Files:** `packages/lib/src/store-slug.ts` (`RESERVED_SLUGS`), `apps/landing/src/pages/pembaruan/`, `.github/workflows/uptime.yml`, a Cloudflare Pages status site, `apps/landing/src/pages/privasi.astro`.
 - **Change:** **PS-0 first** — reserve `status`, `logs`, `changelog`, `pembaruan` (only `panduan` is reserved today) after a read-only production check for stores already holding them. Then owner decisions (PS-1), Pembaruan pages + backfill (PS-2/PS-3), off-VPS status data + site (PS-4/PS-5), redirects (PS-6). `LEGAL-MAIL-1218`: `/privasi` predates the transactional mailer (#548) and must mention it.
 - **Done when:** each PS item meets the done-when in the proposal's §5; `status.tokophi.com` renders with the VPS unreachable.
-- **Status:** `[ ]` **OPEN — proposal 2026-12-18; PS-0 is small and closes a subdomain-squatting hole.**
+- **Status:** `[~]` **IN PROGRESS — `PS-0` DONE 2026-12-18** (`status`/`logs`/`changelog`/`pembaruan` reserved in `RESERVED_SLUGS`; read-only prod query: 0 stores held them). `PS-1` (owner decisions) blocks `PS-2`..`PS-6`; `LEGAL-MAIL-1218` still open.
 
 ---
 

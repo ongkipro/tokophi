@@ -83,6 +83,17 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // same risk as `account`: a store with this slug would lose its alias to the affiliate sign-in page, and
   // `affiliate.tokophi.id` would read as TokoΦ's own page while serving a merchant's shop.
   "affiliate",
+  // The public status and release-notes hosts (specs/docs/tasks/2026-12-18-pembaruan-status-pages.md,
+  // PS-0). `status.tokophi.com` is planned as its OWN off-VPS record and `pembaruan.`/`logs.`/
+  // `changelog.tokophi.com` as redirects to tokophi.com/pembaruan/, each outranking the store wildcard —
+  // the same arrangement and risk as `panduan`: a store with one of these slugs would lose its
+  // `.tokophi.com` alias, and `status.tokophi.id` would read as TokoΦ's own status page while serving a
+  // merchant's shop (the page a seller trusts when asking "is TokoΦ down?"). Checked read-only on
+  // production 2026-12-18: no store holds any of them, so nobody is displaced.
+  "status",
+  "logs",
+  "changelog",
+  "pembaruan",
 ]);
 
 export const isReservedSlug = (slug: string): boolean => RESERVED_SLUGS.has(slug);

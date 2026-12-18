@@ -232,7 +232,7 @@ Everything here is in `BUILD-LOG.md` under the date shown; this list exists so t
 - [x] **LANDING-OG-1218** — regenerate `apps/landing/public/og.png` with the new logo. Done 2026-12-18: blueprint sheet + outlined wordmark + geometric Φ on its construction, hero headline; 1200×630. ⚠️ The image bakes in 3 hari / Rp 178.500 / 8 kurir — re-render it if `BILLING` or the courier roster changes.
 
 ## Pembaruan & Status (proposal 2026-12-18 — `specs/docs/tasks/2026-12-18-pembaruan-status-pages.md`)
-- [ ] **PS-0** — reserve `status`, `logs`, `changelog`, `pembaruan` in `RESERVED_SLUGS` (`packages/lib/src/store-slug.ts`; only `panduan` is reserved today) + read-only prod check for stores already holding those slugs. **Do first — closes a subdomain-squatting hole.** · S
+- [x] **PS-0** — (DONE 2026-12-18, read-only prod check: 0 stores held them) reserve `status`, `logs`, `changelog`, `pembaruan` in `RESERVED_SLUGS` (`packages/lib/src/store-slug.ts`; only `panduan` is reserved today) + read-only prod check for stores already holding those slugs. **Do first — closes a subdomain-squatting hole.** · S
 - [ ] **PS-1** — owner decisions (§6 of the proposal): name/host of Pembaruan, status hosting, data store, uptime %. · S
 - [ ] **PS-2** — Pembaruan pages (`/pembaruan/`, `/pembaruan/<slug>/`, RSS, footer links). · M
 - [ ] **PS-3** — backfill 15–25 seller-language entries from CHANGELOG.md (2026-09 →). · M
