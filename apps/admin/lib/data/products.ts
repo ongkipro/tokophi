@@ -70,7 +70,9 @@ function toProduct(r: {
     handle: r.handle,
     number: r.number ?? 0,
     emoji: r.emoji ?? "📦",
-    image: r.image ?? `/products/${r.name}.webp`,
+    // "" = no photo yet, and `ProductThumb` then shows the emoji. This used to invent
+    // `/products/<title>.webp`, a file nobody uploaded: one 404 per photo-less product on every list.
+    image: r.image ?? "",
     // postgres returns aggregate numerics as strings unless a decoder is attached. Normalise at the
     // data boundary: `num("24")` deliberately renders "—" because a string is not a verified figure.
     price: Number(r.price ?? 0),
