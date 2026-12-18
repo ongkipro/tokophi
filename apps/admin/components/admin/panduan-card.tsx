@@ -6,7 +6,7 @@ export const PANDUAN_URL = "https://panduan.tokophi.com";
 /** The help link stays outside the scrollable menu on desktop and mobile. */
 export function PanduanCard({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="shrink-0 border-t px-3 py-2">
+    <div className="shrink-0 border-t border-border/60 px-3 py-2">
       <a
         href={PANDUAN_URL}
         target="_blank"

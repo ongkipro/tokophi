@@ -45,12 +45,14 @@ export function AdminChrome({
   }
 
   return (
-    <div className="flex min-h-screen w-full">
+    <div className="flex min-h-screen w-full bg-sidebar">
       {sidebar}
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Volum admin "inset" concept (owner 2026-12-18: fewer lines): the sidebar sits on the sidebar tone with
+          no rule of its own, and the content is ONE white rounded panel. Its outline is the only separator. */}
+      <div className="flex min-w-0 flex-1 flex-col bg-background lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg lg:border lg:border-border/60 lg:shadow-xs">
         {topbar}
         {banners}
-        <main className="flex-1 bg-muted/30 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6">{children}</main>
       </div>
       <Toaster position="top-center" richColors closeButton />
     </div>

@@ -28,12 +28,12 @@ export async function Sidebar({ navCounts }: { navCounts?: NavCounts }) {
   // sticky + h-dvh: the sidebar stays in the viewport while the PAGE scrolls; only the nav list
   // scrolls inside it (min-h-0 lets the flex-1 child shrink below its content and overflow).
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r bg-card lg:flex">
-      <div className="flex h-16 shrink-0 items-center border-b px-5">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start lg:flex">
+      <div className="flex h-16 shrink-0 items-center px-5">
         <Brand />
       </div>
       {/* subscription badge — fixed right under the logo so it never shifts with nav clicks */}
-      <div className="border-b px-3 py-2.5">
+      <div className="px-3 pb-2.5">
         <Link
           href="/akun/langganan"
           className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors hover:bg-muted/50 ${vip ? "border-primary/30 bg-primary/5" : pending ? "border-warning/40 bg-warning/5" : ui.accent}`}

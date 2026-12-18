@@ -36,3 +36,14 @@ describe("super admin phone layout, phase 6", () => {
     expect(src).toMatch(/<TabStrip className="mx-0 px-0">/);
   });
 });
+
+// Shell (2026-12-18): same Volum inset concept as Seller. No sidebar rule, one rounded content panel.
+describe("super admin shell follows the Volum inset concept", () => {
+  const s = readFileSync(join(__dirname, "..", "app/(platform)/platform-shell.tsx"), "utf8");
+  it("sidebar has no right rule and the content is one rounded panel", () => {
+    expect(s).not.toMatch(/self-start\s+border-r/);
+    expect(s).not.toMatch(/h-16 shrink-0 items-center border-b px-5/);
+    expect(s).toMatch(/min-h-screen\s+w-full\s+bg-sidebar/);
+    expect(s).toMatch(/md:rounded-lg\s+md:border\s+md:border-border\/60/);
+  });
+});

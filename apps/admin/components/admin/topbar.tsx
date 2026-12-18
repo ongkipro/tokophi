@@ -140,7 +140,7 @@ export function Topbar({
     ...notifs,
   ];
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/60 bg-background px-4 sm:px-6">
       {/* mobile menu — CONTROLLED so a nav tap closes the drawer. It was uncontrolled, so tapping a
           link navigated the page UNDERNEATH but left the drawer covering it: "diklik tidak tampil
           halaman". onNavigate (fired on every nav Link, not the expand chevron) now closes it. */}
@@ -154,7 +154,7 @@ export function Topbar({
         />
         <SheetContent side="left" className="flex w-72 flex-col p-0">
           <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
-          <div className="flex h-16 shrink-0 items-center border-b px-5"><Brand /></div>
+          <div className="flex h-16 shrink-0 items-center px-5"><Brand /></div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 scrollbar-none">
             <NavLinks counts={navCounts} onNavigate={() => setMobileMenu(false)} />
           </div>

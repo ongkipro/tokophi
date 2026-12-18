@@ -139,13 +139,13 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
   }
 
   return (
-    <div className="flex min-h-screen w-full">
+    <div className="flex min-h-screen w-full bg-sidebar">
       {/* Sidebar */}
       {/* STICKY + viewport-tall (owner 2026-11-16: "sidebar menu biar tidak ikut ke scroll"). It was a
           plain flex child of a `min-h-screen` row, so it grew to the PAGE height (2,575 px on the
           dashboard) and scrolled away with it. Now it is pinned and only its own nav list scrolls. */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r bg-card md:flex">
-        <div className="flex h-16 shrink-0 items-center border-b px-5">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start md:flex">
+        <div className="flex h-16 shrink-0 items-center px-5">
           {/* Ubin + ikon `Store` dibuang — lihat `@tokophi/ui/brand-wordmark`. Φ-nya sudah tanda
               merknya; ikon generik di sebelahnya cuma memperebutkan perhatian dengan nama produk. */}
           <div className="min-w-0">
@@ -165,9 +165,9 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
             and it lives beside their avatar now. */}
       </aside>
 
-      {/* Main column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
+      {/* Main column: one white rounded panel on the sidebar tone (Volum admin "inset" concept, same as Seller). */}
+      <div className="flex min-w-0 flex-1 flex-col bg-background md:my-2 md:mr-2 md:overflow-clip md:rounded-lg md:border md:border-border/60 md:shadow-xs">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-4 backdrop-blur-md sm:px-6">
           {/* Mobile drawer — the sidebar is `hidden md:flex`, and until 2026-09-11 nothing replaced it
               below `md`: an operator on a phone had a header, a page, and no way to reach any other
               page. CONTROLLED so a nav tap closes it (see `NavLinks`). */}
@@ -181,7 +181,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
             />
             <SheetContent side="left" className="flex w-72 flex-col p-0">
               <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
-              <div className="flex h-16 shrink-0 items-center border-b px-5">
+              <div className="flex h-16 shrink-0 items-center px-5">
                 <div className="min-w-0">
                   <BrandWordmark className="block truncate text-sm" />
                   <div className="mt-1 flex items-center gap-1 text-xs font-medium text-muted-foreground"><ShieldCheck className="size-3 text-primary" /> Super Admin</div>
@@ -274,7 +274,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
           </div>
         </header>
 
-        <main className="flex-1 bg-muted/30 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );
