@@ -6,7 +6,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Plus, Upload, LayoutGrid, List, ChevronDown, MoreHorizontal,
+  Plus, LayoutGrid, List, ChevronDown, MoreHorizontal,
   Pencil, Copy, Archive, Package, AlertTriangle, Tags, Check,
   ArrowUpDown, X, CircleCheck, FileText, Calendar, Sparkles,
 } from "lucide-react";
@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { bulkSetProductStatus, bulkDeleteProducts, duplicateProduct, deleteProduct } from "@/lib/actions/products";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { useCan } from "@/components/admin/permissions";
+import { ImportProductsDialog } from "./import-dialog";
 
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
@@ -278,14 +279,8 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
   return (
     <div>
       <PageHeader title="Produk" desc="Kelola katalog, stok, dan status produk.">
-        {/* There is no import route, no import action and no CSV parser anywhere in the repo — this
-            button had no onClick, no href and no `disabled`, so clicking it did nothing at all and
-            said nothing about why. Two siblings already carry this repo's honest convention for a
-            feature that does not exist yet (`pembelian-client.tsx`, `segmen-client.tsx`): disable
-            it and SAY SO, rather than ship a control that silently refuses. */}
-        <Button variant="outline" disabled title="Impor produk belum tersedia">
-          <Upload /> Impor
-        </Button>
+        {/* CSV import (2026-12-19): drafts only, one default variant per row. Rules in lib/product-import.ts. */}
+        {canWrite && <ImportProductsDialog />}
         {canWrite && <Button nativeButton={false} render={<Link href="/produk/baru" />}><Plus /> Tambah Produk</Button>}
       </PageHeader>
 

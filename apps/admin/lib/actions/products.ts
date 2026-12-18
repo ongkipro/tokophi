@@ -10,6 +10,7 @@ import { withTenant } from "@/lib/tenant";
 import { allocateProductNumber, allocateVariantSeq } from "@/lib/catalog-numbering";
 import { defaultInventoryLevelId, defaultLocationId } from "@/lib/inventory-location";
 import { gateDigest } from "@/lib/gate-error";
+import { IMPORT_MAX_ROWS, importItemProblems, slugify, uniqueHandle, type ImportItem } from "@/lib/product-import";
 
 export type VariantInput = {
   option1?: string | null;
@@ -129,7 +130,22 @@ export async function createProduct(input: ProductInput): Promise<{ id: string; 
   const { storeId: sid } = await requireCapability("products:write");
   assertProductNumbers(input);
   assertProductText(input);
-  const created = await withTenant(sid, async (db) => {
+  const created = await withTenant(sid, (db) => insertProduct(db, sid, input));
+  revalidatePath("/produk");
+  return created;
+}
+
+// Postgres 23505, whether the driver error arrives bare or wrapped as a Drizzle `cause`.
+const isUniqueViolation = (e: unknown): boolean => {
+  const code = (x: unknown) => (x && typeof x === "object" && "code" in x ? (x as { code?: unknown }).code : undefined);
+  return code(e) === "23505" || code((e as { cause?: unknown } | null)?.cause) === "23505";
+};
+
+// The ONE place a product row, its variants and their inventory are written for a NEW product. Not
+// exported: every export of a "use server" module is a callable action, and this one takes a transaction.
+// `createProduct` and `importProducts` both validate first and call it inside `withTenant`.
+async function insertProduct(db: Parameters<Parameters<typeof withTenant>[1]>[0], sid: string, input: ProductInput): Promise<{ id: string; number: number }> {
+  {
     // The product's permanent catalog number (ADR 0013) — allocated here, never derived from anything
     // the merchant can later edit.
     const number = await allocateProductNumber(db, sid);
@@ -166,9 +182,55 @@ export async function createProduct(input: ProductInput): Promise<{ id: string; 
     // an automatic disapproval at all three providers. `catalog.ts` already says it: never fabricate a
     // URL you have not been given. A product with no photo yet simply has none, and the feed skips it.
     return { id: p.id, number };
-  });
+  }
+}
+
+/**
+ * CSV import (first version): each item becomes one DRAFT product with a single default variant.
+ * The browser previews with the same pure rules, but this is the boundary: every item is validated
+ * again here and ONE invalid item refuses the whole batch, so a file is imported completely or not at
+ * all (one `withTenant` transaction). Nothing existing is updated; a handle that is already taken in
+ * this store gets a numeric suffix instead of failing on `UNIQUE (store_id, handle)`.
+ */
+export async function importProducts(items: ImportItem[]): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const { storeId: sid } = await requireCapability("products:write");
+  if (!Array.isArray(items) || items.length === 0) return { ok: false, error: "Tidak ada produk untuk diimpor." };
+  if (items.length > IMPORT_MAX_ROWS) return { ok: false, error: `Maksimal ${IMPORT_MAX_ROWS} produk per impor.` };
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const problems = item && typeof item === "object" ? importItemProblems(item) : ["Data tidak valid."];
+    if (problems.length) return { ok: false, error: `Produk ke-${i + 1}: ${problems[0]}` };
+  }
+  let count: number;
+  try {
+    count = await withTenant(sid, async (db) => {
+    // `products` has a store_id, so RLS already scopes this; the WHERE is still the rule.
+    const existing = await db.select({ handle: schema.products.handle }).from(schema.products).where(eq(schema.products.storeId, sid));
+    const taken = new Set(existing.map((r) => r.handle));
+    for (const item of items) {
+      await insertProduct(db, sid, {
+        name: item.name.trim(),
+        description: item.description,
+        status: "draft",
+        category: item.category.trim(),
+        handle: uniqueHandle(slugify(item.name), taken),
+        price: item.price,
+        compareAt: item.compareAt,
+        sku: item.sku.trim(),
+        weightGrams: item.weightGrams,
+        stock: item.stock,
+      });
+    }
+    return items.length;
+    });
+  } catch (e) {
+    // `taken` is read once, so a product saved in another tab between that read and our insert can still
+    // collide on UNIQUE (store_id, handle). The batch has rolled back; say so instead of crashing the page.
+    if (isUniqueViolation(e)) return { ok: false, error: "Ada produk lain yang baru saja disimpan dengan alamat yang sama. Tidak ada yang diimpor, coba impor lagi." };
+    throw e;
+  }
   revalidatePath("/produk");
-  return created;
+  return { ok: true, count };
 }
 
 export async function updateProduct(id: string, input: ProductInput): Promise<void> {

@@ -52,7 +52,7 @@ export type Product = {
    */
   number?: number;
   emoji: string;
-  image: string; // /products/<slug>.webp
+  image: string; // the primary media URL; "" when the product has no photo yet
   price: number;
   stock: number;
   status: "active" | "draft";
