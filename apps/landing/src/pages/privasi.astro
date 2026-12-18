@@ -16,7 +16,9 @@ import { IDENTITY, IDENTITY_COMPLETE, MISSING_IDENTITY, whatsappDisplay } from "
 //   · first-party analytics . apps/storefront/src/pages/api/track.ts (type + device; IP only rate-limits)
 //   · ad pixels ............. apps/storefront/src/components/MarketingPixels.astro (per merchant channel)
 //   · hosting region ........ specs/docs/DEPLOY.md (Vultr, Singapore)
-// There is NO mailer in this product and NO cookie banner, so this document describes neither.
+//   · transactional email ... packages/lib/src/mail.ts (send-only; affiliate password reset + approval/paid notices,
+//                             apps/affiliate/src/lib/password-reset.ts, apps/admin/lib/affiliate-notify.ts)
+// There is NO bulk/marketing mailer and NO cookie banner, so this document describes neither.
 // If you change what the product collects, change this page in the same commit.
 
 // Table of contents, built from the section headings below (ids + titles must stay in step).
@@ -189,6 +191,10 @@ const description =
           harus diteruskan kepada mitra pengiriman agar paket bisa dijemput dan diantar.
         </li>
         <li>Menerbitkan tagihan pembayaran pesanan dan tagihan langganan.</li>
+        <li>
+          Mengirim email transaksional, yaitu tautan atur ulang kata sandi dan pemberitahuan status
+          pendaftaran atau komisi affiliate, ke alamat email akun yang bersangkutan.
+        </li>
         <li>Menjawab pertanyaan dan menangani keluhan.</li>
         <li>Mencegah penipuan, penyalahgunaan, dan menjaga keamanan sistem.</li>
         <li>Memenuhi kewajiban pembukuan dan perpajakan.</li>
@@ -208,6 +214,10 @@ const description =
           <strong>Mitra agregator pengiriman</strong> yang terhubung dengan akun pengiriman toko,
           untuk menghitung tarif dan menerbitkan resi. Yang diteruskan adalah data penerima dan
           alamat tujuan.
+        </li>
+        <li>
+          <strong>Mitra pengiriman email</strong>, hanya untuk email transaksional di atas. Yang
+          diteruskan adalah alamat email penerima dan isi pesan tersebut.
         </li>
         <li>
           <strong>Mitra penyedia pembayaran</strong> — untuk menerbitkan tagihan langganan TokoΦ,

@@ -42,10 +42,14 @@ describe("RESERVED_SLUGS", () => {
         "api",
         "app",
         "batik-nusantara",
+        "changelog",
         "cname",
         "localhost",
+        "logs",
         "panduan",
+        "pembaruan",
         "rich",
+        "status",
         "storefront",
         "tema-platform",
         "toko",
@@ -65,6 +69,12 @@ describe("RESERVED_SLUGS", () => {
     // permanently serves somebody else's shop. Same class as the `slug: "app"` store, worse outcome
     // (another tenant's content, not a 404). Reserved for as long as that redirect exists.
     expect(isReservedSlug(slugify("Batik Nusantara"))).toBe(true);
+    // Names a seller would plausibly type for the public status / release-notes hosts (PS-0).
+    for (const name of ["Status", "Logs", "Changelog", "Pembaruan"]) {
+      expect(isReservedSlug(slugify(name))).toBe(true);
+    }
+    // ...while ordinary names that merely contain those words stay available.
+    expect(isReservedSlug(slugify("Status Kopi"))).toBe(false);
     expect(isReservedSlug(slugify("Aplikasi Ibu"))).toBe(false);
   });
 
