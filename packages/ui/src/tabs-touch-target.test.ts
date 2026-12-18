@@ -45,3 +45,10 @@ describe("toggle tap zones and pagination labels", () => {
     expect(src).not.toMatch(/Go to (previous|next) page/);
   });
 });
+
+describe("rich text toolbar", () => {
+  it("buttons are 44px below md", () => {
+    const src = textWithoutComments(readFileSync(join(__dirname, "components/ui/rich-text-editor.tsx"), "utf8"));
+    expect(src).toMatch(/size-8[^"]*\bmax-md:size-11\b/);
+  });
+});

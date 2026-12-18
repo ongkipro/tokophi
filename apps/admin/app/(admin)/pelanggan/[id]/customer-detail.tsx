@@ -400,7 +400,7 @@ export function CustomerDetail({
                       type="button"
                       onClick={() => removeTag(t)}
                       aria-label={`Hapus tag ${t}`}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="relative text-muted-foreground hover:text-foreground max-md:after:absolute max-md:after:-inset-4"
                     >
                       <X className="size-3" />
                     </button>

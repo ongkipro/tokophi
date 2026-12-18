@@ -33,7 +33,8 @@ export function TiketClient({ tickets }: { tickets: PTicket[] }) {
   return (
     <Card className="gap-0 py-0">
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="border-b p-2">
-        <TabStrip>
+        {/* Inside a card with p-2: the strip's default -mx-4 bleed is wider than that padding, so the card clipped the last tab by 8px on phones. */}
+        <TabStrip className="mx-0 px-0">
           <TabsList className="w-max">
             {TABS.map((t) => (
               <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">

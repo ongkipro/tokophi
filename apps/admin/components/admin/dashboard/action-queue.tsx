@@ -37,9 +37,9 @@ function Row({ item }: { item: QueueItem }) {
     >
       <Icon aria-hidden className={cn("size-4 shrink-0", clear ? "text-muted-foreground/60" : TONE[item.tone])} />
       <div className="min-w-0 flex-1">
-        <div className={cn("truncate text-sm font-medium", clear && "text-muted-foreground")}>{item.label}</div>
+        <div className={cn("text-sm font-medium sm:truncate", clear && "text-muted-foreground")}>{item.label}</div>
         {/* The hint carries figures ("sisa < 20 unit"), so it is tabular like the count beside it. */}
-        <div className="truncate text-xs text-muted-foreground tabular-nums">{clear ? item.done : item.hint}</div>
+        <div className="text-xs text-muted-foreground tabular-nums sm:truncate">{clear ? item.done : item.hint}</div>
       </div>
       {clear ? (
         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-success">
@@ -69,7 +69,7 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {sorted.map((i) => <Row key={i.key} item={i} />)}
         </div>
 

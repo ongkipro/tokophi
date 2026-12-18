@@ -481,7 +481,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                 {/* image */}
                 <div className={cn("relative aspect-square", p.status === "draft" && "opacity-70")}>
                   <ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="absolute inset-0 size-full rounded-none" emojiClassName="text-5xl" />
-                  <div className={cn("absolute left-1.5 top-1.5 z-[2] transition-opacity", isSel ? "opacity-100" : "opacity-0 group-hover:opacity-100")} onClick={(e) => e.stopPropagation()}>
+                  <div className={cn("absolute left-1.5 top-1.5 z-[2] transition-opacity", isSel ? "opacity-100" : "opacity-0 group-hover:opacity-100 max-md:opacity-100")} onClick={(e) => e.stopPropagation()}>
                     <Checkbox checked={isSel} onCheckedChange={() => toggle(p.id)} aria-label={`Pilih ${p.name}`} className="border-2 bg-background/90 shadow-sm" />
                   </div>
                   <div className="absolute right-1.5 top-1.5 z-[2]"><RowActions id={p.id} number={p.number} /></div>

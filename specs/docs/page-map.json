@@ -730,6 +730,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "Customer detail: orders, tags, notes."
@@ -794,6 +795,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/buyer-account-gate.test.ts",
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
@@ -1018,6 +1020,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/form-labels.test.tsx",
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/product-text.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
@@ -2242,6 +2245,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/uuid-guard.test.ts",
+            "apps/super-admin/lib/mobile-touch-css.test.ts",
             "apps/super-admin/lib/rank-floors.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
