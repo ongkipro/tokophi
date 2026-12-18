@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-18 18:24 UTC] — DEPLOY 77d44b60 (#594, CSV product import) + server disk cleanup · Main Session
+- **Disk cleanup (owner asked 2026-12-18, run with the deploy queue empty, per the manual runbook in `specs/docs/DEPLOY.md`):** `docker builder prune -f --max-used-space 8GB` freed 26.76 GB; 45 service images of shas older than the newest 3 removed (kept `221e38ae`, `4349151d`, `630f30d8` and anything a container referenced); `apt-get clean`. Disk 61% → 31% (54 GB → 27 GB used). `/tmp` and `/var/tmp` held 160 KB, nothing to remove. Volumes and backups untouched. After it: all containers healthy, `ops/tokophi-probe.sh` exit 0.
+- **Deploy `77d44b60`:** triggered by hand after the merge with an empty queue. 7 app containers on the new sha and healthy, `migrate` and `seed` Exited (0), probe exit 0, HTTP 200 on tokophi.com, app/login, rich/login, affiliate/masuk, toko, panduan. Disk 36% after the build.
+- **Not verified live:** the import dialog was not exercised on production (no production login used, and it would write products into a real store). The proof is the local browser run in the PRODUCT-IMPORT entry.
+
 ### [2026-12-18 17:29 UTC] — PRODUCT-IMPORT: CSV product import (Seller → Produk) · Main Session
 - **Scope (owner accepted the proposal 2026-12-18):** CSV, max 200 rows and 512 KB per file, columns `nama, deskripsi, harga, harga_coret, sku, berat_gram, stok, kategori` (only `nama` and `harga` required), every product lands as a DRAFT with one default variant. Not in this version: variants, images, updating existing products, a status column.
 - **Files:** new `apps/admin/lib/product-import.ts` (RFC 4180 reader with `,` or `;` detection, strict whole-number parser, per-row problems, handle helpers), new `apps/admin/app/(admin)/produk/import-dialog.tsx`, `apps/admin/lib/actions/products.ts` (`createProduct` body moved verbatim into a non-exported `insertProduct`; new `importProducts`), `produk-client.tsx` (the disabled "Impor" button is now the dialog, shown with `products:write`). Also `lib/data/products.ts` + `lib/types/domain.ts`: a product with no photo no longer gets an invented `/products/<title>.webp` URL (one 404 per photo-less product on every list); it is `""` and `ProductThumb` shows the emoji.
