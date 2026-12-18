@@ -29,3 +29,10 @@ describe("super admin phone controls, phase 5", () => {
     expect(heightRule).toMatch(/input\[type="date"\]/);
   });
 });
+
+describe("super admin phone layout, phase 6", () => {
+  it("the Tiket tab strip does not bleed past its card padding", () => {
+    const src = readFileSync(join(__dirname, "..", "app/(platform)/tiket/tiket-client.tsx"), "utf8");
+    expect(src).toMatch(/<TabStrip className="mx-0 px-0">/);
+  });
+});

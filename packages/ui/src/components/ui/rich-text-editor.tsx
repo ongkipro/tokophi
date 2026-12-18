@@ -84,7 +84,7 @@ function Btn({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40",
+        "inline-flex size-8 items-center justify-center rounded max-md:size-11 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40",
         active && "bg-muted text-foreground",
       )}
     >

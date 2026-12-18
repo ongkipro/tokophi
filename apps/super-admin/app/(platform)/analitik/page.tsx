@@ -200,7 +200,7 @@ export default async function AnalitikPage() {
                 <div key={c.job} className={`flex items-center gap-3 rounded-lg border p-2.5 ${bad ? "border-destructive/40 bg-destructive/5" : ""}`}>
                   <Timer aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
+                    <p className="text-sm font-medium sm:truncate">
                       {c.label} <span className="font-normal text-muted-foreground">· {c.what}</span>
                     </p>
                     {/* NOT truncated, unlike the label above it. This line carries the run's own

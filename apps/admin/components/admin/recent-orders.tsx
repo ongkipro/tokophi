@@ -33,7 +33,7 @@ export function RecentOrders({ orders }: { orders: Order[] }) {
           <TableRow key={o.id}>
             <TableCell>
               <div className="flex items-center gap-2.5">
-                <Avatar className="size-8">
+                <Avatar className="size-8 max-sm:hidden">
                   <AvatarFallback className="bg-muted text-xs font-medium">
                     {o.customer.split(" ").map((n) => n[0]).slice(0, 2).join("")}
                   </AvatarFallback>
@@ -44,7 +44,7 @@ export function RecentOrders({ orders }: { orders: Order[] }) {
                   </Link>
                   {/* Same `timeAgo()` clock as `live-activity.tsx` beside it, so the same rule:
                       the age is re-derived on every render and the city before it must not move. */}
-                  <div className="text-xs text-muted-foreground tabular-nums">{o.city} · {timeAgo(o.minutesAgo)}</div>
+                  <div className="text-xs text-muted-foreground tabular-nums">{o.city}<span className="max-sm:hidden"> · {timeAgo(o.minutesAgo)}</span></div>
                 </div>
               </div>
             </TableCell>

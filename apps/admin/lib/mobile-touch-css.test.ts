@@ -78,3 +78,34 @@ describe("seller phone controls, phase 5", () => {
     });
   }
 });
+
+// Phase 6 (2026-12-18): detail and editor routes. A control that only appears on hover does not exist on a
+// touch screen: the product image delete button and the grid-view row checkbox were invisible on phones.
+describe("seller detail screens on phones, phase 6", () => {
+  const read = (f: string) => textWithoutComments(readFileSync(join(__dirname, "..", f), "utf8"));
+  it("the product image delete button is visible without hover below md", () => {
+    expect(read("app/(admin)/produk/[id]/product-editor.tsx")).toMatch(/opacity-0\s+transition-opacity\s+max-md:opacity-100/);
+  });
+  it("the product grid checkbox is visible without hover below md", () => {
+    expect(read("app/(admin)/produk/produk-client.tsx")).toMatch(/group-hover:opacity-100\s+max-md:opacity-100/);
+  });
+  it("tag and variant-value remove buttons carry a 44px tap overlay below md", () => {
+    expect(read("app/(admin)/pelanggan/[id]/customer-detail.tsx")).toMatch(/max-md:after:-inset-4/);
+    expect(read("app/(admin)/produk/[id]/product-editor.tsx")).toMatch(/max-md:after:-inset-3\.5/);
+  });
+});
+
+// Dashboard on phones (owner: "halaman dashboard belum rapi", 2026-12-18). Measured at 390px: the work-queue
+// grid had no explicit single column, so its implicit `auto` track grew to the longest label and the tiles ran
+// out of the card; the recent-orders Total was clipped ("Rp 434.").
+describe("seller dashboard on phones", () => {
+  const read = (f: string) => textWithoutComments(readFileSync(join(__dirname, "..", f), "utf8"));
+  it("the work queue grid has an explicit single column", () => {
+    expect(read("components/admin/dashboard/action-queue.tsx")).toMatch(/"grid\s+grid-cols-1\s+gap-2\s+sm:grid-cols-2/);
+  });
+  it("recent orders drops the avatar and the age below sm so the total fits", () => {
+    const src = read("components/admin/recent-orders.tsx");
+    expect(src).toMatch(/"size-8\s+max-sm:hidden"/);
+    expect(src).toMatch(/className\s*=\s*"max-sm:hidden"/);
+  });
+});

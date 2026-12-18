@@ -759,7 +759,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                           aria-label={`Hapus gambar ${i + 1}`}
                           disabled={uploading}
                           onClick={() => removeImage(m.id)}
-                          className="absolute right-1 top-1 rounded bg-background/85 p-1 text-destructive opacity-0 transition-opacity hover:bg-background group-hover:opacity-100 disabled:opacity-50"
+                          className="absolute right-1 top-1 rounded bg-background/85 p-1 text-destructive opacity-0 transition-opacity max-md:opacity-100 max-md:after:absolute max-md:after:-inset-3 hover:bg-background group-hover:opacity-100 disabled:opacity-50"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -1001,7 +1001,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                             {opt.values.map((v) => (
                               <Badge key={v} variant="secondary" className="gap-1 pr-1">
                                 {v}
-                                <button type="button" aria-label={`Hapus ${v}`} onClick={() => removeValue(i, v)} className="rounded-full p-0.5 opacity-60 hover:bg-foreground/10 hover:opacity-100">
+                                <button type="button" aria-label={`Hapus ${v}`} onClick={() => removeValue(i, v)} className="relative rounded-full p-0.5 opacity-60 max-md:after:absolute max-md:after:-inset-3.5 hover:bg-foreground/10 hover:opacity-100">
                                   <X className="size-3" />
                                 </button>
                               </Badge>
