@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-18 14:20 UTC] — DEPLOY 4349151d (#591) and 221e38ae (#592) · Main Session
+- **Two serialised deploys**, each triggered by hand after its own merge and after the queue was empty: `4349151d` (phase 7, dashboard sales chart) then `221e38ae` (phase 8, Volum inset shell on Seller and Super Admin).
+- **Verified after each:** 7 app containers on the new sha and healthy, `migrate` and `seed` Exited (0), `ops/tokophi-probe.sh` exit 0, HTTP 200 on tokophi.com, app/login, rich/login, affiliate/masuk, toko, panduan.
+- **Not verified live:** the signed-in shell on production was not opened in a browser (no production login used); the browser proof is the local one recorded in the phase 8 entry.
+- **Disk:** 50% before these two deploys, 61% after. Build cache cleanup is due; not done here (production action, awaits the owner).
+
 ### [2026-12-18 13:48 UTC] — AUTH-UI-1218 phase 8: Seller + Super Admin shell follows the Volum admin inset concept · Main Session
 - **Why:** owner request, "sidebar header halaman samakan konsep volum admin biar tidak banyak garis". Reference: `~/Projects/volum-admin` default layout variant `inset` (sidebar on the sidebar tone with no rule, content as one rounded panel).
 - **Changed:** `apps/admin/components/admin/{admin-chrome,sidebar,topbar,panduan-card}.tsx`, `apps/super-admin/app/(platform)/platform-shell.tsx`. Removed: the sidebar's right rule, the rule under the brand, the rule under the Langganan badge, the brand rule in both mobile drawers, the grey `bg-muted/30` page tint. Added: `bg-sidebar` on the shell, content column as one `rounded-lg` panel with a `border-border/60` outline from lg (Seller) / md (Super Admin). The header rule and the Panduan footer rule stay, softened to `border-border/60` as in Volum. Phones are unchanged (no margin, no radius).
