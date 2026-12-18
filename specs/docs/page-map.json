@@ -82,7 +82,9 @@
           "clientGates": [],
           "dynamic": false,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts"
+          ],
           "whatItIs": "layout"
         },
         {
@@ -235,6 +237,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
@@ -553,6 +556,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
@@ -644,7 +648,8 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/actions/menus.test.ts"
+            "apps/admin/lib/actions/menus.test.ts",
+            "apps/admin/lib/mobile-touch-css.test.ts"
           ],
           "whatItIs": "'Navigasi' — storefront menus; Simpan = delete + re-insert the tree."
         },
@@ -1053,6 +1058,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/actions/inventory.test.ts",
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts"
           ],
@@ -1123,6 +1129,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
@@ -1151,6 +1158,7 @@
             "apps/admin/lib/actions/inventory.test.ts",
             "apps/admin/lib/actions/menus.test.ts",
             "apps/admin/lib/form-labels.test.tsx",
+            "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/product-text.test.ts",
             "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",

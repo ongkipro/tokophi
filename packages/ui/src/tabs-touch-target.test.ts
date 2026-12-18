@@ -17,3 +17,13 @@ describe("tabs touch target", () => {
     expect(src).toMatch(/group-data-horizontal\/tabs:h-8/);
   });
 });
+
+// Same pass, same reason: the phone card variant of ResponsiveTable titles a row with a link. Measured
+// 2026-12-18 at 390px: 36-40px tall on Produk, Pelanggan and Halaman (baseline 44px). The card only exists
+// below md, so `min-h-11` has no desktop effect.
+describe("responsive table card title link", () => {
+  const card = textWithoutComments(readFileSync(join(__dirname, "components/admin/responsive-table.tsx"), "utf8"));
+  it("is 44px tall", () => {
+    expect(card).toMatch(/<\s*Link\s+href\s*=\s*\{\s*href\s*\}\s+className\s*=\s*"[^"]*\bmin-h-11\b/);
+  });
+});

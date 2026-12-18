@@ -383,7 +383,7 @@ export function InventoriClient({
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/produk/${p.number ?? p.id}`}
-                            className="line-clamp-2 rounded-sm whitespace-normal break-words text-sm font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="line-clamp-2 max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words text-sm font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title={p.name}
                           >
                             {p.name}

@@ -235,8 +235,8 @@ function ItemRow({
             <Icon className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <p className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-semibold leading-tight" title={item.title}>
+            <div className="flex min-w-0 items-center gap-1.5 max-md:flex-wrap">
+              <p className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-semibold leading-tight max-md:basis-full" title={item.title}>
                 {item.title}
               </p>
               {hasChildren && (

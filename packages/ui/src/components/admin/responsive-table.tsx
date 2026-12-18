@@ -90,7 +90,7 @@ export function DataCard({
             swallows its own clicks and navigates instead of doing its job. */}
         {lead && <div className="shrink-0 pt-0.5">{lead}</div>}
         {href ? (
-          <Link href={href} className="min-w-0 flex-1 hover:underline">
+          <Link href={href} className="min-h-11 min-w-0 flex-1 hover:underline">
             {head}
           </Link>
         ) : (
