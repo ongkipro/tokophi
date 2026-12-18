@@ -179,7 +179,7 @@ export function DaftarForm({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 lg:gap-3">
       {googleEnabled && step === 0 && (
         <>
           <GoogleButton
@@ -206,12 +206,12 @@ export function DaftarForm({
         ))}
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form onSubmit={submit} className="flex flex-col gap-4 lg:gap-3">
         {/* SOM-7a: Mengantar consent sentence renders unconditionally below for every new store. */}
         <input type="hidden" name="mengantarConsent" value="1" />
         {/* ── ① account ─────────────────────────────────────────────────────────────────────── */}
-        <div ref={step === 0 ? stepRef : undefined} className={`flex flex-col gap-4 ${step === 0 ? "" : "hidden"}`}>
-          <div className="flex flex-col gap-2">
+        <div ref={step === 0 ? stepRef : undefined} className={step === 0 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-3" : "hidden"}>
+          <div className="flex flex-col gap-2 lg:col-span-2">
             <Label htmlFor="storeName">Nama toko</Label>
             <Input
               id="storeName"
@@ -245,6 +245,11 @@ export function DaftarForm({
             <Input id="email" name="email" type="email" required placeholder="nama@toko.id" autoComplete="email" className="h-11" />
           </div>
           <div className="flex flex-col gap-2">
+            <Label htmlFor="password">Kata sandi</Label>
+            <Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="h-11" />
+            <p className="text-xs text-muted-foreground">Minimal 8 karakter.</p>
+          </div>
+          <div className="flex flex-col gap-2">
             <Label htmlFor="mengantarEmail">
               Email akun Mengantar <span className="font-normal text-muted-foreground">(opsional)</span>
             </Label>
@@ -252,18 +257,13 @@ export function DaftarForm({
               id="mengantarEmail"
               name="mengantarEmail"
               type="email"
-              placeholder="Kosongkan jika sama dengan email login"
+              placeholder="Sama dengan email login"
               autoComplete="off"
               className="h-11"
             />
             <p className="text-xs text-muted-foreground">
               Isi email berbeda bila email loginmu sudah terdaftar di Mengantar.
             </p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="password">Kata sandi</Label>
-            <Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="h-11" />
-            <p className="text-xs text-muted-foreground">Minimal 8 karakter.</p>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="signupCode">
@@ -302,7 +302,7 @@ export function DaftarForm({
         </div>
 
         {/* ── ② owner profile ───────────────────────────────────────────────────────────────── */}
-        <div ref={step === 1 ? stepRef : undefined} className={`flex flex-col gap-4 ${step === 1 ? "" : "hidden"}`}>
+        <div ref={step === 1 ? stepRef : undefined} className={step === 1 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
           <div className="flex flex-col gap-2">
             <Label htmlFor="ownerName">Nama lengkap</Label>
             <Input id="ownerName" name="ownerName" required maxLength={60} placeholder="Nama lengkap Anda" autoComplete="name" className="h-11" />
@@ -315,8 +315,8 @@ export function DaftarForm({
         </div>
 
         {/* ── ③ pickup address ──────────────────────────────────────────────────────────────── */}
-        <div ref={step === 2 ? stepRef : undefined} className={`flex flex-col gap-4 ${step === 2 ? "" : "hidden"}`}>
-          <div className="flex flex-col gap-2">
+        <div ref={step === 2 ? stepRef : undefined} className={step === 2 ? "flex flex-col gap-4 lg:grid lg:grid-cols-[9.5rem_1fr] lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
+          <div className="flex flex-col gap-2 lg:col-span-2">
             <Label htmlFor="kecamatan-q">Kecamatan</Label>
             {kec ? (
               <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
@@ -362,7 +362,7 @@ export function DaftarForm({
           </div>
 
           {kec && kelOptions.length > 0 && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 lg:col-span-2">
               <Label htmlFor="kelurahan">Kelurahan / desa</Label>
               <select
                 id="kelurahan"
