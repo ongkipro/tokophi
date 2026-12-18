@@ -8,6 +8,10 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-18 12:35 UTC] — DEPLOY 630f30d8 (#589) · Main Session
+- **Deployed:** phase 6 (Seller dashboard and detail screens on phones, Super Admin Tiket/Analitik clipping). One manual Coolify trigger; queue empty and disk 45% before.
+- **Verified live:** 7 app containers on `630f30d8`, healthy ~2 min after "finished"; `migrate` and `seed` Exited (0); `ops/tokophi-probe.sh` exit 0; 200 on apex, app /login and /daftar, rich /login, affiliate /masuk, panduan. `toko.tokophi.com` gave no response once right after the restart, then 200 three times (one at 7.8 s): a cold start, not an outage.
+
 ### [2026-12-18 12:06 UTC] — AUTH-UI-1218 phase 6: detail routes, Seller dashboard on phones, Super Admin clipping · Main Session
 - **Owner:** "halaman dashboard belum rapi (seller)", review everything incl. Super Admin. **Measured** (real Chromium, throwaway seeded DB): Volum contract on 12 Seller detail/editor routes x 390/1366 (incl. `/blog/baru`, `/halaman/baru`, now loadable) = 0 failures; phone audit of the same = 0 overflow, 0 console errors; a 390px clipping sweep over 54 Seller routes and 13 Super Admin routes.
 - **Found and fixed:** Seller dashboard at 390: the work-queue grid had no explicit single column, so its implicit track grew to the longest label and tiles ran out of the card (`action-queue.tsx`: `grid-cols-1`, labels wrap below sm); recent-orders Total was clipped to "Rp 434." (`recent-orders.tsx`: avatar and age hidden below sm). Product editor: the image delete button was hover-only, so invisible on touch (`max-md:opacity-100` + tap overlay); same for the grid-view row checkbox in `produk-client.tsx`. Rich-text toolbar buttons 32 -> 44px below md (`packages/ui` `rich-text-editor.tsx`). Tag remove button (12px) in `pelanggan/[id]` and variant-value remove (16px) got tap overlays. Super Admin: Tiket tab strip bled 8px past its card padding and was clipped (`tiket-client.tsx`); cron labels in Analitik wrap below sm instead of truncating.
