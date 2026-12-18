@@ -1,12 +1,14 @@
 "use client";
-import { useActionState, useTransition, type FormEvent } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { signIn } from "@/lib/actions/auth";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { GoogleButton } from "@/app/daftar/google-button";
 
-export function LoginForm({ googleEnabled, notice }: { googleEnabled: boolean; notice?: string }) {
+export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: boolean; notice?: string; helpHref: string }) {
+  const [show, setShow] = useState(false);
   const [state, action, pending] = useActionState(signIn, {});
   const [, startTransition] = useTransition();
   // ⚠️ `onSubmit` + `startTransition`, NOT `<form action={action}>`. React 19 RESETS every uncontrolled
@@ -21,16 +23,6 @@ export function LoginForm({ googleEnabled, notice }: { googleEnabled: boolean; n
   };
   return (
     <div className="flex flex-col gap-4">
-      {googleEnabled && (
-        <>
-          <GoogleButton mode="login" label="Masuk dengan Google" />
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-xs text-muted-foreground">atau</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-        </>
-      )}
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
@@ -42,8 +34,27 @@ export function LoginForm({ googleEnabled, notice }: { googleEnabled: boolean; n
           <Input id="email" name="email" type="email" placeholder="nama@toko.id" required autoComplete="email" className="h-11" />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Kata sandi</Label>
-          <Input id="password" name="password" type="password" required autoComplete="current-password" className="h-11" />
+          <div className="flex items-baseline justify-between gap-3">
+            <Label htmlFor="password">Kata sandi</Label>
+            {/* Akun Seller BELUM punya reset mandiri (FAQ Panduan) — tautan ini membawa ke jawaban yang
+                jujur, bukan ke tombol yang berpura-pura. Jangan ganti teksnya jadi "Lupa kata sandi"
+                sebelum alurnya ada. */}
+            <a href={helpHref} className="rounded-sm py-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              Butuh bantuan masuk?
+            </a>
+          </div>
+          <div className="relative">
+            <Input id="password" name="password" type={show ? "text" : "password"} required autoComplete="current-password" className="h-11 pr-11" />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              aria-pressed={show}
+              aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+            >
+              {show ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+            </button>
+          </div>
         </div>
         {state?.need2fa && (
           <div className="flex flex-col gap-2">
@@ -71,6 +82,16 @@ export function LoginForm({ googleEnabled, notice }: { googleEnabled: boolean; n
           {pending ? "Masuk…" : state?.need2fa ? "Verifikasi" : "Masuk"}
         </Button>
       </form>
+      {googleEnabled && (
+        <>
+          <div className="flex items-center gap-3">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground">atau</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <GoogleButton mode="login" label="Masuk dengan Google" />
+        </>
+      )}
     </div>
   );
 }

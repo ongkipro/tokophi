@@ -1,5 +1,7 @@
 import { BrandWordmark } from "@tokophi/ui/brand-wordmark";
+import { BILLING } from "@tokophi/lib/billing";
 import { AddressPlate } from "./address-plate";
+import { WelcomePanel } from "./welcome-panel";
 
 /**
  * Ke mana wordmark-nya membawa orang: situs pemasaran, BUKAN `/`.
@@ -52,6 +54,7 @@ export function FrontDoorShell({
   lead,
   slug,
   claimable = false,
+  formSide = "left",
   children,
   footer,
 }: {
@@ -66,6 +69,12 @@ export function FrontDoorShell({
    * sudah punya alamatnya, ia tidak sedang memilih satu.
    */
   claimable?: boolean;
+  /**
+   * Sisi formulir di layar lebar. `/daftar` di kiri (panel gelap plat alamat di kanan); `/login` di
+   * kanan (panel blueprint terang di kiri) — dibalik dengan sengaja supaya dua pintu itu tak terbaca
+   * sebagai satu halaman. Di bawah `lg` panelnya tersembunyi dan pilihan ini tak berpengaruh.
+   */
+  formSide?: "left" | "right";
   children: React.ReactNode;
   footer: React.ReactNode;
 }) {
@@ -77,7 +86,7 @@ export function FrontDoorShell({
        "goyang" yang dilaporkan. `svh` adalah viewport KECIL — bilah alamat diperhitungkan — sehingga
        tingginya tidak berubah saat bilah itu muncul/hilang. `dvh` sengaja TIDAK dipakai: ia ikut
        berubah mengikuti bilah alamat, yang justru menggeser tata letak persis saat orang menggulir. */
-    <div className="grid min-h-svh lg:grid-cols-[46fr_54fr]">
+    <div className={`grid min-h-svh ${formSide === "right" ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-[46fr_54fr]"}`}>
       {/* ── kiri: formulir ───────────────────────────────────────────────────────────────────
           Di ponsel kolom ini SETINGGI LAYAR dan halamannya tidak menggulir sama sekali; yang
           menggulir hanya wilayah tengah, saat isinya memang tak muat (langkah ② dan ③ /daftar di
@@ -87,7 +96,7 @@ export function FrontDoorShell({
           baris "Sudah punya toko?" dipaku, dan hanya isinya yang bergerak: tidak ada pantulan
           halaman, tidak ada bilah alamat yang muncul-hilang, dan orang tak pernah kehilangan jalan
           keluar. Di `lg` semuanya kembali ke tata letak biasa. */}
-      <main className="flex h-svh flex-col overflow-hidden px-6 pb-5 pt-6 sm:px-10 lg:h-auto lg:min-h-svh lg:justify-center lg:overflow-visible lg:px-14 lg:py-10">
+      <main className={`flex h-svh flex-col overflow-hidden px-6 pb-5 pt-6 sm:px-10 lg:h-auto lg:min-h-svh lg:justify-center lg:overflow-visible lg:px-14 lg:py-10 ${formSide === "right" ? "lg:order-2" : ""}`}>
         <div className="mx-auto flex min-h-0 w-full max-w-[26rem] flex-1 flex-col lg:flex-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
           {/* Tautan KELUAR ke situs pemasaran — lihat `MARKETING_HOME`. `py-2` bukan hiasan: tanpa itu
               targetnya 28px, di bawah lantai sentuh 44px, padahal ini satu-satunya jalan keluar. */}
@@ -119,6 +128,7 @@ export function FrontDoorShell({
           Disembunyikan di bawah `lg` dan itu keputusan, bukan kemalasan: pasar ini mayoritas
           Android, dan pintu depan tidak boleh menyuruh orang menggulir melewati panel pemasaran
           untuk sampai ke kolom kata sandi. Di ponsel, formulir adalah halamannya. */}
+      {formSide === "right" ? <WelcomePanel /> : (
       <aside className="relative hidden overflow-hidden bg-[oklch(0.21_0.035_265)] px-14 py-16 text-white lg:flex lg:flex-col lg:justify-center">
         {/* Kisi tipis — tekstur, bukan gambar: nol byte, dan ia menyiratkan bidang yang bisa diisi,
             yang persis pekerjaan sebuah toko. */}
@@ -146,11 +156,12 @@ export function FrontDoorShell({
               Pesanan dan pemulihan keranjang jalan lewat <span className="text-white">WhatsApp</span>.
             </ProofLine>
             <ProofLine k="Biaya">
-              Gratis 3 hari. Tanpa kartu kredit — bayar setelah masa coba habis.
+              Gratis {BILLING.TRIAL_DAYS} hari. Bayar setelah masa coba habis.
             </ProofLine>
           </ul>
         </div>
       </aside>
+      )}
     </div>
   );
 }

@@ -1,23 +1,52 @@
 ---
+// The buyer account's front door (masuk, belum-dibuka): the same shape as the Seller's /login
+// (apps/admin front-door-shell.tsx) and the affiliate's FrontDoor.astro, so the product reads as one
+// family. Sign-IN puts the form on the RIGHT; below `lg` the side panel is hidden and the form is the page.
+// The panel only restates what this app already tells the buyer elsewhere (masuk.astro, klaim.astro):
+// nothing invented, no figures. Colours are theme tokens: this app follows light/dark.
+// The Φ path is the landing's LogoMark (Astro apps cannot share components, so this copy is deliberate).
 import Layout from "../layouts/Layout.astro";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 interface Props {
   title: string;
   heading: string;
   description: string;
   id?: string;
+  side?: "left" | "right";
 }
-const { title, heading, description, id } = Astro.props;
+const { title, heading, description, id, side = "right" } = Astro.props;
+const PHI = "M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z";
+const FACTS = [
+  { k: "Belanja", t: "Belanja tetap bisa tanpa akun." },
+  { k: "Pesanan", t: "Simpan dan pantau pesanan dari berbagai toko di satu tempat." },
+  { k: "Privasi", t: "Toko melihat bahwa pesanan tersimpan, bukan email akun, perangkat, atau pesanan dari toko lain." },
+] as const;
 ---
 <Layout title={title}>
-  <div id={id} class="grid min-h-dvh place-items-center px-4 py-10">
-    <Card className="w-full max-w-md">
-      <CardHeader className="gap-2">
-        <span class="text-sm font-semibold">TokoΦ</span>
-        <CardTitle level={1} className="text-2xl tracking-tight">{heading}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4 wrap-anywhere"><slot /></CardContent>
-    </Card>
+  <div id={id} class:list={["grid min-h-dvh", side === "right" ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-[46fr_54fr]"]}>
+    <div class:list={["flex flex-col px-5 pt-6 pb-10 sm:px-10 lg:justify-center lg:px-14 lg:py-10", side === "right" && "lg:order-2"]}>
+      <div class="mx-auto w-full max-w-[26rem] wrap-anywhere">
+        <span class="inline-flex min-h-11 items-center font-semibold tracking-tight">Toko<span class="text-primary">Φ</span> <span class="ml-2 text-sm font-normal text-muted-foreground">Akun</span></span>
+        <h1 class="mt-5 text-[clamp(1.6rem,3vw,2.1rem)] leading-tight font-semibold tracking-tight">{heading}</h1>
+        <p class="mt-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{description}</p>
+        <div class="mt-6 flex flex-col gap-4"><slot /></div>
+      </div>
+    </div>
+    <aside
+      class="relative hidden overflow-hidden px-14 py-16 lg:flex lg:flex-col lg:justify-center"
+      style="background-color: var(--background); background-image: linear-gradient(rgb(79 70 229 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(79 70 229 / 0.09) 1px, transparent 1px), linear-gradient(rgb(79 70 229 / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(79 70 229 / 0.045) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: center top;"
+    >
+      <svg aria-hidden="true" viewBox="2400 -790 660 1006" class="pointer-events-none absolute -right-12 -bottom-16 h-[28rem] w-auto text-primary opacity-[0.08]"><path fill="currentColor" d={PHI} /></svg>
+      <div class="relative max-w-md">
+        <p class="font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase">Akun pembeli TokoΦ</p>
+        <ul class="mt-5 space-y-5">
+          {FACTS.map((f) => (
+            <li class="grid grid-cols-[4.5rem_1fr] gap-4 text-[0.9375rem] leading-relaxed">
+              <span class="pt-0.5 font-mono text-xs tracking-[0.16em] text-primary uppercase">{f.k}</span>
+              <span class="text-foreground/80">{f.t}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
   </div>
 </Layout>

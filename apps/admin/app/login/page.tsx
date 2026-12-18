@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { googleEnabled } from "@/lib/google";
 import { FrontDoorShell } from "@/components/admin/front-door/front-door-shell";
+import { PANDUAN_URL } from "@/components/admin/panduan-card";
 import { LoginForm } from "./login-form";
 
 // Google OAuth error codes bounced back by /api/auth/google/callback.
@@ -18,6 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       eyebrow="Dashboard Seller"
       // Ditulis dari sisi orangnya, bukan sisi sistem. Yang lama berbunyi "Masuk ke Dashboard Seller
       // toko Anda" — menamai FITURNYA. Yang dituju orang bukan sebuah dashboard; yang dituju tokonya.
+      formSide="right"
       title="Masuk ke tokomu"
       lead="Kelola pesanan, produk, dan pengiriman dari satu tempat."
       footer={
@@ -29,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </>
       }
     >
-      <LoginForm googleEnabled={googleEnabled()} notice={error ? (NOTICES[error] ?? "Gagal masuk.") : undefined} />
+      <LoginForm helpHref={`${PANDUAN_URL}/faq/#saya-lupa-kata-sandi-akun-seller`} googleEnabled={googleEnabled()} notice={error ? (NOTICES[error] ?? "Gagal masuk.") : undefined} />
     </FrontDoorShell>
   );
 }
