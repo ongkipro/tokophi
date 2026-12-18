@@ -38,7 +38,7 @@ const { signupUrl, secondary = { href: "/harga/", label: "Lihat rincian harga" }
   .closing-card {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
+    overflow: clip;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -99,10 +99,11 @@ const { signupUrl, secondary = { href: "/harga/", label: "Lihat rincian harga" }
     .closing-card { grid-template-columns: 1fr; }
     .closing-facts {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
       padding-top: 1.25rem;
       border-top: 1px solid rgb(255 255 255 / 0.2); /* separates figures from the call when stacked */
     }
-    .closing-card :global(.closing-phi) { right: -2rem; height: 120%; }
+    .closing-card :global(.closing-phi) { right: 0; height: 115%; }
   }
   @media (max-width: 479px) {
     .closing-actions { width: 100%; }

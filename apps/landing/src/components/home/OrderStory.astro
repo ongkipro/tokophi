@@ -123,7 +123,7 @@ const steps: readonly Step[] = [
 <style>
   .story {
     padding-block: clamp(4rem, 8vw, 6.5rem);
-    scroll-margin-top: 4.75rem;
+    scroll-margin-top: calc(var(--header-h) + 0.5rem);
     /* No ruler here (owner); the grid fades in from the canvas so hero and story meet without a seam. */
     background-image:
       linear-gradient(var(--color-canvas), rgb(255 255 255 / 0) 10rem),
@@ -219,7 +219,7 @@ const steps: readonly Step[] = [
   }
   .s-body p { color: var(--color-muted); font-size: 1rem; line-height: 1.65; }
   .s-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
-  .s-body li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.9375rem; line-height: 1.5; }
+  .s-body li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 1rem; line-height: 1.55; }
   .s-body li :global(svg) { flex: none; margin-top: 0.2rem; color: var(--color-primary-ink); }
   .s-media { display: none; }
 
@@ -309,8 +309,10 @@ const steps: readonly Step[] = [
     .story-head .lede { margin-inline: 0; }
     .story-grid { grid-template-columns: 1fr; }
     .preview { display: none; }
+    .step[open] { box-shadow: 0 12px 30px -20px rgb(20 21 42 / 0.22); }
     .s-body { padding: 0 1rem 1.1rem; }
     .s-media { display: block; width: min(100%, 24rem); margin-top: 0.5rem; }
     .s-media.is-phone { width: min(100%, 14rem); }
+    .s-media :global(.shot-frame) { box-shadow: 0 0 0 1px rgb(20 21 42 / 0.08); }
   }
 </style>

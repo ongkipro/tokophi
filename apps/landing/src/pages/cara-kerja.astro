@@ -39,14 +39,14 @@ const billing = [
       <ol class="start">
         {start.map((s, i) => (
           <li>
-            <span class="start-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+            <span class="start-num" aria-hidden="true">{i + 1}.</span>
             <h3>{s.title}</h3>
             <p>{s.body}</p>
           </li>
         ))}
       </ol>
-      <div class="start-media" data-settle>
-        <Screen name="seller-daftar-mobile" kind="phone" alt="Formulir daftar TokoΦ di ponsel: nama toko, email, dan kata sandi" sizes="(min-width: 1024px) 320px, 82vw" />
+      <div class="start-media">
+        <Screen name="seller-daftar-mobile" kind="phone" loading="eager" alt="Formulir daftar TokoΦ di ponsel: nama toko, email, dan kata sandi" sizes="(min-width: 1024px) 320px, 82vw" />
       </div>
     </div>
   </section>
@@ -96,27 +96,25 @@ const billing = [
     grid-area: list;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    gap: 1.75rem 2.25rem;
+    list-style: none;
+    padding: 0;
     margin-top: clamp(2rem, 4vw, 2.75rem);
   }
   .start li {
-    padding: 1.35rem;
-    border-radius: 1.15rem;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-float);
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
   .start-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.25rem 0.6rem;
-    border-radius: 999px;
-    background: var(--color-primary-soft);
+    display: block;
     color: var(--color-primary-ink);
-    font: 700 0.8125rem/1 var(--font-mono);
+    font: 600 0.9375rem/1.2 var(--font-serif);
+    font-variant-numeric: tabular-nums;
   }
   .start h3, .timeline h3 {
-    margin-top: 0.85rem;
+    margin-top: 0.35rem;
     font-family: var(--font-serif);
     font-size: var(--fs-h3);
     font-weight: 600;
@@ -138,7 +136,7 @@ const billing = [
     gap: 0.25rem;
     padding-block: 0.75rem;
   }
-  .daily-links span { font-size: 0.9rem; color: var(--color-muted); line-height: 1.5; }
+  .daily-links span { font-size: 1rem; color: var(--color-muted); line-height: 1.55; }
 
   .timeline {
     display: grid;
@@ -163,6 +161,8 @@ const billing = [
     .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 599px) {
-    .start, .timeline { grid-template-columns: 1fr; }
+    .start, .timeline { grid-template-columns: 1fr; gap: 0; }
+    .start li, .timeline li { padding: 1.1rem 0; border-radius: 0; background: transparent; }
+    .start li + li, .timeline li + li { border-top: var(--hairline-soft); }
   }
 </style>
