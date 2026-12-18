@@ -291,12 +291,18 @@ p, li, td { text-wrap: pretty; }
   .text-link:hover::after { transform: none; }
 }
 
+/* Scroll/view timelines are written as LONGHANDS on purpose: the production CSS minifier merges
+   `animation` + `animation-timeline` into one shorthand that Chrome 159 rejects (the whole animation is
+   dropped: header stays solid, settle never runs). Setting only some longhands keeps it from merging. */
 /* ── Subtle below-fold settle (zero JS, native CSS view timeline) ─────────── */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   @supports (animation-timeline: view()) {
     [data-settle] {
-      animation: settle linear both;
+      animation-name: settle;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-duration: 1ms;
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
     }
@@ -374,7 +380,10 @@ p, li, td { text-wrap: pretty; }
    within 5rem of scroll (scroll-driven; browsers without it keep the solid header). */
 @supports (animation-timeline: scroll()) {
   body:has(.bp-backdrop) .site-header {
-    animation: bp-header-solid linear both;
+    animation-name: bp-header-solid;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-duration: 1ms;
     animation-timeline: scroll(root);
     animation-range: 0 5rem;
   }
