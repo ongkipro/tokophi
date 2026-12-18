@@ -239,7 +239,7 @@ Everything here is in `BUILD-LOG.md` under the date shown; this list exists so t
 - [ ] **PS-4** — `uptime.yml` writes a JSON result per run; component map. · M
 - [ ] **PS-5** — status site on Cloudflare Pages (`status.tokophi.com`, off the VPS) + incidents. · M
 - [ ] **PS-6** — `pembaruan.`/`logs.`/`changelog.tokophi.com` → 301 `tokophi.com/pembaruan/`; DEPLOY.md + SLA-DRP.md links. · S
-- [ ] **LEGAL-MAIL-1218** — `/privasi` source note still says "There is NO mailer"; since #548 TokoΦ sends transactional email (affiliate password reset + notices, `packages/lib/src/mail.ts`). Add a line on transactional email (what, to whom, provider category) to section 2/4 and fix the note. Owner/counsel review. · S
+- [x] **LEGAL-MAIL-1218** (DONE 2026-12-18: purposes + sharing bullets added; owner/counsel review still advised) — `/privasi` source note still says "There is NO mailer"; since #548 TokoΦ sends transactional email (affiliate password reset + notices, `packages/lib/src/mail.ts`). Add a line on transactional email (what, to whom, provider category) to section 2/4 and fix the note. Owner/counsel review. · S
 
 ## Suggested order (dependencies)
 1. **Epic 0** de-dup + turbo (clean base).
