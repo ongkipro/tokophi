@@ -7085,3 +7085,8 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Browser, Google on by placeholder config, signup open, throwaway DB:** `/daftar` scroll excess 58 → 0 at 1366×768; 0 at 1440×900 and 390×844; `/login` 0 at all sizes; one h1; 0 console errors. Screenshot viewed.
 - **Not fixed:** `/daftar` at 1280×720 still scrolls 23 px.
 - **Verified:** vitest (apps/admin) green, `tsc` clean.
+
+### [2026-12-19 10:58 UTC] — DEPLOY `0f8f572f` · #603 ORDER-MANUAL (migration 0138), #604 AUTH-MOBILE, #605 DAFTAR-FIT · Main Session
+- **Deploy:** Coolify `ohwyxwdm5fi1uvryqi2c6nk6`, queued 10:34, finished 10:52 UTC (owner: "ya lanjutkan dan sempurnakan").
+- **Verified:** 7 app containers healthy on image `0f8f572f`, `migrate` and `seed` Exited (0); `ops/tokophi-probe.sh` exit 0. Production database: `drizzle.__drizzle_migrations` 138 → **139**; `orders.source` exists, default `'storefront'`, NOT NULL; all 400 existing orders read `storefront`. 200 from tokophi.com, app `/login` and `/daftar`, rich `/login`, toko, Panduan `pesanan/buat-pesanan`; `/pesanan/baru` answers 307 to sign-in when signed out; the live `/login` markup carries the new `enterKeyHint` attributes. A bare POST to `/api/public/order` with a forged `x-internal-order` header and `internal: true` is treated as a public request ("Keranjang kosong."). Disk 50% (the probe warns at 65%).
+- **Not verified:** any of the new screens signed in on production; a manual order against the real Mengantar account of a store (quote and booking).
