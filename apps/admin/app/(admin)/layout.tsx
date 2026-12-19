@@ -8,6 +8,7 @@ import { getSearchIndex } from "@/lib/data/search";
 import { PermissionsProvider } from "@/components/admin/permissions";
 import { StoreProvider } from "@/components/admin/store-context";
 import { getBilling } from "@/lib/data/billing";
+import { subscriptionBadge } from "@/lib/subscription-badge";
 import { getTopbarData } from "@/lib/data/topbar";
 import { getPerluDikirimCount } from "@/lib/data/orders";
 import { getPendingAffiliateCount } from "@/lib/data/affiliates";
@@ -118,6 +119,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               storefrontHost={storefrontHost}
               searchIndex={searchIndex}
               balance={topbar?.balance}
+              subscription={subscriptionBadge(bill)}
               notifs={topbar?.notifs}
               navCounts={navCounts}
               stores={memberships.map((m) => ({ id: m.storeId, name: m.name }))}
