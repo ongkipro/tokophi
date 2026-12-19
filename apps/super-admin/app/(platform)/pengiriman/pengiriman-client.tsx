@@ -7,7 +7,8 @@ import { toast } from "sonner";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import type { StatusTone } from "@tokophi/ui/admin/status-tones";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -45,11 +46,11 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 // Glyph + word + colour, never colour alone.
-const TONE: Record<MgTone, "success" | "warning" | "destructive" | "secondary"> = {
-  ok: "success",
-  wait: "warning",
-  problem: "destructive",
-  muted: "secondary",
+const TONE: Record<MgTone, StatusTone> = {
+  ok: "good",
+  wait: "warn",
+  problem: "bad",
+  muted: "neutral",
 };
 
 type Filter = "semua" | "tindakan" | "terhubung";
@@ -74,7 +75,7 @@ function Readiness({ steps, env }: { steps: MgReadinessStep[]; env: string }) {
       <CardContent>
         <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {steps.map((s, i) => (
-            <li key={s.key} data-mg-step={s.key} data-ok={s.ok} className="flex gap-2.5 rounded-lg border p-3">
+            <li key={s.key} data-mg-step={s.key} data-ok={s.ok} className="flex gap-2.5 rounded-lg bg-muted/50 p-3">
               {s.ok ? (
                 <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
               ) : (
@@ -97,7 +98,7 @@ function Readiness({ steps, env }: { steps: MgReadinessStep[]; env: string }) {
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: MgTone }) {
   return (
-    <div className="rounded-lg border bg-card p-3">
+    <div className="rounded-lg bg-card p-3">
       <div className={cn("text-2xl leading-none font-bold tabular-nums", value > 0 && tone === "problem" && "text-destructive", value > 0 && tone === "wait" && "text-warning")}>{value}</div>
       <div className="mt-1 text-xs text-muted-foreground">{label}</div>
     </div>
@@ -232,7 +233,7 @@ export function PengirimanClient({
             <TabsTrigger value="akun">Akun toko</TabsTrigger>
             <TabsTrigger value="tindakan" className="gap-1.5">
               Perlu tindakan
-              {actionCount > 0 && <Badge variant="destructive" className="h-5 px-1.5 tabular-nums">{actionCount}</Badge>}
+              {actionCount > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-semibold text-white tabular-nums dark:text-background">{actionCount}</span>}
             </TabsTrigger>
             <TabsTrigger value="mengantar">Bagi hasil</TabsTrigger>
           </TabsList>
@@ -282,7 +283,7 @@ export function PengirimanClient({
                   href={`/toko/${r.storeId}`}
                   className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
                   title={<span className="wrap-anywhere text-sm font-medium">{r.storeName}</span>}
-                  badge={<Badge variant={TONE[v.tone]}>{v.label}</Badge>}
+                  badge={<StatusCell tone={TONE[v.tone]}>{v.label}</StatusCell>}
                 >
                   <DataRow label="Seller · partner">
                     <span className="wrap-anywhere font-mono text-xs">{r.sellerId ?? "—"} · {r.partnerId ?? "—"} · kunci {r.keyHint ? `…${r.keyHint}` : "—"}</span>
@@ -317,7 +318,7 @@ export function PengirimanClient({
                       <div className="text-xs text-muted-foreground">{when(r.updatedAt)}</div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={TONE[v.tone]}>{v.label}</Badge>
+                      <StatusCell tone={TONE[v.tone]}>{v.label}</StatusCell>
                     </TableCell>
                     <TableCell className="font-mono text-sm tabular-nums">
                       {r.sellerId ?? "—"}
@@ -356,7 +357,7 @@ export function PengirimanClient({
                   href={`/toko/${r.storeId}`}
                   className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
                   title={<span className="wrap-anywhere font-mono text-sm">{r.orderNumber}</span>}
-                  badge={<Badge variant="warning">Belum diketahui</Badge>}
+                  badge={<StatusCell tone="warn">Belum diketahui</StatusCell>}
                 >
                   <DataRow label="Toko"><span className="wrap-anywhere">{r.storeName}</span></DataRow>
                   <DataRow label="Layanan">{r.courier} · {r.serviceType}</DataRow>
@@ -419,7 +420,7 @@ export function PengirimanClient({
                 href={`/toko/${r.storeId}`}
                 className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
                 title={<span className="wrap-anywhere font-mono text-sm">{r.orderNumber}</span>}
-                badge={<Badge variant="warning">Tertahan</Badge>}
+                badge={<StatusCell tone="warn">Tertahan</StatusCell>}
               >
                 <DataRow label="Toko"><span className="wrap-anywhere">{r.storeName}</span></DataRow>
                 <DataRow label="Akun">{r.sellerChanged ? "Dibooking dengan akun lama" : r.accountState ? (STATE_LABEL[r.accountState] ?? r.accountState) : "Belum ada akun"}</DataRow>
@@ -467,7 +468,7 @@ export function PengirimanClient({
         <CardHeader className="gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Bagi Hasil Partner Mengantar</CardTitle>
-            <Badge variant="warning">Estimasi</Badge>
+            <StatusCell tone="warn" weight="soft">Estimasi</StatusCell>
           </div>
           <p className="text-xs text-muted-foreground">
             Perhitungan estimasi bagian platform dari diskon ongkir partner (basis poin; 100 bps = 1%, dibulatkan ke atas).
@@ -476,15 +477,15 @@ export function PengirimanClient({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border p-3">
+            <div className="rounded-lg bg-muted/50 p-3">
               <div className="text-xs text-muted-foreground">Booking tercatat</div>
               <div className="mt-1 text-lg font-semibold tabular-nums">{shareSummary.acceptedCount}</div>
             </div>
-            <div className="rounded-lg border p-3">
+            <div className="rounded-lg bg-muted/50 p-3">
               <div className="text-xs text-muted-foreground">Total bagian platform (Estimasi)</div>
               <div className="mt-1 text-lg font-semibold tabular-nums">{IDR(shareSummary.estimatedShareIdr)}</div>
             </div>
-            <div className="rounded-lg border p-3">
+            <div className="rounded-lg bg-muted/50 p-3">
               <div className="text-xs text-muted-foreground">Peringatan share negatif</div>
               <div className={cn("mt-1 text-lg font-semibold tabular-nums", shareSummary.negativeCount > 0 && "text-destructive")}>
                 {shareSummary.negativeCount}
@@ -499,7 +500,7 @@ export function PengirimanClient({
           ) : (
             <ResponsiveTable
               cards={shareRules.map((rule) => (
-                <DataCard key={rule.id} title={<span className="font-mono text-sm uppercase">{rule.courier}</span>} badge={<Badge variant="outline">{rule.source}</Badge>}>
+                <DataCard key={rule.id} title={<span className="font-mono text-sm uppercase">{rule.courier}</span>} badge={<StatusCell tone="neutral" weight="soft" className="[&>svg]:hidden">{rule.source}</StatusCell>}>
                   <DataRow label="Base (bps)"><span className="tabular-nums">{rule.partnerBaseBps}</span></DataRow>
                   <DataRow label="Extra (bps)"><span className="tabular-nums">{rule.partnerExtraBps}</span></DataRow>
                   <DataRow label="Platform (bps)" strong>{rule.platformTakeBps}</DataRow>
@@ -507,7 +508,7 @@ export function PengirimanClient({
                 </DataCard>
               ))}
               table={
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -527,7 +528,7 @@ export function PengirimanClient({
                       <TableCell className="text-right tabular-nums">{rule.partnerExtraBps}</TableCell>
                       <TableCell className="text-right tabular-nums">{rule.platformTakeBps}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-xs">{rule.source}</Badge>
+                        <StatusCell tone="neutral" weight="soft" className="[&>svg]:hidden">{rule.source}</StatusCell>
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{when(rule.effectiveFrom)}</TableCell>
                     </TableRow>
@@ -540,7 +541,7 @@ export function PengirimanClient({
           )}
 
           {isOwner && (
-            <div className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="space-y-1">
                 <Label htmlFor="mg-share-courier" className="text-xs">Kurir</Label>
                 <Input id="mg-share-courier" value={shareCourier} onChange={(e) => setShareCourier(e.target.value)} placeholder="jne" className="h-9 font-mono text-xs" />

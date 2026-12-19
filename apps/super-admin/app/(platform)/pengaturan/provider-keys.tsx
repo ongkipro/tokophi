@@ -59,7 +59,7 @@ function AutolarisKeySlot({
     });
 
   return (
-    <div className="rounded-lg border bg-background p-3" data-key-slot="autolaris:production">
+    <div className="rounded-lg bg-muted/50 p-3" data-key-slot="autolaris:production">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <KeyRound className="size-4 shrink-0 text-muted-foreground" />

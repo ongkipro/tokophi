@@ -64,9 +64,9 @@ export function KurirCod({
         </CardHeader>
         <CardContent className="space-y-4">
           <MengantarKeys status={providers.mengantar} canEdit={isOwner} encryptionAvailable={providers.encryptionAvailable} />
-          <ul className="divide-y rounded-lg border">
+          <ul className="space-y-1">
             {couriers.map((c) => (
-              <li key={c.key} className="flex min-h-12 items-center justify-between gap-3 px-3">
+              <li key={c.key} className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-muted/50 px-3">
                 <Label htmlFor={`ku-${c.key}`} className="font-medium">{c.name}</Label>
                 <Switch
                   id={`ku-${c.key}`}
@@ -92,7 +92,7 @@ export function KurirCod({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border px-3">
+          <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-muted/50 px-3">
             <Label htmlFor="cod-platform" className="font-medium">COD tersedia di platform</Label>
             <Switch id="cod-platform" checked={codOn} onCheckedChange={setCodOn} />
           </div>
@@ -114,9 +114,9 @@ export function KurirCod({
 
           <fieldset className="space-y-2" disabled={!codOn}>
             <legend className="text-sm font-medium tabular-nums">Provinsi tujuan ({provinces.size})</legend>
-            <div className="grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
+            <div className="grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-lg bg-muted/50 p-2 sm:grid-cols-2">
               {initialCod.allProvinces.map((p) => (
-                <label key={p} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-muted/50">
+                <label key={p} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-muted">
                   <Checkbox
                     checked={provinces.has(p)}
                     onCheckedChange={(v) =>

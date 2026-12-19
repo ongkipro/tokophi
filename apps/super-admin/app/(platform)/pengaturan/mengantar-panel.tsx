@@ -178,7 +178,7 @@ const LAST_KIND: Record<string, string> = { test: "test delivery", update: "upda
 function PartnerWebhook({ status, canEdit, encryptionAvailable }: { status: ProviderStatus["mengantar"]; canEdit: boolean; encryptionAvailable: boolean }) {
   const w = status.webhook;
   return (
-    <div className="rounded-lg border bg-background p-3" data-mg-webhook>
+    <div className="rounded-lg bg-muted/50 p-3" data-mg-webhook>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">Webhook partner</span>
         <span className="text-xs text-muted-foreground tabular-nums">
@@ -192,7 +192,7 @@ function PartnerWebhook({ status, canEdit, encryptionAvailable }: { status: Prov
       </p>
       <code className="mt-2 block rounded bg-muted px-2 py-1 font-mono text-xs break-all">{w.url}</code>
       {(["sandbox", "production"] as const).map((env) => (
-        <div key={env} className="mt-3 border-t pt-2" data-key-slot={`mengantar:webhook:${env}`}>
+        <div key={env} className="mt-4" data-key-slot={`mengantar:webhook:${env}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>
               Secret {env} {status.env === env && <Badge variant="secondary" className="ml-1 border-transparent bg-primary/12 text-primary">aktif</Badge>}
@@ -225,7 +225,7 @@ export function MengantarKeys({ status, canEdit, encryptionAvailable }: { status
       {(["sandbox", "production"] as const).map((env) => {
         const slot = status.slots[env];
         return (
-          <div key={env} className="rounded-lg border bg-background p-3" data-key-slot={`mengantar:partner:${env}`}>
+          <div key={env} className="rounded-lg bg-muted/50 p-3" data-key-slot={`mengantar:partner:${env}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2 text-sm">
                 <KeyRound className="size-4 shrink-0 text-muted-foreground" />

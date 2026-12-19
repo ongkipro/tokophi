@@ -42,8 +42,8 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`max-md:min-h-11 h-8 shrink-0 whitespace-nowrap rounded-md border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
-        active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+      className={`max-md:min-h-11 h-8 shrink-0 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+        active ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
       }`}
     >
       {children}
@@ -140,9 +140,10 @@ export function UpdateLogClient() {
         <EmptyState kind="filter" title="Tidak ada catatan yang cocok" desc="Ubah pencarian, kategori, atau bagian." card />
       ) : (
         <Card className="p-0">
-          <ol aria-label="Catatan perubahan">
+          {/* Entries are separated by their own padding; each is already a dated block. */}
+          <ol aria-label="Catatan perubahan" className="py-1">
             {view.items.map((log) => (
-              <li key={log.id} className="grid gap-x-6 gap-y-2 border-b p-4 last:border-b-0 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:p-5">
+              <li key={log.id} className="grid gap-x-6 gap-y-2 p-4 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:p-5">
                 <div className="flex items-baseline gap-2 text-xs text-muted-foreground sm:flex-col sm:gap-0.5">
                   <time dateTime={log.date} className="tabular-nums">{formatDate(log.date)}</time>
                   <span className="font-mono">{log.version}</span>
@@ -164,7 +165,7 @@ export function UpdateLogClient() {
                       <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
                       Detail teknis
                     </summary>
-                    <dl className="mt-2 max-w-prose space-y-3 border-l pl-4 text-sm leading-relaxed">
+                    <dl className="mt-2 max-w-prose space-y-3 rounded-lg bg-muted/50 p-3 text-sm leading-relaxed">
                       <div>
                         <dt className="text-xs font-medium text-foreground">Masalah</dt>
                         <dd className="text-muted-foreground">{log.problem}</dd>
