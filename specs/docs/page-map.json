@@ -1714,6 +1714,7 @@
             "apps/admin/lib/commerce-lifecycle.test.ts",
             "apps/admin/lib/destination-kelurahan.test.ts",
             "apps/admin/lib/inventory-location.test.ts",
+            "apps/admin/lib/manual-order.test.ts",
             "apps/admin/lib/no-platform-autolaris-in-orders.test.ts",
             "apps/admin/lib/plugins/order-hook-position.test.ts",
             "apps/admin/lib/plugins/payment-hook-position.test.ts",
@@ -4468,6 +4469,12 @@
           "fetchInvoiceDetail",
           "requestPayout",
           "saveBankAccount"
+        ]
+      },
+      {
+        "module": "manual-order.ts",
+        "exports": [
+          "createManualOrder"
         ]
       },
       {
