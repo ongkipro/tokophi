@@ -234,7 +234,7 @@ export function DashboardClient({
               <div key={r.status} className="flex items-center gap-3">
                 <OrderStatusBadge status={r.status} />
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary/70" style={{ width: `${(r.count / Math.max(1, orderTotals.total)) * 100}%` }} />
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${(r.count / Math.max(1, orderTotals.total)) * 100}%` }} />
                 </div>
                 {/* w-11, not w-6. `tabular-nums` only guarantees the digits are the same width — it
                     cannot make them FIT. Measured 1440px 2026-08-06 on this store: "678" inks
