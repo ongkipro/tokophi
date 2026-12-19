@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-19 11:52 UTC — Production = `17a44aff`** (PR #607: 50/50 sign-in shells, field hints, one drawn logo). **UI-BOARD F0 (repo, not deployed):** `Card` has no outline by default, table rows have no rule, shells sit on `bg-canvas`, shared board patterns live in `@tokophi/ui/admin/*`; plan `specs/docs/tasks/2026-12-19-ui-board-plan.md`.
+>
 > **2026-12-19 10:58 UTC — Production = `0f8f572f`** (PRs #603, #604, #605), **139 migrations `0000`–`0138`**. `ORDER-MANUAL`: a Seller can record an order by hand at `/pesanan/baru`. 🟢 real: it is written by `POST /api/public/order` itself through `lib/internal-order.ts` (server price, re-quoted ongkir, stock lock), with `orders.channel = 'other'` and no conversion event. Migration **`0138`** adds `orders.source` (`storefront` | `seller`): production applied it (139 rows in `drizzle.__drizzle_migrations`, all 400 existing orders `storefront`). `npm run test:db`: **327 files / 2,903 passed, 0 skipped**. Not verified: a quote or booking against the real Mengantar sandbox.
 
 > **2026-12-18 — `DEVKIT-AUDIT-1218` doc & hygiene refresh** (`origin/main` `0744188e`, **100 tables · 138 migrations `0000`–`0137`**): historical pre-SOM audit snapshots (July–Nov 2026) moved verbatim to [`docs/archive/STATUS-2026-12-18.md`](../../docs/archive/STATUS-2026-12-18.md). Root `CODEMAP.md` adopted, `ADR 0023` marked accepted, active queue trimmed under 50 KB in root [`TASKS.md`](../../TASKS.md).

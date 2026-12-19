@@ -44,6 +44,8 @@ describe("super admin shell follows the Volum inset concept", () => {
     expect(s).not.toMatch(/self-start\s+border-r/);
     expect(s).not.toMatch(/h-16 shrink-0 items-center border-b px-5/);
     expect(s).toMatch(/min-h-screen\s+w-full\s+bg-sidebar/);
-    expect(s).toMatch(/md:rounded-lg\s+md:border\s+md:border-border\/60/);
+    // UI-BOARD (2026-12-19): told apart by tone and rounding, not by an outline.
+    expect(s).toMatch(/bg-canvas[^"]*md:rounded-lg/);
+    expect(s).not.toMatch(/md:border\b/);
   });
 });

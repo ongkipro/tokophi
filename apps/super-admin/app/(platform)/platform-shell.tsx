@@ -166,8 +166,8 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
       </aside>
 
       {/* Main column: one white rounded panel on the sidebar tone (Volum admin "inset" concept, same as Seller). */}
-      <div className="flex min-w-0 flex-1 flex-col bg-background md:my-2 md:mr-2 md:overflow-clip md:rounded-lg md:border md:border-border/60 md:shadow-xs">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-4 backdrop-blur-md sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col bg-canvas md:my-2 md:mr-2 md:overflow-clip md:rounded-lg">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-canvas/80 px-4 backdrop-blur-md sm:px-6">
           {/* Mobile drawer — the sidebar is `hidden md:flex`, and until 2026-09-11 nothing replaced it
               below `md`: an operator on a phone had a header, a page, and no way to reach any other
               page. CONTROLLED so a nav tap closes it (see `NavLinks`). */}

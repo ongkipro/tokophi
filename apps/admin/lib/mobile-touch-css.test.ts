@@ -135,7 +135,10 @@ describe("seller shell follows the Volum inset concept", () => {
   it("content is one rounded panel on the sidebar tone", () => {
     const c = read("components/admin/admin-chrome.tsx");
     expect(c).toMatch(/min-h-screen\s+w-full\s+bg-sidebar/);
-    expect(c).toMatch(/lg:rounded-lg\s+lg:border\s+lg:border-border\/60/);
+    // UI-BOARD (2026-12-19, owner: "mengurangi garis-garis"): the panel is told apart by TONE
+    // (`bg-canvas` on `bg-sidebar`) and its rounding, no longer by an outline and a shadow.
+    expect(c).toMatch(/bg-canvas[^"]*lg:rounded-lg/);
+    expect(c).not.toMatch(/lg:border\b/);
     expect(c).not.toMatch(/<main[^>]*bg-muted/);
   });
 });
