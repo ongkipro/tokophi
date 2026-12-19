@@ -10,7 +10,7 @@ export default function PluginPage() {
         title="Plugin"
         desc="Fitur tambahan buatan TokoΦ yang bisa Anda aktifkan per toko. Plugin yang nonaktif tidak berjalan dan tidak mengirim data apa pun."
       />
-      <div className="max-w-3xl">
+      <div>
         <PluginCard />
       </div>
     </div>

@@ -98,7 +98,7 @@ export function AnalitikClient({
   const topRegion = regions.reduce((m, r) => Math.max(m, r.sales), 0);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Analitik" desc="Laporan mendalam performa toko.">
         <DateRangeSwitcher value={range} onChange={setRange} />
         <Button

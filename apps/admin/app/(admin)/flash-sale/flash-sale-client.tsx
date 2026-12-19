@@ -73,7 +73,7 @@ export function FlashSaleClient({ sales }: { sales: FlashSaleRow[] }) {
   const router = useRouter();
   const canWrite = useCan("discounts:write");
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader title="Flash Sale" desc="Turunkan harga produk pilihan untuk waktu terbatas — harga otomatis kembali normal setelah periode berakhir.">
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/flash-sale/baru" />}>

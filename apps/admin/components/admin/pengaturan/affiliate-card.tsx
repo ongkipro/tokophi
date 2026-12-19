@@ -32,7 +32,7 @@ export function AffiliateCard() {
     });
 
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle>Program affiliate</CardTitle>
         <CardDescription>

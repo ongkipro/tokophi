@@ -13,7 +13,7 @@ export default async function PluginSettingsPage({ params }: { params: Promise<{
   return (
     <div>
       <PageHeader title={plugin.name} desc={plugin.description} />
-      <div className="max-w-3xl">
+      <div>
         <PluginCard view={plugin.id} />
       </div>
     </div>

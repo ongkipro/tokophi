@@ -183,7 +183,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
               ① Alamat gudang (prices ongkir) ② Layanan kirim ③ COD, then the Mengantar account that books
               and collects. Gratis ongkir moved to Diskon (it is a promotion). */}
           {section === "pengiriman" && (
-            <div className="max-w-3xl space-y-5">
+            <div className="space-y-5">
               <SenderAddressCard />
               <JasaKirimCard />
               <MengantarCard />
@@ -194,7 +194,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
               in their Akun TokoΦ: the return window and the complaint-resolution period. Both NULL by
               default = the buyer is shown nothing; we never make a promise on the store's behalf. */}
           {section === "pembeli" && buyerAccounts && (
-            <div className="grid max-w-3xl gap-5">
+            <div className="grid gap-5">
               <ReturCard />
               <PengaduanCard />
             </div>
@@ -204,14 +204,14 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
               (lib/actions/ledger saveBankAccount), so the two screens cannot drift apart about
               where a merchant's money goes. */}
           {section === "rekening" && (
-            <div className="max-w-3xl">
+            <div>
               <RekeningCard />
             </div>
           )}
 
           {/* DOMAIN */}
           {section === "domain" && (
-            <div className="max-w-3xl">
+            <div>
               <DomainCard />
             </div>
           )}
@@ -227,7 +227,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
 
           {/* NOTIFIKASI */}
           {section === "notifikasi" && (
-            <Card className="max-w-3xl">
+            <Card>
               <CardHeader>
                 <CardTitle>Notifikasi</CardTitle>
               </CardHeader>

@@ -72,7 +72,7 @@ export function PenggunaCard() {
     });
 
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle>Pengguna &amp; Peran</CardTitle>
         <CardDescription>Kelola anggota tim yang memiliki akses ke dasbor toko.</CardDescription>

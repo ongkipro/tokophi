@@ -275,7 +275,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
   }, [tab, typeFilter, query, done, followups]);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Follow-up WhatsApp"
         desc="Tindak lanjuti pelanggan otomatis via WhatsApp — keranjang, pembayaran, pasca-beli, dan repeat order."

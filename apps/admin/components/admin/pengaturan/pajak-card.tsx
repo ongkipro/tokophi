@@ -38,7 +38,7 @@ export function PajakCard() {
     });
 
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle>Pajak</CardTitle>
         <CardDescription>Atur penerapan Pajak Pertambahan Nilai (PPN) pada pesanan.</CardDescription>

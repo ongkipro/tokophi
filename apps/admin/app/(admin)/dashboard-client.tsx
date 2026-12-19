@@ -89,7 +89,7 @@ export function DashboardClient({
   const channelSlices = getChannels(channels, range, days);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       {/* header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

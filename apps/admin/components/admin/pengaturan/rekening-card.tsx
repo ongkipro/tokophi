@@ -76,7 +76,7 @@ export function RekeningCard() {
   const filled = !!(bankName.trim() && bankAccount.trim() && bankHolder.trim());
 
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Landmark className="size-4 text-muted-foreground" /> Rekening untuk menerima transfer pembeli

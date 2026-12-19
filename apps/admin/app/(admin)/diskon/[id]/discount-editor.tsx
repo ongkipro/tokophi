@@ -176,7 +176,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
   const topBarTitle = isEdit ? code || "Tanpa kode" : "Buat diskon";
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       {/* Top bar */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">

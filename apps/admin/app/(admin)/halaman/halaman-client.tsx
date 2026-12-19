@@ -138,7 +138,7 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
     STATUS_OPTIONS.find((o) => o.key === status)?.label ?? "Semua status";
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         title="Halaman"
         desc="Kelola halaman statis toko seperti Tentang Kami, Kontak, dan Kebijakan."

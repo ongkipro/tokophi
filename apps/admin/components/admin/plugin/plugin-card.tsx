@@ -42,6 +42,15 @@ const fmt = (d: Date | string | null) =>
  * own page. `view="<id>"` (`/plugin/<id>`): that plugin's switch plus its connection and settings.
  * The split is PLUG-NAV-2 (owner 2026-12-19): configuration no longer stacks up under the list.
  */
+function Wrap({ list, children }: { list: boolean; children: React.ReactNode }) {
+  if (list) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-plugin-grid>{children}</div>;
+  return (
+    <Card>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
 export function PluginCard({ view = "list" }: { view?: string }) {
   const canManage = useCan("plugins:manage");
   const router = useRouter();
@@ -118,14 +127,21 @@ export function PluginCard({ view = "list" }: { view?: string }) {
           <ArrowLeft className="size-4" aria-hidden /> Semua plugin
         </Button>
       )}
-      <Card>
-        {/* No header here: the page title and its description (plugin/page.tsx) already say what
-            this list is. A card titled "Plugin" under a page titled "Plugin" said it twice. */}
-        <CardContent className="space-y-3">
+      {/* The list is a gallery of plugin cards (owner 2026-12-19: "card, kayak instalasi plugin, bukan ngelis
+          ke bawah", three columns); a plugin's own page shows its one row inside a card. */}
+      <Wrap list={isList}>
           {rows.map((p) => {
             const switchId = `plugin-${p.id}-aktif`;
             return (
-              <div key={p.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
+              <div
+                key={p.id}
+                data-plugin-card={p.id}
+                className={
+                  isList
+                    ? "flex h-full flex-col gap-4 rounded-lg border bg-card p-5 shadow-xs"
+                    : "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+                }
+              >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{p.name}</span>
@@ -141,7 +157,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
                     <p className="text-xs text-muted-foreground">Dinonaktifkan {fmt(p.disabledAt)}.</p>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <div className={isList ? "mt-auto flex min-h-8 flex-wrap items-center justify-between gap-3" : "flex shrink-0 flex-wrap items-center gap-3"}>
                   <div className="flex items-center gap-2">
                     {/* The NAME is fixed ("<plugin> aktif") and the switch's checked state carries on/off;
                         a label that read "Nonaktif" would announce "Nonaktif, switch, off" — two negatives. */}
@@ -177,8 +193,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
               </div>
             );
           })}
-        </CardContent>
-      </Card>
+      </Wrap>
 
       {!isList && rows[0] && !rows[0].installed && (
         <p className="text-sm text-muted-foreground">Nyalakan saklar di atas untuk mulai menghubungkan plugin ini.</p>
@@ -253,7 +268,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
             </div>
 
             <form
-              className="space-y-3"
+              className="max-w-2xl space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 run(() => saveKelola({ url, secret }), () => setSecret(""));

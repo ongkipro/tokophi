@@ -33,7 +33,7 @@ export default async function KeuanganPage() {
   const delta = f.prevRevenue > 0 ? ((f.revenue - f.prevRevenue) / f.prevRevenue) * 100 : null;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Keuangan" desc="Ringkasan uang toko — 30 hari terakhir." />
 
       {/* The two numbers a seller opens this page for (owner 2026-12-06): everything the buyers paid that
