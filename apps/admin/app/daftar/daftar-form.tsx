@@ -12,6 +12,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { GoogleButton } from "./google-button";
 import { MengantarConsent } from "@/components/admin/mengantar-consent";
+import { FieldErrorText, PasswordInput, errorProps, firstInvalid, revealField, type FieldError } from "@/components/admin/front-door/field";
 
 /** A code check, bound to the canonical code it answers for (a stale answer for older typing is ignored). */
 export type CodeCheck = SignupCodeCheck & { code: string };
@@ -67,15 +68,39 @@ export function DaftarForm({
   // ("Email sudah terdaftar") emptied every step while `step` stayed put, and the emptied `required`
   // fields sat in hidden steps — so the next submit was blocked with no visible message. Dispatching the same action
   // from `onSubmit` keeps the values (native `required` validation still runs before `onSubmit`).
+  const [step, setStep] = React.useState(0);
+  const [storeName, setStoreName] = React.useState("");
+  // The message for ONE field, shown under that field (see `front-door/field.tsx`). It used to be a
+  // single box above the button holding the browser's own `validationMessage`: English on an en-US
+  // phone, and on a 360×740 screen 120px below the fold of the scrolling column while the focus had
+  // just jumped up to the field it was about (measured 2026-12-19: box at y=862, viewport 740).
+  const [fieldError, setFieldError] = React.useState<FieldError | null>(null);
+  const stepRef = React.useRef<HTMLDivElement>(null);
+  const stepperRef = React.useRef<HTMLDivElement>(null);
+  // After the render that makes the field's step visible — a submit can name a field of another step.
+  React.useEffect(() => {
+    if (fieldError) revealField(fieldError.id);
+  }, [fieldError]);
+  const fail = (invalid: NonNullable<ReturnType<typeof firstInvalid>>) => {
+    const owner = invalid.el.closest<HTMLElement>("[data-step]")?.dataset.step;
+    if (owner !== undefined) setStep(Number(owner));
+    setFieldError({ id: invalid.id, message: invalid.message });
+  };
+  // A new step starts at its own top: on a phone the column is still scrolled to wherever "Lanjut" was.
+  const go = (n: number) => {
+    setFieldError(null);
+    setStep(n);
+    requestAnimationFrame(() => stepperRef.current?.scrollIntoView({ block: "nearest" }));
+  };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // The form is `noValidate` so the message is ours; the gate is the same one the browser applied —
+    // an invalid field anywhere in the form never reaches the action.
+    const invalid = firstInvalid(e.currentTarget);
+    if (invalid) return fail(invalid);
     const data = new FormData(e.currentTarget);
     startTransition(() => action(data));
   };
-  const [step, setStep] = React.useState(0);
-  const [storeName, setStoreName] = React.useState("");
-  const [stepError, setStepError] = React.useState<string | null>(null);
-  const stepRef = React.useRef<HTMLDivElement>(null);
 
   // ── SIGNUP CODE (ADR 0019) ─────────────────────────────────────────────────────────────────────
   // Optional. A code made in Super Admin decides the store's shipping provider; none = the default. The
@@ -168,50 +193,66 @@ export function DaftarForm({
   // Advance only when the CURRENT step's own controls are valid — `checkValidity()` scoped to the
   // step's container, so step ① cannot be walked past empty while its inputs sit hidden two steps on.
   const next = () => {
-    const invalid = stepRef.current?.querySelector<HTMLInputElement>(":invalid");
-    if (invalid) {
-      setStepError(invalid.validationMessage || "Lengkapi kolom di atas dulu.");
-      invalid.focus();
-      return;
-    }
-    setStepError(null);
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    const invalid = firstInvalid(stepRef.current);
+    if (invalid) return fail(invalid);
+    go(Math.min(step + 1, STEPS.length - 1));
   };
 
-  return (
-    <div className="flex flex-col gap-4 lg:gap-3">
-      {googleEnabled && step === 0 && (
-        <>
-          <GoogleButton
-            mode="daftar"
-            label="Daftar dengan Google"
-            signupCode={norm || undefined}
-            mengantarConsent
-          />
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-xs text-muted-foreground">atau</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-        </>
-      )}
+  // Enter (the keyboard's "next" key on a phone) walks the step's fields and, on the last one, is
+  // "Lanjut" (or, on step ③, "Selesai"). Without this, Enter did nothing on step ① (no submit button there) and on step ② it
+  // pressed the first submit button in the form — "Lewati" — creating the shop mid-typing.
+  const onStepEnter = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    // `defaultPrevented`: the kecamatan search box already took this Enter for itself.
+    if (e.key !== "Enter" || e.defaultPrevented || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
+    e.preventDefault();
+    const inputs = [...e.currentTarget.querySelectorAll<HTMLInputElement>("input:not([type=hidden])")];
+    const following = inputs[inputs.indexOf(e.target) + 1];
+    if (following) following.focus();
+    else if (step < STEPS.length - 1) next();
+    else e.target.form?.requestSubmit(); // last field of the last step: same as "Selesai & buat toko"
+  };
 
-      {/* Where they are and how much is left. */}
-      <div className="flex items-center gap-2">
-        {STEPS.map((label, i) => (
-          <div key={label} className="flex flex-1 flex-col gap-1">
-            <span className={`h-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
-            <span className={`text-xs ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}>{label}</span>
-          </div>
-        ))}
+  const google = googleEnabled && step === 0 ? (
+    <GoogleButton mode="daftar" label="Daftar dengan Google" signupCode={norm || undefined} mengantarConsent />
+  ) : null;
+  const divider = (
+    <div className="flex items-center gap-3">
+      <span className="h-px flex-1 bg-border" />
+      <span className="text-xs text-muted-foreground">atau</span>
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-4 lg:gap-3 max-lg:[&_[data-mengantar-consent]]:text-[0.8125rem]">
+      {/* Google sits ABOVE the form on desktop and BELOW "Lanjut" on a phone (same order as /login).
+          Above, it and its divider cost 92px before the first field on a 360px screen. Two placements,
+          one of them `display: none`, rather than CSS `order`: tab and reading order stay the visual one. */}
+      {google && <div className="hidden flex-col gap-3 lg:flex">{google}{divider}</div>}
+
+      {/* Where they are and how much is left. On a phone the three labels do not fit side by side
+          ("Alamat penjemputan" wrapped and pushed its bar out of line), so there the bars stand alone
+          and one line names the current step. */}
+      <div ref={stepperRef} className="flex flex-col gap-1.5">
+        <div className="flex items-start gap-2">
+          {STEPS.map((label, i) => (
+            <div key={label} className="flex flex-1 flex-col gap-1">
+              <span className={`h-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
+              <span className={`hidden text-xs lg:block ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}>{label}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-[0.8125rem] text-muted-foreground lg:hidden">
+          Langkah {step + 1} dari {STEPS.length} · <span className="font-medium text-foreground">{STEPS[step]}</span>
+        </p>
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-4 lg:gap-3">
+      <form onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4 lg:gap-3">
         {/* SOM-7a: Mengantar consent sentence renders unconditionally below for every new store. */}
         <input type="hidden" name="mengantarConsent" value="1" />
         {/* ── ① account ─────────────────────────────────────────────────────────────────────── */}
-        <div ref={step === 0 ? stepRef : undefined} className={step === 0 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-3" : "hidden"}>
-          <div className="flex flex-col gap-2 lg:col-span-2">
+        <div ref={step === 0 ? stepRef : undefined} data-step={0} onKeyDown={onStepEnter} className={step === 0 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-3" : "hidden"}>
+          <div data-field className="flex flex-col gap-2 lg:col-span-2">
             <Label htmlFor="storeName">Nama toko</Label>
             <Input
               id="storeName"
@@ -221,7 +262,10 @@ export function DaftarForm({
               maxLength={60}
               placeholder="Batik Nusantara"
               autoComplete="organization"
+              autoCapitalize="words"
+              enterKeyHint="next"
               className="h-11"
+              {...errorProps("storeName", fieldError)}
               value={storeName}
               onChange={(e) => {
                 setStoreName(e.target.value);
@@ -236,20 +280,27 @@ export function DaftarForm({
                 spell differently — "Café Senja" → `cafe-senja`, never `caf-senja`. */}
             {/* Di ≥lg plat di panel kanan yang memegang peran ini; di bawah itu panelnya disembunyikan,
                 jadi preview-nya harus tetap ada di sini. Bukan duplikasi — dua viewport, satu peran. */}
-            <p className="font-mono text-xs text-muted-foreground lg:hidden">
+            <p className="font-mono text-[0.8125rem] text-muted-foreground lg:hidden">
               {slug || "nama-toko"}<span className="text-muted-foreground/60">.tokophi.id</span>
             </p>
+            <FieldErrorText id="storeName" error={fieldError} />
           </div>
-          <div className="flex flex-col gap-2">
+          <div data-field className="flex flex-col gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" required placeholder="nama@toko.id" autoComplete="email" className="h-11" />
+            <Input id="email" name="email" type="email" inputMode="email" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false} required placeholder="nama@toko.id" autoComplete="email" className="h-11" {...errorProps("email", fieldError)} />
+            <FieldErrorText id="email" error={fieldError} />
           </div>
-          <div className="flex flex-col gap-2">
+          <div data-field className="flex flex-col gap-2">
             <Label htmlFor="password">Kata sandi</Label>
-            <Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="h-11" />
-            <p className="text-xs text-muted-foreground">Minimal 8 karakter.</p>
+            <PasswordInput id="password" name="password" required minLength={8} enterKeyHint="next" autoComplete="new-password" {...errorProps("password", fieldError, "password-hint")} />
+            {/* The rule and its violation are the same sentence, so the error REPLACES the hint. */}
+            {fieldError?.id === "password" ? (
+              <FieldErrorText id="password" error={fieldError} />
+            ) : (
+              <p id="password-hint" className="text-[0.8125rem] text-muted-foreground lg:text-xs">Minimal 8 karakter.</p>
+            )}
           </div>
-          <div className="flex flex-col gap-2">
+          <div data-field className="flex flex-col gap-2">
             <Label htmlFor="mengantarEmail">
               Email akun Mengantar <span className="font-normal text-muted-foreground">(opsional)</span>
             </Label>
@@ -257,15 +308,22 @@ export function DaftarForm({
               id="mengantarEmail"
               name="mengantarEmail"
               type="email"
+              inputMode="email"
+              enterKeyHint="next"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="Sama dengan email login"
               autoComplete="off"
               className="h-11"
+              {...errorProps("mengantarEmail", fieldError)}
             />
-            <p className="text-xs text-muted-foreground">
+            <FieldErrorText id="mengantarEmail" error={fieldError} />
+            <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">
               Isi email berbeda bila email loginmu sudah terdaftar di Mengantar.
             </p>
           </div>
-          <div className="flex flex-col gap-2">
+          <div data-field className="flex flex-col gap-2">
             <Label htmlFor="signupCode">
               Kode <span className="font-normal text-muted-foreground">(opsional)</span>
             </Label>
@@ -275,6 +333,8 @@ export function DaftarForm({
               name="signupCode"
               autoComplete="off"
               autoCapitalize="characters"
+              autoCorrect="off"
+              enterKeyHint="next"
               spellCheck={false}
               maxLength={32}
               placeholder="Mis. MITRA-2026"
@@ -284,7 +344,7 @@ export function DaftarForm({
               aria-invalid={codeBad || undefined}
               aria-describedby="signupCode-hint"
             />
-            <p id="signupCode-hint" aria-live="polite" className={`text-xs ${codeBad ? "text-destructive" : "text-muted-foreground"}`}>
+            <p id="signupCode-hint" aria-live="polite" className={`text-[0.8125rem] lg:text-xs ${codeBad ? "text-destructive" : "text-muted-foreground"}`}>
               {!norm && !codeBad
                 ? "Punya kode referral atau kode dari tim TokoΦ? Masukkan di sini. Kosongkan bila tidak ada."
                 : codeBad
@@ -302,26 +362,27 @@ export function DaftarForm({
         </div>
 
         {/* ── ② owner profile ───────────────────────────────────────────────────────────────── */}
-        <div ref={step === 1 ? stepRef : undefined} className={step === 1 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
-          <div className="flex flex-col gap-2">
+        <div ref={step === 1 ? stepRef : undefined} data-step={1} onKeyDown={onStepEnter} className={step === 1 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
+          <div data-field className="flex flex-col gap-2">
             <Label htmlFor="ownerName">Nama lengkap</Label>
-            <Input id="ownerName" name="ownerName" required maxLength={60} placeholder="Nama lengkap Anda" autoComplete="name" className="h-11" />
+            <Input id="ownerName" name="ownerName" required maxLength={60} placeholder="Nama lengkap Anda" autoComplete="name" autoCapitalize="words" enterKeyHint="next" className="h-11" {...errorProps("ownerName", fieldError)} />
+            <FieldErrorText id="ownerName" error={fieldError} />
           </div>
-          <div className="flex flex-col gap-2">
+          <div data-field className="flex flex-col gap-2">
             <Label htmlFor="ownerPhone">WhatsApp</Label>
-            <Input id="ownerPhone" name="ownerPhone" type="tel" inputMode="numeric" placeholder="0812xxxxxxx" autoComplete="tel" className="h-11" />
-            <p className="text-xs text-muted-foreground">Dipakai kurir saat menjemput paket. Bisa diisi nanti.</p>
+            <Input id="ownerPhone" name="ownerPhone" type="tel" inputMode="tel" enterKeyHint="next" placeholder="0812xxxxxxx" autoComplete="tel" className="h-11" />
+            <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Dipakai kurir saat menjemput paket. Bisa diisi nanti.</p>
           </div>
         </div>
 
         {/* ── ③ pickup address ──────────────────────────────────────────────────────────────── */}
-        <div ref={step === 2 ? stepRef : undefined} className={step === 2 ? "flex flex-col gap-4 lg:grid lg:grid-cols-[9.5rem_1fr] lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
+        <div ref={step === 2 ? stepRef : undefined} data-step={2} onKeyDown={onStepEnter} className={step === 2 ? "flex flex-col gap-4 lg:grid lg:grid-cols-[9.5rem_1fr] lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
           <div className="flex flex-col gap-2 lg:col-span-2">
             <Label htmlFor="kecamatan-q">Kecamatan</Label>
             {kec ? (
-              <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-                <span className="flex items-center gap-2"><Check className="size-4 text-success" /> {kec.text}</span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setKec(null)}>Ganti</Button>
+              <div className="flex min-h-11 items-center justify-between gap-2 rounded-lg border bg-muted/40 py-1 pl-3 pr-1 text-sm">
+                <span className="flex items-center gap-2"><Check className="size-4 shrink-0 text-success" aria-hidden /> {kec.text}</span>
+                <Button type="button" variant="ghost" className="h-9 shrink-0 max-lg:h-11" onClick={() => setKec(null)}>Ganti</Button>
               </div>
             ) : (
               <>
@@ -332,9 +393,15 @@ export function DaftarForm({
                     onChange={(e) => setQ(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } }}
                     placeholder="Ketik nama kecamatan, mis. Gubeng"
+                    inputMode="search"
+                    enterKeyHint="search"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="h-11"
                   />
-                  <Button type="button" variant="outline" disabled={searching} onClick={doSearch}>
-                    {searching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+                  <Button type="button" variant="outline" className="size-11 shrink-0" disabled={searching} onClick={doSearch} aria-label="Cari kecamatan">
+                    {searching ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
                   </Button>
                 </div>
                 {/* ⚠️ `resolveArea` matches ONE term — a district name OR a city name, not both. A
@@ -342,7 +409,7 @@ export function DaftarForm({
                     teach that shape and a zero-result answer has to say what to do instead. Measured:
                     "Depok Sleman" → 0 results, "Sleman" → 17, "Gubeng" → 1. */}
                 {searched && results.length === 0 && !searching && (
-                  <p className="text-xs text-muted-foreground">
+                  <p role="status" className="text-[0.8125rem] text-muted-foreground lg:text-xs">
                     Tidak ditemukan. Coba <b>satu kata</b> saja — nama kecamatan (mis. “Gubeng”) atau nama kota (mis. “Sleman”).
                   </p>
                 )}
@@ -350,7 +417,7 @@ export function DaftarForm({
                   <ul className="max-h-44 overflow-auto rounded-lg border text-sm">
                     {results.map((r) => (
                       <li key={r.id}>
-                        <button type="button" className="w-full px-3 py-2 text-left hover:bg-muted" onClick={() => pickKecamatan(r)}>
+                        <button type="button" className="min-h-11 w-full px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none" onClick={() => pickKecamatan(r)}>
                           {r.text}
                         </button>
                       </li>
@@ -366,7 +433,7 @@ export function DaftarForm({
               <Label htmlFor="kelurahan">Kelurahan / desa</Label>
               <select
                 id="kelurahan"
-                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-base md:text-sm"
+                className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
                 value={kel}
                 onChange={(e) => pickKelurahan(e.target.value)}
               >
@@ -382,13 +449,13 @@ export function DaftarForm({
             <Label htmlFor="senderPostcode">Kode pos</Label>
             {/* Filled from the kelurahan and ALWAYS editable — the districts with no kelurahan data
                 have to be typed, and a locked field would strand exactly those sellers. */}
-            <Input id="senderPostcode" name="senderPostcode" inputMode="numeric" maxLength={5} placeholder="55281" value={postcode} onChange={(e) => setPostcode(e.target.value)} className="h-11 font-mono" />
+            <Input id="senderPostcode" name="senderPostcode" inputMode="numeric" enterKeyHint="next" autoComplete="postal-code" maxLength={5} placeholder="55281" value={postcode} onChange={(e) => setPostcode(e.target.value)} className="h-11 font-mono" />
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="senderAddress">Alamat lengkap</Label>
-            <Input id="senderAddress" name="senderAddress" placeholder="Jl. Melati No. 12, RT 03 / RW 05" autoComplete="street-address" className="h-11" />
-            <p className="text-xs text-muted-foreground">Titik jemput kurir. Bisa diisi nanti di Pengaturan → Pengiriman.</p>
+            <Input id="senderAddress" name="senderAddress" placeholder="Jl. Melati No. 12, RT 03 / RW 05" autoComplete="street-address" enterKeyHint="done" className="h-11" />
+            <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Titik jemput kurir. Bisa diisi nanti di Pengaturan → Pengiriman.</p>
           </div>
         </div>
 
@@ -398,15 +465,15 @@ export function DaftarForm({
         <input type="hidden" name="senderKecamatanName" value={kec?.text ?? ""} />
         <input type="hidden" name="senderKelurahanName" value={kel} />
 
-        {(state?.error || notice || stepError) && (
+        {(state?.error || notice) && (
           <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/8 px-3.5 py-2.5 text-sm text-destructive">
-            {state?.error ?? notice ?? stepError}
+            {state?.error ?? notice}
           </p>
         )}
 
         <div className="flex gap-2">
           {step > 0 && (
-            <Button type="button" variant="ghost" className="h-11" onClick={() => setStep((s) => s - 1)} disabled={pending}>Kembali</Button>
+            <Button type="button" variant="ghost" className="h-11" onClick={() => go(step - 1)} disabled={pending}>Kembali</Button>
           )}
           {step < STEPS.length - 1 ? (
             <>
@@ -422,6 +489,10 @@ export function DaftarForm({
           )}
         </div>
 
+        {/* Phone placement of the Google door (see above). It is a link, not a control of this form; it
+            lives inside `<form>` only so the consent sentence stays the first thing after `</form>`,
+            which `mengantar-consent.test.ts` pins. */}
+        {google && <div className="flex flex-col gap-4 lg:hidden">{divider}{google}</div>}
       </form>
 
       {/* Every path that creates the store — "Daftar dengan Google" on step ①, "Lewati" mid-way, "Selesai"
