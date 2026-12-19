@@ -39,7 +39,8 @@ const EXEMPT = ["apps/admin/components/theme/"] as const;
 describe("admin-system surfaces use semantic tokens (no raw Tailwind palette classes)", () => {
   it("the detector itself catches raw palette strings, ignores comments, and allows semantic tokens", () => {
     const orig = readFileSync(path.join(REPO_ROOT, "apps/super-admin/components/bits.tsx"), "utf8");
-    const mutated = orig.replace('variant: "warning"', 'variant: "warning", cls: "bg-amber-500/12 text-amber-700"');
+    // Anchor follows bits.tsx: since UI-BOARD P4 its badges map a state to a `tone`, not a Badge `variant`.
+    const mutated = orig.replace('tone: "warn"', 'tone: "warn", cls: "bg-amber-500/12 text-amber-700"');
     expect(mutated).not.toBe(orig);
     expect(rawPaletteClasses(textWithoutComments(mutated))).toEqual(["bg-amber-500", "text-amber-700"]);
 
