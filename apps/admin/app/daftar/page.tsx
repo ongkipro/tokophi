@@ -78,7 +78,7 @@ export default async function DaftarPage({ searchParams }: { searchParams: Promi
       footer={
         <>
           Sudah punya toko?{" "}
-          <Link href="/login" className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 hover:text-primary lg:inline lg:min-h-0">
             Masuk
           </Link>
         </>

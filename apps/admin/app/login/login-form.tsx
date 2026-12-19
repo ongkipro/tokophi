@@ -1,14 +1,14 @@
 "use client";
 import { useActionState, useState, useTransition, type FormEvent } from "react";
-import { Eye, EyeOff } from "lucide-react";
 import { signIn } from "@/lib/actions/auth";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { GoogleButton } from "@/app/daftar/google-button";
+import { FieldErrorText, PasswordInput, errorProps, firstInvalid, revealField, type FieldError } from "@/components/admin/front-door/field";
 
 export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: boolean; notice?: string; helpHref: string }) {
-  const [show, setShow] = useState(false);
+  const [fieldError, setFieldError] = useState<FieldError | null>(null);
   const [state, action, pending] = useActionState(signIn, {});
   const [, startTransition] = useTransition();
   // ⚠️ `onSubmit` + `startTransition`, NOT `<form action={action}>`. React 19 RESETS every uncontrolled
@@ -18,49 +18,48 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
   // from `onSubmit` keeps the values (native `required` validation still runs before `onSubmit`).
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // The form is `noValidate` so the message is ours (Indonesian, under the field) instead of the
+    // browser's bubble. The gate is unchanged: an invalid field still never reaches the action.
+    const invalid = firstInvalid(e.currentTarget);
+    if (invalid) {
+      setFieldError({ id: invalid.id, message: invalid.message });
+      revealField(invalid.id);
+      return;
+    }
     const data = new FormData(e.currentTarget);
     startTransition(() => action(data));
   };
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
+      <form onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4">
+        <div data-field className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
           {/* ⚠️ NO `defaultValue`. It pre-filled the seeded owner's address, so this page published
               half a working credential — and the seed genuinely creates that row on deploy, so it was
               not a placeholder. The `placeholder` is the right affordance: it shows the SHAPE without
               naming an account. Do not add it back "for dev convenience"; that is exactly the reason
               it was there. */}
-          <Input id="email" name="email" type="email" placeholder="nama@toko.id" required autoComplete="email" className="h-11" />
+          <Input id="email" name="email" type="email" inputMode="email" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@toko.id" required autoComplete="email" className="h-11" {...errorProps("email", fieldError)} />
+          <FieldErrorText id="email" error={fieldError} />
         </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-3">
+        <div data-field className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
             <Label htmlFor="password">Kata sandi</Label>
             {/* Akun Seller BELUM punya reset mandiri (FAQ Panduan) — tautan ini membawa ke jawaban yang
                 jujur, bukan ke tombol yang berpura-pura. Jangan ganti teksnya jadi "Lupa kata sandi"
                 sebelum alurnya ada. */}
-            <a href={helpHref} className="rounded-sm py-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <a href={helpHref} className="-my-2.5 inline-flex min-h-11 items-center rounded-sm text-[0.8125rem] font-medium text-muted-foreground lg:text-xs underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
               Butuh bantuan masuk?
             </a>
           </div>
-          <div className="relative">
-            <Input id="password" name="password" type={show ? "text" : "password"} required autoComplete="current-password" className="h-11 pr-11" />
-            <button
-              type="button"
-              onClick={() => setShow((v) => !v)}
-              aria-pressed={show}
-              aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
-            >
-              {show ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-            </button>
-          </div>
+          <PasswordInput id="password" name="password" required enterKeyHint="go" autoComplete="current-password" {...errorProps("password", fieldError)} />
+          <FieldErrorText id="password" error={fieldError} />
         </div>
         {state?.need2fa && (
           <div className="flex flex-col gap-2">
             <Label htmlFor="code">Kode autentikasi (2FA)</Label>
-            <Input id="code" name="code" inputMode="numeric" maxLength={6} placeholder="000000" autoFocus autoComplete="one-time-code" className="font-mono tracking-widest" />
-            <p className="text-xs text-muted-foreground">Masukkan 6 digit dari aplikasi authenticator Anda.</p>
+            <Input id="code" name="code" inputMode="numeric" enterKeyHint="go" maxLength={6} placeholder="000000" autoFocus autoComplete="one-time-code" className="h-11 font-mono tracking-widest" />
+            <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Masukkan 6 digit dari aplikasi authenticator Anda.</p>
           </div>
         )}
         {/* Galat diberi permukaannya sendiri, bukan sebaris teks merah yang mengambang: pada layar
