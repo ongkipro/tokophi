@@ -412,8 +412,8 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>No. PO</TableHead>
-                <TableHead>Pemasok</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Pemasok</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Item</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="hidden md:table-cell">Estimasi tiba</TableHead>
@@ -426,9 +426,14 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
                 const eta = etaLabel(po.etaDays);
                 return (
                   <TableRow key={po.id}>
-                    <TableCell className="font-mono text-sm font-medium tabular-nums">{po.id}</TableCell>
-                    <TableCell className="font-medium">{po.supplier}</TableCell>
-                    <TableCell><StatusBadge status={po.status} /></TableCell>
+                    <TableCell className="font-mono text-sm font-medium tabular-nums">
+                      {po.id}
+                      {/* Phones: Pemasok and Status ride under the PO number (the table was 566px on 390). */}
+                      <div className="mt-0.5 font-sans text-xs font-normal whitespace-normal text-muted-foreground sm:hidden">{po.supplier}</div>
+                      <div className="mt-1 font-sans sm:hidden"><StatusBadge status={po.status} /></div>
+                    </TableCell>
+                    <TableCell className="hidden font-medium sm:table-cell">{po.supplier}</TableCell>
+                    <TableCell className="hidden sm:table-cell"><StatusBadge status={po.status} /></TableCell>
                     <TableCell className="hidden text-right tabular-nums text-muted-foreground sm:table-cell">{num(po.items)}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{IDR(po.total)}</TableCell>
                     <TableCell className="hidden md:table-cell">

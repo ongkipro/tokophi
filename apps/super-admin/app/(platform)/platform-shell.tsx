@@ -144,7 +144,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
       {/* STICKY + viewport-tall (owner 2026-11-16: "sidebar menu biar tidak ikut ke scroll"). It was a
           plain flex child of a `min-h-screen` row, so it grew to the PAGE height (2,575 px on the
           dashboard) and scrolled away with it. Now it is pinned and only its own nav list scrolls. */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start lg:flex">
         <div className="flex h-16 shrink-0 items-center px-5">
           {/* Ubin + ikon `Store` dibuang — lihat `@tokophi/ui/brand-wordmark`. Φ-nya sudah tanda
               merknya; ikon generik di sebelahnya cuma memperebutkan perhatian dengan nama produk. */}
@@ -166,15 +166,15 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
       </aside>
 
       {/* Main column: one white rounded panel on the sidebar tone (Volum admin "inset" concept, same as Seller). */}
-      <div className="flex min-w-0 flex-1 flex-col bg-canvas md:my-2 md:mr-2 md:overflow-clip md:rounded-lg">
+      <div className="flex min-w-0 flex-1 flex-col bg-canvas lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg">
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-canvas/80 px-4 backdrop-blur-md sm:px-6">
-          {/* Mobile drawer — the sidebar is `hidden md:flex`, and until 2026-09-11 nothing replaced it
+          {/* Mobile drawer — the sidebar is `hidden lg:flex` (was md until 2026-12-19: at 768 it left tables 456px, the Seller shell switches at lg too), and until 2026-09-11 nothing replaced it
               below `md`: an operator on a phone had a header, a page, and no way to reach any other
               page. CONTROLLED so a nav tap closes it (see `NavLinks`). */}
           <Sheet open={mobileMenu} onOpenChange={setMobileMenu}>
             <SheetTrigger
               render={
-                <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Menu">
+                <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Menu">
                   <Menu className="size-5" />
                 </Button>
               }

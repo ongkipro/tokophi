@@ -461,7 +461,10 @@ export default async function PlatformDashboard() {
                       {recentInvoices.map((inv) => (
                         <tr key={inv.id} className="transition-colors hover:bg-muted/60">
                           <td className="rounded-l-md px-2 py-2 font-mono text-xs">{inv.id}</td>
-                          <td className="max-w-[12rem] truncate px-2 py-2 font-medium">{inv.store}</td>
+                          {/* max-width is ignored on a table cell and `truncate` made the name's full width the
+                              column's minimum (table 463px in a 429px card at 1024); a one-line
+                              clamp that may wrap lets the column shrink. */}
+                          <td className="px-2 py-2 font-medium"><span className="line-clamp-1 wrap-anywhere" title={inv.store}>{inv.store}</span></td>
                           <td className="px-2 py-2 text-right tabular-nums">{IDR(inv.amount)}</td>
                           <td className="px-2 py-2">
                             <InvoiceBadge status={inv.status} />

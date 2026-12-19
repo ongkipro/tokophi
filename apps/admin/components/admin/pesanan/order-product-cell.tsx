@@ -26,7 +26,7 @@ export function OrderProductCell({ lines, lineCount, href }: { lines: OrderListL
         ) : (
           <div className="line-clamp-1 whitespace-normal break-words text-sm font-medium" title={first.title}>{first.title}</div>
         )}
-        <div className="truncate text-xs tabular-nums text-muted-foreground">{meta}</div>
+        <div className="line-clamp-1 text-xs whitespace-normal tabular-nums text-muted-foreground">{meta}</div>
       </div>
     </div>
   );

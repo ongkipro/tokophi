@@ -20,8 +20,7 @@ import {
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
-import { Badge } from "@tokophi/ui/badge";
-import { Separator } from "@tokophi/ui/separator";
+import { DiscountStatusCell } from "@/components/admin/diskon/discount-status";
 import { IDR, num } from "@tokophi/lib/format";
 import { type Discount, type DiscountType } from "@/lib/types/domain";
 
@@ -42,32 +41,6 @@ const TYPE_OPTIONS: {
 // voucher showed "Aktif" and one Simpan re-armed it. RAMADHAN15 (15% off, 890/900 used) was one click
 // from being live again, forever.
 type EditableStatus = "aktif" | "terjadwal" | "nonaktif";
-
-const STATUS_META: Record<
-  Discount["status"],
-  { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }
-> = {
-  aktif: {
-    label: "Aktif",
-    variant: "success",
-  },
-  terjadwal: {
-    label: "Terjadwal",
-    variant: "info",
-  },
-  habis: {
-    label: "Kuota habis",
-    variant: "warning",
-  },
-  nonaktif: {
-    label: "Nonaktif",
-    variant: "secondary",
-  },
-  kadaluarsa: {
-    label: "Kadaluarsa",
-    variant: "secondary",
-  },
-};
 
 function randomCode() {
   const words = ["HEMAT", "PROMO", "GAJIAN", "FLASH", "SPESIAL", "MERDEKA"];
@@ -100,13 +73,14 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
     // "0" made a never-expiring voucher read as "berakhir dalam 0 hari" and re-saved it as one; and
     // for an ALREADY-expired voucher (negative days) `Math.max(0, …)` also produced "0", so pressing
     // Simpan on it wrote `ends_at: NULL` and resurrected it permanently.
-    discount?.endsInDays == null ? "" : String(Math.max(0, discount.endsInDays)),
+    // An EXPIRED voucher seeds blank too: on an update a blank period leaves `ends_at` alone
+    // (`fields()` in lib/actions/discounts.ts), which is what "0" did as well, but "0" read as
+    // "berakhir dalam 0 hari" on a voucher that ended weeks ago.
+    discount?.endsInDays == null || discount.status === "kadaluarsa" ? "" : String(Math.max(0, discount.endsInDays)),
   );
+  const expired = discount?.status === "kadaluarsa";
+  const quotaFull = discount?.status === "habis" && (Number(limit) || 0) <= discount.used;
 
-  // Preview status: expired discounts stay expired in the header badge.
-  const displayStatus: Discount["status"] =
-    discount?.status === "kadaluarsa" ? "kadaluarsa" : status;
-  const statusMeta = STATUS_META[displayStatus];
 
   const numericValue = Number(value) || 0;
   const previewValue =
@@ -191,7 +165,9 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
             <h1 className="font-mono text-lg font-semibold tracking-tight">
               {topBarTitle}
             </h1>
-            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+            {/* The SAVED state, as the list shows it (kadaluarsa and habis are derived on the server and the
+                toggle below cannot express them, so a live preview from the toggle said "Aktif"). */}
+            {discount && <DiscountStatusCell status={discount.status} />}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -227,7 +203,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
         {/* MAIN column */}
         <div className="flex flex-col gap-4 lg:col-span-2">
           <Card>
-            <CardContent className="flex flex-col gap-4">
+            <CardContent className="flex flex-col gap-5">
               {/* Kode */}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="kode">Kode diskon</Label>
@@ -251,8 +227,6 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
                   </Button>
                 </div>
               </div>
-
-              <Separator />
 
               {/* Tipe */}
               <div className="flex flex-col gap-2">
@@ -341,7 +315,13 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
               <p className="text-xs text-muted-foreground">
                 {period
                   ? `Diskon berakhir dalam ${num(Number(period))} hari.`
-                  : "Kosongkan untuk diskon tanpa batas waktu."}
+                  : expired
+                    ? discount?.endsInDays
+                      ? `Sudah berakhir ${num(Math.abs(discount.endsInDays))} hari lalu. Isi jumlah hari untuk memakainya lagi.`
+                      : "Sudah berakhir hari ini. Isi jumlah hari untuk memakainya lagi."
+                    : isEdit && discount?.endsInDays != null
+                      ? "Kosongkan untuk mempertahankan tanggal berakhir saat ini."
+                      : "Kosongkan untuk diskon tanpa batas waktu."}
               </p>
             </CardContent>
           </Card>
@@ -405,6 +385,10 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
               <p className="text-xs text-muted-foreground tabular-nums">
                 {status === "nonaktif"
                   ? "Dimatikan. Tidak muncul di halaman promo dan ditolak di checkout, apa pun tanggalnya."
+                  : status === "aktif" && expired && !period
+                  ? "Kadaluarsa. Isi Periode agar kode bisa dipakai lagi."
+                  : status === "aktif" && quotaFull
+                  ? `Kuota habis (${num(discount?.used ?? 0)} terpakai). Naikkan Batas penggunaan agar bisa dipakai lagi.`
                   : status === "aktif"
                   ? "Langsung dapat digunakan pelanggan setelah disimpan."
                   : `Mulai berlaku ${num(Math.max(1, Number(startsIn) || 1))} hari lagi.`}

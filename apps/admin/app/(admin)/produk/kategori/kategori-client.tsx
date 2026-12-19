@@ -184,8 +184,8 @@ export function KategoriClient({ collections, storefrontBase }: { collections: C
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[40%] px-4">Kategori</TableHead>
-                <TableHead className="px-4 text-right">Jumlah produk</TableHead>
+                <TableHead className="px-4 sm:w-[40%]">Kategori</TableHead>
+                <TableHead className="hidden px-4 text-right sm:table-cell">Jumlah produk</TableHead>
                 <TableHead className="hidden px-4 sm:table-cell">Tipe</TableHead>
                 <TableHead className="px-4">Status</TableHead>
                 <TableHead className="w-12 px-4" />
@@ -204,19 +204,21 @@ export function KategoriClient({ collections, storefrontBase }: { collections: C
                       <div className="min-w-0 flex-1">
                         <Link
                           href={`/produk/kategori/${c.id}`}
-                          className="line-clamp-2 max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="block max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           title={c.name}
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {c.name}
-                        </Link>
-                        <p className="text-xs text-muted-foreground sm:hidden">
-                          {c.type === "otomatis" ? "Otomatis" : "Manual"}
+                      {/* Clamp on the inner span: on the link itself the 44px tap padding showed the clipped third line over the caption (F7 part 2). */}
+                      <span className="line-clamp-2">{c.name}</span>
+                    </Link>
+                        <p className="text-xs whitespace-normal text-muted-foreground sm:hidden">
+                          {/* Phones: the count column is hidden (it pushed Status off a 390 screen), so it rides here. */}
+                          {c.type === "otomatis" ? "Otomatis" : "Manual"} · <span className="tabular-nums">{num(c.products)}</span> produk
                         </p>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-right tabular-nums">
+                  <TableCell className="hidden px-4 py-3.5 text-right tabular-nums sm:table-cell">
                     <span className="font-medium">{num(c.products)}</span>
                     <span className="ml-1 text-xs text-muted-foreground">produk</span>
                   </TableCell>

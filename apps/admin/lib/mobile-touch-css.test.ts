@@ -27,7 +27,17 @@ describe("seller phone touch targets", () => {
 
 // Row title links in the card layouts are bare text links (20px tall). Padding grows the tap zone to 44px
 // and the negative margin cancels it, so the card does not get taller. Below md only.
+const TAP_LINK = /"block\s+max-md:-my-3\s+max-md:py-3\b[^"]*"[\s\S]{0,600}?<\s*span\s+className\s*=\s*"line-clamp-2"/;
+const CLAMP_ON_PADDED_LINK = /"line-clamp-2\s+max-md:-my-3\s+max-md:py-3\b/;
 describe("seller row title links", () => {
+  it("self-check: the old clamp-on-link form fails, the inner-span form passes", () => {
+    const oldForm = `<Link className="line-clamp-2 max-md:-my-3 max-md:py-3 font-medium" title={p.name}>{p.name}</Link>`;
+    const newForm = `<Link className="block max-md:-my-3 max-md:py-3 font-medium" title={p.name}>\n<span className="line-clamp-2">{p.name}</span></Link>`;
+    expect(oldForm).not.toMatch(TAP_LINK);
+    expect(oldForm).toMatch(CLAMP_ON_PADDED_LINK);
+    expect(newForm).toMatch(TAP_LINK);
+    expect(newForm).not.toMatch(CLAMP_ON_PADDED_LINK);
+  });
   const files = [
     "app/(admin)/produk/inventori/inventori-client.tsx",
     "app/(admin)/produk/kategori/kategori-client.tsx",
@@ -37,7 +47,10 @@ describe("seller row title links", () => {
   for (const f of files) {
     it(`${f} keeps a 44px tap zone for its title link`, () => {
       const src = textWithoutComments(readFileSync(join(__dirname, "..", f), "utf8"));
-      expect(src).toMatch(/"line-clamp-2\s+max-md:-my-3\s+max-md:py-3\b/);
+      expect(src).toMatch(TAP_LINK);
+      // The clamp must NOT sit on the padded link: there the bottom padding showed the clipped third
+      // line over the caption below (Inventori at 390, 2026-12-19). It goes on the inner span.
+      expect(src).not.toMatch(CLAMP_ON_PADDED_LINK);
     });
   }
 });

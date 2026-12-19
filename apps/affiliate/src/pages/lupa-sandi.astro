@@ -29,7 +29,7 @@ if (enabled && Astro.request.method === "POST") {
   else error = r.error;
 }
 ---
-<FrontDoor title="Lupa kata sandi" heading="Lupa kata sandi" lead="Masukkan email akun affiliate Anda. Kami kirim link untuk membuat kata sandi baru." side="right">
+<FrontDoor title="Lupa kata sandi" heading="Lupa kata sandi" lead={enabled ? "Masukkan email akun affiliate Anda. Kami kirim link untuk membuat kata sandi baru." : "Reset kata sandi lewat email belum aktif. Minta kata sandi sementara ke tim TokoΦ."} side="right">
         {!enabled ? (
           <p class="text-sm text-muted-foreground">
             Hubungi <a class="font-medium text-foreground underline underline-offset-4 wrap-anywhere" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Lupa kata sandi Affiliate TokoΦ")}`}>{SUPPORT_EMAIL}</a> dari email akun Anda untuk meminta kata sandi sementara.

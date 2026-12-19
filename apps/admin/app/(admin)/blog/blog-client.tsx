@@ -243,13 +243,14 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
                   <TableCell className="max-w-sm py-3.5 pl-4 md:w-[34%] md:px-4">
                     <Link
                       href={`/blog/${p.id}`}
-                      className="line-clamp-2 max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="block max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       title={p.title}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {p.title}
+                      {/* Clamp on the inner span: on the link itself the 44px tap padding showed the clipped third line over the caption (F7 part 2). */}
+                      <span className="line-clamp-2">{p.title}</span>
                     </Link>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                    <p className="mt-1 line-clamp-1 text-xs whitespace-normal break-all text-muted-foreground">
                       <span className="md:hidden">{p.blog} · {p.author} · {daysAgoLabel(p.publishedDaysAgo)}</span>
                       <span className="hidden md:inline">{p.excerpt}</span>
                     </p>

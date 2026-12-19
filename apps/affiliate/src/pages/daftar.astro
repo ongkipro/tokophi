@@ -38,29 +38,30 @@ const firstInvalid = (["name", "email", "phone", "password"] as const).find((k) 
 const signinHref = next === "/" ? "/masuk" : `/masuk?next=${encodeURIComponent(next)}`;
 ---
 <FrontDoor title="Daftar" heading="Daftar jadi affiliate" lead="Setelah membuat akun, pilih toko yang ingin Anda promosikan dan ajukan pendaftaran." side="left">
-        <form method="post" novalidate class="flex flex-col gap-4">
+        <form method="post" novalidate class="flex flex-col gap-3.5 lg:gap-4">
           {errors.form && <Alert variant="destructive"><AlertTitle>{errors.form}</AlertTitle></Alert>}
           {firstInvalid && !errors.form && <Alert variant="destructive"><AlertTitle>Periksa lagi isian yang ditandai di bawah.</AlertTitle></Alert>}
           <input type="hidden" name="next" value={next} />
-          <div class="flex min-w-0 flex-col gap-2">
+          <div class="flex min-w-0 flex-col gap-1.5 lg:gap-2">
             <Label htmlFor="name">Nama lengkap</Label>
-            <Input id="name" name="name" autoComplete="name" autoCapitalize="words" required maxLength={80} defaultValue={values.name} autoFocus={firstInvalid === "name"} className="h-11" aria-invalid={!!errors.name} aria-describedby={err("name")} />
+            <Input id="name" name="name" autoComplete="name" autoCapitalize="words" required maxLength={80} placeholder="Nama lengkap Anda" defaultValue={values.name} autoFocus={firstInvalid === "name"} className="h-11" aria-invalid={!!errors.name} aria-describedby={err("name")} />
             {errors.name && <p class="text-sm text-destructive" id="name-err">{errors.name}</p>}
           </div>
-          <div class="flex min-w-0 flex-col gap-2">
+          <div class="flex min-w-0 flex-col gap-1.5 lg:gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required defaultValue={values.email} autoFocus={firstInvalid === "email"} className="h-11" aria-invalid={!!errors.email} aria-describedby={err("email")} />
+            <Input id="email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required placeholder="mis. nama@email.com" defaultValue={values.email} autoFocus={firstInvalid === "email"} className="h-11" aria-invalid={!!errors.email} aria-describedby={err("email")} />
             {errors.email && <p class="text-sm text-destructive" id="email-err">{errors.email}</p>}
           </div>
-          <div class="flex min-w-0 flex-col gap-2">
+          <div class="flex min-w-0 flex-col gap-1.5 lg:gap-2">
             <Label htmlFor="phone">Nomor WhatsApp</Label>
             <Input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder="0812 3456 7890" defaultValue={values.phone} autoFocus={firstInvalid === "phone"} className="h-11" aria-invalid={!!errors.phone} aria-describedby={desc(err("phone"), "phone-help")} />
             {errors.phone && <p class="text-sm text-destructive" id="phone-err">{errors.phone}</p>}
-            <p class="text-sm text-muted-foreground" id="phone-help">Seller menerima nomor ini saat Anda mendaftar ke tokonya.</p>
+            <p class="text-sm text-muted-foreground" id="phone-help">Dibagikan ke Seller toko yang Anda daftari.</p>
           </div>
-          <div class="flex min-w-0 flex-col gap-2">
-            <PasswordField id="password" name="password" label="Kata sandi" autocomplete="new-password" minlength={PASSWORD_MIN} error={errors.password} describedBy="pw-help" autofocus={firstInvalid === "password"}>
-              <p class="text-sm text-muted-foreground" id="pw-help">Minimal {PASSWORD_MIN} karakter.</p>
+          <div class="flex min-w-0 flex-col gap-1.5 lg:gap-2">
+            <PasswordField id="password" name="password" label="Kata sandi" autocomplete="new-password" minlength={PASSWORD_MIN} error={errors.password} describedBy="pw-help" autofocus={firstInvalid === "password"} placeholder="Buat kata sandi">
+              {/* On the label row, not a line under the field: one row less, so the whole form fits one phone screen. */}
+              <span slot="aside" class="text-sm text-muted-foreground" id="pw-help">Min. {PASSWORD_MIN} karakter</span>
             </PasswordField>
           </div>
           <Button type="submit" className="min-h-11">Buat akun</Button>
