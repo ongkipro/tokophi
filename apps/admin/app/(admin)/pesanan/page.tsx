@@ -1,11 +1,12 @@
 import {
+  getOrderBoard,
   getOrderList,
   type OrderSearchField,
   type OrderTab,
   ORDER_TABS,
   ORDER_SEARCH_FIELDS,
 } from "@/lib/data/orders";
-import { PAYMENT_METHODS } from "@/components/admin/pesanan/order-list-types";
+import { ORDER_VIEWS, PAYMENT_METHODS, type OrderView } from "@/components/admin/pesanan/order-list-types";
 import { getReturnsByCourier } from "@/lib/data/returns";
 import { PesananClient } from "./pesanan-client";
 
@@ -38,14 +39,23 @@ export default async function PesananPage({ searchParams }: { searchParams: Prom
   const method = methodParam && PAYMENT_METHODS.includes(methodParam) ? methodParam : "";
   const page = Math.max(1, Number(one(sp.page)) || 1);
 
-  const [list, returns] = await Promise.all([
+  // `?view=` is validated like every parameter above; anything else is the table, so every existing
+  // link (sidebar, dashboard, bookmarks) keeps opening what it always opened.
+  const viewParam = one(sp.view) as OrderView;
+  const view: OrderView = ORDER_VIEWS.includes(viewParam) ? viewParam : "tabel";
+
+  // The list read still runs on the board views: it owns the tab counts and the filter options.
+  const [list, returns, board] = await Promise.all([
     getOrderList({ tab, field, q, courier, method, page, pageSize: PAGE_SIZE }),
     getReturnsByCourier(),
+    view === "tabel" ? null : getOrderBoard({ tab, field, q, courier, method }),
   ]);
 
   return (
     <PesananClient
       list={list}
+      view={view}
+      board={board}
       tab={tab}
       filters={{ field, q, courier, method }}
       returns={returns.byCourier}

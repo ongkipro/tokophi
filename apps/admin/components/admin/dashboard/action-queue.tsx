@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Check, ChevronRight, Truck, ShoppingBag, PackageX, Star, LifeBuoy, Wallet, Landmark, type LucideIcon } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@tokophi/ui/card";
+import { ArrowRight, ChevronRight, Truck, ShoppingBag, PackageX, Star, LifeBuoy, Wallet, Landmark, type LucideIcon } from "lucide-react";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { Widget } from "@tokophi/ui/admin/widget";
 import { cn } from "@tokophi/ui/lib/utils";
 import { IDR, num } from "@tokophi/lib/format";
 import type { QueueItem, QueueTone, StuckMoney } from "@/lib/data/dashboard";
@@ -42,9 +43,7 @@ function Row({ item }: { item: QueueItem }) {
         <div className="text-xs text-muted-foreground tabular-nums sm:truncate">{clear ? item.done : item.hint}</div>
       </div>
       {clear ? (
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-success">
-          <Check aria-hidden className="size-3.5" /> Beres
-        </span>
+        <StatusCell tone="good" weight="soft" className="shrink-0">Beres</StatusCell>
       ) : (
         <span className="shrink-0 text-xl font-semibold tabular-nums">{num(item.count)}</span>
       )}
@@ -58,17 +57,19 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
   // What needs a hand first; finished rows sink. Stable within each half, so the order is predictable.
   const sorted = [...items.filter((i) => i.count > 0), ...items.filter((i) => i.count === 0)];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Antrian Kerja</CardTitle>
-        {/* tabular-nums: the total drops as the seller works through the queue. */}
-        <CardDescription className="tabular-nums">
+    <Widget
+      id="antrian-kerja"
+      title="Antrian Kerja"
+      // tabular-nums: the total drops as the seller works through the queue.
+      note={
+        <span className="tabular-nums">
           {total === 0
             ? "Semua beres — tidak ada yang perlu dikerjakan sekarang."
             : `${num(total)} hal perlu ditindaklanjuti sekarang.`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        </span>
+      }
+      bodyClassName="space-y-2"
+    >
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {sorted.map((i) => <Row key={i.key} item={i} />)}
         </div>
@@ -76,7 +77,7 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
         {stuck.orders > 0 && (
           <Link
             href="/pesanan?tab=perlu_dikirim"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-3 py-2.5 text-sm tabular-nums transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-3 py-2.5 text-sm tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span className="font-semibold">{IDR(stuck.value)}</span>
             <span className="text-muted-foreground">
@@ -85,7 +86,6 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
             <ArrowRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />
           </Link>
         )}
-      </CardContent>
-    </Card>
+    </Widget>
   );
 }

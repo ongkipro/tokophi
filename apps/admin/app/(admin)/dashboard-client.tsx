@@ -3,7 +3,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { Download, Truck, Landmark, ArrowRight, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { Alert } from "@tokophi/ui/alert";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardAction } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { DateRangeSwitcher } from "@/components/admin/date-range-switcher";
 import { SalesChart } from "@/components/admin/sales-chart";
@@ -113,7 +112,7 @@ export function DashboardClient({
             className="gap-2"
             onClick={() => exportCsv("produk-terlaris", [...products].sort((a, b) => b.unitsSold - a.unitsSold).slice(0, 20).map((p) => ({ Produk: p.name, Kategori: p.category, Terjual: p.unitsSold, Harga: p.price, Stok: p.stock })))}
           >
-            <Download className="size-4" /> Ekspor
+            <Download className="size-4" aria-hidden /> Ekspor
           </Button>
         </div>
       </div>
@@ -158,82 +157,74 @@ export function DashboardClient({
 
       {/* chart + live activity — these follow the range switcher */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div>
-              <CardTitle>Grafik Penjualan · {rangeLabel(range)}</CardTitle>
-              {/* ⚠️ EVERY FIGURE ON THIS LINE IS REWRITTEN BY THE RANGE SWITCHER, and it was the
-                  widest re-flow on the dashboard: measured 1440px 2026-08-06, 71,67px between an
-                  all-1 and an all-8 rendering, so each of the four `·` separators landed somewhere
-                  new on every click. tabular-nums pins them.
-                  ⚠️ `share()`, not `toFixed(1)`. Konversi is a part of a whole, and the local copy
-                  printed an ASCII decimal POINT — "konversi 0.0%" — in an id-ID panel where every
-                  other number on the same line carries a comma. It is not `pct()` either: that one
-                  stamps a sign, and this figure is not a change. */}
-              <CardDescription className="tabular-nums">
-                {IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}
-              </CardDescription>
-            </div>
-            <CardAction className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
+        {/* ⚠️ EVERY FIGURE IN THE NOTE IS REWRITTEN BY THE RANGE SWITCHER, and it was the widest
+            re-flow on the dashboard (measured 1440px 2026-08-06: 71,67px between an all-1 and an all-8
+            rendering). tabular-nums pins it.
+            ⚠️ `share()`, not `toFixed(1)`, for Konversi below: it is a part of a whole, and the local
+            copy printed an ASCII decimal POINT in an id-ID panel. It is not `pct()` either: that one
+            stamps a sign, and this figure is not a change. */}
+        <Widget
+          id="grafik-penjualan"
+          title={`Grafik Penjualan · ${rangeLabel(range)}`}
+          note={<span className="tabular-nums">{IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}</span>}
+          action={
+            <div className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
               <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[var(--chart-1)]" /> Periode ini</span>
-              <span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t-2 border-dashed border-muted-foreground" /> Periode lalu</span>
-            </CardAction>
-          </CardHeader>
-          {/* The row stretches to the activity feed beside it; the chart takes that height instead of leaving a blank band under a fixed 300px plot. */}
+              {/* A dashed key drawn as a background, not a border: it is a swatch, not a rule. */}
+              <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-[repeating-linear-gradient(90deg,var(--muted-foreground)_0_4px,transparent_4px_7px)]" /> Periode lalu</span>
+            </div>
+          }
+          className="lg:col-span-2"
+          bodyClassName="flex flex-1 flex-col gap-4 lg:min-h-0"
+        >
           {/* The four figures a seller centre keeps beside the sales curve (orders, basket size, visits,
-              conversion). They follow the range switcher, like the chart. Sales itself is the line
+              conversion). They follow the range switcher, like the chart. Sales itself is the note
               above and the tiles on top, so it is not repeated here. */}
-          <CardContent>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4" data-range-stats>
-              <RangeStat label="Pesanan" value={num(s.orders.value)} delta={s.orders.delta} />
-              <RangeStat label="Rata-rata pesanan" value={s.orders.value ? IDR(Math.round(s.aov.value), { compact: true }) : NO_FIGURE} delta={s.orders.value ? s.aov.delta : null} />
-              <RangeStat label="Pengunjung" value={visits ? num(visits.value) : NO_FIGURE} delta={visits ? visits.delta : null} />
-              <RangeStat label="Konversi" value={conversion && visits?.value ? share(conversion.value) : NO_FIGURE} delta={conversion && visits?.value ? conversion.delta : null} />
-            </dl>
-          </CardContent>
-          <CardContent className="lg:min-h-0 lg:flex-1"><SalesChart points={points} fill /></CardContent>
-        </Card>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-range-stats>
+            <RangeStat label="Pesanan" value={num(s.orders.value)} delta={s.orders.delta} />
+            <RangeStat label="Rata-rata pesanan" value={s.orders.value ? IDR(Math.round(s.aov.value), { compact: true }) : NO_FIGURE} delta={s.orders.value ? s.aov.delta : null} />
+            <RangeStat label="Pengunjung" value={visits ? num(visits.value) : NO_FIGURE} delta={visits ? visits.delta : null} />
+            <RangeStat label="Konversi" value={conversion && visits?.value ? share(conversion.value) : NO_FIGURE} delta={conversion && visits?.value ? conversion.delta : null} />
+          </dl>
+          {/* The row stretches to the activity feed beside it; the chart takes that height instead of leaving a blank band under a fixed 300px plot. */}
+          <div className="lg:min-h-0 lg:flex-1"><SalesChart points={points} fill /></div>
+        </Widget>
 
-        <Card className="lg:col-span-1">
-          <CardHeader><CardTitle>Aktivitas Langsung</CardTitle></CardHeader>
-          <CardContent><LiveActivity items={getActivities(activities)} /></CardContent>
-        </Card>
+        <Widget id="aktivitas-langsung" title="Aktivitas Langsung" className="lg:col-span-1">
+          <LiveActivity items={getActivities(activities)} />
+        </Widget>
       </div>
 
       {/* orders + top products */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Pesanan Terbaru</CardTitle>
-            <CardAction>
-              <Button variant="ghost" size="sm" className="gap-1" nativeButton={false} render={<Link href="/pesanan" />}>
-                Lihat semua <ArrowRight aria-hidden className="size-4" />
-              </Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="px-2"><RecentOrders orders={getRecentOrders(orders, 6)} /></CardContent>
-        </Card>
+        <Widget
+          id="pesanan-terbaru"
+          title="Pesanan Terbaru"
+          className="lg:col-span-2"
+          bodyClassName="-mx-2"
+          action={
+            <Button variant="ghost" size="sm" className="gap-1" nativeButton={false} render={<Link href="/pesanan" />}>
+              Lihat semua <ArrowRight aria-hidden className="size-4" />
+            </Button>
+          }
+        >
+          <RecentOrders orders={getRecentOrders(orders, 6)} />
+        </Widget>
 
-        <Card className="lg:col-span-1">
-          <CardHeader><CardTitle>Produk Terlaris</CardTitle><CardDescription>{rangeLabel(range)}</CardDescription></CardHeader>
-          <CardContent>
-            {topProducts.length
-              ? <TopProducts items={topProducts} />
-              : <p className="py-8 text-center text-sm text-muted-foreground">Belum ada penjualan pada periode ini.</p>}
-          </CardContent>
-        </Card>
+        <Widget id="produk-terlaris" title="Produk Terlaris" note={rangeLabel(range)} className="lg:col-span-1">
+          {topProducts.length
+            ? <TopProducts items={topProducts} />
+            : <p className="py-8 text-center text-sm text-muted-foreground">Belum ada penjualan pada periode ini.</p>}
+        </Widget>
       </div>
 
       {/* channels + status + returns */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader><CardTitle>Sumber Penjualan</CardTitle><CardDescription>{rangeLabel(range)}</CardDescription></CardHeader>
-          <CardContent>
-            {channelSlices.length
-              ? <ChannelChart data={channelSlices} />
-              : <p className="py-8 text-center text-sm text-muted-foreground">Belum ada pesanan pada periode ini.</p>}
-          </CardContent>
-        </Card>
+        <Widget id="sumber-penjualan" title="Sumber Penjualan" note={rangeLabel(range)}>
+          {channelSlices.length
+            ? <ChannelChart data={channelSlices} />
+            : <p className="py-8 text-center text-sm text-muted-foreground">Belum ada pesanan pada periode ini.</p>}
+        </Widget>
 
         <Widget id="status-pesanan" title="Status Pesanan" note={`Seluruh pesanan · ${num(orderTotals.total)}`}>
           {/* Each state is a segment AND a legend row; a row links to the tab that lists exactly that
@@ -266,7 +257,7 @@ export function DashboardClient({
  */
 function RangeStat({ label, value, delta }: { label: string; value: string; delta: number | null }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
       <dt className="truncate text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-2 tabular-nums">
         <span className="text-lg font-semibold tracking-tight">{value}</span>

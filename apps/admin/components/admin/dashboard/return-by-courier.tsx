@@ -1,6 +1,6 @@
 import { courierName } from "@tokophi/lib/couriers";
 import { ShieldCheck, TriangleAlert } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@tokophi/ui/card";
+import { Widget } from "@tokophi/ui/admin/widget";
 import { cn } from "@tokophi/ui/lib/utils";
 import { num, share } from "@tokophi/lib/format";
 import type { ReturnSummary } from "@/lib/data/dashboard";
@@ -40,16 +40,12 @@ export const unattributedNote = (n: number) =>
 
 export function ReturnByCourier({ returns: r }: { returns: ReturnSummary }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Retur per Kurir</CardTitle>
-        <CardDescription>
-          {r.codShipped > 0
-            ? "Bandingkan retur COD vs non-COD"
-            : "Dari paket yang sudah dikirim"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <Widget
+      id="retur-per-kurir"
+      title="Retur per Kurir"
+      note={r.codShipped > 0 ? "Bandingkan retur COD vs non-COD" : "Dari paket yang sudah dikirim"}
+      bodyClassName="space-y-3"
+    >
         {r.byCourier.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
             {r.unattributed > 0 ? "Belum ada paket dengan data kurir yang dikirim." : "Belum ada paket yang dikirim."}
@@ -98,7 +94,6 @@ export function ReturnByCourier({ returns: r }: { returns: ReturnSummary }) {
             Belum ada pesanan COD — semua retur di atas berasal dari pesanan yang sudah dibayar di muka.
           </p>
         )}
-      </CardContent>
-    </Card>
+    </Widget>
   );
 }

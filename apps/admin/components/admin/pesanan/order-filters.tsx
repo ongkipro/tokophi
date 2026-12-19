@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Search, ChevronDown, Check, Truck, Wallet, X } from "lucide-react";
+import { Search, ChevronDown, Check, Truck, Wallet, X, Hash, User, Package, ScanBarcode, type LucideIcon } from "lucide-react";
 
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
@@ -15,6 +15,8 @@ import {
 } from "@tokophi/ui/dropdown-menu";
 import { ORDER_SEARCH_FIELDS, type OrderSearchField } from "@/components/admin/pesanan/order-list-types";
 import { num } from "@tokophi/lib/format";
+
+const FIELD_ICON: Record<OrderSearchField, LucideIcon> = { no: Hash, pembeli: User, produk: Package, resi: ScanBarcode };
 
 export type OrderFiltersValue = {
   field: OrderSearchField;
@@ -54,7 +56,7 @@ export function OrderFilters({
   const hasFilter = Boolean(value.q || value.courier || value.method);
 
   return (
-    <div className="flex flex-col gap-3 border-b p-3 lg:flex-row lg:items-center">
+    <div className="flex flex-col gap-3 p-3 lg:flex-row lg:items-center">
       {/* search: field picker + input, Shopee-style — one box, you choose what it looks in */}
       <form
         className="flex w-full min-w-0 lg:max-w-md"
@@ -72,19 +74,23 @@ export function OrderFilters({
                 className="shrink-0 gap-1.5 rounded-r-none border-r-0 px-3 font-normal text-muted-foreground"
               >
                 {field.label}
-                <ChevronDown className="size-4" />
+                <ChevronDown className="size-4" aria-hidden />
               </Button>
             }
           />
           <DropdownMenuContent align="start" className="w-48">
             <DropdownMenuLabel>Cari berdasarkan</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {ORDER_SEARCH_FIELDS.map((f) => (
+            {ORDER_SEARCH_FIELDS.map((f) => {
+              const Icon = FIELD_ICON[f.value];
+              return (
               <DropdownMenuItem key={f.value} onClick={() => onApply({ field: f.value, q: term })}>
+                <Icon className="size-4" aria-hidden />
                 <span className="flex-1">{f.label}</span>
-                {f.value === value.field && <Check className="size-4 text-primary" />}
+                {f.value === value.field && <Check className="size-4 text-primary" aria-hidden />}
               </DropdownMenuItem>
-            ))}
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -115,9 +121,9 @@ export function OrderFilters({
           <DropdownMenuTrigger
             render={
               <Button variant="outline" className="gap-2">
-                <Truck className="size-4" />
+                <Truck className="size-4" aria-hidden />
                 {value.courier || "Jasa Kirim"}
-                <ChevronDown className="size-4 text-muted-foreground" />
+                <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
               </Button>
             }
           />
@@ -152,9 +158,9 @@ export function OrderFilters({
           <DropdownMenuTrigger
             render={
               <Button variant="outline" className="gap-2">
-                <Wallet className="size-4" />
+                <Wallet className="size-4" aria-hidden />
                 {activeMethod ? activeMethod.label : "Metode Bayar"}
-                <ChevronDown className="size-4 text-muted-foreground" />
+                <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
               </Button>
             }
           />
@@ -177,7 +183,7 @@ export function OrderFilters({
 
         {hasFilter && (
           <Button variant="ghost" className="gap-1.5 text-muted-foreground" onClick={onReset}>
-            <X className="size-4" /> Reset
+            <X className="size-4" aria-hidden /> Reset
           </Button>
         )}
       </div>

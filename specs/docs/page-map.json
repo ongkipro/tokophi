@@ -4256,8 +4256,10 @@
       {
         "module": "orders.ts",
         "exports": [
+          "ORDER_BOARD_PER_STATUS",
           "getDashboardOrderCounts",
           "getOrder",
+          "getOrderBoard",
           "getOrderList",
           "getOrderTotals",
           "getOrders",

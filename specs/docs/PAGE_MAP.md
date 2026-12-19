@@ -357,7 +357,7 @@
 | `notifications.ts` | `getNotificationFeed` |
 | `order-detail.ts` | `getOrderDetail` |
 | `order-payment.ts` | — |
-| `orders.ts` | `getDashboardOrderCounts` `getOrder` `getOrderList` `getOrderTotals` `getOrders` `getPerluDikirimCount` |
+| `orders.ts` | `ORDER_BOARD_PER_STATUS` `getDashboardOrderCounts` `getOrder` `getOrderBoard` `getOrderList` `getOrderTotals` `getOrders` `getPerluDikirimCount` |
 | `pages.ts` | `getPage` `getPages` |
 | `platform-finance.ts` | `getSubscriptionPpnEnabled` |
 | `plugin-nav.ts` | `getPluginNav` |
