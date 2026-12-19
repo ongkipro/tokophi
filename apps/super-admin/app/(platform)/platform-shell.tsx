@@ -274,7 +274,11 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        {/* ONE content width for every page, the same rule as the Seller shell and the Volum template's
+            main. Pages do not set a page-level max-width of their own. Guard: lib/page-width.test.ts. */}
+        <main className="flex-1 p-4 sm:p-6">
+          <div className="mx-auto w-full max-w-7xl" data-page-container>{children}</div>
+        </main>
       </div>
     </div>
   );

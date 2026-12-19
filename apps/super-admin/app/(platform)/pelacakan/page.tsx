@@ -53,7 +53,7 @@ export default async function PelacakanPage() {
   const trouble = rows.filter((r) => ["attention", "retrying"].includes(trackingVerdict(r))).length;
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Pelacakan"
         desc="Kiriman konversi sisi server ke Meta, Google, dan TikTok untuk setiap toko, 7 hari terakhir. Angka dari antrean TokoΦ, bukan dari platform iklannya."

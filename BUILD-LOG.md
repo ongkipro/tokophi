@@ -7000,3 +7000,13 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Docs:** Panduan `produk/varian`, `produk/kategori`, `mulai/tambah-produk`, `mulai/daftar-toko`, `uang/langganan-dan-faktur` reworded; editor screenshot replaced.
 - **SQL:** `inventory_levels.available` = 77 for Maroon / S after the save.
 - **Not verified:** a non-owner role; trial / past-due / suspended chips in a browser (covered by the unit test only); nothing on production.
+
+### [2026-12-19 09:00 UTC] — PAGE-WIDTH (Super Admin) + follow-up checks for PRODUCT-EDITOR-1219 · Main Session
+- **Scope (owner 2026-12-19: "rekomendasimu kerjakan"):** the one-content-width rule the Seller panel got in #598, applied to Super Admin; and the two checks #599 left open.
+- **Before:** Super Admin pages used three widths: `max-w-[1400px]` (7 pages), `max-w-[1100px]` (6 pages) and the full panel; Update Log sat in an 896 box with the shell padding applied a second time.
+- **Change:** `app/(platform)/platform-shell.tsx` wraps every page in `mx-auto w-full max-w-7xl` (`data-page-container`); 13 pages and `update-log-client.tsx` lose their own wrapper. New guard `apps/super-admin/lib/page-width.test.ts`, named exception `tiket/[id]/thread-client.tsx` (a reading column).
+- **Guard proven red:** Update Log given back `mx-auto max-w-4xl`, and the shell changed to `max-w-6xl`. The guard also found the 13 wrappers that my own grep had missed.
+- **Browser, throwaway seeded DB, operator `owner`:** all 13 sidebar routes share one container and fill it edge to edge at 1920 (1280), 1440 (1126) and 390 (358); store detail fills 1280; no horizontal overflow, one h1 each, 0 console errors.
+- **Follow-up checks for #599, Seller, same DB:** header chip read from the page for five states: "Aktif, 30 hari lagi", "Menunggu bayar, 1 hari lagi" (period lapsed 2 days), "Ditangguhkan" (lapsed 40 days), "Menunggu review" (operator hold on a store never approved), "VIP · gratis" (comped). Signed in as role `staff`: sidebar renders, `/produk`, `/plugin`, `/pengaturan` open, the product editor shows Simpan and the grouped variants and hides Arsipkan, 0 console errors.
+- **Verified:** vitest Super Admin 252 passed (27 skipped); `tsc` clean.
+- **Not verified:** the `trial` chip in a browser (unit test only); Super Admin as `support` or `admin` rank; Affiliate and Akun apps not touched; nothing on production.

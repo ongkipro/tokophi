@@ -100,7 +100,7 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
   const invoices = useMemo(() => (tab === "semua" ? allInvoices : allInvoices.filter((i) => i.status === tab)), [tab, allInvoices]);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Paket & Billing" desc="Satu paket, semua fitur. Kelola langganan & tagihan platform." />
 
       {/* summary cards */}

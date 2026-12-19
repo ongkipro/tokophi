@@ -40,7 +40,7 @@ export default async function PengirimanPage({ searchParams }: { searchParams: P
   const role = gate.admin.role;
   const canCodes = clearsRank(role, SHIPPING_PROVIDER_MIN_RANK);
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Pengiriman"
         desc={`Semua toko mengirim lewat akun Mengantar miliknya sendiri (${env}).`}
