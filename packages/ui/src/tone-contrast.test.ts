@@ -72,7 +72,7 @@ describe("status tone badges meet WCAG AA (4.5:1) on their own fill", () => {
 });
 
 // UI-BOARD (2026-12-19). As SOLID fills (status-cell.tsx, board column headers) the six coloured tones
-// carry white text in light and near-black (`neutral-950`, oklch 0.145) in dark.
+// carry white text in light and the dark `--background` (oklch 0.145, `dark:text-background`) in dark.
 describe("solid status cells meet WCAG AA (4.5:1)", () => {
   const SOLID = ["success", "warning", "info", "destructive", "progress", "done"] as const;
   for (const tone of SOLID) {
