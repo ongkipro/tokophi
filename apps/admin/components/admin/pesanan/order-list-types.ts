@@ -89,3 +89,57 @@ export type OrderListResult = {
   couriers: string[];                                  // distinct orders.courier — near-empty today
   methods: { value: string; label: string; count: number }[];
 };
+
+// ── UI-BOARD: the Grup and Papan views ───────────────────────────────────────────────────────────
+
+export type OrderStatusKey = OrderListRow["status"];
+
+/** Board order of the statuses: the flow first, then the two ways out of it. */
+export const ORDER_STATUS_KEYS: OrderStatusKey[] = ["baru", "diproses", "dikirim", "selesai", "batal", "retur"];
+
+/**
+ * The statuses a tab CAN contain (the tab predicates in `lib/data/orders.ts` `TAB_WHERE`). A board
+ * under "Dikirim" draws one column, not five that can never hold a card.
+ */
+export const TAB_STATUSES: Record<OrderTab, OrderStatusKey[]> = {
+  semua: ORDER_STATUS_KEYS,
+  belum_bayar: ["baru", "diproses"],
+  perlu_dikirim: ["baru", "diproses"],
+  dikirim: ["dikirim"],
+  selesai: ["selesai"],
+  pengembalian: ["batal", "retur"],
+};
+
+export type OrderView = "tabel" | "grup" | "papan";
+export const ORDER_VIEWS: OrderView[] = ["tabel", "grup", "papan"];
+
+/** What a board row or card needs. Every table row (`OrderListRow`) is one, so the row helpers take this. */
+export type OrderBoardRow = Pick<
+  OrderListRow,
+  | "id" | "number" | "buyer" | "city" | "total" | "paymentMethod" | "paid" | "status"
+  | "courier" | "awb" | "problem" | "problemNote" | "minutesAgo" | "lines" | "lineCount" | "totalQty"
+>;
+
+export type OrderBoardGroup = {
+  status: OrderStatusKey;
+  /** Every order of this status under the active tab and filters, not only the rows below. */
+  count: number;
+  /** Sum of `orders.total_idr` over those same orders: the amount the table's Total column shows. */
+  total: number;
+  /** The newest `perStatus` of them. */
+  rows: OrderBoardRow[];
+};
+
+export type OrderBoardResult = { groups: OrderBoardGroup[]; perStatus: number };
+
+/**
+ * The payment word beside an order. A cancelled order that was never paid has nothing left to
+ * collect, so it carries no payment state at all (a "Belum dibayar" beside "Batal" read as a task).
+ */
+export function paymentState(o: Pick<OrderListRow, "status" | "paid">): { paid: boolean; label: string } | null {
+  if (o.status === "batal" && !o.paid) return null;
+  return { paid: o.paid, label: o.paid ? "Dibayar" : "Belum dibayar" };
+}
+
+export const paymentMethodLabel = (o: Pick<OrderListRow, "paymentMethod">) =>
+  o.paymentMethod ? (PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod) : "Tanpa pembayaran";
