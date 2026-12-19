@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
-import { Loader2, MapPin, Phone, Truck, User } from "lucide-react";
+import { ArrowRight, Loader2, MapPin, Phone, Truck, User } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@tokophi/ui/dialog";
-import { Separator } from "@tokophi/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import type { InvoiceDetail } from "@/lib/data/ledger";
@@ -69,27 +68,27 @@ export function InvoiceDialog({
             <p className="text-xs text-muted-foreground">Dipesan {dt(data.placedAt)}</p>
 
             {/* Pembeli + tujuan */}
-            <div className="grid gap-3 rounded-lg border p-3 text-sm sm:grid-cols-2">
+            <div className="grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-2">
               <div className="flex gap-2.5">
-                <User className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <User aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <div className="font-medium">{data.customer ?? "Pelanggan tanpa nama"}</div>
                   {data.email && <div className="truncate text-xs text-muted-foreground">{data.email}</div>}
                 </div>
               </div>
               <div className="flex gap-2.5">
-                <Phone className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <Phone aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="tabular-nums">{data.phone ?? <span className="text-muted-foreground">—</span>}</div>
               </div>
               <div className="flex gap-2.5 sm:col-span-2">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="leading-snug">
                   {place || <span className="text-muted-foreground">Alamat belum tercatat</span>}
                 </div>
               </div>
               {(data.courier || data.awb) && (
                 <div className="flex gap-2.5 sm:col-span-2">
-                  <Truck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <Truck aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                   <div className="leading-snug">
                     {data.courier ?? "Kurir"}{" "}
                     {data.awb && <span className="font-mono text-xs text-muted-foreground">· {data.awb}</span>}
@@ -152,8 +151,7 @@ export function InvoiceDialog({
                   <span className="tabular-nums">{IDR(data.tax)}</span>
                 </div>
               )}
-              <Separator className="my-1.5" />
-              <div className="flex justify-between text-base font-semibold">
+              <div className="-mx-2 flex justify-between rounded-lg bg-muted/50 px-2 py-1.5 text-base font-semibold">
                 <span>Total</span>
                 <span className="tabular-nums">{IDR(data.total)}</span>
               </div>
@@ -161,7 +159,7 @@ export function InvoiceDialog({
 
             <div className="flex justify-end">
               <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/pesanan/${data.number}`} />}>
-                Buka pesanan
+                Buka pesanan <ArrowRight aria-hidden />
               </Button>
             </div>
           </div>

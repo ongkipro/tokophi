@@ -1,11 +1,15 @@
 import Link from "next/link";
-import { ArrowRight, Wallet, Clock, TrendingUp, Truck, ReceiptText } from "lucide-react";
-import { Card } from "@tokophi/ui/card";
+import { ArrowRight, ReceiptText, Wallet } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { Widget } from "@tokophi/ui/admin/widget";
+import { DistributionBar } from "@tokophi/ui/admin/distribution-bar";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { DeltaBadge, KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { getFinanceSummary } from "@/lib/data/finance";
-import { IDR, num, pct } from "@tokophi/lib/format";
+import { IDR, num } from "@tokophi/lib/format";
+import { BILLING_TONE } from "@/components/admin/keuangan/board-status";
+import { TileLink } from "@/components/admin/keuangan/tile-link";
 
 // Keuangan — the summary. It answers ONE question the other finance screens do not: "is my money
 // healthy?" It is deliberately NOT a copy of /saldo:
@@ -18,19 +22,20 @@ import { IDR, num, pct } from "@tokophi/lib/format";
 //
 // Every figure is a real query (lib/data/finance.ts). Nothing is a placeholder: a finance screen that
 // invents a number is worse than one that does not exist, because the merchant will believe it.
+//
+// UI-BOARD (P3): the figures are KPI tiles that open the list behind them, and "where did the omzet go"
+// is ONE split bar (net vs deductions) instead of two sentences. No figure was added or re-derived:
+// the bar's two parts are `netEst` and `deductionsEst`, which sum to `revenue` by definition (view
+// `net_est_idr` = revenue − deductions).
 export const dynamic = "force-dynamic";
 
 export default async function KeuanganPage() {
   const f = await getFinanceSummary(30);
-  // Growth is only meaningful with something to compare against. With no prior period we show
-  // nothing rather than "+100%" or "0%" — both of which would be inventions.
-  // ⚠️ NOT rounded here, and NOT formatted here. `pct()` is the delta formatter (@tokophi/lib/format)
-  // and it owns all three of the things this line used to do by hand: the sign, the id-ID decimal
-  // comma, and the typographic minus. The hand-rolled `${delta >= 0 ? "+" : ""}${delta}%` printed
-  // "-13%" — an ASCII HYPHEN and an integer — on a panel where the dashboard's own money tiles say
-  // "−12,9%". A `Math.round` was needed only to hide the raw float that string would otherwise have
-  // shown; `pct` rounds to one decimal like every other delta in the product, so it goes.
+  // Growth is only meaningful with something to compare against. With no prior period the delta is
+  // `null` and the badge goes neutral ("—"), rather than "+100%" or "0%" — both of which would be
+  // inventions. `pct()` (inside DeltaBadge) owns the sign, the decimal comma and the typographic minus.
   const delta = f.prevRevenue > 0 ? ((f.revenue - f.prevRevenue) / f.prevRevenue) * 100 : null;
+  const billingTone = f.billing ? BILLING_TONE[f.billing.status] : null;
 
   return (
     <div className="space-y-5">
@@ -39,94 +44,109 @@ export default async function KeuanganPage() {
       {/* The two numbers a seller opens this page for (owner 2026-12-06): everything the buyers paid that
           reaches the seller (gross Hak Seller — goods, ongkir and COD fee on Mengantar orders), and what is
           left after Mengantar takes the courier tariff and its COD fee. The net is an ESTIMATE until
-          Mengantar settlement is read; it says so. Collected orders only, last 30 days. */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Card className="p-5">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <TrendingUp className="size-4" /> Omzet 30 hari
-          </p>
-          <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.revenue)}</p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            {delta === null ? "Belum ada periode pembanding." : `${pct(delta)} vs 30 hari sebelumnya`} · {num(f.orders)} pesanan dibayar
-          </p>
-        </Card>
-        <Card className="p-5">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Wallet className="size-4" /> Hasil bersih (perkiraan)
-          </p>
-          <p className="mt-1 text-3xl font-bold tabular-nums">{IDR(f.netEst)}</p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            {f.deductionsEst > 0
-              ? `Setelah ongkir kurir, biaya COD, dan biaya admin pembayaran: −${IDR(f.deductionsEst)}.`
-              : "Omzet dikurangi ongkir kurir, biaya COD, dan biaya admin pembayaran."}
-          </p>
-          <Button size="sm" variant="outline" className="mt-3 self-start" nativeButton={false} render={<Link href="/keuangan/penghasilan" />}>
-            Rincian per hari <ArrowRight className="ml-1 size-3.5" />
-          </Button>
-        </Card>
+          Mengantar settlement is read; it says so. Collected orders only, last 30 days. Each tile opens
+          the per-day breakdown of the same 30 days. */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <TileLink href="/keuangan/penghasilan?hari=30">
+          <KpiTile
+            label="Omzet 30 hari"
+            badge={<DeltaBadge delta={delta} />}
+            value={IDR(f.revenue)}
+            caption={<span className="tabular-nums">{delta === null ? "belum ada pembanding" : "vs 30 hari sebelumnya"} · {num(f.orders)} pesanan dibayar</span>}
+          />
+        </TileLink>
+        <TileLink href="/keuangan/penghasilan?hari=30">
+          <KpiTile
+            label="Hasil bersih (perkiraan)"
+            value={IDR(f.netEst)}
+            caption={<span className="tabular-nums">{f.deductionsEst > 0 ? `setelah potongan −${IDR(f.deductionsEst)}` : "omzet dikurangi potongan"}</span>}
+          />
+        </TileLink>
+        <TileLink href="/keuangan/penghasilan?hari=30">
+          <KpiTile label="Ongkir dibayar pembeli" value={IDR(f.shippingIn)} caption="sudah termasuk dalam omzet" />
+        </TileLink>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Stat icon={<Truck className="size-4" />} label="Ongkir dibayar pembeli" value={IDR(f.shippingIn)}
-          hint="Sudah termasuk dalam omzet; dipakai membayar kurir." />
-        {/* SOM-6a: the old platform balance, frozen 1 Des 2026. One quiet row, never a headline. */}
-        <Link href="/saldo" className="rounded-lg border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Clock className="size-3.5" /> Riwayat saldo platform (sebelum 1 Des 2026)
-          </p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">{IDR(f.balance.available)}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-            Belum dilepas {IDR(f.balance.pending)} · ditarik {IDR(f.balance.withdrawn)} · retur {IDR(f.balance.returned)}
-          </p>
-        </Link>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Widget
+          id="arah-omzet"
+          title="Ke mana omzet pergi"
+          note="Perkiraan, 30 hari · pesanan dibayar"
+          action={
+            <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/keuangan/penghasilan" />}>
+              Rincian per hari <ArrowRight aria-hidden />
+            </Button>
+          }
+        >
+          <DistributionBar
+            LinkComponent={Link}
+            format={(n) => IDR(n)}
+            columns={1}
+            emptyLabel="Belum ada pesanan dibayar dalam 30 hari terakhir."
+            segments={[
+              { key: "bersih", label: "Hasil bersih", value: f.netEst, tone: "good", icon: Wallet, href: "/keuangan/penghasilan?hari=30" },
+              { key: "potongan", label: "Potongan: ongkir kurir, biaya COD, biaya admin pembayaran", value: f.deductionsEst, tone: "neutral", href: "/keuangan/penghasilan?hari=30" },
+            ]}
+          />
+        </Widget>
+
+        {/* Money that flows the OTHER way — what the seller owes us. A different kind of money, so it is
+            its own widget rather than being mixed into the earnings above. */}
+        {f.billing && billingTone && (
+          <Widget
+            id="langganan"
+            title="Langganan TokoΦ"
+            note={
+              <span className="tabular-nums">
+                {f.billing.comped
+                  ? "Ditanggung platform — tidak ada tagihan."
+                  : f.billing.dueDate
+                    ? `Jatuh tempo dalam ${f.billing.daysLeft} hari.`
+                    : "Belum ada tagihan berjalan."}
+              </span>
+            }
+            action={
+              <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/akun/langganan" />}>
+                <ReceiptText aria-hidden /> Lihat tagihan
+              </Button>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-2xl font-bold tabular-nums">{IDR(f.billing.nextAmount)}</span>
+              <StatusCell tone={billingTone.tone} icon={billingTone.icon} weight="soft">{f.billing.label}</StatusCell>
+              {f.billing.codeDiscountIdr > 0 && <StatusCell tone="good" weight="soft">Potongan kode tagihan pertama</StatusCell>}
+            </div>
+          </Widget>
+        )}
       </div>
 
-      {/* Money that flows the OTHER way — what the seller owes us. A different kind of money, so it
-          gets its own row rather than being mixed into the earnings above.
-          The row lives INSIDE the card, not on it: <Card> is already `flex flex-col`, so putting
-          `flex items-center` on it centres everything horizontally (items-center is the CROSS axis of
-          a column). Shipped that way once — the fix is an inner row, not more classes. */}
-      {f.billing && (
-        <Card className="p-5">
-          <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <ReceiptText className="size-4" /> Langganan TokoΦ
-            </p>
-            <p className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="text-xl font-bold tabular-nums">{IDR(f.billing.nextAmount)}</span>
-              <Badge variant="secondary">{f.billing.label}</Badge>
-              {f.billing.codeDiscountIdr > 0 && <Badge className="bg-success/10 text-success">Potongan kode tagihan pertama</Badge>}
-            </p>
-            {/* "Jatuh tempo dalam 1 hari." — a countdown, so it is re-rendered daily. */}
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {f.billing.comped
-                ? "Ditanggung platform — tidak ada tagihan."
-                : f.billing.dueDate
-                  ? `Jatuh tempo dalam ${f.billing.daysLeft} hari.`
-                  : "Belum ada tagihan berjalan."}
-            </p>
-          </div>
-          <Button variant="outline" nativeButton={false} render={<Link href="/akun/langganan" />}>
-            Lihat tagihan <ArrowRight className="ml-1 size-3.5" />
-          </Button>
-          </div>
-        </Card>
-      )}
+      {/* SOM-6a: the old platform balance, frozen 1 Des 2026. One quiet widget, never a headline. Each
+          figure opens the /saldo tab that lists exactly its rows; `retur` has no list of its own, so it
+          is shown and not linked. */}
+      <Widget id="saldo-riwayat" title="Riwayat saldo platform" note="Sebelum 1 Des 2026 · hanya catatan">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <HistoryFigure label="Saldo tersedia" value={IDR(f.balance.available)} href="/saldo?tab=mutasi" />
+          <HistoryFigure label="Belum dilepas" value={IDR(f.balance.pending)} href="/saldo?tab=proses" />
+          <HistoryFigure label="Sudah ditarik" value={IDR(f.balance.withdrawn)} href="/saldo?tab=penarikan" />
+          <HistoryFigure label="Ditarik kembali (retur)" value={IDR(f.balance.returned)} />
+        </div>
+      </Widget>
     </div>
   );
 }
 
-function Stat({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint: string }) {
-  return (
-    <Card className="p-4">
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">{icon} {label}</p>
-      <p className="mt-1 text-xl font-bold tabular-nums">{value}</p>
-      {/* The hint carries figures too — the delta, the order count — and they change on every load.
-          Measured 1440px: "-13% vs 30 hari sebelumnya" moved 11,77px of ink between an all-1 and an
-          all-8 rendering, and "Dari 161 pesanan." 8,89px, so the sentence after each number slid
-          while the bold value above it (already tabular) stayed put. */}
-      <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{hint}</p>
-    </Card>
+function HistoryFigure({ label, value, href }: { label: string; value: string; href?: string }) {
+  const body = (
+    <>
+      <span className="block text-sm text-muted-foreground">{label}</span>
+      <span className="mt-1 block text-lg font-semibold tabular-nums">{value}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="block min-w-0 rounded-lg bg-muted/50 px-3 py-2.5 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      {body}
+    </Link>
+  ) : (
+    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">{body}</div>
   );
 }

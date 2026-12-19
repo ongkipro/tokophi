@@ -36,7 +36,7 @@ export function SaldoPager({ page, pageCount, total, unit }: { page: number; pag
   };
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t px-4 py-3 sm:flex-row">
+    <div className="flex flex-col items-center justify-between gap-3 px-4 pt-1 pb-4 sm:flex-row">
       <p className="text-sm text-muted-foreground">
         Menampilkan{" "}
         <span className="font-medium tabular-nums text-foreground">

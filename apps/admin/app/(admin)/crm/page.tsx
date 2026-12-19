@@ -10,17 +10,18 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
-import { Card } from "@tokophi/ui/card";
+import { Widget } from "@tokophi/ui/admin/widget";
+import { DistributionBar } from "@tokophi/ui/admin/distribution-bar";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
-import { Separator } from "@tokophi/ui/separator";
 import { IDR, num, waLink, fillTemplate } from "@tokophi/lib/format";
-import { type FollowupType, type LeadStage } from "@/lib/types/domain";
+import { type FollowupType } from "@/lib/types/domain";
 import { getLeads, getFollowups, getWaTemplates } from "@/lib/data/crm";
 import { getStoreName } from "@/lib/data/store";
 import { getSession } from "@/lib/auth";
-import { cn } from "@tokophi/ui/lib/utils";
-
+import { LEAD_BOARD, LEAD_STAGE } from "@/components/admin/keuangan/board-status";
+import { TileLink } from "@/components/admin/keuangan/tile-link";
 
 // ---- follow-up type presentation ----
 const FU_META: Record<
@@ -53,24 +54,6 @@ const FU_META: Record<
   },
 };
 
-// ---- pipeline stage presentation ----
-const STAGE_ORDER: LeadStage[] = ["baru", "dihubungi", "nego", "closing", "menang"];
-const STAGE_LABEL: Record<LeadStage, string> = {
-  baru: "Baru",
-  dihubungi: "Dihubungi",
-  nego: "Nego",
-  closing: "Closing",
-  menang: "Menang",
-  kalah: "Kalah",
-};
-const STAGE_BAR: Record<string, string> = {
-  baru: "bg-muted-foreground",
-  dihubungi: "bg-info",
-  nego: "bg-warning",
-  closing: "bg-primary",
-  menang: "bg-success",
-};
-
 function dueLabel(dueDays: number) {
   if (dueDays === 0) return { text: "Hari ini", late: false };
   if (dueDays < 0) return { text: `Telat ${Math.abs(dueDays)} hari`, late: true };
@@ -96,42 +79,22 @@ export default async function CrmPage() {
     (l) => l.stage !== "menang" && l.stage !== "kalah",
   );
   const pipelineValue = activeLeads.reduce((a, l) => a + l.value_idr, 0);
-  const wonThisMonth = LEADS.filter((l) => l.stage === "menang").length;
+  const wonCount = LEADS.filter((l) => l.stage === "menang").length;
 
+  // ⚠️ "Menang", not "Menang bulan ini": the count is every lead in `menang`, with no date window —
+  // `getLeads()` carries no won-at date to window it by. The old label claimed a month it never measured.
   const stats = [
-    {
-      label: "Perlu follow-up hari ini",
-      value: num(dueToday.length),
-      hint: "menunggu dikirim",
-    },
-    {
-      label: "Prospek aktif",
-      value: num(activeLeads.length),
-      hint: "belum menang/kalah",
-    },
-    {
-      label: "Nilai pipeline",
-      value: IDR(pipelineValue, { compact: true }),
-      hint: "estimasi prospek aktif",
-    },
-    {
-      label: "Menang bulan ini",
-      value: num(wonThisMonth),
-      hint: "prospek jadi pembeli",
-    },
+    { label: "Perlu follow-up hari ini", value: num(dueToday.length), hint: "menunggu dikirim", href: "/crm/followup" },
+    { label: "Prospek aktif", value: num(activeLeads.length), hint: "belum menang/kalah", href: "/crm/pipeline" },
+    { label: "Nilai pipeline", value: IDR(pipelineValue, { compact: true }), hint: "estimasi prospek aktif", href: "/crm/pipeline" },
+    { label: "Menang", value: num(wonCount), hint: "prospek jadi pembeli", href: "/crm/pipeline#tahap-menang" },
   ];
 
-  // ---- pipeline funnel aggregates ----
-  const funnel = STAGE_ORDER.map((stage) => {
+  // ---- pipeline split by stage (the board's five columns; `kalah` is off the board) ----
+  const funnel = LEAD_BOARD.map((stage) => {
     const rows = LEADS.filter((l) => l.stage === stage);
-    return {
-      stage,
-      label: STAGE_LABEL[stage],
-      count: rows.length,
-      value: rows.reduce((a, l) => a + l.value_idr, 0),
-    };
+    return { stage, count: rows.length, value: rows.reduce((a, l) => a + l.value_idr, 0) };
   });
-  const maxCount = Math.max(1, ...funnel.map((f) => f.count));
 
   return (
     <div className="space-y-5">
@@ -144,47 +107,35 @@ export default async function CrmPage() {
           className="gap-2"
           render={<Link href="/crm/followup" />}
         >
-          <Send className="size-4" /> Mulai follow-up
+          <Send aria-hidden className="size-4" /> Mulai follow-up
         </Button>
       </PageHeader>
 
-      {/* stat cards */}
+      {/* stat cards — each opens the screen that lists its rows */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 px-4 py-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">
-                {s.label}
-              </span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">
-              {s.value}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground">{s.hint}</div>
-          </Card>
+          <TileLink key={s.label} href={s.href}>
+            <KpiTile label={s.label} value={s.value} caption={s.hint} />
+          </TileLink>
         ))}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        {/* follow-up today */}
-        <Card className="gap-0 py-0 lg:col-span-3">
-          <div className="flex items-center justify-between p-4">
-            <div>
-              <h2 className="text-base font-medium">
-                Perlu follow-up hari ini
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Prospek yang menunggu dihubungi.
-              </p>
-            </div>
-            <Badge variant="secondary" className="tabular-nums">
-              {num(dueToday.length)}
-            </Badge>
-          </div>
-          <Separator />
-
+        <Widget
+          id="followup-hari-ini"
+          title="Perlu follow-up hari ini"
+          note={<span className="tabular-nums">{num(dueToday.length)} prospek menunggu dihubungi</span>}
+          className="lg:col-span-3"
+          action={
+            dueToday.length > 0 ? (
+              <Button nativeButton={false} variant="ghost" size="sm" render={<Link href="/crm/followup" />}>
+                Lihat semua <ArrowRight aria-hidden />
+              </Button>
+            ) : undefined
+          }
+        >
           {dueToday.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 px-4 py-14 text-center">
+            <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
               <CheckCircle2 aria-hidden className="size-8 text-success" />
               <p className="text-sm font-medium">Semua sudah ditindaklanjuti</p>
               <p className="text-xs text-muted-foreground">
@@ -192,7 +143,7 @@ export default async function CrmPage() {
               </p>
             </div>
           ) : (
-            <ul className="divide-y">
+            <ul className="-mx-2 grid gap-1">
               {dueToday.slice(0, 5).map((f) => {
                 const meta = FU_META[f.type];
                 const due = dueLabel(f.dueDays);
@@ -215,27 +166,14 @@ export default async function CrmPage() {
                 return (
                   <li
                     key={f.id}
-                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
+                    className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2.5"
                   >
                     <meta.icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="truncate text-sm font-medium">
-                          {f.customer}
-                        </span>
-                        <Badge variant="secondary">
-                          {meta.label}
-                        </Badge>
-                        <span
-                          className={cn(
-                            "text-xs tabular-nums",
-                            due.late
-                              ? "font-medium text-destructive"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {due.text}
-                        </span>
+                        <span className="truncate text-sm font-medium">{f.customer}</span>
+                        <span className="text-xs text-muted-foreground">{meta.label}</span>
+                        <StatusCell tone={due.late ? "bad" : "warn"} weight="soft" className="tabular-nums">{due.text}</StatusCell>
                       </div>
                       {/* The context line carries the invoice number, its amount, or a day count —
                           30,95px of ink movement per row at 1440px, down a queue of follow-ups. */}
@@ -246,7 +184,7 @@ export default async function CrmPage() {
                     <Button
                       nativeButton={false}
                       size="sm"
-                      className="shrink-0 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/80"
+                      className="shrink-0"
                       render={
                         <a
                           href={waLink(f.phone, message)}
@@ -255,84 +193,43 @@ export default async function CrmPage() {
                         />
                       }
                     >
-                      <Send className="size-3.5" /> Kirim WA
+                      <Send aria-hidden /> Kirim WA
                     </Button>
                   </li>
                 );
               })}
             </ul>
           )}
+        </Widget>
 
-          {dueToday.length > 0 && (
-            <>
-              <Separator />
-              <div className="p-3">
-                <Button
-                  nativeButton={false}
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-center gap-1.5 text-muted-foreground"
-                  render={<Link href="/crm/followup" />}
-                >
-                  Lihat semua follow-up <ArrowRight className="size-3.5" />
-                </Button>
-              </div>
-            </>
-          )}
-        </Card>
-
-        {/* pipeline summary */}
-        <Card className="gap-0 py-0 lg:col-span-2">
-          <div className="p-4">
-            <h2 className="text-base font-medium">Pipeline ringkas</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Sebaran prospek per tahap.
-            </p>
-          </div>
-          <Separator />
-
-          <div className="space-y-4 p-4">
-            {funnel.map((f) => (
-              <div key={f.stage}>
-                <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-sm font-medium">{f.label}</span>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {num(f.count)} prospek
-                    </span>
-                  </div>
-                  <span className="text-xs font-medium tabular-nums">
-                    {IDR(f.value, { compact: true })}
-                  </span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all",
-                      STAGE_BAR[f.stage],
-                    )}
-                    style={{
-                      width: `${Math.max(6, (f.count / maxCount) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <Separator />
-          <div className="p-3">
-            <Button
-              nativeButton={false}
-              variant="ghost"
-              size="sm"
-              className="w-full justify-center gap-1.5 text-muted-foreground"
-              render={<Link href="/crm/pipeline" />}
-            >
-              Lihat pipeline <ArrowRight className="size-3.5" />
+        {/* Each stage is a segment AND a legend row; the row opens the pipeline board at that stage's
+            column (an anchor, not a filter: the board has no per-stage filter). */}
+        <Widget
+          id="pipeline-ringkas"
+          title="Pipeline ringkas"
+          note="Sebaran prospek per tahap · nilai estimasi"
+          className="lg:col-span-2"
+          action={
+            <Button nativeButton={false} variant="ghost" size="sm" render={<Link href="/crm/pipeline" />}>
+              Lihat pipeline <ArrowRight aria-hidden />
             </Button>
-          </div>
-        </Card>
+          }
+        >
+          <DistributionBar
+            LinkComponent={Link}
+            format={num}
+            columns={1}
+            emptyLabel="Belum ada prospek."
+            segments={funnel.map((f) => ({
+              key: f.stage,
+              label: `${LEAD_STAGE[f.stage].label} · ${IDR(f.value, { compact: true })}`,
+              value: f.count,
+              tone: LEAD_STAGE[f.stage].tone,
+              icon: LEAD_STAGE[f.stage].icon,
+              href: `/crm/pipeline#tahap-${f.stage}`,
+            }))}
+          />
+        </Widget>
       </div>
     </div>
   );

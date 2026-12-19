@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
-import { Card } from "@tokophi/ui/card";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { Widget } from "@tokophi/ui/admin/widget";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { getEarnings, getChannelMix, type Period } from "@/lib/data/finance";
@@ -48,7 +49,7 @@ export default async function PenghasilanPage({
 
       <PeriodTabs days={days} />
       {mismatches.length > 0 && (
-        <Alert variant="warning" role="note" className="p-4">
+        <Alert variant="warning" role="note" className="border-transparent p-4">
           <AlertTriangle aria-hidden />
           <AlertTitle>{num(mismatches.length)} pesanan perlu direkonsiliasi</AlertTitle>
           <AlertDescription>
@@ -69,33 +70,17 @@ export default async function PenghasilanPage({
       {/* Gross → deductions → net, the order a seller reconciles with their Mengantar wallet. The net is an
           ESTIMATE (booking tariff or quoted ongkir, the order's own 3,33 % COD fee, plugin admin fee)
           until Mengantar settlement is read. The frozen platform balance is history; it lives on /saldo. */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground tabular-nums">Omzet {days} hari</p>
-          <p className="mt-1 text-xl font-bold tabular-nums">{IDR(gross)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Potongan (perkiraan)</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-muted-foreground">{gross - net > 0 ? `−${IDR(gross - net)}` : IDR(0)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Hasil bersih (perkiraan)</p>
-          <p className="mt-1 text-xl font-bold tabular-nums">{IDR(net)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Pesanan dibayar</p>
-          <p className="mt-1 text-xl font-bold tabular-nums">{num(orders)}</p>
-        </Card>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <KpiTile label={`Omzet ${days} hari`} value={IDR(gross)} />
+        <KpiTile label="Potongan (perkiraan)" value={gross - net > 0 ? `−${IDR(gross - net)}` : IDR(0)} />
+        <KpiTile label="Hasil bersih (perkiraan)" value={IDR(net)} />
+        <KpiTile label="Pesanan dibayar" value={num(orders)} />
       </div>
       <p className="-mt-2 text-xs text-muted-foreground tabular-nums">
         Omzet sudah termasuk ongkir {IDR(shipping)} dan biaya COD yang dibayar pembeli. Potongan = ongkir kurir + biaya COD + biaya admin pembayaran.
       </p>
 
-      <Card className="p-5">
-        <p className="text-sm font-medium">Penghasilan harian</p>
-        <p className="mb-3 text-xs text-muted-foreground">
-          Omzet per hari dari pesanan yang sudah dibayar.
-        </p>
+      <Widget id="penghasilan-harian" title="Penghasilan harian" note="Omzet per hari dari pesanan yang sudah dibayar.">
         {activeDays === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
             Belum ada penjualan pada periode ini.
@@ -103,7 +88,7 @@ export default async function PenghasilanPage({
         ) : (
           <EarningsChart rows={rows} />
         )}
-        <div className="mt-3 space-y-1 border-t pt-3 text-xs text-muted-foreground">
+        <div className="mt-4 space-y-1 rounded-lg bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
           <p>
             Pesanan <span className="font-medium text-foreground">batal</span> dan{" "}
             <span className="font-medium text-foreground">retur</span> tidak dihitung — itu bukan penjualan.
@@ -112,21 +97,17 @@ export default async function PenghasilanPage({
               are empty deserves to know whether that is their business or our data. */}
           {activeDays > 0 && activeDays < rows.length && (
             <p>
-              <span className="font-medium text-foreground">{num(activeDays)} dari {num(rows.length)} hari</span>{" "}
+              <span className="font-medium text-foreground tabular-nums">{num(activeDays)} dari {num(rows.length)} hari</span>{" "}
               ada penjualan. Sisanya benar-benar kosong — bukan data yang hilang.
             </p>
           )}
         </div>
-      </Card>
+      </Widget>
 
       {channels.length > 0 && (
-        <Card className="p-5">
-          <p className="text-sm font-medium">Sumber penjualan</p>
-          <p className="mb-4 text-xs text-muted-foreground">
-            Dari mana pesanan datang, dihitung per pesanan — bukan perkiraan.
-          </p>
+        <Widget id="sumber-penjualan" title="Sumber penjualan" note="Dari mana pesanan datang, dihitung per pesanan — bukan perkiraan.">
           <ChannelChart data={channels} />
-        </Card>
+        </Widget>
       )}
     </div>
   );
