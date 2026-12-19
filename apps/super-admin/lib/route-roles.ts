@@ -77,6 +77,7 @@ export const ROUTE_RULES: RouteRule[] = [
   // the credential hand-over — support "cannot touch credentials". Not `owner`: an affiliate account is not a
   // merchant's shop and moves no money (bank details live on each store's row, written by the seller).
   { prefix: "/affiliate", min: AFFILIATE_ACCOUNT_MIN_RANK, why: "Akun affiliate di semua toko (email, nomor WhatsApp) serta reset kata sandi dan menonaktifkan akun." },
+  { prefix: "/pelacakan", min: "admin", why: "Kesehatan kiriman konversi di SEMUA toko: toko mana memasang saluran iklan apa dan berapa yang gagal. Bukan konteks satu toko." },
   { prefix: "/log-sistem", min: "admin", why: "Jejak tindakan operator di SEMUA toko — reset password, suspend, VIP, konfigurasi platform. Bukan konteks satu toko: itu ada di halaman toko." },
 ];
 

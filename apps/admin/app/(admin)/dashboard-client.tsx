@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Download, Truck, Landmark, ArrowRight } from "lucide-react";
+import { Download, Truck, Landmark, ArrowRight, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { Alert } from "@tokophi/ui/alert";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardAction } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
@@ -29,7 +29,7 @@ import type { ReturnsByCourier } from "@/lib/data/returns";
 import type { TicketRow } from "@/lib/data/support";
 import type { DashboardOrderCounts } from "@/lib/data/orders";
 import type { DayPoint, Product, Order, Activity, Review } from "@/lib/types/domain";
-import { IDR, num, pct, share } from "@tokophi/lib/format";
+import { IDR, NO_FIGURE, num, pct, share } from "@tokophi/lib/format";
 import { exportCsv } from "@/lib/csv";
 
 export function DashboardClient({
@@ -163,9 +163,7 @@ export function DashboardClient({
                   other number on the same line carries a comma. It is not `pct()` either: that one
                   stamps a sign, and this figure is not a change. */}
               <CardDescription className="tabular-nums">
-                {IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel} · {num(s.orders.value)} pesanan
-                {visits ? ` · ${num(visits.value)} pengunjung` : ""}
-                {conversion ? ` · konversi ${share(conversion.value)}` : ""}
+                {IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}
               </CardDescription>
             </div>
             <CardAction className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
@@ -174,6 +172,17 @@ export function DashboardClient({
             </CardAction>
           </CardHeader>
           {/* The row stretches to the activity feed beside it; the chart takes that height instead of leaving a blank band under a fixed 300px plot. */}
+          {/* The four figures a seller centre keeps beside the sales curve (orders, basket size, visits,
+              conversion). They follow the range switcher, like the chart. Sales itself is the line
+              above and the tiles on top, so it is not repeated here. */}
+          <CardContent>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4" data-range-stats>
+              <RangeStat label="Pesanan" value={num(s.orders.value)} delta={s.orders.delta} />
+              <RangeStat label="Rata-rata pesanan" value={s.orders.value ? IDR(Math.round(s.aov.value), { compact: true }) : NO_FIGURE} delta={s.orders.value ? s.aov.delta : null} />
+              <RangeStat label="Pengunjung" value={visits ? num(visits.value) : NO_FIGURE} delta={visits ? visits.delta : null} />
+              <RangeStat label="Konversi" value={conversion && visits?.value ? share(conversion.value) : NO_FIGURE} delta={conversion && visits?.value ? conversion.delta : null} />
+            </dl>
+          </CardContent>
           <CardContent className="lg:min-h-0 lg:flex-1"><SalesChart points={points} fill /></CardContent>
         </Card>
 
@@ -240,6 +249,29 @@ export function DashboardClient({
 
         <ReturnByCourier returns={returnSummary} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * One figure of the range, with its change against the previous period. The change is plain text,
+ * not a coloured pill: arrow + signed percent + a word for screen readers, so no verdict rides on
+ * colour and the card gains no new accent surface. No previous period shows no change at all.
+ */
+function RangeStat({ label, value, delta }: { label: string; value: string; delta: number | null }) {
+  return (
+    <div className="min-w-0">
+      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span className="text-lg font-semibold tracking-tight">{value}</span>
+        {delta !== null && (
+          <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
+            {delta >= 0 ? <ArrowUpRight aria-hidden className="size-3" /> : <ArrowDownRight aria-hidden className="size-3" />}
+            {pct(delta)}
+            <span className="sr-only">{delta >= 0 ? " naik" : " turun"}</span>
+          </span>
+        )}
+      </dd>
     </div>
   );
 }
