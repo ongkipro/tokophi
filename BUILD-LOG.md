@@ -7192,3 +7192,10 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Lines (boxes, 1440 before → after):** Seller Navigasi 19 → 9, Blog 12 → 5, Pemasaran 8 → 5, Akun 8 → 6, Plugin 5 → 3 (390: 2 → 0); Super Admin Pengaturan 14 → 6, Analitik 6 → 2, store detail 8 → 6. 0 console errors and no horizontal overflow on every screen at 1440 and 390. Screenshots viewed: Seller Navigasi, Plugin, Blog, Pengaturan (1440 and 390), Akun 390; Super Admin Pengaturan 1440, Analitik 390.
 - **Checks:** vitest 2,438 passed (523 skipped); `tsc` clean (Seller, Super Admin); eslint 0 errors on changed paths.
 - **Not done yet:** product / discount / promo editors; Tema list; Obrolan; Bantuan; Files (already 1–4 boxes).
+
+### [2026-12-19 14:45 UTC] — DEPLOY `0b900547` · UI-BOARD + Seller notification centre · Main Session
+- **What shipped since `17a44aff`:** #608 F0, #609 notification list + sounds, #610 P5 Affiliate, #611 P1 Seller core, #612 P4 Super Admin, #613 library gaps, #614 docs, #615 P6 Akun, #616 P3 Seller money, #617 P2 Seller catalogue, #618 F7 part 1 + favicon. No migration (139).
+- **Before:** `npm run test:db` on the merged tree: 335 files, 2,970 tests passed. No deployment running; disk 55%.
+- **Deploy:** Coolify `u762jrqeohxqxfeslg4axjin`, finished 14:39 UTC (owner: "Rekomendasimu kerjakan termasuk deploy").
+- **Verified:** admin, super-admin, storefront, landing, account, affiliate, docs containers healthy on image `0b900547bdb2…`; `migrate` and `seed` Exited (0); `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0 (disk 61%). Live: 200 on tokophi.com, app `/login`, rich `/login`, toko, affiliate `/masuk`; app `/favicon.ico` and `/icon.svg` 200 (were 404 / 307); rich `/favicon.ico` 200; app `/` 307 and `/api/admin/notifications` 401 signed out (gates unchanged).
+- **Not verified on production:** signed-in screens (no production login used), notification sounds heard on a real device.
