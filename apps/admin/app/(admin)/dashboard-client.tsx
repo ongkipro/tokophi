@@ -11,7 +11,9 @@ import { ChannelChart } from "@/components/admin/channel-chart";
 import { TopProducts } from "@/components/admin/top-products";
 import { RecentOrders } from "@/components/admin/recent-orders";
 import { LiveActivity } from "@/components/admin/live-activity";
-import { OrderStatusBadge } from "@/components/admin/order-status";
+import { ORDER_STATUS_META } from "@/components/admin/order-status";
+import { DistributionBar } from "@tokophi/ui/admin/distribution-bar";
+import { Widget } from "@tokophi/ui/admin/widget";
 import { ActionQueue } from "@/components/admin/dashboard/action-queue";
 import { MoneyStrip } from "@/components/admin/dashboard/money-strip";
 import { ReturnByCourier } from "@/components/admin/dashboard/return-by-courier";
@@ -31,6 +33,12 @@ import type { DashboardOrderCounts } from "@/lib/data/orders";
 import type { DayPoint, Product, Order, Activity, Review } from "@/lib/types/domain";
 import { IDR, NO_FIGURE, num, pct, share } from "@tokophi/lib/format";
 import { exportCsv } from "@/lib/csv";
+
+// The order-list tab that shows exactly one status. See the widget below for why two are absent.
+const STATUS_TAB: Partial<Record<keyof typeof ORDER_STATUS_META, string>> = {
+  dikirim: "/pesanan?tab=dikirim",
+  selesai: "/pesanan?tab=selesai",
+};
 
 export function DashboardClient({
   days,
@@ -227,25 +235,23 @@ export function DashboardClient({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Status Pesanan</CardTitle><CardDescription>Seluruh pesanan</CardDescription></CardHeader>
-          <CardContent className="space-y-3">
-            {getStatusCounts(orderTotals).map((r) => (
-              <div key={r.status} className="flex items-center gap-3">
-                <OrderStatusBadge status={r.status} />
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${(r.count / Math.max(1, orderTotals.total)) * 100}%` }} />
-                </div>
-                {/* w-11, not w-6. `tabular-nums` only guarantees the digits are the same width — it
-                    cannot make them FIT. Measured 1440px 2026-08-06 on this store: "678" inks
-                    25,7px inside a 24px box, so a three-digit status count spilled left over the
-                    bar it is meant to sit beside, and a four-digit one would spill further. 44px is
-                    the same column width `dashboard/return-by-courier.tsx` uses and holds "1.234". */}
-                <span className="w-11 shrink-0 text-right text-sm font-medium tabular-nums">{num(r.count)}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <Widget id="status-pesanan" title="Status Pesanan" note={`Seluruh pesanan · ${num(orderTotals.total)}`}>
+          {/* Each state is a segment AND a legend row; a row links to the tab that lists exactly that
+              state. `baru` and `diproses` have no tab of their own (the tabs split them by payment),
+              so they are shown and not linked rather than linked to a list that says something else. */}
+          <DistributionBar
+            LinkComponent={Link}
+            format={num}
+            emptyLabel="Belum ada pesanan."
+            segments={getStatusCounts(orderTotals).map((r) => ({
+              key: r.status,
+              label: ORDER_STATUS_META[r.status].label,
+              value: r.count,
+              tone: ORDER_STATUS_META[r.status].tone,
+              href: STATUS_TAB[r.status],
+            }))}
+          />
+        </Widget>
 
         <ReturnByCourier returns={returnSummary} />
       </div>

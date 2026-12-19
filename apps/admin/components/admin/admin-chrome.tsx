@@ -49,7 +49,7 @@ export function AdminChrome({
       {sidebar}
       {/* Volum admin "inset" concept (owner 2026-12-18: fewer lines): the sidebar sits on the sidebar tone with
           no rule of its own, and the content is ONE white rounded panel. Its outline is the only separator. */}
-      <div className="flex min-w-0 flex-1 flex-col bg-background lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg lg:border lg:border-border/60 lg:shadow-xs">
+      <div className="flex min-w-0 flex-1 flex-col bg-canvas lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg">
         {topbar}
         {banners}
         {/* ONE content width for every page (owner 2026-12-19, same rule as the Volum template's main):

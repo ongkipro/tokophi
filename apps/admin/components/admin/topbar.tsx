@@ -168,7 +168,7 @@ export function Topbar({
     ...notifs,
   ];
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/60 bg-background px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-canvas px-4 sm:px-6">
       {/* mobile menu — CONTROLLED so a nav tap closes the drawer. It was uncontrolled, so tapping a
           link navigated the page UNDERNEATH but left the drawer covering it: "diklik tidak tampil
           halaman". onNavigate (fired on every nav Link, not the expand chevron) now closes it. */}

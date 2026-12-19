@@ -50,8 +50,8 @@ const nav = [
   <body>
     <a class="sr-only z-60 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:rounded-md focus:bg-background focus:p-3 focus:ring-2" href="#content">Langsung ke isi</a>
     {account ? (
-      <div class="account-shell grid min-h-dvh min-w-0 content-start lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside class="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex print:hidden">
+      <div class="account-shell grid min-h-dvh min-w-0 content-start bg-canvas lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside class="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto bg-sidebar text-sidebar-foreground lg:flex print:hidden">
           <a href="/" class="mx-4 flex h-16 shrink-0 items-center rounded-md px-2 text-lg font-semibold tracking-tight focus-visible:ring-2"><Logo /> <span class="ml-2 text-sm font-normal text-muted-foreground">Akun</span></a>
           <nav class="flex flex-col gap-1 px-4" aria-label="Menu utama">
             {nav.map((n) => (
@@ -63,7 +63,7 @@ const nav = [
           </nav>
         </aside>
         <div class="min-w-0">
-          <header class="sticky top-0 z-20 border-b bg-background print:hidden">
+          <header class="sticky top-0 z-20 bg-canvas print:hidden">
             <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
               <a href="/" class="flex min-h-11 items-center rounded-md font-semibold focus-visible:ring-2 lg:hidden"><Logo /> <span class="ml-2 text-sm font-normal text-muted-foreground">Akun</span></a>
               <span class="hidden text-sm font-medium lg:inline">Akun pembeli</span>

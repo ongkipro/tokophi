@@ -5,7 +5,7 @@ garis-garis di dalam admin seller, affiliate maupun user admin, juga termasuk su
 kesatuan library aja biar gampang tarik menariknya, jadi tidak duplikat banyak library. Bikin susunan
 dulu dan menyempurnakannya, baru lakukan development paralel."
 
-Status: PLAN. Nothing below is built yet.
+Status: F0 built (BUILD-LOG 2026-12-19 12:05 UTC). Lanes P1 to P6 start after F0 is merged.
 
 ## 1. Goal and limits
 
@@ -81,7 +81,7 @@ Interaction rules:
 ## 5. Phases
 
 **F0 — Foundation (sequential, main session, one PR).**
-1. Baseline: a script counts visible lines (elements with a rendered border, ring, outline or divider
+1. Baseline: a script (`scripts/ui-line-count.mjs`) counts visible lines (elements with a rendered border, ring, outline or divider
    inside the viewport) on 8 reference screens at 1440 and 390, and stores the numbers.
 2. Tokens: canvas tone, panel tone, seven status tones in light and dark, contrast checked.
 3. `Card` and `Table` defaults (B1); B2 to B6 components with tests; `ui-library.test.ts` extended.
