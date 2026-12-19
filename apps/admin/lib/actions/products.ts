@@ -10,6 +10,7 @@ import { withTenant } from "@/lib/tenant";
 import { allocateProductNumber, allocateVariantSeq } from "@/lib/catalog-numbering";
 import { defaultInventoryLevelId, defaultLocationId } from "@/lib/inventory-location";
 import { gateDigest } from "@/lib/gate-error";
+import { syncAutoCollections } from "@/lib/auto-collections";
 import { IMPORT_MAX_ROWS, importItemProblems, slugify, uniqueHandle, type ImportItem } from "@/lib/product-import";
 
 export type VariantInput = {
@@ -130,7 +131,11 @@ export async function createProduct(input: ProductInput): Promise<{ id: string; 
   const { storeId: sid } = await requireCapability("products:write");
   assertProductNumbers(input);
   assertProductText(input);
-  const created = await withTenant(sid, (db) => insertProduct(db, sid, input));
+  const created = await withTenant(sid, async (db) => {
+    const row = await insertProduct(db, sid, input);
+    await syncAutoCollections(db, sid);
+    return row;
+  });
   revalidatePath("/produk");
   return created;
 }
@@ -221,6 +226,7 @@ export async function importProducts(items: ImportItem[]): Promise<{ ok: true; c
         stock: item.stock,
       });
     }
+    await syncAutoCollections(db, sid);
     return items.length;
     });
   } catch (e) {
@@ -337,6 +343,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
       await db.delete(schema.inventoryLevels).where(eq(schema.inventoryLevels.variantId, ev.id));
       await db.delete(schema.productVariants).where(eq(schema.productVariants.id, ev.id));
     }
+    await syncAutoCollections(db, sid);
     return owned.number;
   });
   revalidatePath("/produk");
@@ -349,9 +356,10 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
 // (soft delete). Archived products drop out of both the admin list and the storefront.
 export async function deleteProduct(id: string): Promise<void> {
   const { storeId: sid } = await requireCapability("products:delete");
-  await withTenant(sid, (db) =>
-    db.update(schema.products).set({ status: "archived", archivedAt: new Date(), updatedAt: new Date() }).where(eq(schema.products.id, id)),
-  );
+  await withTenant(sid, async (db) => {
+    await db.update(schema.products).set({ status: "archived", archivedAt: new Date(), updatedAt: new Date() }).where(eq(schema.products.id, id));
+    await syncAutoCollections(db, sid);
+  });
   revalidatePath("/produk");
 }
 
@@ -410,6 +418,7 @@ export async function duplicateProduct(id: string): Promise<{ ok: boolean; id?: 
     if (media.length) {
       await db.insert(schema.productMedia).values(media.map((m) => ({ ...omit(m, ["id", "productId"]), productId: copy.id } as typeof schema.productMedia.$inferInsert)));
     }
+    await syncAutoCollections(db, sid);
     return { id: copy.id, number };
   });
   if (!created) return { ok: false, error: "Produk tidak ditemukan." };
@@ -427,13 +436,17 @@ export async function bulkSetProductStatus(ids: string[], status: "active" | "dr
   // a forged id from another store — it does, silently, to zero rows, and `ids.length` reported it as
   // swept anyway. A product another session already archived counts twice for the same reason.
   // `.returning()` is the only honest source; same rule as `markLabelsPrinted`.
-  const rows = await withTenant(sid, (db) =>
-    db
+  const rows = await withTenant(sid, async (db) => {
+    const updated = await db
       .update(schema.products)
       .set({ status, updatedAt: new Date() })
       .where(inArray(schema.products.id, ids))
-      .returning({ id: schema.products.id }),
-  );
+      .returning({ id: schema.products.id });
+    // Active and draft are both members, so this matters only when an id was archived: it is a
+    // product again and has to be put back into the categories it matches.
+    await syncAutoCollections(db, sid);
+    return updated;
+  });
   revalidatePath("/produk");
   return { ok: true, count: rows.length };
 }
@@ -442,13 +455,15 @@ export async function bulkDeleteProducts(ids: string[]): Promise<{ ok: boolean; 
   const { storeId: sid } = await requireCapability("products:delete");
   if (!ids.length) return { ok: true, count: 0 };
   // Delete = archive (products are referenced by order_line_items), same as the single delete.
-  const rows = await withTenant(sid, (db) =>
-    db
+  const rows = await withTenant(sid, async (db) => {
+    const archived = await db
       .update(schema.products)
       .set({ status: "archived", archivedAt: new Date(), updatedAt: new Date() })
       .where(inArray(schema.products.id, ids))
-      .returning({ id: schema.products.id }),
-  );
+      .returning({ id: schema.products.id });
+    await syncAutoCollections(db, sid);
+    return archived;
+  });
   revalidatePath("/produk");
   return { ok: true, count: rows.length };
 }

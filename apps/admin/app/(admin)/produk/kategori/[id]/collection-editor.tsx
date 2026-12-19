@@ -13,11 +13,6 @@ import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import {
   ChevronLeft,
   ChevronDown,
-  Bold,
-  Italic,
-  List,
-  Link2,
-  ImagePlus,
   ImageUp,
   Plus,
   Trash2,
@@ -28,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { type CollectionDetail, type Product } from "@/lib/types/domain";
+import { matchesRules, ruleOperators, ruleProblem, usableRules, RULE_FIELDS } from "@/lib/collection-rules";
 import { ProductThumb } from "@/components/admin/product-thumb";
 import { IDR, num } from "@tokophi/lib/format";
 import { cn } from "@tokophi/ui/lib/utils";
@@ -40,7 +36,6 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
 import { Switch } from "@tokophi/ui/switch";
-import { Separator } from "@tokophi/ui/separator";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -70,10 +65,12 @@ const OP_ENUM: Record<string, string> = {
 const FIELD_LABEL = Object.fromEntries(Object.entries(FIELD_ENUM).map(([k, v]) => [v, k]));
 const OP_LABEL = Object.fromEntries(Object.entries(OP_ENUM).map(([k, v]) => [v, k]));
 
-const CONDITION_FIELDS = Object.keys(FIELD_ENUM) as readonly string[];
+// Only the fields the evaluator can run are offered (lib/collection-rules.ts). The label maps above
+// still cover the whole enum so an older saved row loads with its own name and says why it is unused.
+const CONDITION_FIELDS = Object.keys(FIELD_ENUM).filter((label) => RULE_FIELDS.includes(FIELD_ENUM[label])) as readonly string[];
+const opsFor = (fieldLabel: string) => CONDITION_OPS.filter((label) => ruleOperators(FIELD_ENUM[fieldLabel]).includes(OP_ENUM[label]));
+const NEW_CONDITION = { field: "Judul produk", op: "mengandung", value: "" } as const;
 const CONDITION_OPS = Object.keys(OP_ENUM) as readonly string[];
-
-const TEMPLATES = ["collection", "collection.full-width"] as const;
 
 type Condition = { id: number; field: string; op: string; value: string };
 
@@ -102,7 +99,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
   const nextCondId = React.useRef(1000);
   const [conditions, setConditions] = React.useState<Condition[]>(() => {
     const loaded = collection?.conditions ?? [];
-    if (!loaded.length) return [{ id: 1, field: "Tag produk", op: "sama dengan", value: "" }];
+    if (!loaded.length) return [{ id: 1, ...NEW_CONDITION }];
     return loaded.map((c, i) => ({
       id: i + 1,
       field: FIELD_LABEL[c.field] ?? "Tag produk",
@@ -113,10 +110,12 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
   const addCondition = () =>
     setConditions((cs) => [
       ...cs,
-      { id: nextCondId.current++, field: "Tag produk", op: "sama dengan", value: "" },
+      { id: nextCondId.current++, ...NEW_CONDITION },
     ]);
+  // Removing the last row leaves one blank row to type into, never zero rows and never a row that
+  // cannot be removed (an older saved "Tag produk" row has to be removable).
   const removeCondition = (id: number) =>
-    setConditions((cs) => (cs.length > 1 ? cs.filter((c) => c.id !== id) : cs));
+    setConditions((cs) => (cs.length > 1 ? cs.filter((c) => c.id !== id) : [{ id: nextCondId.current++, ...NEW_CONDITION }]));
   const patchCondition = (id: number, patch: Partial<Condition>) =>
     setConditions((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
 
@@ -126,6 +125,23 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
   );
   const removeMember = (id: string) => setMembers((m) => m.filter((p) => p.id !== id));
   const addMember = (p: Product) => setMembers((m) => (m.some((x) => x.id === p.id) ? m : [...m, p]));
+
+  // Otomatis: the same pure evaluator the server runs on save, so this preview IS what gets saved.
+  const typedRules = conditions
+    .filter((c) => c.value.trim())
+    .map((c) => ({ id: c.id, field: FIELD_ENUM[c.field], operator: OP_ENUM[c.op], value: c.value }));
+  const ruleErrors = new Map(typedRules.map((r) => [r.id, ruleProblem(r)] as const).filter(([, problem]) => problem));
+  // A row on a field nothing evaluates (an older "Tag produk" or "Stok" row) is shown with its reason
+  // and dropped by the server; it must not stop the seller from saving the rest of the category.
+  const blockingErrors = typedRules.filter((r) => ruleErrors.has(r.id) && RULE_FIELDS.includes(r.field)).length;
+  const rules = usableRules(typedRules);
+  const ruleMatch = match === "semua" ? "all" : "any";
+  const autoMembers = rules.length
+    ? products.filter((p) => matchesRules({ title: p.name, type: p.productType ?? "", category: p.category, price: p.price }, rules, ruleMatch))
+    : [];
+  // A category saved as otomatis before the evaluator existed has members and no conditions. It may
+  // still be saved as it is; a NEW otomatis choice needs a condition.
+  const legacyAuto = collection?.type === "otomatis" && usableRules(collection.conditions ?? []).length === 0;
   const [productQuery, setProductQuery] = React.useState("");
   const searchResults = React.useMemo(() => {
     const q = productQuery.trim().toLowerCase();
@@ -137,10 +153,8 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
   // Publikasikan
   const [published, setPublished] = React.useState(collection?.published ?? false);
 
-  // Template tema
-  const [template, setTemplate] = React.useState<string>(TEMPLATES[0]);
 
-  // ---- Gambar koleksi ----
+  // ---- Gambar kategori ----
   // This card used to be a bare <button> with no onClick, no <input type="file"> and no drop handler,
   // under copy promising "Seret gambar atau klik untuk unggah" — it delivered NEITHER. Same bug class
   // as the blog editor's "Gambar unggulan", fixed the same way and through the SAME `uploadMedia`
@@ -153,7 +167,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
   const [imageUrl, setImageUrl] = React.useState(collection?.imageUrl ?? "");
   const pickImage = async (f?: File) => {
     if (!f) return;
-    if (!canWrite) { toast.error("Akses ditolak — peran Anda tidak bisa mengubah koleksi"); return; }
+    if (!canWrite) { toast.error("Akses ditolak — peran Anda tidak bisa mengubah kategori"); return; }
     // Client-side checks are UX only; image-store.ts's checkFile is the boundary and re-checks both.
     if (!f.type.startsWith("image/")) { toast.error(`${f.name}: bukan gambar.`); return; }
     if (f.size > 2 * 1024 * 1024) { toast.error(`${f.name}: melebihi 2MB (${(f.size / 1048576).toFixed(1)}MB).`); return; }
@@ -170,7 +184,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
       const newest = media[0];
       if (!newest) { toast.error("Gambar terunggah tapi tidak ditemukan di Files."); return; }
       setImageUrl(newest.url);
-      toast.success("Gambar diunggah (WebP) — tekan Simpan untuk menyimpannya ke koleksi.");
+      toast.success("Gambar diunggah (WebP) — tekan Simpan untuk menyimpannya ke kategori.");
     } catch (error) {
       toast.error(refusalOr(error, "Gagal mengunggah gambar."));
     } finally {
@@ -192,32 +206,38 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
     seoDesc: metaDesc,
     imageUrl,
     memberIds: members.map((p) => p.id),
-    conditions: conditions
-      .filter((c) => c.value.trim())
-      .map((c) => ({ field: FIELD_ENUM[c.field], operator: OP_ENUM[c.op], value: c.value })),
+    conditions: rules.map(({ field, operator, value }) => ({ field, operator, value })),
   });
   const handleSave = () => {
     if (!canWrite) {
-      toast.error("Akses ditolak — peran Anda tidak bisa mengubah koleksi");
+      toast.error("Akses ditolak — peran Anda tidak bisa mengubah kategori");
       return;
     }
     if (!name.trim()) {
-      toast.error("Nama koleksi wajib diisi");
+      toast.error("Nama kategori wajib diisi");
+      return;
+    }
+    if (type === "otomatis" && blockingErrors > 0) {
+      toast.error("Perbaiki kondisi yang ditandai dulu");
+      return;
+    }
+    if (type === "otomatis" && rules.length === 0 && !legacyAuto) {
+      toast.error("Isi minimal satu kondisi untuk kategori otomatis");
       return;
     }
     startTransition(async () => {
       try {
         if (isEdit && collection) {
           await updateCollection(collection.id, buildInput());
-          toast.success("Perubahan koleksi disimpan");
+          toast.success("Perubahan kategori disimpan");
         } else {
           await createCollection(buildInput());
-          toast.success("Koleksi baru disimpan");
+          toast.success("Kategori baru disimpan");
         }
         router.push("/produk/kategori");
         router.refresh();
       } catch (error) {
-        toast.error(refusalOr(error, "Gagal menyimpan koleksi"));
+        toast.error(refusalOr(error, "Gagal menyimpan kategori"));
       }
     });
   };
@@ -228,12 +248,12 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
       try {
         await deleteCollection(collection.id);
         setConfirmOpen(false);
-        toast.success("Koleksi dihapus");
+        toast.success("Kategori dihapus");
         router.push("/produk/kategori");
         router.refresh();
       } catch (error) {
         setConfirmOpen(false);
-        toast.error(refusalOr(error, "Gagal menghapus koleksi"));
+        toast.error(refusalOr(error, "Gagal menghapus kategori"));
       }
     });
   };
@@ -248,14 +268,14 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
   const handle = handleEdited ? handleRaw : slugify(name);
 
   // ---- derived ----
-  const title = isEdit ? name || "Tanpa judul" : "Buat koleksi";
+  const title = isEdit ? name || "Tanpa judul" : "Buat kategori";
 
   const storeHost = useStoreHost();
-  const seoTitleText = seoTitle || name || "Judul koleksi";
+  const seoTitleText = seoTitle || name || "Judul kategori";
   const seoDescText =
     metaDesc ||
-    "Deskripsi meta koleksi akan tampil di sini pada hasil pencarian.";
-  const seoUrl = `${storeHost} › kategori › ${handle || "koleksi"}`;
+    "Deskripsi meta kategori akan tampil di sini pada hasil pencarian.";
+  const seoUrl = `${storeHost} › kategori › ${handle || "nama-kategori"}`;
 
   return (
     <div>
@@ -300,13 +320,13 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                 disabled={pending}
               >
                 <Trash2 />
-                Hapus koleksi
+                Hapus kategori
               </Button>
               <ConfirmDelete
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
-                title={`Hapus koleksi "${collection?.name ?? ""}"?`}
-                description="Koleksi ini dihapus permanen beserta daftar anggotanya. Produk di dalamnya tetap tersimpan."
+                title={`Hapus kategori "${collection?.name ?? ""}"?`}
+                description="Kategori ini dihapus permanen beserta daftar anggotanya. Produk di dalamnya tetap tersimpan."
                 onConfirm={handleDelete}
                 pending={pending}
               />
@@ -352,29 +372,13 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
               <div className="grid gap-2">
                 <Label htmlFor="c-desc">Deskripsi</Label>
                 <div className="overflow-hidden rounded-lg border">
-                  <div className="flex items-center gap-0.5 border-b bg-muted/40 px-1.5 py-1">
-                    <Button variant="ghost" size="icon-sm" type="button" aria-label="Tebal">
-                      <Bold />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" type="button" aria-label="Miring">
-                      <Italic />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" type="button" aria-label="Daftar">
-                      <List />
-                    </Button>
-                    <Separator orientation="vertical" className="mx-1 h-5" />
-                    <Button variant="ghost" size="icon-sm" type="button" aria-label="Tautan">
-                      <Link2 />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" type="button" aria-label="Gambar">
-                      <ImagePlus />
-                    </Button>
-                  </div>
+                  {/* The formatting toolbar that sat here was five buttons with no onClick, and the
+                      storefront prints this description as plain text. Same call as the product editor. */}
                   <Textarea
                     id="c-desc"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Jelaskan koleksi ini untuk pelanggan…"
+                    placeholder="Jelaskan kategori ini untuk pelanggan…"
                     className="min-h-32 rounded-none border-0 focus-visible:ring-0"
                   />
                 </div>
@@ -382,10 +386,10 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
             </CardContent>
           </Card>
 
-          {/* Jenis koleksi */}
+          {/* Jenis kategori */}
           <Card>
             <CardHeader>
-              <CardTitle>Jenis koleksi</CardTitle>
+              <CardTitle>Jenis kategori</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <button
@@ -419,17 +423,12 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                 </span>
               </button>
 
-              {/* Not selectable for a collection that is not already otomatis: nothing evaluates the
-                  conditions yet (lib/actions/collections.ts → syncChildren), so choosing it promised
-                  products that never arrived. Same "belum tersedia" convention as Impor on /produk. */}
               <button
                 type="button"
                 onClick={() => setType("otomatis")}
                 aria-pressed={type === "otomatis"}
-                disabled={collection?.type !== "otomatis"}
-                title={collection?.type !== "otomatis" ? "Kategori otomatis belum tersedia" : undefined}
                 className={cn(
-                  "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                  "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors",
                   type === "otomatis"
                     ? "border-primary bg-primary/5 ring-1 ring-primary/30"
                     : "hover:bg-muted/50"
@@ -450,7 +449,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                     <Zap className="size-3.5 text-primary" /> Otomatis
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Belum tersedia — kondisi disimpan, tetapi produk belum ditambahkan otomatis. Anggota kategori tidak diubah.
+                    Produk yang cocok dengan kondisi masuk sendiri, juga produk yang ditambahkan nanti
                   </span>
                 </span>
               </button>
@@ -480,7 +479,8 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
 
                   <div className="flex flex-col gap-2">
                     {conditions.map((c) => (
-                      <div key={c.id} className="flex flex-wrap items-center gap-2">
+                      <div key={c.id} className="flex flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             render={
@@ -498,7 +498,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                             {CONDITION_FIELDS.map((f) => (
                               <DropdownMenuItem
                                 key={f}
-                                onClick={() => patchCondition(c.id, { field: f })}
+                                onClick={() => patchCondition(c.id, { field: f, op: opsFor(f).includes(c.op) ? c.op : opsFor(f)[0] })}
                               >
                                 {f}
                               </DropdownMenuItem>
@@ -520,7 +520,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                             <ChevronDown className="text-muted-foreground" />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="start">
-                            {CONDITION_OPS.map((o) => (
+                            {(opsFor(c.field).length ? opsFor(c.field) : CONDITION_OPS).map((o) => (
                               <DropdownMenuItem
                                 key={o}
                                 onClick={() => patchCondition(c.id, { op: o })}
@@ -534,7 +534,10 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                         <Input
                           value={c.value}
                           onChange={(e) => patchCondition(c.id, { value: e.target.value })}
-                          placeholder="Nilai"
+                          placeholder={FIELD_ENUM[c.field] === "price" ? "Contoh: 150000" : "Nilai"}
+                          inputMode={FIELD_ENUM[c.field] === "price" ? "numeric" : undefined}
+                          aria-label={`Nilai untuk ${c.field}`}
+                          aria-invalid={ruleErrors.has(c.id) || undefined}
                           className="h-8 min-w-32 flex-1"
                         />
 
@@ -547,6 +550,8 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                         >
                           <X />
                         </Button>
+                      </div>
+                      {ruleErrors.get(c.id) && <p role="alert" className="text-xs text-destructive">{ruleErrors.get(c.id)}</p>}
                       </div>
                     ))}
                   </div>
@@ -630,13 +635,40 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground tabular-nums">{num(members.length)}</span> produk dalam koleksi ini
+                    <span className="font-medium text-foreground tabular-nums">{num(members.length)}</span> produk dalam kategori ini
                   </p>
                 </>
               ) : (
-                <p className="rounded-lg border bg-muted/30 px-3 py-6 text-center text-sm text-muted-foreground">
-                  Kondisi ini disimpan, tetapi belum dijalankan — produk di kategori ini tidak berubah otomatis.
-                </p>
+                <>
+                  {rules.length === 0 ? (
+                    <p className="rounded-lg border bg-muted/30 px-3 py-6 text-center text-sm text-muted-foreground">
+                      {legacyAuto
+                        ? `Belum ada kondisi. ${num(members.length)} produk yang sekarang ada di kategori ini tetap sampai Anda mengisi kondisi.`
+                        : "Isi kondisi di atas untuk melihat produk yang akan masuk."}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex flex-col overflow-hidden rounded-lg border" data-auto-members>
+                        {autoMembers.map((p) => (
+                          <div key={p.id} className="flex items-center gap-3 border-b px-3 py-2 last:border-b-0">
+                            <ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="size-9" />
+                            <div className="min-w-0 flex-1">
+                              <p className="line-clamp-2 whitespace-normal break-words text-sm font-medium" title={p.name}>{p.name}</p>
+                              <p className="text-xs text-muted-foreground">{p.category}</p>
+                            </div>
+                            <span className="shrink-0 text-sm tabular-nums">{IDR(p.price)}</span>
+                          </div>
+                        ))}
+                        {autoMembers.length === 0 && (
+                          <p className="px-3 py-6 text-center text-sm text-muted-foreground">Belum ada produk yang cocok dengan kondisi ini.</p>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground tabular-nums">{num(autoMembers.length)}</span> produk cocok. Daftar ini diperbarui setiap kali produk atau kategori disimpan.
+                      </p>
+                    </>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -670,7 +702,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                   value={seoTitle}
                   maxLength={SEO_TITLE_LIMIT}
                   onChange={(e) => setSeoTitle(e.target.value)}
-                  placeholder={name || "Judul koleksi"}
+                  placeholder={name || "Judul kategori"}
                 />
               </div>
               <div className="grid gap-2">
@@ -702,7 +734,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                       setHandleEdited(true);
                       setHandleRaw(e.target.value);
                     }}
-                    placeholder="handle-koleksi"
+                    placeholder="nama-kategori"
                     className="rounded-none border-0 focus-visible:ring-0"
                   />
                 </div>
@@ -720,7 +752,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <Label htmlFor="c-terbit">Terbitkan koleksi</Label>
+                <Label htmlFor="c-terbit">Terbitkan kategori</Label>
                 <Switch
                   id="c-terbit"
                   checked={published}
@@ -729,7 +761,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
               </div>
               {/* REMOVED: a "Saluran penjualan → Toko Online" Switch. `buildInput()` never carried
                   it, `collections` has no channel column, and nothing in any app read the value —
-                  so switching it off, pressing Simpan and reading "Perubahan koleksi disimpan"
+                  so switching it off, pressing Simpan and reading "Perubahan kategori disimpan"
                   left it back ON after a reload. There is no sales-channel concept to persist it
                   into; the honest fix for a control with no sink is to remove it, not to store a
                   value nothing consults. (Task 5.2 names the sibling file `product-editor.tsx`
@@ -737,10 +769,10 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
             </CardContent>
           </Card>
 
-          {/* Gambar koleksi */}
+          {/* Gambar kategori */}
           <Card>
             <CardHeader>
-              <CardTitle>Gambar koleksi</CardTitle>
+              <CardTitle>Gambar kategori</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               {imageUrl ? (
@@ -811,39 +843,13 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
                 onChange={(e) => { void pickImage(e.target.files?.[0]); e.target.value = ""; }}
               />
               <p className="text-xs text-muted-foreground">
-                Gambar juga masuk ke Files. Tekan Simpan untuk menerapkannya ke koleksi.
+                Gambar juga masuk ke Files. Tekan Simpan untuk menerapkannya ke kategori.
               </p>
             </CardContent>
           </Card>
 
-          {/* Template tema */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Template tema</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      className="w-full justify-between font-normal"
-                    />
-                  }
-                >
-                  {template}
-                  <ChevronDown className="text-muted-foreground" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-(--anchor-width)">
-                  {TEMPLATES.map((t) => (
-                    <DropdownMenuItem key={t} onClick={() => setTemplate(t)}>
-                      {t}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardContent>
-          </Card>
+          {/* The "Template tema" picker that sat here set a local value no save ever sent. A category's
+              page layout comes from Tema (page_templates), not from this editor. */}
         </div>
       </div>
     </div>

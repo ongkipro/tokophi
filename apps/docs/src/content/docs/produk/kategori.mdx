@@ -1,14 +1,14 @@
 ---
 title: "Buat kategori dan isi produknya"
 seoTitle: "Buat Kategori Produk dan Tampilkan di Toko"
-description: "Buat kategori Manual, pilih produk yang masuk, lalu terbitkan supaya halaman kategorinya tampil di toko. Termasuk kenapa jenis Otomatis belum dipakai."
+description: "Buat kategori Manual atau Otomatis, tentukan produk yang masuk, lalu terbitkan supaya halaman kategorinya tampil di toko."
 routes: ["/produk/kategori", "/produk/kategori/baru", "/produk/kategori/[id]"]
-verified: 2026-12-09
+verified: 2026-12-19
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-Kategori (di layar juga disebut koleksi) adalah kelompok produk yang punya halaman sendiri di toko, misalnya "Dress" atau "Promo Gajian". Setelah langkah ini kategori Anda tampil di toko dan berisi produk yang Anda pilih.
+Kategori adalah kelompok produk yang punya halaman sendiri di toko, misalnya "Dress" atau "Promo Gajian". Setelah langkah ini kategori Anda tampil di toko dan berisi produk yang Anda pilih.
 
 ## Yang Anda perlukan
 
@@ -20,10 +20,10 @@ Kategori (di layar juga disebut koleksi) adalah kelompok produk yang punya halam
 
 1. Buka **Produk → Kategori**, lalu klik **Buat kategori**. Untuk mengubah kategori yang sudah ada, klik namanya.
 2. Isi **Judul**. Hanya kolom ini yang wajib. **Deskripsi** boleh diisi untuk teks di halaman kategori.
-3. Di **Jenis koleksi**, pilih **Manual**.
+3. Di **Jenis kategori**, pilih **Manual** untuk memilih produknya sendiri. Untuk kategori yang terisi sendiri, lihat [Kategori otomatis](#kategori-otomatis) di bawah.
 4. Di kartu **Produk**, ketik nama produk di kolom **Cari produk untuk ditambahkan**, lalu klik produknya. Ulangi untuk setiap produk. Untuk mengeluarkan produk, klik tanda silang di barisnya.
-5. Di kartu **Publikasikan**, nyalakan **Terbitkan koleksi**. Kategori baru dimulai dalam keadaan mati.
-6. Opsional: di **Gambar koleksi**, unggah gambar sampul (PNG, JPG, WebP, atau SVG, maksimal 2 MB).
+5. Di kartu **Publikasikan**, nyalakan **Terbitkan kategori**. Kategori baru dimulai dalam keadaan mati.
+6. Opsional: di **Gambar kategori**, unggah gambar sampul (PNG, JPG, WebP, atau SVG, maksimal 2 MB).
 7. Opsional: di **Pratinjau mesin pencari**, atur **Judul SEO**, **Deskripsi meta**, dan **Handle URL**.
 8. Klik **Simpan**. Anda kembali ke daftar **Kategori**, dan kolom **Status** menunjukkan **Terbit**.
 
@@ -31,24 +31,42 @@ Kategori (di layar juga disebut koleksi) adalah kelompok produk yang punya halam
 
 Halaman kategorinya ada di `https://<slug-toko>.tokophi.id/kategori/<handle>`. Handle diambil dari judul kalau tidak Anda ubah.
 
-:::note[Kenapa selalu memakai Manual]
-Pilihan jenis **Otomatis** dinonaktifkan untuk kategori baru karena aturan otomatis belum dievaluasi oleh storefront. Semua halaman kategori toko menggunakan daftar produk **Manual** yang Anda pilih.
+### Kategori otomatis
+
+Kategori **Otomatis** diisi oleh kondisi yang Anda tulis, bukan dipilih satu per satu. Produk yang cocok masuk sendiri, termasuk produk yang Anda tambahkan nanti.
+
+<Steps>
+
+1. Di **Jenis kategori**, pilih **Otomatis**.
+2. Pilih apakah produk harus cocok dengan **semua** kondisi atau **salah satu** saja.
+3. Isi kondisinya: pilih kolom (**Judul produk**, **Tipe produk**, **Kategori**, atau **Harga**), pilih pembandingnya, lalu isi nilainya. Klik **Tambah kondisi lain** untuk menambah baris.
+4. Periksa kartu **Produk**. Kartu itu langsung menampilkan produk yang cocok, sebelum Anda menyimpan.
+5. Klik **Simpan**.
+
+</Steps>
+
+- Teks dibandingkan tanpa membedakan huruf besar dan kecil. "batik" cocok dengan "Kemeja Batik".
+- **Harga** adalah harga terendah produk, sama dengan yang tampil di daftar **Produk**. Tulis angka bulat, misalnya `150000` atau `150.000`.
+- **Kategori** di sini adalah pilihan **Kategori** di kartu **Organisasi** editor produk.
+- Isi kategori diperbarui setiap kali Anda menyimpan kategori ini atau menyimpan, mengimpor, menduplikasi, atau mengarsipkan produk.
+- Stok dan tag belum bisa dipakai sebagai kondisi.
+
+:::note[Kategori Otomatis lama tanpa kondisi]
+Kategori berjenis **Otomatis** yang belum punya kondisi tetap berisi produk yang sekarang ada di dalamnya. Isinya baru mengikuti kondisi setelah Anda mengisi minimal satu kondisi dan menyimpan.
 :::
 
 ### Pilihan "Kategori" di editor produk
 
-Di editor produk, kartu **Organisasi** punya pilihan **Kategori** (misalnya Dress, Atasan, Aksesoris). Pilihan itu tampil sebagai label kecil di kartu produk, tetapi produk **tidak** masuk ke halaman kategori lewat pilihan itu. Satu-satunya cara adalah menambahkannya di kategori **Manual** seperti langkah di atas.
+Di editor produk, kartu **Organisasi** punya pilihan **Kategori** (misalnya Dress, Atasan, Aksesoris). Pilihan itu tampil sebagai label kecil di kartu produk, tetapi produk **tidak** masuk ke halaman kategori hanya karena pilihan itu. Tambahkan produknya di kategori **Manual**, atau buat kategori **Otomatis** dengan kondisi **Kategori** sama dengan nama pilihan itu.
 
 Satu produk boleh masuk ke beberapa kategori sekaligus.
 
-:::note[Catatan]
-Beberapa bagian editor kategori belum berfungsi: tombol format di atas **Deskripsi** (tebal, miring, daftar, tautan, gambar) tidak melakukan apa-apa, dan pilihan **Template tema** tidak dipakai toko. Tampilan halaman kategori diatur dari menu [Tema](/tampilan/).
-:::
+**Deskripsi** tampil sebagai teks biasa di halaman kategori. Tampilan halamannya diatur dari menu [Tema](/tampilan/).
 
 ### Menghapus kategori
 
 :::caution[Penting sebelum menghapus]
-Menghapus kategori bersifat **permanen**. Produk di dalamnya tidak terhapus, tetapi halaman kategori di toko langsung menjadi 404 (tidak ditemukan). Jika hanya ingin menyembunyikan sementara, cukup matikan saklar **Terbitkan koleksi**.
+Menghapus kategori bersifat **permanen**. Produk di dalamnya tidak terhapus, tetapi halaman kategori di toko langsung menjadi 404 (tidak ditemukan). Jika hanya ingin menyembunyikan sementara, cukup matikan saklar **Terbitkan kategori**.
 :::
 
 <Steps>
@@ -60,9 +78,11 @@ Menghapus kategori bersifat **permanen**. Produk di dalamnya tidak terhapus, tet
 
 ## Kalau ada masalah
 
-- *"Nama koleksi wajib diisi"*: isi **Judul**.
-- *"Gagal menyimpan koleksi"*: coba **Simpan** sekali lagi. Perubahan di layar belum hilang selama halaman tidak ditutup.
-- Halaman kategori kosong: pastikan jenisnya **Manual**, produknya sudah ditambahkan, dan produknya berstatus **Aktif**.
+- *"Nama kategori wajib diisi"*: isi **Judul**.
+- *"Gagal menyimpan kategori"*: coba **Simpan** sekali lagi. Perubahan di layar belum hilang selama halaman tidak ditutup.
+- *"Isi minimal satu kondisi untuk kategori otomatis"*: isi nilai pada satu baris kondisi, atau pilih **Manual**.
+- *"Perbaiki kondisi yang ditandai dulu"*: baca kalimat merah di bawah baris kondisinya. Harga harus angka bulat.
+- Halaman kategori kosong: untuk **Manual**, pastikan produknya sudah ditambahkan. Untuk **Otomatis**, periksa kartu **Produk** di editor. Di keduanya, produk harus berstatus **Aktif**.
 - Kategori tidak muncul di toko: pastikan statusnya **Terbit**. Handle `semua` dipakai toko untuk halaman semua produk, jadi pakai handle lain.
-- *"Akses ditolak — peran Anda tidak bisa mengubah koleksi"*: minta pemilik toko mengubahnya. Lihat [Tim](/tim/) untuk izin tiap peran.
+- *"Akses ditolak — peran Anda tidak bisa mengubah kategori"*: minta pemilik toko mengubahnya. Lihat [Tim](/tim/) untuk izin tiap peran.
 - Istilah: [Kategori](/referensi/kamus/#kategori), [Draft](/referensi/kamus/#draft).
