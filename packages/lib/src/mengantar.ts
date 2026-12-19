@@ -664,7 +664,11 @@ export type MgOrderLine = {
   dontIncludeSubdistrict?: boolean;
   cargo?: boolean;
   isDangerousGoods?: boolean;
-  /** If sent, weight and quantity must equal the sums exactly (docs). Shape UNVERIFIED — passed through. */
+  /**
+   * If sent, weight and quantity must equal the sums exactly (docs). Public docs 2.4.0 document each item as
+   * `name`, `qty`, optional `variant` / `sku` (string) / `price` / `weight`, echoed back in `GET /order`
+   * `productOrders`. No caller sends it today — passed through untyped until one does.
+   */
   customProducts?: Record<string, unknown>[];
 };
 

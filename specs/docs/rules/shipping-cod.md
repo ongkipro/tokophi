@@ -13,6 +13,13 @@
 > as `cron-tracking`. Super Admin → Pengiriman shows each seller's KYC / email / phone verification from the partner
 > seller list. Rules: `specs/docs/rules/public-api.md`.
 
+> **2026-12-20 docs re-read (SHIP-MENGANTAR-DOCS-SYNC-1220):** partner docs still **2.2.0** (unchanged since the
+> 2026-12-10 snapshot); Public API docs moved to **2.4.0** — 2.3.0 added a Ticket API (no ticket webhook) and 2.4.0
+> an optional `sku` on `customProducts` plus a documented `productOrders` in `GET /order`. TokoΦ uses none of them
+> (no ticket calls, `customProducts` is never sent, `productOrders` is ignored by the tracking parser), so no
+> behaviour changed. Partner client, refusal mapping, key rotation/refresh, seller verification and the partner
+> webhook were re-audited against 2.2.0 and match.
+
 ## Core Shipping & Quoting Rules
 
 - **`apps/admin/lib/shipping-quote.ts` is the ONE place a shipping PRICE is produced.** `/api/public/ongkir`
