@@ -177,7 +177,7 @@ async function seedOrders(storeId: string, storeName: string) {
   // only because that database had the losing migration applied before the collision — so this
   // script was green on dev and **could not run against production at all**, which has 86 applied
   // migrations, 77 tables and no such column (verified 2026-08-03). Nothing in `apps/` ever read it.
-  const dests = await q(sql`
+  let dests = await q(sql`
     select distinct on (ship_district_id, courier)
            ship_recipient, ship_phone, ship_address, ship_district_id,
            ship_postcode, city, province, courier, service_type
@@ -186,6 +186,21 @@ async function seedOrders(storeId: string, storeName: string) {
       and service_type is not null
     limit 40
   `);
+  // A database that holds ONLY the main seed has no such order: that seed writes city and province
+  // but no district, courier or service (and no area table to quote against). This script used to
+  // stop here on every fresh seed. Fall back to what the seed does write, so the charts fill; the
+  // new orders are then exactly as bookable as the seeded ones around them, which is not at all.
+  if (!dests.length) {
+    dests = await q(sql`
+      select distinct on (city)
+             ship_recipient, ship_phone, ship_address, null::integer as ship_district_id,
+             ship_postcode, city, province, null::text as courier, null::text as service_type
+      from orders
+      where store_id = ${storeId} and city is not null
+      limit 40
+    `);
+    if (dests.length) console.log("  (tidak ada pesanan berkurir untuk dicontoh: pesanan baru dibuat tanpa kurir/kecamatan, seperti seed utama)");
+  }
   if (!customers.length || !variants.length || !dests.length)
     throw new Error("Store has no customers / variants / shippable orders to sample from.");
 
@@ -400,13 +415,23 @@ async function seedCheckoutSessions(storeId: string) {
   const customers = await q(sql`select id, name, phone, email, city from customers where store_id = ${storeId}`);
   // Real destinations, lifted from orders that already exist — a made-up district id would not resolve
   // in `kiriminaja_areas`, so the cart could never be quoted, let alone recovered.
-  const dests = await q(sql`
+  let dests = await q(sql`
     select distinct on (ship_district_id)
            ship_address as address, ship_district_id as district_id, ship_postcode as postcode, city, province
       from orders
      where store_id = ${storeId} and ship_district_id is not null
      limit 40
   `);
+  // Same fresh-seed fallback as seedOrders above: city and province only, no district.
+  if (!dests.length) {
+    dests = await q(sql`
+      select distinct on (city)
+             ship_address as address, null::integer as district_id, ship_postcode as postcode, city, province
+        from orders
+       where store_id = ${storeId} and city is not null
+       limit 40
+    `);
+  }
   const catalog = await q(sql`
     select p.handle, p.title, v.title as variant, v.price_idr as price
       from product_variants v
@@ -480,7 +505,7 @@ async function seedCheckoutSessions(storeId: string) {
         city: rank >= 2 ? String(dest.city) : null,
         province: rank >= 2 ? String(dest.province) : null,
         postcode: rank >= 2 ? (dest.postcode == null ? null : String(dest.postcode)) : null,
-        districtId: rank >= 2 ? Number(dest.district_id) : null,
+        districtId: rank >= 2 && dest.district_id != null ? Number(dest.district_id) : null,
         items, subtotal,
         shipping: rank >= 3 ? 20_000 : 0,
         step,

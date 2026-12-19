@@ -212,7 +212,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
             <ThemeToggle />
             {/* The operator's RANK — information, where a decorative "Platform" badge used to be. It is
                 what decides which of these screens refuse (`route-roles.ts`), so it earns a glance. */}
-            <Badge variant="secondary" className="hidden border-transparent bg-primary/12 text-primary sm:inline-flex" title="Peran operator">
+            <Badge variant="outline" className="hidden text-muted-foreground sm:inline-flex" title="Peran operator">
               <ShieldCheck className="size-3" /> {RANK_LABEL[admin.role] ?? admin.role}
             </Badge>
             <DropdownMenu>

@@ -7010,3 +7010,24 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Follow-up checks for #599, Seller, same DB:** header chip read from the page for five states: "Aktif, 30 hari lagi", "Menunggu bayar, 1 hari lagi" (period lapsed 2 days), "Ditangguhkan" (lapsed 40 days), "Menunggu review" (operator hold on a store never approved), "VIP · gratis" (comped). Signed in as role `staff`: sidebar renders, `/produk`, `/plugin`, `/pengaturan` open, the product editor shows Simpan and the grouped variants and hides Arsipkan, 0 console errors.
 - **Verified:** vitest Super Admin 252 passed (27 skipped); `tsc` clean.
 - **Not verified:** the `trial` chip in a browser (unit test only); Super Admin as `support` or `admin` rank; Affiliate and Akun apps not touched; nothing on production.
+
+### [2026-12-19 08:47 UTC] — DEPLOY `102eae43` · #599 product editor, sidebar search, nav states, subscription chip · Main Session
+- **Deploy:** Coolify `t9h0d0nr8fpmhv28hveentvo`, queued 08:26, finished 08:44 UTC. No migration.
+- **Verified:** 7 app containers healthy on image `102eae43`, `migrate` and `seed` Exited (0); `ops/tokophi-probe.sh` exit 0; 200 from tokophi.com, app `/login`, rich `/login`, toko, and Panduan `produk/varian` serving the new "Buka semua" step. Disk 34%.
+
+### [2026-12-19 09:14 UTC] — DEPLOY `586ceb9e` · #601 Super Admin one content width · Main Session
+- **Deploy:** Coolify `eagwjmfiwhreeqocdohuu2yd`, queued 08:54, finished 09:11 UTC. No migration.
+- **Verified:** 7 app containers healthy on image `586ceb9e`, `migrate` and `seed` Exited (0); `ops/tokophi-probe.sh` exit 0 (10 OK lines); 200 from tokophi.com, app, rich, toko, affiliate, panduan. Disk 39% (20% before today's three deploys; the probe warns at 65%).
+- **Not verified:** any of today's screens signed in on production.
+
+### [2026-12-19 09:50 UTC] — POLISH-1219 · open findings closed, remaining screens validated · Main Session
+- **Scope (owner 2026-12-19: "rekomendasimu kerjakan, validasi dan sempurnakan"):** my own open findings, and the screens earlier entries listed as not verified.
+- **`npm run seed:recent` on a fresh seed (`packages/db/src/seed-recent.ts`):** it stopped with "Store has no customers / variants / shippable orders to sample from", because the main seed writes city and province but no district, courier or service. Both samplers now fall back to city and province when no shippable order exists (new orders then carry no courier or district, like the seeded ones) and say so. Fresh seeded DB: 179 orders over 30 empty days and 855 carts added; second run added nothing.
+- **Accent surfaces (contract `design/admin-contract.json`, max 5, measured at 1366 with the checker's own probe):** Seller dashboard 6 → 5 (order-status bars used `bg-primary/70`, a sixth colour next to the chart's `--chart-1`; now `bg-primary`). Super Admin 7 → 6 (operator rank badge no longer tinted). The six that remain on Super Admin are the six store statuses of one chart; left as data encoding, not decoration.
+- **Already fixed, re-measured:** `/daftar` at 1366×768 scrolls 0 px (was about 62). `SLA-DRP.md` §2 already states that a deploy takes the product down for about 2 minutes.
+- **Seller screens after the one-width change, 1920 and 390, owner, throwaway seeded DB:** new product, category editor, new category, purchase list, inventory, new article, article editor, page editor: each fills the 1280 container (348 on the phone), no page overflow, one h1, 0 console errors. The purchase and inventory tables scroll inside their own box at 390.
+- **Subscription chip:** "Uji coba, 2 hari lagi" read from the page for a store put into trial. All six label branches have now been seen in a browser.
+- **Super Admin as rank `support`:** `/` lands on Tiket; Toko, Tiket and Update Log open; every other route renders "Halaman ini di luar peran Anda" naming the rank it needs (`/pelacakan` and `/pengaturan` need admin, `/kode-daftar` owner); the sidebar lists only Toko, Tiket, Update Log; 0 console errors.
+- **Verified:** vitest 2383 passed (509 skipped); `tsc` clean for Seller, Super Admin and `packages/db`.
+- **Not verified:** a purchase-order detail page (the seed has none); Super Admin as rank `admin`; Affiliate and Akun apps; production signed in.
+- **Not built, and why (owner decision needed):** manual order creation. The order route (`api/public/order/route.ts`, 1,592 lines) is the only place an order is priced, stock-locked and written. A Seller-side create must run that same code, which means moving it out of the route file (Next allows only handler exports there) and re-pointing the guards that read it by path; it must not enqueue a conversion with the seller's own IP and user agent; and it cannot be exercised locally, because quoting needs a store's Mengantar account and the local environment has no provider credentials.
