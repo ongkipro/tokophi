@@ -2,7 +2,7 @@
 title: Pertanyaan yang sering muncul
 seoTitle: "FAQ TokoΦ: Pertanyaan Seller, Afiliasi, dan Pembeli"
 description: Jawaban singkat untuk pertanyaan yang sering muncul soal Dashboard Seller, pengiriman Mengantar, pembayaran AutoLaris, Program Afiliasi, dan Akun Pembeli.
-verified: 2026-12-09
+verified: 2026-12-19
 ---
 
 ## Akun dan toko
@@ -21,7 +21,7 @@ Belum. Masuk lagi ke Dashboard Seller; begitu pesan kuning "Menunggu persetujuan
 
 ### Saya lupa kata sandi akun Seller
 
-Untuk akun Seller, belum ada tombol lupa kata sandi mandiri. Hubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/), atau minta Pemilik toko membuka tiket di [**Bantuan**](https://app.tokophi.com/bantuan) bila Anda anggota tim. *(Khusus akun afiliator di `affiliate.tokophi.com`, tersedia tautan **Lupa kata sandi** via email.)*
+Untuk akun Seller, belum ada tombol lupa kata sandi mandiri. Anda bisa menekan tautan **Butuh bantuan masuk?** di layar masuk Seller (`app.tokophi.com/login`), lalu menghubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/), atau meminta Pemilik toko membuka tiket di [**Bantuan**](https://app.tokophi.com/bantuan) bila Anda anggota tim. *(Khusus akun afiliator di `affiliate.tokophi.com`, tersedia tautan **Lupa kata sandi** via email.)*
 
 ### Bisakah mengganti alamat `.tokophi.id`?
 
@@ -31,7 +31,11 @@ Alamat bawaan `nama-toko.tokophi.id` tidak bisa diganti. Anda dapat memasang dom
 
 ### Produk saya tidak muncul di toko
 
-Pastikan status produk **Aktif**, bukan **Draft**. Jika yang dimaksud adalah halaman kategori, masukkan produk ke kategori tersebut lewat **Produk → Kategori** dengan jenis **Manual**. Lihat [Tambah produk pertama](/mulai/tambah-produk/#tampilkan-di-halaman-kategori).
+Pastikan status produk **Aktif**, bukan **Draft** (produk hasil impor CSV selalu mulai sebagai **Draft**). Jika yang dimaksud adalah halaman kategori, pastikan kategori berstatus terbit dan produk sudah termasuk di dalamnya lewat **Produk → Kategori** (dipilih pada kategori **Manual** atau cocok dengan kondisi kategori **Otomatis**). Lihat [Buat kategori dan isi produknya](/produk/kategori/).
+
+### Bisakah mengimpor banyak produk sekaligus dari CSV?
+
+Ya. Buka **Produk**, klik **Impor**, unduh file template (`template-impor-produk.csv`), lalu unggah CSV maksimal **200 produk** (512 KB). Semua produk hasil impor masuk sebagai **Draft** agar bisa Anda lengkapi foto dan variannya sebelum ditayangkan. Lihat [Impor produk dari CSV](/produk/impor-csv/).
 
 ### Foto tidak bisa diunggah di produk baru
 

@@ -2,7 +2,7 @@
 title: Kamus istilah
 seoTitle: "Kamus Istilah TokoΦ A–Z: Resi, COD, dan Afiliasi"
 description: Arti istilah yang muncul di Dashboard Seller, Program Afiliasi, dan Akun Pembeli TokoΦ dari 2FA sampai Voucher dalam bahasa sehari-hari.
-verified: 2026-12-09
+verified: 2026-12-19
 tableOfContents:
   maxHeadingLevel: 2
 ---
@@ -64,6 +64,11 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 <h3 id="harga-coret" class="tp-term">Harga coret</h3>
 <p>Harga sebelum diskon yang ditampilkan dicoret di samping harga jual.</p>
 
+## I
+
+<h3 id="impor-csv" class="tp-term">Impor CSV</h3>
+<p>Cara memasukkan banyak produk sekaligus (maksimal 200 baris / 512 KB per file) lewat menu <strong>Produk → Impor</strong>. Semua baris masuk sebagai <strong>Draft</strong>. Lihat <a href="/produk/impor-csv/">Impor produk dari CSV</a>.</p>
+
 ## K
 
 <h3 id="kategori" class="tp-term">Kategori</h3>
@@ -99,7 +104,7 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 <h3 id="pengiriman-massal" class="tp-term">Pengiriman Massal</h3>
 <p>Halaman untuk memesan kurir, mengambil resi, dan mencetak label untuk banyak pesanan sekaligus, maksimal 50 pesanan sekali klik.</p>
 <h3 id="plugin" class="tp-term">Plugin</h3>
-<p>Integrasi bawaan resmi di <strong>Toko Online → Plugin</strong> yang dapat dinyalakan per toko oleh Pemilik (saat ini: AutoLaris Payment Gateway dan Kelola CRM).</p>
+<p>Integrasi bawaan resmi di <strong>Toko Online → Plugin</strong> yang dapat dinyalakan per toko oleh Pemilik (saat ini: AutoLaris Payment Gateway dan Kelola CRM). Plugin yang aktif juga muncul sebagai sub-menu di bawah <strong>Plugin</strong>.</p>
 <h3 id="ppn" class="tp-term">PPN</h3>
 <p>Pajak Pertambahan Nilai. Anda bisa mengaktifkan PPN pada harga jual toko di <strong>Pengaturan → Pajak</strong> (bawaannya nonaktif).</p>
 <h3 id="prepaid" class="tp-term">Prepaid</h3>

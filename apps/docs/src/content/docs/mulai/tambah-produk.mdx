@@ -3,7 +3,7 @@ title: "Tambah produk pertama"
 seoTitle: "Cara Tambah Produk, Varian, Foto, dan Berat Ongkir"
 description: "Tambahkan produk dengan harga, varian, foto, dan berat yang benar supaya ongkir akurat, lalu tampilkan di toko dan di halaman kategorinya."
 routes: ["/produk", "/produk/baru", "/produk/kategori"]
-verified: 2026-12-09
+verified: 2026-12-19
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -25,8 +25,8 @@ Di akhir langkah ini produk pertama Anda tampil di toko dengan foto, harga, dan 
 
 <Steps>
 
-1. Buka **Produk**, lalu klik **Tambah Produk**.
-2. Isi **Judul**. Hanya kolom ini yang wajib. Lalu isi **Deskripsi Singkat** (satu kalimat yang tampil di dekat harga) dan **Deskripsi**.
+1. Buka **Produk**, lalu klik **Tambah Produk** (jika ingin memasukkan banyak produk sekaligus dari spreadsheet, gunakan tombol **Impor** — lihat [Impor produk dari CSV](/produk/impor-csv/)).
+2. Isi **Judul** (maksimal **70 karakter** termasuk spasi). Hanya kolom ini yang wajib. Lalu isi **Deskripsi Singkat** (maksimal **180 karakter**, satu kalimat yang tampil di dekat harga) dan **Deskripsi**.
 3. Di bagian **Harga** isi **Harga**. **Harga coret** boleh diisi untuk menampilkan harga sebelum diskon. **Biaya per item** hanya terlihat oleh Anda dan dipakai untuk menghitung margin.
 4. Di bagian **Inventaris** isi **SKU** dan **Kuantitas** (stok).
 5. Kalau produk punya pilihan warna atau ukuran, nyalakan **Produk ini memiliki varian**. Isi jenisnya (misalnya `Warna`), lalu ketik tiap nilai dan tekan Enter. Anda bisa menambah satu jenis lagi lewat **Tambah jenis varian**, maksimal 2 jenis. Isi harga dan stok per varian, atau pakai **Harga semua** / **Stok semua** lalu klik **Terapkan ke semua**.
@@ -65,4 +65,4 @@ Jenis **Otomatis** mengisi kategori dari kondisi, misalnya semua produk di bawah
 
 - *"Nama produk wajib diisi"*: isi **Judul**.
 - *"…melebihi 2MB"*: perkecil foto sebelum diunggah.
-- Produk tidak muncul di toko: pastikan statusnya **Aktif**. Kalau yang dicari adalah halaman kategori, pastikan produk sudah ditambahkan di kategori itu dengan cara **Manual**.
+- Produk tidak muncul di toko: pastikan statusnya **Aktif**. Kalau yang dicari adalah halaman kategori, pastikan kategori berstatus terbit dan produk sudah termasuk di dalamnya lewat **Produk → Kategori** (dipilih pada kategori **Manual** atau cocok dengan kondisi kategori **Otomatis**).
