@@ -107,6 +107,33 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 - **Observed.** A password change **revokes every other session** (`@tokophi/lib/session-revocation`,
   migrations 0087/0088) — one implementation shared by merchant and platform sides.
 
+> ### 🔴 Second factor (TOTP) — Seller and Super Admin, one implementation (0139, 2026-12-20)
+> `@tokophi/db/second-factor` is the ONE place a code is accepted (`consumeSecondFactor`), for
+> `users` and `platform_admins` alike:
+> - **No replay.** A code is accepted only if its 30-second step is NEWER than `totp_last_step`, by a
+>   compare-and-swap in the UPDATE's WHERE. Before 0139 a code worked again for its whole ±1-step
+>   window (~90 s), and the enrolment code itself could sign in.
+> - **Recovery codes.** Ten single-use codes (50 bits each), shown once; only their sha256 is stored
+>   (`totp_recovery_hashes`) and one is removed in the same statement that checks it.
+> - **Secret sealed at rest** with the integration cipher (§7), AAD scope `totp:<surface>:<id>`, so a
+>   blob copied onto another account does not open. Legacy plaintext secrets are re-sealed at their
+>   next successful use; enrolment refuses when `INTEGRATION_TOKEN_KEY` is missing.
+> - **Google sign-in no longer skips it.** The Seller's Google callback minted the session directly,
+>   so 2FA did nothing for anyone holding the account's Google login (exposure depends on Google
+>   sign-in being configured for that environment; not re-checked for production). It now issues a 5-minute pending token signed with a key DERIVED from
+>   `AUTH_SECRET` (never verifies as a session) and `completeSecondFactor` mints the session only after
+>   a code. Guard: `apps/admin/lib/google-second-factor.test.ts`.
+> - **Owner operators must enrol.** `mustEnrolTwoFactor` (`apps/super-admin/lib/two-factor-policy.ts`):
+>   `platformRouteGate` sends such an owner to `/keamanan` and `platformGate` refuses every action, so
+>   the redirect is UX and the gate is the boundary. `admin`/`support` may enrol and are then held to it.
+> - Wrong codes count on the same failure streak as wrong passwords on both doors (`failed-login.test.ts`).
+>
+> **Gap.** First enrolment is a trust-on-first-use moment: whoever holds an owner's password before the
+> owner enrols can enrol their own authenticator. Enrol each owner right after this ships.
+> **Gap.** Affiliate accounts (`apps/affiliate`) have no second factor yet (planned as a follow-up).
+> **Gap.** A lost authenticator AND lost recovery codes still needs a database write by an operator;
+> there is no operator "reset 2FA" button yet.
+
 > ### 🔴 The operator's rank is re-read from `platform_admins` on every request. Never from the cookie.
 > **Observed, driven against a live server 2026-08-03:** with the JWT held constant, an operator
 > demoted to `support`, one whose row was **deleted**, and one whose password had been **rotated** all

@@ -48,3 +48,21 @@ describe("production compose forwards every provider var a surface reads", () =>
     expect(vars.filter((v) => !keys!.has(v)), `forward these in the "${app}" environment block`).toEqual([]);
   });
 });
+
+// EVERY APP THAT SEALS OR OPENS A SECRET RECEIVES THE KEY.
+//
+// Found 2026-12-20, before the 2FA deploy: `super-admin` stores provider keys and (0139) operators'
+// TOTP secrets through `@tokophi/lib/crypto`, but the compose file forwarded `INTEGRATION_TOKEN_KEY` to
+// `admin` only. Every key input there said "belum diset" in production, and forcing owners to enrol
+// 2FA would have locked them out. Derived: any app whose source imports a sealing module.
+const SEALS = /from\s+["']@tokophi\/(lib\/crypto|lib\/second-factor|db\/second-factor|db\/provider-config|lib\/provider-config)["']/;
+const sealers = apps.filter((app) => sourceFiles(path.join(ROOT, "apps", app)).some((f) => SEALS.test(readFileSync(f, "utf8"))));
+
+describe("production compose forwards INTEGRATION_TOKEN_KEY to every app that seals a secret", () => {
+  it("finds the sealing apps (a scan that matches nothing is green forever)", () => {
+    expect(sealers).toEqual(expect.arrayContaining(["admin", "super-admin"]));
+  });
+  it.each(sealers)("%s receives INTEGRATION_TOKEN_KEY", (app) => {
+    expect(serviceEnvKeys(compose, app)?.has("INTEGRATION_TOKEN_KEY"), `forward INTEGRATION_TOKEN_KEY in the "${app}" block`).toBe(true);
+  });
+});

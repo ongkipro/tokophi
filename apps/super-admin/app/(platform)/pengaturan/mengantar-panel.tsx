@@ -44,6 +44,7 @@ function PartnerForm({ env, encryptionAvailable }: { env: Env; encryptionAvailab
   const disabled = !encryptionAvailable || saving;
   return (
     <form
+      method="post"
       className="mt-2 flex flex-wrap items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault();
@@ -92,6 +93,7 @@ function ProductionOriginForm({ stored }: { stored: string | null }) {
     });
   return (
     <form
+      method="post"
       className="mt-2 flex flex-wrap items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault();
@@ -141,6 +143,7 @@ function WebhookSecretForm({ env, stored, encryptionAvailable }: { env: Env; sto
   const disabled = !encryptionAvailable || saving;
   return (
     <form
+      method="post"
       className="mt-2 flex flex-wrap items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault();

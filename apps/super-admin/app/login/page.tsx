@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
 import { signIn } from "@/lib/actions/auth";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
@@ -25,6 +25,20 @@ const MARKETING_HOME = process.env.NEXT_PUBLIC_MARKETING_URL || "https://tokophi
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(signIn, {});
+  const [recovery, setRecovery] = useState(false);
+  const [, startTransition] = useTransition();
+  // `onSubmit` + `startTransition`, NOT `<form action>`: React 19 resets uncontrolled fields after a
+  // form action settles, which wiped email AND password the moment the 2FA field appeared — and the
+  // second submit needs all three. Same fix as the Seller's login form.
+  // 🔴 `action={action}` STAYS on the form as well. Without it, a tap before hydration submits the
+  // form natively as a GET, and the email and PASSWORD land in the URL, the history and every proxy
+  // log (caught in the browser 2026-12-20). With it, React renders a POST to the server action, and
+  // once hydrated `submit` calls `preventDefault`, which stops React's own dispatch.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       {/* Phones (<lg), 2026-12-20: the same direction A the owner picked for the Seller, Affiliate and
@@ -59,7 +73,7 @@ export default function LoginPage() {
 
           <div className="relative flex-1 bg-background max-lg:-mt-6 max-lg:rounded-t-[10px] max-lg:px-6 max-lg:pt-6 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-lg:px-10 lg:flex-none">
             <div className="mx-auto max-w-[26rem] lg:max-w-none">
-              <form action={action} className="flex flex-col gap-4 pb-1 lg:mt-7">
+              <form action={action} onSubmit={submit} className="flex flex-col gap-4 pb-1 lg:mt-7">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="email">Email</Label>
                   {/* ⚠️ NO `defaultValue`, and this is the CONTROL PLANE. It pre-filled the seeded
@@ -74,6 +88,15 @@ export default function LoginPage() {
                   <Label htmlFor="password">Kata sandi</Label>
                   <Input id="password" name="password" type="password" placeholder="Masukkan kata sandi" required autoComplete="current-password" className="h-11" />
                 </div>
+                {state?.need2fa && (
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="code">{recovery ? "Kode cadangan" : "Kode autentikasi (2FA)"}</Label>
+                    <Input key={recovery ? "r" : "t"} id="code" name="code" required autoFocus inputMode={recovery ? "text" : "numeric"} autoCapitalize={recovery ? "characters" : "none"} autoComplete="one-time-code" maxLength={recovery ? 11 : 6} placeholder={recovery ? "XXXXX-XXXXX" : "6 angka dari aplikasi"} className="h-11 font-mono tracking-widest" />
+                    <button type="button" onClick={() => setRecovery((v) => !v)} className="-my-2 inline-flex min-h-11 items-center self-start text-[0.8125rem] font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline lg:text-xs">
+                      {recovery ? "Pakai kode dari aplikasi" : "Ponsel tidak ada? Pakai kode cadangan"}
+                    </button>
+                  </div>
+                )}
                 {/* An error gets its own surface and `role="alert"` — bare red text on a two-field screen
                     reads as a label, and a screen reader would have to hunt for it. */}
                 {state?.error && (
@@ -81,7 +104,7 @@ export default function LoginPage() {
                 )}
                 {/* h-11: this is the primary action of a whole page, not a table-row control. */}
                 <Button type="submit" disabled={pending} className="h-11 w-full text-[0.9375rem] transition-transform motion-safe:active:scale-[0.985]">
-                  {pending ? "Masuk…" : "Masuk"}
+                  {pending ? "Masuk…" : state?.need2fa ? "Verifikasi" : "Masuk"}
                 </Button>
               </form>
               {/* Right under the form, centred on phones; desktop keeps its rule. */}

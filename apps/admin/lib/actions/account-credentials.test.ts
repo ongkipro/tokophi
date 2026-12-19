@@ -101,6 +101,8 @@ const row = async (id: string) =>
 beforeAll(async () => {
   if (!URL_) return;
   process.env.AUTH_SECRET ??= "test-secret-for-account-credentials-0123456789";
+  // 0139: a new TOTP secret is stored SEALED, and enrolment refuses without the key.
+  process.env.INTEGRATION_TOKEN_KEY ??= "test-key-for-account-credentials-2fa";
   client = postgres(URL_, { max: 2 });
   h.db = drizzle(client, { casing: "snake_case" });
   ({ updateProfile } = await import("./profile"));
@@ -176,7 +178,10 @@ suite("setup2FA — never switches an ACTIVE 2FA off", () => {
     const r = await setup2FA();
     expect(r.ok).toBe(true);
     const after = await row(u.id);
-    expect(after.totp_secret).toBe(r.secret);
+    // Sealed at rest since 0139 — the row holds ciphertext that opens to the secret shown once.
+    const { isSealed, openTotpSecret, totpScope } = await import("@tokophi/lib/second-factor");
+    expect(isSealed(after.totp_secret)).toBe(true);
+    expect(openTotpSecret(after.totp_secret, totpScope("seller", u.id))).toBe(r.secret);
     expect(after.totp_enabled).toBe(false);
   });
 });
@@ -214,7 +219,10 @@ suite("2FA enrollment — concurrent setup2FA / enable2FA", () => {
     const secret = "JBSWY3DPEHPK3PXP";
     await client`update users set totp_secret = ${secret} where id = ${u.id}`;
     const { totpAt } = await import("@tokophi/lib/totp");
-    expect(await enable2FA(totpAt(secret, Date.now()))).toEqual({ ok: true });
+    // 0139: switching on hands back the ten recovery codes, once.
+    const on = await enable2FA(totpAt(secret, Date.now()));
+    expect(on.ok).toBe(true);
+    expect(on.recoveryCodes).toHaveLength(10);
     expect(await row(u.id)).toMatchObject({ totp_secret: secret, totp_enabled: true });
   });
 

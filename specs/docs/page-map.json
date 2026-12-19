@@ -1464,6 +1464,7 @@
           "dynamic": false,
           "ownerDb": true,
           "tests": [
+            "apps/admin/lib/google-second-factor.test.ts",
             "packages/lib/src/session-cookie.test.ts"
           ],
           "whatItIs": "Google sign-in callback → session cookie."
@@ -1986,7 +1987,8 @@
           "methods": [],
           "file": "apps/admin/app/login/page.tsx",
           "clients": [
-            "login-form.tsx"
+            "login-form.tsx",
+            "second-factor-form.tsx"
           ],
           "data": [],
           "actions": [
@@ -2051,6 +2053,29 @@
             "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "Platform analytics + cron liveness cards (billing, tracking, conversions, payment advice)."
+        },
+        {
+          "url": "/keamanan",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/super-admin/app/(platform)/keamanan/page.tsx",
+          "clients": [
+            "security-client.tsx"
+          ],
+          "data": [],
+          "actions": [
+            "security"
+          ],
+          "gate": [
+            "route:/keamanan"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [
+            "apps/super-admin/lib/two-factor-policy.test.ts"
+          ],
+          "whatItIs": "'Keamanan' — the operator's own two-factor authentication (enrol, recovery codes, disable); an owner without 2FA is sent here and nowhere else."
         },
         {
           "url": "/kode-daftar",
@@ -4420,6 +4445,7 @@
       {
         "module": "auth.ts",
         "exports": [
+          "completeSecondFactor",
           "signIn",
           "signOut"
         ]
@@ -4709,6 +4735,7 @@
           "disable2FA",
           "enable2FA",
           "getSecurity",
+          "regenerate2FARecovery",
           "setup2FA"
         ]
       },
@@ -5047,6 +5074,8 @@
         "exports": [
           "PLATFORM_COOKIE",
           "PLATFORM_MAX_AGE",
+          "SECURITY_PATH",
+          "TWO_FACTOR_REFUSAL",
           "findAdmin",
           "getPlatformSession",
           "platformGate",
@@ -5136,6 +5165,13 @@
           "TRACKING_VERDICT_LABEL",
           "sortTrackingHealth",
           "trackingVerdict"
+        ]
+      },
+      {
+        "module": "two-factor-policy.ts",
+        "exports": [
+          "TWO_FACTOR_REQUIRED_ROLES",
+          "mustEnrolTwoFactor"
         ]
       },
       {

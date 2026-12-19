@@ -168,6 +168,7 @@ export function AutolarisPluginCard({
         </div>
 
         <form
+          method="post"
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();

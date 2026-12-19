@@ -14,8 +14,9 @@ import {
 import { hashPassword } from "@tokophi/lib/password";
 import { clearFailedLogins, failedLoginLocked, rateLimit, recordFailedLogin } from "@tokophi/lib/cache";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
+import { consumeSecondFactor } from "@tokophi/db/second-factor";
 
-export type SignInState = { error?: string };
+export type SignInState = { error?: string; need2fa?: boolean };
 
 /**
  * One `platform_activity` row per BURST of failed sign-ins on one operator address — never one per
@@ -65,6 +66,16 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   if (!row || !verifyPassword(password, row.passwordHash)) {
     await noteFailedLogin(email);
     return { error: "Email atau kata sandi salah." };
+  }
+  // Second factor (0139). A wrong code counts on the same failure streak as a wrong password: whoever
+  // is typing it has already cleared the password, which makes it the louder signal, not a softer one.
+  if (row.totpEnabled) {
+    const code = String(formData.get("code") ?? "").trim();
+    if (!code) return { need2fa: true };
+    if (!(await consumeSecondFactor(db, "platform", row.id, code)).ok) {
+      await noteFailedLogin(email);
+      return { need2fa: true, error: "Kode 2FA salah atau sudah dipakai." };
+    }
   }
   clearFailedLogins("platform", email);
   const token = await signPlatformSession({

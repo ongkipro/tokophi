@@ -157,14 +157,21 @@ const DOORS = [
       { name: "wrong password", re: /verifyPassword[^{]*\{\s*await\s+noteFailedLogin\s*\(/ },
       // A wrong CODE is still a failed sign-in on this address, and the louder one — whoever is
       // typing has already cleared the password.
-      { name: "wrong 2FA code", re: /verifyTotp[^{]*\{\s*await\s+noteFailedLogin\s*\(/ },
+      // `consumeSecondFactor` (0139) replaced the stateless `verifyTotp`: it also refuses a replay.
+      // Pinned to the PASSWORD form's branch (`noteFailedLogin(email, …)`): `completeSecondFactor`, the
+      // Google follow-up, has its own (`noteFailedLogin(row.email, …)`) and must not satisfy this one.
+      { name: "wrong 2FA code", re: /consumeSecondFactor\s*\(\s*db\s*,\s*"seller"[^{]*\{\s*await\s+noteFailedLogin\s*\(\s*email\b/ },
     ],
   },
   {
     file: "apps/super-admin/lib/actions/auth.ts",
     surface: "platform",
     what: "the control plane — it reaches every tenant",
-    branches: [{ name: "wrong password", re: /verifyPassword[^{]*\{\s*await\s+noteFailedLogin\s*\(/ }],
+    branches: [
+      { name: "wrong password", re: /verifyPassword[^{]*\{\s*await\s+noteFailedLogin\s*\(/ },
+      // The control plane got a second factor in 0139; a wrong code counts on the same streak.
+      { name: "wrong 2FA code", re: /consumeSecondFactor[^{]*\{\s*await\s+noteFailedLogin\s*\(/ },
+    ],
   },
 ];
 
@@ -203,6 +210,9 @@ describe("both sign-in doors record their failures", () => {
 
     // ② the 2FA branch alone is removed.
     expect(codeOnly(admin.replace("await noteFailedLogin(email, row.storeId);", ""))).not.toMatch(DOORS[0].branches[1].re);
+
+    // ②b the control plane's 2FA branch alone is removed (0139).
+    expect(codeOnly(platform.replace("await noteFailedLogin(email);\n      return { need2fa: true", "return { need2fa: true"))).not.toMatch(DOORS[1].branches[1].re);
 
     // ③ the recorder is handed the PASSWORD instead of the address.
     expect(codeOnly(platform.replace('recordFailedLogin("platform", email)', 'recordFailedLogin("platform", password)'))).not.toMatch(

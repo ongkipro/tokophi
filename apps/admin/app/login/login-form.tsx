@@ -9,6 +9,7 @@ import { FieldErrorText, PasswordInput, errorProps, firstInvalid, revealField, t
 
 export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: boolean; notice?: string; helpHref: string }) {
   const [fieldError, setFieldError] = useState<FieldError | null>(null);
+  const [recovery, setRecovery] = useState(false);
   const [state, action, pending] = useActionState(signIn, {});
   const [, startTransition] = useTransition();
   // ⚠️ `onSubmit` + `startTransition`, NOT `<form action={action}>`. React 19 RESETS every uncontrolled
@@ -16,6 +17,10 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
   // wiped the email after a wrong password, and on a 2FA account it wiped email AND password the moment
   // the code field appeared, while the second submit needs all three. Dispatching the same action
   // from `onSubmit` keeps the values (native `required` validation still runs before `onSubmit`).
+  // 🔴 `action={action}` stays on the <form> too: without it a tap before hydration submitted NATIVELY
+  // as a GET and put the email and PASSWORD in the URL (found in the browser 2026-12-20). With it the
+  // pre-hydration submit is a POST to the server action; after hydration `preventDefault` below stops
+  // React's own dispatch and this handler sends the same action, keeping the field values.
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     // The form is `noValidate` so the message is ours (Indonesian, under the field) instead of the
@@ -31,7 +36,7 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
   };
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4">
+      <form action={action} onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4">
         <div data-field className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
           {/* ⚠️ NO `defaultValue`. It pre-filled the seeded owner's address, so this page published
@@ -57,9 +62,12 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
         </div>
         {state?.need2fa && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="code">Kode autentikasi (2FA)</Label>
-            <Input id="code" name="code" inputMode="numeric" enterKeyHint="go" maxLength={6} placeholder="6 angka dari aplikasi" autoFocus autoComplete="one-time-code" className="h-11 font-mono tracking-widest" />
-            <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Masukkan 6 digit dari aplikasi authenticator Anda.</p>
+            <Label htmlFor="code">{recovery ? "Kode cadangan" : "Kode autentikasi (2FA)"}</Label>
+            {/* Kode cadangan berisi huruf juga, jadi keyboard ponsel ikut berganti (`key` memasang ulang input). */}
+            <Input key={recovery ? "r" : "t"} id="code" name="code" inputMode={recovery ? "text" : "numeric"} autoCapitalize={recovery ? "characters" : "none"} enterKeyHint="go" maxLength={recovery ? 11 : 6} placeholder={recovery ? "XXXXX-XXXXX" : "6 angka dari aplikasi"} autoFocus autoComplete="one-time-code" className="h-11 font-mono tracking-widest" />
+            <button type="button" onClick={() => setRecovery((v) => !v)} className="-my-2 inline-flex min-h-11 items-center self-start text-[0.8125rem] font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline lg:text-xs">
+              {recovery ? "Pakai kode dari aplikasi" : "Ponsel tidak ada? Pakai kode cadangan"}
+            </button>
           </div>
         )}
         {/* Galat diberi permukaannya sendiri, bukan sebaris teks merah yang mengambang: pada layar

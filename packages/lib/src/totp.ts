@@ -51,14 +51,27 @@ export function totpAt(secret: string, ms: number): string {
   return (code % 1_000_000).toString().padStart(6, "0");
 }
 
-// Verify a 6-digit token with a ±1 step (30s) window for clock drift.
-export function verifyTotp(secret: string, token: string, nowMs = Date.now()): boolean {
+/**
+ * The 30-second STEP a 6-digit token matches, within ±1 step for clock drift — or null.
+ *
+ * Returning the step (not a boolean) is what makes replay refusable: the caller stores the last
+ * step it accepted (`totp_last_step`, 0139) and refuses any token whose step is not newer. Without
+ * that, one code read over a shoulder or out of a phishing proxy signs in again for ~90 seconds.
+ */
+export function matchTotpStep(secret: string, token: string, nowMs = Date.now()): number | null {
   const t = token.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(t)) return false;
+  if (!/^\d{6}$/.test(t)) return null;
+  const now = Math.floor(nowMs / 30000);
   for (let i = -1; i <= 1; i++) {
-    if (totpAt(secret, nowMs + i * 30000) === t) return true;
+    if (totpAt(secret, (now + i) * 30000) === t) return now + i;
   }
-  return false;
+  return null;
+}
+
+// Verify a 6-digit token with a ±1 step (30s) window for clock drift. Stateless: it does NOT refuse a
+// replay. Sign-in paths use `consumeSecondFactor` (`@tokophi/db/second-factor`), which does.
+export function verifyTotp(secret: string, token: string, nowMs = Date.now()): boolean {
+  return matchTotpStep(secret, token, nowMs) !== null;
 }
 
 export function otpauthURL(secret: string, account: string, issuer = "TokoPhi"): string {

@@ -26,6 +26,7 @@
     "./provider-label": "./src/provider-label.ts",
     "./form-config": "./src/form-config.ts",
     "./totp": "./src/totp.ts",
+    "./second-factor": "./src/second-factor.ts",
     "./password": "./src/password.ts",
     "./claim-token": "./src/claim-token.ts",
     "./google-oauth": "./src/google-oauth.ts",

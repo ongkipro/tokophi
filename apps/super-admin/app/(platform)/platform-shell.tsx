@@ -104,7 +104,8 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 
   const current = NAV.find((n) => isActive(n.href));
-  const title = current?.label ?? "Platform";
+  // `/keamanan` lives in the account menu, not the sidebar, so it is named here.
+  const title = current?.label ?? (isActive("/keamanan") ? "Keamanan" : "Platform");
   const inits = initials(admin.name || admin.email) || "SA";
 
   // "Ubah kata sandi" — the operator's own credential, so it sits in the account menu next to
@@ -231,6 +232,9 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
                   <div className="truncate text-xs text-muted-foreground">{admin.email}</div>
                 </div>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2" render={<Link href="/keamanan" />}>
+                  <ShieldCheck className="size-4" /> Keamanan &amp; 2FA
+                </DropdownMenuItem>
                 <DropdownMenuItem className="gap-2" onClick={() => setPwOpen(true)}>
                   <KeyRound className="size-4" /> Ubah kata sandi
                 </DropdownMenuItem>

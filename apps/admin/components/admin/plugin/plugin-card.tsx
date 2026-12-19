@@ -268,6 +268,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
             </div>
 
             <form
+              method="post"
               className="max-w-2xl space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
