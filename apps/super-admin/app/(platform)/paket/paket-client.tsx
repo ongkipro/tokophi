@@ -2,10 +2,12 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Wallet, Users, MoreHorizontal, CircleCheck, CircleX, Clock, Sparkles, TriangleAlert } from "lucide-react";
+import { Check, MoreHorizontal, CircleCheck, CircleX, Clock3, List, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
+import { Card, CardTitle } from "@tokophi/ui/card";
+import { Widget } from "@tokophi/ui/admin/widget";
+import { DistributionBar } from "@tokophi/ui/admin/distribution-bar";
 import { Button } from "@tokophi/ui/button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
@@ -23,11 +25,12 @@ import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 
-const INV_TABS: { key: "semua" | Invoice["status"]; label: string }[] = [
-  { key: "semua", label: "Semua" },
-  { key: "dibayar", label: "Dibayar" },
-  { key: "menunggu", label: "Menunggu" },
-  { key: "gagal", label: "Gagal" },
+// Same glyph per state as the status cell in the table and the "Tandai…" items in the row menu.
+const INV_TABS: { key: "semua" | Invoice["status"]; label: string; icon: LucideIcon }[] = [
+  { key: "semua", label: "Semua", icon: List },
+  { key: "dibayar", label: "Dibayar", icon: CircleCheck },
+  { key: "menunggu", label: "Menunggu", icon: Clock3 },
+  { key: "gagal", label: "Gagal", icon: CircleX },
 ];
 
 export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; allInvoices: Invoice[]; conv: Conversion; fin: FinanceStats }) {
@@ -74,28 +77,29 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
         </p>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={inv.status === "dibayar"} onClick={() => mark(inv, "dibayar")}><CircleCheck className="size-4 text-success" /> Tandai dibayar</DropdownMenuItem>
-        <DropdownMenuItem disabled={inv.status === "menunggu"} onClick={() => mark(inv, "menunggu")}><Clock className="size-4 text-warning" /> Tandai menunggu</DropdownMenuItem>
+        <DropdownMenuItem disabled={inv.status === "menunggu"} onClick={() => mark(inv, "menunggu")}><Clock3 className="size-4 text-warning" /> Tandai menunggu</DropdownMenuItem>
         <DropdownMenuItem disabled={inv.status === "gagal"} onClick={() => mark(inv, "gagal")}><CircleX className="size-4 text-destructive" /> Tandai gagal</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 
   const summary = [
-    { label: "MRR", value: IDR(sub.mrr, { compact: true }), icon: Wallet, hint: `${num(sub.active)} pelanggan berbayar · ${num(sub.vip)} VIP gratis` },
+    { label: "MRR", value: IDR(sub.mrr, { compact: true }), hint: `${num(sub.active)} pelanggan berbayar · ${num(sub.vip)} VIP gratis` },
     // Konversi trial → bayar, dihitung dari tagihan yang BENAR-BENAR lunas (bukan dari flag
     // stores.first_invoice_paid, yang sudah tidak konsisten dengan tagihannya).
-    { label: "Konversi trial", value: `${num(conv.converted)}/${num(conv.trialsEnded)}`, icon: Users, hint: conv.trialsEnded ? `${Math.round(conv.rate * 100)}% trial berakhir → bayar` : "belum ada trial berakhir" },
-    { label: "Uji coba berjalan", value: num(sub.trial), icon: Sparkles, hint: `${num(sub.trialEndingSoon)} berakhir ≤1 hari` },
-    { label: "Gagal bayar", value: IDR(fin.revenueFailed, { compact: true }), icon: TriangleAlert, hint: `${num(fin.invoicesFailed)} tagihan gagal · ${num(fin.invoicesPending)} menunggu` },
+    { label: "Konversi trial", value: `${num(conv.converted)}/${num(conv.trialsEnded)}`, hint: conv.trialsEnded ? `${Math.round(conv.rate * 100)}% trial berakhir → bayar` : "belum ada trial berakhir" },
+    { label: "Uji coba berjalan", value: num(sub.trial), hint: `${num(sub.trialEndingSoon)} berakhir ≤1 hari` },
+    { label: "Gagal bayar", value: IDR(fin.revenueFailed, { compact: true }), hint: `${num(fin.invoicesFailed)} tagihan gagal · ${num(fin.invoicesPending)} menunggu` },
   ];
 
+  // Same four counts as before, same tones as the store status cell (Aktif good, Trial info,
+  // Menunggak warn, Ditangguhkan bad).
   const statusBreakdown = [
-    { key: "active", label: "Aktif", count: sub.active, cls: "bg-success" },
-    { key: "trial", label: "Uji coba", count: sub.trial, cls: "bg-warning" },
-    { key: "past_due", label: "Menunggak", count: sub.pastDue, cls: "bg-chart-5" },
-    { key: "suspended", label: "Ditangguhkan", count: sub.suspended, cls: "bg-destructive" },
+    { key: "active", label: "Aktif", value: sub.active, tone: "good" as const },
+    { key: "trial", label: "Uji coba", value: sub.trial, tone: "info" as const },
+    { key: "past_due", label: "Menunggak", value: sub.pastDue, tone: "warn" as const },
+    { key: "suspended", label: "Ditangguhkan", value: sub.suspended, tone: "bad" as const },
   ];
-  const maxCount = Math.max(...statusBreakdown.map((s) => s.count), 1);
 
   const invoices = useMemo(() => (tab === "semua" ? allInvoices : allInvoices.filter((i) => i.status === tab)), [tab, allInvoices]);
 
@@ -106,17 +110,13 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
       {/* summary cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {summary.map((s) => (
-          <KpiTile key={s.label} icon={s.icon} label={s.label} value={s.value} caption={s.hint} />
+          <KpiTile key={s.label} label={s.label} value={s.value} caption={s.hint} />
         ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* single plan */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Paket {BILLING.PLAN_NAME}</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Widget id="paket" className="lg:col-span-2" title={`Paket ${BILLING.PLAN_NAME}`}>
             <div className="flex items-baseline gap-1">
               <span className="text-3xl font-bold tracking-tight tabular-nums">{IDR(BILLING.MONTHLY_IDR)}</span>
               <span className="text-sm text-muted-foreground">/bln</span>
@@ -131,26 +131,12 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
                 <p key={f} className="flex items-start gap-2 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{f}</p>
               ))}
             </div>
-          </CardContent>
-        </Card>
+        </Widget>
 
         {/* status breakdown */}
-        <Card>
-          <CardHeader><CardTitle>Status Langganan</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            {statusBreakdown.map((s) => (
-              <div key={s.key}>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="flex items-center gap-2"><span className={`size-2.5 rounded-full ${s.cls}`} />{s.label}</span>
-                  <span className="font-semibold tabular-nums">{num(s.count)}</span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className={`h-full rounded-full ${s.cls}`} style={{ width: `${(s.count / maxCount) * 100}%` }} />
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <Widget id="status-langganan" title="Status Langganan">
+          <DistributionBar className="sm:[&>ul]:grid-cols-1" emptyLabel="Belum ada langganan" format={num} segments={statusBreakdown} />
+        </Widget>
       </div>
 
       {/* invoices */}
@@ -158,10 +144,10 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>Tagihan</CardTitle>
           <Tabs value={tab} onValueChange={(v) => setTab(v as "semua" | Invoice["status"])}>
-            <TabsList className="max-md:group-data-horizontal/tabs:h-12">{INV_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
+            <TabsList className="max-md:w-full max-md:group-data-horizontal/tabs:h-12">{INV_TABS.map((t) => <TabsTrigger key={t.key} value={t.key} className="gap-1.5 max-md:px-1.5"><t.icon aria-hidden className="size-3.5" />{t.label}</TabsTrigger>)}</TabsList>
           </Tabs>
         </div>
-        <div className="border-t">
+        <div>
           {invoices.length === 0 ? (
             allInvoices.length === 0 ? (
               <EmptyState title="Belum ada tagihan" desc="Tagihan langganan toko muncul di sini setelah dibuat." />
@@ -191,7 +177,7 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
                 <TableHead className="text-right">Jumlah</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Tanggal</TableHead>
-                <TableHead className="w-10" />
+                <TableHead className="w-10"><span className="sr-only">Aksi</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -201,7 +187,7 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
                   <TableCell className="font-medium">{inv.store}</TableCell>
                   <TableCell className="text-right tabular-nums">{IDR(inv.amount)}</TableCell>
                   <TableCell><InvoiceBadge status={inv.status} /></TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">{inv.daysAgo} hari lalu</TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">{inv.daysAgo} hari lalu</TableCell>
                   <TableCell className="text-right">
                     {invoiceActions(inv)}
                   </TableCell>

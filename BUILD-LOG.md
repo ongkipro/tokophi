@@ -7143,3 +7143,12 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Lines (boxes, 1440):** Pesanan Tabel 13 → 8; dashboard 6 → 5 (the range switcher and Ekspor keep their outlines as a pair).
 - **Checks after merging main:** vitest 2,436 passed (523 skipped); `tsc` clean; eslint 0 errors (12 warnings, none new). Red proofs (lane): `LEGAL_MOVES` drift, unpaid guard removed, tab predicate dropped, totals after the cap, filters dropped.
 - **Not verified:** dark theme, keyboard-only use, `npm run test:db`. The table's payment badge is still `Badge` while Grup / Papan use `StatusCell`.
+
+### [2026-12-19 14:20 UTC] — UI-BOARD P4 · Super Admin status cells, widget dashboard, grouped Toko · Lane agent P4, reviewed by Main Session
+- **Scope:** plan lane P4 + the §9.1 precision checklist. Presentation only: no action, gate, middleware, API, data-layer or schema file touched; `platformRouteGate` is still every page's first await.
+- **Changed:** `components/bits.tsx` badges render `StatusCell` with the same words and props (+ `TransferStatusBadge`, `TicketStatusBadge`, `ActiveBadge`); dashboard panels on `Widget`, Status Toko as a `DistributionBar`; Toko has `?tampilan=` Tabel / Per tahap / Per status (`BoardGroup` with count and GMV, one shared row render); Paket, Tiket, Pencairan, refund queue, Pengiriman, Log Sistem, Update Log, Kode Daftar moved from borders to tone.
+- **Outside the app:** `test/raw-palette-ratchet.test.ts` self-test re-anchored from `variant: "warning"` to `tone: "warn"` because `bits.tsx` no longer has the old literal; the detector and the scan are unchanged. Accepted by the main session.
+- **Lines (boxes, 1440 → after):** dashboard 11 → 2, Toko 10 → 6, Pengiriman 15 → 10, Update Log 24 → 3; 0 console errors and no overflow on every screen at 1440 and 390 (lane agent). Numbers reconciled against SQL: status slices, unpaid / failed invoice totals, group GMV, ticket counts. A `support` operator: `/` forwards to `/tiket`, `/paket` shows the role-denied screen.
+- **Checks after merging main:** vitest 2,436 passed (523 skipped); `tsc` clean; eslint 0 errors. Palette guard proven red with `bg-emerald-500` injected.
+- **Main session viewed:** dashboard and Toko Per tahap at 1440.
+- **Not cleaned:** `/pengaturan` main form, `/toko/[id]`, `/analitik`, `/pelacakan`, `/affiliate` (F7). Dark theme and widths between 390 and 1440 not checked.

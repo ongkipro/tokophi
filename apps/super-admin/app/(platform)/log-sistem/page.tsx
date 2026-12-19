@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { getActivityLog, getStoreOptions } from "@/lib/data";
@@ -7,7 +7,7 @@ import { ActivityIcon } from "@/components/bits";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
-import { Badge } from "@tokophi/ui/badge";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { dateTimeShort, num, timeAgo } from "@tokophi/lib/format";
@@ -52,7 +52,7 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
         title="Log Sistem"
         desc="Jejak audit platform: setiap tindakan operator dan peristiwa sistem, terbaru di atas. Tindakan pada satu toko juga tampil di halaman toko tersebut."
       >
-        <Badge variant="outline" className="w-fit tabular-nums">{num(total)} catatan{filtered ? " (tersaring)" : ""}</Badge>
+        <p className="text-sm text-muted-foreground tabular-nums"><span className="font-medium text-foreground">{num(total)}</span> catatan{filtered ? " (tersaring)" : ""}</p>
       </PageHeader>
 
       {/* Filter — a GET form; the URL is the state. `page` is deliberately NOT carried: a new filter starts at page 1. */}
@@ -80,7 +80,7 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
           <Input className="max-md:min-h-11" name="q" defaultValue={query.q} placeholder="mis. password, ditangguhkan, kurir…" maxLength={120} />
         </label>
         <Button type="submit" className="max-md:min-h-11" variant="outline"><Search data-icon="inline-start" /> Saring</Button>
-        {filtered ? <Button nativeButton={false} className="max-md:min-h-11" variant="ghost" render={<a href="/log-sistem">Hapus filter</a>} /> : null}
+        {filtered ? <Button nativeButton={false} className="max-md:min-h-11" variant="ghost" render={<a href="/log-sistem"><X data-icon="inline-start" aria-hidden /> Hapus filter</a>} /> : null}
       </form>
 
       <Card>
@@ -97,7 +97,7 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
                 <DataCard
                   key={r.id}
                   title={<span className="wrap-anywhere text-xs font-medium text-muted-foreground">{r.storeName ?? (r.storeId ? "Toko terhapus" : "Platform")}</span>}
-                  badge={<Badge variant="outline">{ACTIVITY_KIND_LABEL[r.kind]}</Badge>}
+                  badge={<StatusCell tone="neutral" weight="soft" className="[&>svg]:hidden">{ACTIVITY_KIND_LABEL[r.kind]}</StatusCell>}
                   href={r.storeId ? `/toko/${r.storeId}` : undefined}
                   className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
                   media={<p className="wrap-anywhere text-sm">{r.text}</p>}
@@ -125,7 +125,7 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
                       </TableCell>
                       <TableCell className="text-sm">
                         {r.storeId ? (
-                          <a href={`/toko/${r.storeId}`} className="hover:underline">{r.storeName ?? "Toko terhapus"}</a>
+                          <a href={`/toko/${r.storeId}`} className="rounded-sm hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">{r.storeName ?? "Toko terhapus"}</a>
                         ) : (
                           <span className="text-muted-foreground">Platform</span>
                         )}

@@ -6,14 +6,13 @@ import { toast } from "sonner";
 import { ChevronLeft, Send, CheckCheck, RotateCcw, Store } from "lucide-react";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Textarea } from "@tokophi/ui/textarea";
 import { cn } from "@tokophi/ui/lib/utils";
 import { dateTimeShort } from "@tokophi/lib/format";
 import { replyTicketAdmin, setTicketStatus } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import type { PTicketDetail } from "@/lib/data";
-import { TICKET_UI } from "../tiket-client";
+import { TicketStatusBadge } from "@/components/bits";
 
 const time = (d: Date) => dateTimeShort(new Date(d).getTime());
 
@@ -45,7 +44,7 @@ export function ThreadClient({ ticket }: { ticket: PTicketDetail }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-bold tracking-tight">{ticket.subject}</h1>
-        <Badge variant={TICKET_UI[ticket.status]?.variant ?? "secondary"}>{TICKET_UI[ticket.status]?.label ?? ticket.status}</Badge>
+        <TicketStatusBadge status={ticket.status} />
         <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Store className="size-3.5" /> {ticket.storeName}</span>
       </div>
 

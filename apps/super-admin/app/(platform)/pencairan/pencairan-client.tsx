@@ -14,7 +14,7 @@ import { toast } from "sonner";
 
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
+import { TransferStatusBadge } from "@/components/bits";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -29,13 +29,6 @@ import { processPayout, markPayoutPaid, rejectPayout } from "@/lib/actions";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { KpiTile, pillClass } from "@tokophi/ui/admin/kpi-tile";
-
-const STATUS_UI: Record<PayoutStatus, { label: string; variant: "warning" | "info" | "success" | "destructive" }> = {
-  menunggu: { label: "Menunggu", variant: "warning" },
-  diproses: { label: "Diproses", variant: "info" },
-  selesai: { label: "Selesai", variant: "success" },
-  gagal: { label: "Ditolak", variant: "destructive" },
-};
 
 const TABS: { key: "antrian" | PayoutStatus | "semua"; label: string }[] = [
   { key: "antrian", label: "Antrian" },
@@ -197,7 +190,7 @@ export function PencairanClient({
 
       {/* QUEUE */}
       <Card className="gap-0 py-0">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="border-b p-2">
+        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="p-2">
             <TabsList className="w-max max-md:w-full max-md:flex-wrap max-md:justify-start max-md:group-data-horizontal/tabs:h-auto">
               {TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5 max-md:min-h-11 max-md:flex-none">
@@ -222,7 +215,7 @@ export function PencairanClient({
                   href={`/toko/${p.storeId}`}
                   className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
                   title={<span className="wrap-anywhere text-sm font-medium">{p.storeName}</span>}
-                  badge={<Badge variant={STATUS_UI[p.status].variant}>{STATUS_UI[p.status].label}</Badge>}
+                  badge={<TransferStatusBadge status={p.status} />}
                 >
                   <DataRow label="Jumlah" strong>{IDR(p.amount)}</DataRow>
                   <DataRow label="Rekening tujuan">
@@ -290,9 +283,7 @@ export function PencairanClient({
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_UI[p.status].variant}>
-                        {STATUS_UI[p.status].label}
-                      </Badge>
+                      <TransferStatusBadge status={p.status} />
                     </TableCell>
                     <TableCell className="text-right">
                       {open(p) ? (
@@ -320,7 +311,7 @@ export function PencairanClient({
             <DialogTitle>Tandai lunas</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2">
-            <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">{paying?.storeName}</span>
                 <span className="font-semibold tabular-nums">{IDR(paying?.amount ?? 0)}</span>
@@ -363,7 +354,7 @@ export function PencairanClient({
             <DialogTitle>Tolak pencairan</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2">
-            <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">{rejecting?.storeName}</span>
                 <span className="font-semibold tabular-nums">{IDR(rejecting?.amount ?? 0)}</span>

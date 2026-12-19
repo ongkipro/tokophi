@@ -2,10 +2,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy } from "lucide-react";
+import { Copy, Plus, Power, PowerOff } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
+import { ActiveBadge } from "@/components/bits";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
@@ -55,10 +55,11 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
       <div className="flex flex-wrap justify-end gap-2">
         {c.active && (
           <Button variant="outline" size="sm" className="gap-1.5 max-md:min-h-11" onClick={() => copy(c.code)} aria-label={`Salin tautan daftar untuk ${c.code}`}>
-            <Copy className="size-3.5" /> Tautan
+            <Copy aria-hidden className="size-3.5" /> Tautan
           </Button>
         )}
-        <Button variant="outline" size="sm" className="max-md:min-h-11" disabled={pending} onClick={() => run(() => setSignupCodeActive(c.code, !c.active))}>
+        <Button variant="outline" size="sm" className="gap-1.5 max-md:min-h-11" disabled={pending} onClick={() => run(() => setSignupCodeActive(c.code, !c.active))}>
+          {c.active ? <PowerOff aria-hidden className="size-3.5" /> : <Power aria-hidden className="size-3.5" />}
           {c.active ? "Nonaktifkan" : "Aktifkan"}
         </Button>
       </div>
@@ -123,10 +124,11 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
               </div>
               <div className="flex flex-col gap-2 sm:col-span-2">
                 <Label htmlFor="sc-note">Catatan (opsional)</Label>
-                <Input id="sc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Mis. mitra gudang Surabaya" />
+                <Input id="sc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Mis. mitra gudang Surabaya" autoComplete="off" />
               </div>
             </div>
-            <Button type="submit" disabled={pending || !norm || discountBad}>
+            <Button type="submit" className="gap-1.5 max-md:min-h-11" disabled={pending || !norm || discountBad}>
+              <Plus aria-hidden className="size-4" />
               {pending ? "Menyimpan…" : "Buat kode"}
             </Button>
           </form>
@@ -135,7 +137,7 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
 
       <Card>
         <CardHeader>
-          <CardTitle>Semua kode ({codes.length})</CardTitle>
+          <CardTitle className="tabular-nums">Semua kode ({codes.length})</CardTitle>
         </CardHeader>
         <CardContent>
           {codes.length === 0 ? (
@@ -146,7 +148,7 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
                 <div key={c.code}>
                   <DataCard
                     title={<span className="wrap-anywhere font-mono text-sm font-medium">{c.code}</span>}
-                    badge={<Badge variant={c.active ? "success" : "outline"}>{c.active ? "Aktif" : "Nonaktif"}</Badge>}
+                    badge={<ActiveBadge active={c.active} />}
                   >
                     <DataRow label="Potongan" strong>{c.discountIdr > 0 ? `−${IDR(c.discountIdr)}` : "—"}</DataRow>
                     <DataRow label="Dipakai">{c.used} toko</DataRow>
@@ -175,7 +177,7 @@ export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]
                       <TableCell className="font-mono text-sm tabular-nums">{c.code}</TableCell>
                       <TableCell className="text-right tabular-nums">{c.discountIdr > 0 ? `−${IDR(c.discountIdr)}` : "—"}</TableCell>
                       <TableCell>
-                        <Badge variant={c.active ? "default" : "outline"}>{c.active ? "Aktif" : "Nonaktif"}</Badge>
+                        <ActiveBadge active={c.active} />
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{c.used} toko</TableCell>
                       <TableCell className="max-w-[220px] truncate text-xs text-muted-foreground" title={c.note ?? undefined}>

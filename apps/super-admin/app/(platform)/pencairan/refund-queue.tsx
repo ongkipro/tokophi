@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { Card, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
+import { TransferStatusBadge } from "@/components/bits";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -30,13 +30,6 @@ import { KpiTile, pillClass } from "@tokophi/ui/admin/kpi-tile";
 // (Proses → Tandai selesai / Tolak) so an operator learns one workflow, but it is a SEPARATE table:
 // a payout is a merchant's ledger balance leaving; a refund is money that never entered any ledger.
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
-
-const STATUS_UI: Record<RefundStatus, { label: string; variant: "warning" | "info" | "success" | "destructive" }> = {
-  menunggu: { label: "Menunggu", variant: "warning" },
-  diproses: { label: "Diproses", variant: "info" },
-  selesai: { label: "Selesai", variant: "success" },
-  gagal: { label: "Ditolak", variant: "destructive" },
-};
 
 const METHOD_LABEL: Record<string, string> = {
   transfer: "Transfer Bank",
@@ -182,7 +175,7 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
                   href={`/toko/${r.storeId}`}
                   className="[&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
                   title={<span className="wrap-anywhere text-sm font-medium">{r.orderNumber}</span>}
-                  badge={<Badge variant={STATUS_UI[r.status].variant}>{STATUS_UI[r.status].label}</Badge>}
+                  badge={<TransferStatusBadge status={r.status} />}
                 >
                   <DataRow label="Toko"><span className="wrap-anywhere">{r.storeName}</span></DataRow>
                   <DataRow label="Jumlah" strong>{IDR(r.amount)}</DataRow>
@@ -251,9 +244,7 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_UI[r.status].variant}>
-                        {STATUS_UI[r.status].label}
-                      </Badge>
+                      <TransferStatusBadge status={r.status} />
                     </TableCell>
                     <TableCell className="text-right">
                       {open(r) ? (
@@ -279,7 +270,7 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
             <DialogTitle>Tandai refund selesai</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2">
-            <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">
                   {paying?.storeName} · <span className="font-mono text-xs">{paying?.orderNumber}</span>
@@ -326,7 +317,7 @@ export function RefundQueue({ refunds, summary }: { refunds: RefundRow[]; summar
             <DialogTitle>Tolak refund</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2">
-            <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">
                   {rejecting?.storeName} · <span className="font-mono text-xs">{rejecting?.orderNumber}</span>
