@@ -5,14 +5,15 @@
 // addresses, notification preferences, data copy.
 import Layout from "../../layouts/Layout.astro";
 import { Alert, AlertDescription } from "@tokophi/ui/alert";
-import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { Widget } from "@tokophi/ui/admin/widget";
 import ButtonLink from "../../components/ButtonLink";
 import ConfirmAction from "../../components/ConfirmAction";
+import Icon from "../../components/Icon";
 import ThemePreference from "../../components/ThemePreference";
-import Panel from "../../components/Panel.astro";
 import { db } from "@tokophi/db";
 import { closeAccount, listSessions, NAME_MAX, renameAccount, revokeOneSession, revokeOtherSessions } from "../../data/account";
 import { myStores } from "../../data/orders";
@@ -88,6 +89,10 @@ function device(ua: string | null): string {
   return os ? `${browser} · ${os}` : browser;
 }
 const me = sessions.find((s) => s.id === current);
+// One panel body, one tile, one anchor offset for the whole screen.
+const body = "flex min-w-0 flex-col gap-3 text-sm wrap-anywhere";
+const tile = "rounded-lg bg-muted/50 p-3";
+const anchor = "scroll-mt-20";
 ---
 <Layout title="Akun" active="akun">
   <h1 class="text-2xl font-bold tracking-tight">Profil &amp; keamanan</h1>
@@ -95,75 +100,98 @@ const me = sessions.find((s) => s.id === current);
   {sessionGone && <Alert variant="destructive"><AlertDescription>Perangkat itu sudah tidak masuk ke akun ini.</AlertDescription></Alert>}
   <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
     <div class="flex min-w-0 flex-col gap-5">
-      <Panel title="Informasi pribadi" id="profil">
+      <div id="profil" class={anchor}><Widget id="profil-panel" title="Informasi pribadi" bodyClassName={body}>
         {editing ? (
-          <form class="flex min-w-0 flex-col gap-3" method="post" action="/account#profil" novalidate>
+          <form class="flex min-w-0 flex-col gap-2" method="post" action="/account#profil" novalidate data-submit-once>
             <Label htmlFor="profile-name">Nama</Label>
-            <Input id="profile-name" name="name" defaultValue={nameValue} required maxLength={NAME_MAX} autoComplete="name" autoFocus
+            <Input id="profile-name" name="name" defaultValue={nameValue} required maxLength={NAME_MAX} autoComplete="name" autoFocus placeholder="Nama panggilan atau nama lengkap"
               className="h-11" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? "e-name h-name" : "h-name"} />
+            {nameError && <p class="text-sm font-medium text-destructive" id="e-name" role="alert">{nameError}</p>}
             <p class="text-muted-foreground" id="h-name">Nama ini hanya tampil di akun Anda. Toko tidak melihatnya.</p>
-            {nameError && <Alert variant="destructive" id="e-name"><AlertDescription>{nameError}</AlertDescription></Alert>}
-            <div class="flex flex-wrap gap-2">
-              <Button type="submit" name="do" value="nama" className="min-h-11">Simpan nama</Button>
-              <ButtonLink href="/account#profil" variant="outline" className="min-h-11">Batal</ButtonLink>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <Button type="submit" name="do" value="nama" className="min-h-11"><Icon name="save" />Simpan nama</Button>
+              <ButtonLink href="/account#profil" variant="ghost" className="min-h-11"><Icon name="x" />Batal</ButtonLink>
             </div>
           </form>
         ) : (
           <>
-            <dl class="flex flex-col gap-3">
-              <div><dt class="text-muted-foreground">Nama</dt><dd class="font-medium">{account.name ?? "Belum ada nama"}</dd></div>
-              <div><dt class="text-muted-foreground">Email dari Google</dt><dd>{account.email ?? "—"}</dd></div>
+            <dl class="grid gap-3 sm:grid-cols-2">
+              <div class={tile}><dt class="text-muted-foreground">Nama</dt><dd class="font-medium">{account.name ?? "Belum ada nama"}</dd></div>
+              <div class={tile}><dt class="text-muted-foreground">Email dari Google</dt><dd>{account.email ?? "—"}</dd></div>
             </dl>
-            <ButtonLink href="/account?ubah=nama#profil" variant="outline" className="min-h-11 self-start">Ubah nama</ButtonLink>
+            <ButtonLink href="/account?ubah=nama#profil" variant="secondary" className="min-h-11 self-start"><Icon name="pencil" />Ubah nama</ButtonLink>
           </>
         )}
-      </Panel>
-      <Panel title="Perangkat yang masuk" id="keamanan">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+      </Widget></div>
+      <div id="keamanan" class={anchor}><Widget id="keamanan-panel" title="Perangkat yang masuk" bodyClassName={body}>
+        <div class:list={[tile, "flex flex-wrap items-center justify-between gap-3"]}>
           <div><strong>Perangkat ini</strong><p class="text-muted-foreground">{device(me?.userAgent ?? null)}</p></div>
-          <Badge variant="success">Aktif</Badge>
+          <StatusCell tone="good">Aktif</StatusCell>
         </div>
         {others.length > 0 ? (
           <>
-            <details open={ok === "keluar1" || undefined}>
-              <summary class="min-h-11 cursor-pointer rounded-md py-3 font-medium focus-visible:ring-2">{others.length} perangkat lain</summary>
-              <ul class="divide-y" role="list">
+            <details open={ok === "keluar1" || undefined} class="group/dev">
+              <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-2 font-medium hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                <Icon name="chevron-right" className="size-4 shrink-0 text-muted-foreground transition-transform group-open/dev:rotate-90" />
+                <span class="tabular-nums">{others.length} perangkat lain</span>
+              </summary>
+              <ul class="mt-2 flex flex-col gap-2" role="list">
                 {others.slice(0, SHOWN).map((s) => (
-                  <li class="flex flex-wrap items-center justify-between gap-3 py-2">
+                  <li class:list={[tile, "flex flex-wrap items-center justify-between gap-3"]}>
                     <div><strong>{device(s.userAgent)}</strong><p class="text-muted-foreground">Terakhir aktif {whenTime(s.lastSeenAt)}</p></div>
-                    <form method="post" action="/account#keamanan">
+                    <form method="post" action="/account#keamanan" data-submit-once>
                       <input type="hidden" name="id" value={s.id} />
-                      <Button variant="outline" className="min-h-11" type="submit" name="do" value="revoke">Keluarkan<span class="sr-only"> {device(s.userAgent)}, terakhir aktif {whenTime(s.lastSeenAt)}</span></Button>
+                      <Button variant="ghost" className="min-h-11 bg-card" type="submit" name="do" value="revoke"><Icon name="log-out" />Keluarkan<span class="sr-only"> {device(s.userAgent)}, terakhir aktif {whenTime(s.lastSeenAt)}</span></Button>
                     </form>
                   </li>
                 ))}
               </ul>
-              {others.length > SHOWN && <p class="text-muted-foreground">{others.length - SHOWN} perangkat lama tidak ditampilkan.</p>}
+              {others.length > SHOWN && <p class="mt-2 text-muted-foreground tabular-nums">{others.length - SHOWN} perangkat lama tidak ditampilkan.</p>}
             </details>
-            <form method="post" action="/account#keamanan">
-              <Button variant="outline" className="h-auto min-h-11 whitespace-normal" type="submit" name="do" value="revoke-others">Keluar dari semua perangkat lain</Button>
+            <form method="post" action="/account#keamanan" data-submit-once>
+              <Button variant="secondary" className="h-auto min-h-11 whitespace-normal" type="submit" name="do" value="revoke-others"><Icon name="log-out" />Keluar dari semua perangkat lain</Button>
             </form>
           </>
         ) : <p class="text-muted-foreground">Tidak ada perangkat lain yang masuk.</p>}
-        <form method="post" action="/keluar">
-          <Button type="submit" variant="ghost" className="min-h-11">Keluar dari perangkat ini</Button>
+        <form method="post" action="/keluar" data-submit-once>
+          <Button type="submit" variant="ghost" className="min-h-11"><Icon name="log-out" />Keluar dari perangkat ini</Button>
         </form>
-      </Panel>
+      </Widget></div>
     </div>
     <div class="flex min-w-0 flex-col gap-5">
-      <Panel title="Tampilan">
+      <Widget id="tampilan" title="Tampilan" bodyClassName={body}>
         <ThemePreference client:load />
-      </Panel>
-      <Panel title="Toko terhubung">
-        <p>{stores.length ? `${stores.length} toko dari pesanan yang Anda simpan` : "Belum ada toko terhubung"}</p>
-        <ButtonLink href="/stores" variant="outline" className="min-h-11 self-start">Lihat toko</ButtonLink>
-      </Panel>
-      <Panel title="Tutup akun">
-        <p>Login, perangkat, pesanan tersimpan, dan hubungan dengan toko akan dihapus dari akun ini. Catatan pesanan dan pembayaran di toko tidak berubah.</p>
+      </Widget>
+      <Widget id="toko-terhubung" title="Toko terhubung" bodyClassName={body}>
+        <p class="tabular-nums">{stores.length ? `${stores.length} toko dari pesanan yang Anda simpan` : "Belum ada toko terhubung"}</p>
+        <ButtonLink href="/stores" variant="secondary" className="min-h-11 self-start"><Icon name="store" />Lihat toko</ButtonLink>
+      </Widget>
+      <Widget id="tutup-akun" title="Tutup akun" bodyClassName={body}>
+        <p class="text-muted-foreground">Login, perangkat, pesanan tersimpan, dan hubungan dengan toko akan dihapus dari akun ini. Catatan pesanan dan pembayaran di toko tidak berubah.</p>
         {closeError && <Alert variant="destructive"><AlertDescription>{closeError}</AlertDescription></Alert>}
-        <ConfirmAction client:load title="Tutup akun saya" submit="Ya, tutup akun" action="/account" intent="tutup"
+        <ConfirmAction client:load title="Tutup akun saya" icon="trash-2" submit="Ya, tutup akun" action="/account" intent="tutup"
           description={`Tutup akun ${account.email ?? "ini"}? Tindakan ini tidak bisa dibatalkan. Masuk lagi dengan Google yang sama akan membuat akun baru yang kosong.`} />
-      </Panel>
+      </Widget>
     </div>
   </div>
 </Layout>
+<script>
+  // These forms are native POSTs that leave the page when the server answers. Until then a second
+  // press is swallowed so nothing is sent twice. The button is not `disabled`: a disabled submitter is
+  // left out of the form data, and `do=<intent>` travels on it.
+  for (const form of document.querySelectorAll<HTMLFormElement>("form[data-submit-once]")) {
+    form.addEventListener("submit", (e) => {
+      if (form.dataset.pending) return e.preventDefault();
+      form.dataset.pending = "1";
+      const button = e.submitter instanceof HTMLButtonElement ? e.submitter : null;
+      button?.setAttribute("aria-disabled", "true");
+      button?.classList.add("opacity-70");
+    });
+  }
+  // Back to this page from the browser cache: the earlier submit is over, so the buttons work again.
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    for (const form of document.querySelectorAll<HTMLFormElement>("form[data-pending]")) delete form.dataset.pending;
+    for (const b of document.querySelectorAll("form[data-submit-once] [aria-disabled]")) { b.removeAttribute("aria-disabled"); b.classList.remove("opacity-70"); }
+  });
+</script>
