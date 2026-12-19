@@ -255,7 +255,7 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
                     </p>
                   </TableCell>
                   <TableCell className="hidden px-4 py-3.5 md:table-cell">
-                    <Badge variant="outline">{p.blog}</Badge>
+                    <Badge variant="secondary">{p.blog}</Badge>
                   </TableCell>
                   <TableCell className="hidden px-4 py-3.5 md:table-cell">
                     <AuthorCell name={p.author} />

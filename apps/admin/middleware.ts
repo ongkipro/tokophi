@@ -78,7 +78,9 @@ export const config = {
   // (N60). Left inside the matcher it answered **307 to /login**, which a `curl` reads as "fine" —
   // measured while building it. It carries its own gate (`CRON_SECRET`, fail-closed in production),
   // so leaving the matcher does not leave it open.
+  // `icon.svg` is the tab icon (app/icon.svg): inside the matcher it answered 307 to /login, so the
+  // sign-in page had no icon (measured 2026-12-19). It is a static file with no data.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|products/|api/public/|api/cron/|api/health/|api/uploads/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|products/|api/public/|api/cron/|api/health/|api/uploads/).*)",
   ],
 };

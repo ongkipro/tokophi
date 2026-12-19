@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 function FeedRow({ label, url, copied, onCopy }: { label: string; url: string; copied: boolean; onCopy: () => void }) {
   if (!url) return null;
   return (
-    <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2">
+    <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2">
       <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
       <code className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={url}>{url}</code>
       <Button type="button" variant="ghost" size="sm" onClick={onCopy}>
@@ -66,7 +66,7 @@ function CatalogIdSection({ scheme, published }: { scheme: string; published: nu
     });
 
   return (
-    <div className="rounded-lg border border-warning/30 bg-warning/5 p-3">
+    <div className="rounded-lg bg-warning/10 p-3">
       <p className="text-xs font-medium">Sebaiknya pindah ke ID produk tetap</p>
       <p className="mt-1 text-xs text-muted-foreground">
         ID produk di feed ini masih diambil dari nama handle, jadi <span className="font-medium text-foreground">ikut berubah</span>{" "}

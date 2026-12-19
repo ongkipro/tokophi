@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, PauseCircle, Settings2, ShieldAlert } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Alert, AlertDescription } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
@@ -16,6 +15,7 @@ import { useCan } from "@/components/admin/permissions";
 import { useStoreHref } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { AutolarisPluginCard } from "@/components/admin/plugin/autolaris-plugin-card";
 import {
   getPluginCard,
@@ -138,7 +138,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
                 data-plugin-card={p.id}
                 className={
                   isList
-                    ? "flex h-full flex-col gap-4 rounded-lg border bg-card p-5 shadow-xs"
+                    ? "flex h-full flex-col gap-4 rounded-lg bg-card p-5"
                     : "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
                 }
               >
@@ -146,9 +146,9 @@ export function PluginCard({ view = "list" }: { view?: string }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{p.name}</span>
                     {p.enabled ? (
-                      <Badge variant="success">Aktif</Badge>
+                      <StatusCell tone="good">Aktif</StatusCell>
                     ) : (
-                      <Badge variant="secondary">Nonaktif</Badge>
+                      <StatusCell tone="neutral" weight="soft">Nonaktif</StatusCell>
                     )}
                   </div>
                   {/* On the plugin's own page the header already carries this sentence. */}

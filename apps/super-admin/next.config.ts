@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
   // The platform control plane (rich.tokophi.com) must never be indexed. `headers()` matches
   // BEFORE the filesystem, so this covers every route incl. API routes and non-HTML responses
   // that a <meta> tag can't reach. (middleware.ts adds the same header to its own redirects.)
+  // Browsers still ask for /favicon.ico on some navigations; the only icon is app/icon.svg, so that
+  // request was a 404 in the console on every such page (production included, measured 2026-12-19).
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/icon.svg" }];
+  },
   async headers() {
     return [
       {

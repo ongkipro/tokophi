@@ -12,13 +12,13 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
-        // Status tones (UI-UNIFY phase 2): tinted surface + tone border, title and icon in the tone, body
+        // Status tones (UI-UNIFY phase 2; UI-BOARD 2026-12-19 dropped the tone border: the tint separates it): tinted surface, title and icon in the tone, body
         // text stays foreground so long copy is read at full contrast (the tone is only the signal).
         success:
-          "border-success/30 bg-success/10 text-success *:data-[slot=alert-description]:text-foreground dark:bg-success/20",
+          "border-transparent bg-success/10 text-success *:data-[slot=alert-description]:text-foreground dark:bg-success/20",
         warning:
-          "border-warning/30 bg-warning/10 text-warning *:data-[slot=alert-description]:text-foreground dark:bg-warning/20",
-        info: "border-info/30 bg-info/10 text-info *:data-[slot=alert-description]:text-foreground dark:bg-info/20",
+          "border-transparent bg-warning/10 text-warning *:data-[slot=alert-description]:text-foreground dark:bg-warning/20",
+        info: "border-transparent bg-info/10 text-info *:data-[slot=alert-description]:text-foreground dark:bg-info/20",
       },
     },
     defaultVariants: {

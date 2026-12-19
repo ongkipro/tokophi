@@ -261,7 +261,7 @@ export function PengaturanClient({
               </CardHeader>
               <CardContent className="space-y-0">
                 {/* aggregator banner */}
-                <div className="mb-3 rounded-lg border border-success/30 bg-success/10 p-3 dark:bg-success/20">
+                <div className="mb-3 rounded-lg bg-success/10 p-3 dark:bg-success/20">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-sm">
                       <CreditCard className="size-4 text-success" />
@@ -323,7 +323,7 @@ export function PengaturanClient({
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+                <div className="flex items-start justify-between gap-4 rounded-lg bg-muted/40 p-4">
                   <div className="space-y-1">
                     <label htmlFor="fin-ppn" className="text-sm font-medium">PPN 11% biaya berlangganan</label>
                     <p className="text-xs text-muted-foreground">
@@ -457,7 +457,7 @@ function ChannelGroup({
   // open by default when something is on (or when there's only QRIS) so active groups aren't hidden
   const [open, setOpen] = useState(enabledCount > 0 || rows.length <= 1);
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-lg bg-muted/40">
       <button
         type="button"
         aria-expanded={open}
@@ -475,11 +475,10 @@ function ChannelGroup({
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="border-t px-3">
-          {rows.map((c, i) => (
+        <div className="flex flex-col gap-1 px-1.5 pb-1.5">
+          {rows.map((c) => (
             <div key={c.key}>
-              {i > 0 && <Separator />}
-              <div className={cn("flex items-center justify-between py-2.5 max-md:gap-4 max-md:pr-3", c.active ? "" : "opacity-60")}>
+              <div className={cn("flex items-center justify-between rounded-md bg-card px-3 py-2.5 max-md:gap-4 max-md:pr-3", c.active ? "" : "opacity-60")}>
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Label htmlFor={`ch-${c.key}`} className="text-sm font-medium">{c.label}</Label>
@@ -528,8 +527,8 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
   const differs = rows.filter((r) => r.verdict === "differs").length;
   const allMatch = rows.every((r) => r.verdict === "match");
   return (
-    <div className="mt-4 overflow-hidden rounded-lg border">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2.5">
+    <div className="mt-4 overflow-hidden rounded-lg bg-muted/40">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
         <div className="min-w-0">
           <p className="text-sm font-medium">Biaya: jadwal kami vs provider</p>
           <p className="text-xs text-muted-foreground">
@@ -567,7 +566,7 @@ function FeeReconciliation({ rows, at }: { rows: FeeComparisonRow[]; at: number 
             {rows.map((r) => {
               const v = VERDICT[r.verdict];
               return (
-                <tr key={r.code} className="border-b last:border-0 align-top">
+                <tr key={r.code} className="align-top">
                   <td className="px-3 py-2">
                     <span className="font-medium">{r.label}</span>
                     <span className="block text-xs uppercase text-muted-foreground">{r.code}</span>

@@ -60,7 +60,7 @@ export function ListPagination(props: ListPaginationProps) {
   };
 
   return (
-    <div className={cn("flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between", className)}>
+    <div className={cn("flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between", className)}>
       <p className="text-sm text-muted-foreground">
         Menampilkan <span className="font-medium tabular-nums text-foreground">{num(start)}–{num(end)}</span> dari{" "}
         <span className="font-medium tabular-nums text-foreground">{num(total)}</span> {unit}

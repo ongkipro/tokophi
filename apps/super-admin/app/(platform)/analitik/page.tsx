@@ -92,7 +92,7 @@ export default async function AnalitikPage() {
             <Row label="Menunggu pembayaran" value={`${IDR(fin.revenuePending)} · ${num(fin.invoicesPending)}`} warn />
             <Row label="Gagal dibayar" value={`${IDR(fin.revenueFailed)} · ${num(fin.invoicesFailed)}`} warn />
             <Row label="Konversi trial → bayar" value={conv.trialsEnded ? `${num(conv.converted)} dari ${num(conv.trialsEnded)}` : "—"} />
-            <div className="mt-1 rounded-lg border border-info/25 bg-info/5 p-3">
+            <div className="mt-1 rounded-lg bg-info/10 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Saldo merchant yang kami pegang</span>
                 <span className="font-semibold tabular-nums text-info">{IDR(float.available + float.pending)}</span>
@@ -105,7 +105,7 @@ export default async function AnalitikPage() {
                 drains: on a COD order the courier remits NET of its shipping cost while the merchant
                 is credited the GROSS, and we cover the gap (ADR 0014). Before this it left no trace
                 anywhere — no ledger kind, no column, no screen. */}
-            <div className="border-t pt-3">
+            <div className="pt-3">
               <div className="flex items-baseline justify-between text-sm">
                 <span className="text-muted-foreground">Ongkir COD yang kami tanggung</span>
                 <span className="font-semibold tabular-nums text-destructive">{IDR(courier.codIdr)}</span>
@@ -122,7 +122,7 @@ export default async function AnalitikPage() {
                 {" "}Baru ongkir; biaya layanan COD belum bisa dibaca, jadi angka sebenarnya segini <b>atau lebih</b>.
               </p>
             </div>
-            <div className="border-t pt-3 text-xs text-muted-foreground">
+            <div className="pt-3 text-xs text-muted-foreground">
               Paket {BILLING.PLAN_NAME}: {IDR(BILLING.MONTHLY_IDR)}/bln · tahunan {IDR(BILLING.ANNUAL_MONTHLY_IDR)}/bln ({IDR(BILLING.ANNUAL_IDR)}/thn).{" "}
               {platformFinance.subscriptionPpnEnabled
                 ? "PPN 11% aktif untuk tagihan baru."
@@ -174,7 +174,7 @@ export default async function AnalitikPage() {
           <CardHeader><CardTitle>Sistem &amp; Integrasi</CardTitle></CardHeader>
           <CardContent className="space-y-2.5">
             {integrations.map((i) => (
-              <div key={i.label} className="flex items-center gap-3 rounded-lg border p-2.5">
+              <div key={i.label} className="flex items-center gap-3 rounded-lg bg-muted/50 p-2.5">
                 <i.icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{i.label}</p>
@@ -197,7 +197,7 @@ export default async function AnalitikPage() {
               const bad = c.state === "late" || c.state === "error";
               const Icon = c.state === "ok" ? CircleCheck : c.state === "unknown" ? CircleHelp : CircleAlert;
               return (
-                <div key={c.job} className={`flex items-center gap-3 rounded-lg border p-2.5 ${bad ? "border-destructive/40 bg-destructive/5" : ""}`}>
+                <div key={c.job} className={`flex items-center gap-3 rounded-lg p-2.5 ${bad ? "bg-destructive/10" : "bg-muted/50"}`}>
                   <Timer aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium sm:truncate">
