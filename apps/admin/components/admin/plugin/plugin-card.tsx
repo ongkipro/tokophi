@@ -2,7 +2,7 @@
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Loader2, PauseCircle, Plug, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, PauseCircle, ShieldAlert } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
@@ -100,15 +100,8 @@ export function PluginCard() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Plug className="size-4" aria-hidden /> Plugin
-          </CardTitle>
-          <CardDescription>
-            Fitur tambahan buatan TokoΦ yang bisa Anda aktifkan per toko. Plugin yang nonaktif tidak berjalan sama sekali —
-            tidak mengirim data apa pun.
-          </CardDescription>
-        </CardHeader>
+        {/* No header here: the page title and its description (plugin/page.tsx) already say what
+            this list is. A card titled "Plugin" under a page titled "Plugin" said it twice. */}
         <CardContent className="space-y-3">
           {card.plugins.map((p) => {
             const switchId = `plugin-${p.id}-aktif`;

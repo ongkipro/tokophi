@@ -27,7 +27,6 @@ import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Switch } from "@tokophi/ui/switch";
-import { Separator } from "@tokophi/ui/separator";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@tokophi/ui/tabs";
 import {
   Table,
@@ -49,7 +48,6 @@ import type { FeedStatus } from "@/lib/data/feed";
 // non-cancelled orders) — they say nothing about what was spent.
 // ---------------------------------------------------------------------------
 
-const NA = "—";
 
 // ---- small building blocks ----
 function BrandSquare({
@@ -159,9 +157,7 @@ function _IntegrationNoticeEmpty() {
           <p className="font-medium">Pelacakan konversi belum diatur</p>
           <p className="text-muted-foreground">
             Pasang Pixel milik Anda di tab <span className="font-medium text-foreground">Pelacakan</span> agar
-            konversi dari setiap iklan terekam. Belanja iklan, impresi, dan ROAS hanya ada di platform
-            iklannya (Meta, Google, TikTok) dan TokoΦ tidak menariknya — lebih baik kosong daripada
-            menyesatkan keputusan budget Anda.
+            konversi dari setiap iklan terekam.
           </p>
         </div>
       </div>
@@ -190,17 +186,9 @@ function ChannelCard({ channel, st, onSetup }: { channel: AdChannelStatus; st?: 
             label="Pendapatan"
             value={IDR(channel.revenue, { compact: true })}
           />
-          <MiniMetric label="Belanja iklan" value={NA} muted />
-          <MiniMetric label="ROAS" value={NA} muted />
         </div>
-
-        <p className="text-xs text-muted-foreground">
-          Pesanan &amp; pendapatan dihitung dari pesanan toko Anda yang tercatat berasal dari saluran ini.
-          Belanja iklan dan ROAS hanya ada di platform iklannya — TokoΦ tidak menariknya, jadi angka itu
-          dikosongkan daripada dikira-kira.
-        </p>
-
-        <Separator />
+        {/* Belanja iklan / ROAS used to sit here as two permanent dashes plus a paragraph explaining
+            them, three times over. The "Belanja iklan & ROAS" tile above says it once. */}
 
         {/* The action that EXISTS. "Hubungkan (belum tersedia)" was honest when nothing could be set up;
             now that Pelacakan is real, a permanently-disabled button is just a dead end on the page a
@@ -286,8 +274,7 @@ function SaluranTab({
         <CardHeader>
           <CardTitle>Penjualan yang diatribusikan per saluran</CardTitle>
           <p className="text-xs text-muted-foreground">
-            Dari pesanan toko Anda — bukan dari platform iklan. Belanja dan ROAS
-            tetap kosong: angka itu hanya ada di platform iklannya dan TokoΦ tidak menariknya.
+            Dari pesanan toko Anda, bukan dari platform iklan.
           </p>
         </CardHeader>
         <CardContent>
@@ -299,8 +286,6 @@ function SaluranTab({
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Pesanan</TableHead>
                   <TableHead className="text-right">Pendapatan</TableHead>
-                  <TableHead className="text-right">Belanja</TableHead>
-                  <TableHead className="text-right">ROAS</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -324,19 +309,13 @@ function SaluranTab({
                     <TableCell className="text-right tabular-nums">
                       {IDR(c.revenue)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {NA}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {NA}
-                    </TableCell>
                   </TableRow>
                 ))}
                 {channels.length === 0 && (
                   // Header row + a "Total 0" footer over an empty body reads as a failed query. A
                   // store with no orders has no attributed channels yet — say so.
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
                       Belum ada pesanan dari saluran iklan. Baris muncul sendiri begitu ada pesanan
                       yang tercatat berasal dari sebuah saluran.
                     </TableCell>
@@ -352,12 +331,6 @@ function SaluranTab({
                   </TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">
                     {IDR(totals.revenue)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
-                    {NA}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
-                    {NA}
                   </TableCell>
                 </TableRow>
               </TableFooter>

@@ -6,7 +6,10 @@ import { PluginCard } from "@/components/admin/plugin/plugin-card";
 export default function PluginPage() {
   return (
     <div>
-      <PageHeader title="Plugin" />
+      <PageHeader
+        title="Plugin"
+        desc="Fitur tambahan buatan TokoΦ yang bisa Anda aktifkan per toko. Plugin yang nonaktif tidak berjalan dan tidak mengirim data apa pun."
+      />
       <div className="max-w-3xl">
         <PluginCard />
       </div>

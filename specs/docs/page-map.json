@@ -2118,6 +2118,25 @@
           "whatItIs": "'Paket' — the single plan's prices/trial (legacy tiers unused)."
         },
         {
+          "url": "/pelacakan",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/super-admin/app/(platform)/pelacakan/page.tsx",
+          "clients": [],
+          "data": [
+            "tracking-health"
+          ],
+          "actions": [],
+          "gate": [
+            "route:/pelacakan"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only."
+        },
+        {
           "url": "/pencairan",
           "kind": "page",
           "methods": [],
@@ -5016,6 +5035,15 @@
         "exports": [
           "periodBackedBy",
           "subscriptionKpiBucket"
+        ]
+      },
+      {
+        "module": "tracking-health.ts",
+        "exports": [
+          "TRACKING_CHANNEL_LABEL",
+          "TRACKING_VERDICT_LABEL",
+          "sortTrackingHealth",
+          "trackingVerdict"
         ]
       },
       {
