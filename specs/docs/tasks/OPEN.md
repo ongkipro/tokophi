@@ -7,6 +7,10 @@ blockers" had been false since 2026-08-22, and it dropped the N36–N43 disambig
 
 This file is a navigation handoff. It is not a second task board.
 
+## 📋 Reconciled Audit Backlog — 2026-12-08 (`AUDIT-BACKLOG-1208`)
+
+Re-verified against `main` `efa0fa17` (`136` migrations `0000`–`0135`, post-`COD-FIN-1206` `#540`/`#542`, post-`SHIP-CONFIG-1204` `#543`/`#544`, post-`UI-1207` `#546`): full wave-ordered backlog recorded in [`2026-12-08-system-docs-uiux-backlog.md`](./2026-12-08-system-docs-uiux-backlog.md) (owner: "kamu buat catatannya biar nanti dikerjakan"). Start with **OPS-1** (`tokophi-sync-prod` `133 → 136` + `npm ci --include=dev` in main checkout) and **Wave 1** (`OrderFunnel.astro`/`thanks.astro` missing `3,33%` COD fee, `apps/landing` false claims, `apps/docs` pre-SOM Panduan rewrites, `.env.coolify.example`).
+
 ## ⏸ Checkpoint — 2026-12-02 20:15 UTC (owner: "checkpoint dulu")
 
 **State:** `main` = `0e608869`, clean, in sync with `origin`. **Production = `15958885`** (PR #532), 7/7 containers healthy, **135 migrations** (`0000`–`0134`), `ops/tokophi-probe.sh` exit 0, disk 59 % / 36 GB free. No open PR from this session, no worktree, no dev server running.

@@ -3,7 +3,7 @@ title: "Pasang domain sendiri"
 seoTitle: "Pasang Domain Sendiri untuk Toko Online Anda"
 description: "Hubungkan domain milik Anda ke toko lewat Pengaturan → Domain: tambah domain, isi record CNAME dan TXT, verifikasi, lalu jadikan domain utama."
 routes: ["/pengaturan"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -18,6 +18,10 @@ Setiap toko selalu punya alamat bawaan `nama-toko.tokophi.id` yang aktif otomati
 Batasnya satu domain utama (tanpa `www`) ditambah satu domain `www`, misalnya `namatoko.com` dan `www.namatoko.com`.
 
 ## Langkah
+
+:::caution[Penting sebelum verifikasi]
+Begitu domain lolos verifikasi dan berstatus **Menunggu aktivasi** atau **Aktif**, domain dikunci dan tidak bisa dihapus sendiri. Untuk melepas atau menggantinya nanti, klik **Ajukan perubahan** agar diproses tim TokoΦ lewat tiket. Sebelum diverifikasi, domain masih bisa dihapus lewat ikon tempat sampah.
+:::
 
 <Steps>
 
@@ -34,10 +38,6 @@ Batasnya satu domain utama (tanpa `www`) ditambah satu domain `www`, misalnya `n
 </Steps>
 
 Menurut layar Domain, sertifikat biasanya terbit dalam beberapa menit, sedangkan perubahan DNS bisa perlu waktu hingga 24 jam. Record TXT boleh dihapus setelah domain aktif.
-
-:::caution[Penting]
-Begitu status menjadi **Menunggu aktivasi** atau **Aktif**, domain dikunci dan tidak bisa dihapus sendiri. Untuk mengubah atau melepasnya, klik **Ajukan perubahan**. Permintaan Anda menjadi tiket yang diproses tim TokoΦ. Sebelum terverifikasi, domain masih bisa dihapus lewat ikon tempat sampah.
-:::
 
 :::tip[Tips]
 Sebagian penyedia domain tidak mengizinkan CNAME di domain tanpa `www`. Pakai fitur ALIAS, ANAME, atau CNAME flattening kalau tersedia. Atau jadikan `www.namatoko.com` sebagai domain utama, lalu arahkan (redirect) domain tanpa `www` ke sana dari panel penyedia domain. Jangan menyalin alamat IP secara manual.

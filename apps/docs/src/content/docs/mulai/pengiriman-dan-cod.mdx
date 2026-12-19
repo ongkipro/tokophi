@@ -1,68 +1,72 @@
 ---
 title: "Pilih jasa kirim dan atur COD"
 seoTitle: "Pilih Jasa Kirim dan Aktifkan COD di Toko Online"
-description: "Tentukan layanan kurir yang muncul di checkout, aktifkan bayar di tempat (COD) bila perlu, dan atur gratis ongkir otomatis untuk toko Anda."
-routes: ["/pengaturan"]
-verified: 2026-12-06
+description: "Tentukan layanan kurir Mengantar di checkout, cek syarat dan aktifkan COD 3,33% termasuk PPN, serta atur gratis ongkir otomatis di Promo → Voucher."
+routes: ["/pengaturan", "/diskon"]
+storefrontRoutes: ["/checkout"]
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
-import codCheckout from "../../../assets/screens/storefront-checkout-cod-780.webp";
+import codCheckout from "../../../assets/screens/storefront-checkout-780.webp";
 
-
-Pembeli hanya bisa memilih layanan kirim yang Anda aktifkan. Tarif dihitung langsung dari alamat jemput Anda ke alamat pembeli, dan nomor resi terbit otomatis lewat akun Mengantar toko Anda. Anda tidak perlu punya akun di tiap kurir.
+Pembeli hanya dapat memilih layanan pengiriman yang Anda aktifkan. Tarif dihitung langsung dari alamat gudang Anda ke alamat pembeli, dan nomor resi terbit otomatis lewat **akun Mengantar milik toko Anda** — tanpa perlu mendaftar ke tiap ekspedisi satu per satu.
 
 ## Yang Anda perlukan
 
-- Akun Mengantar toko yang terhubung (kartu di bagian bawah halaman yang sama).
+- Alamat gudang yang sudah disimpan ([langkah 3](/mulai/profil-dan-alamat/)) dan **Akun Mengantar** toko yang terhubung (kartu di bagian bawah **Pengaturan → Pengiriman**).
 
-## Langkah
+## Langkah pilih layanan kirim
 
 <Steps>
 
-1. Buka **Pengaturan → Pengiriman**. Halaman ini berisi tiga langkah: **1 Alamat gudang**, **2 Layanan kirim**, dan **3 Bayar di tempat (COD)**, lalu kartu akun Mengantar toko.
-2. Di **2 Layanan kirim**, nyalakan layanan **Reguler** atau **Hemat** dari kurir yang ingin Anda tawarkan: SiCepat, JNE, J&T Express, Shopee Express (SPX), AnterAja, SAP Express, Lion Parcel, ID Express, atau J&T Cargo.
+1. Buka **Pengaturan → Pengiriman**. Halaman ini memuat tiga langkah bernomor (**1 Alamat gudang**, **2 Layanan kirim**, **3 Bayar di tempat (COD)**) serta kartu **Akun Mengantar**.
+2. Di **2 Layanan kirim**, nyalakan layanan **Reguler** atau **Hemat** dari ekspedisi yang ingin Anda tawarkan (SiCepat, JNE, J&T Express, Shopee Express / SPX, AnterAja, SAP Express, Lion Parcel, ID Express, atau J&T Cargo).
 3. Klik **Simpan layanan & COD**. Muncul pesan *"Pengiriman disimpan."*
 
 </Steps>
 
-
 :::caution[Penting]
-Saat pertama kali dibuka, semua layanan tampak menyala, tetapi belum tersimpan sampai Anda klik **Simpan**. Minimal satu layanan harus aktif, karena tanpa layanan pembeli tidak bisa checkout.
+Saat halaman pertama kali dibuka, seluruh layanan tampak menyala tetapi belum tersimpan sampai Anda mengklik **Simpan layanan & COD**. Minimal satu layanan wajib aktif agar pembeli dapat menyelesaikan checkout.
 :::
 
-### Bayar di tempat (COD), opsional
+## Bayar di tempat (COD), opsional
 
-COD tidak aktif sampai Anda menyalakannya.
+COD tidak aktif sampai Anda menyalakannya. Sebelum mengaktifkan, pastikan Anda memahami syarat dan biayanya:
+
+- **Kurir COD**: aktif di toko Anda (**Shopee Express / SPX** menyala bawaan; kurir COD lain dapat Anda nyalakan sendiri) dan layanan rute tersebut mendukung COD di Mengantar.
+- **Wilayah tujuan**: DKI Jakarta, Banten, Jawa Barat, Jawa Tengah, DI Yogyakarta, atau Jawa Timur.
+- **Batas nilai pesanan**: total yang dibayar pembeli (barang + ongkir + biaya COD) maksimal **Rp2.000.000**.
+- **Biaya & aliran dana**: pembeli membayar biaya COD **3,33% termasuk PPN (minimal Rp2.775)** dari nilai barang setelah diskon + ongkir. Seluruh uang tunai yang ditagih kurir masuk ke **saldo akun Mengantar** toko Anda (Mengantar memotong ongkir & biaya COD-nya), bukan ke saldo TokoΦ.
 
 <Steps>
 
-1. Di **3 Bayar di tempat (COD)**, nyalakan **Terima COD**. Sakelar ini terkunci sampai akun Mengantar toko terhubung.
-2. Nyalakan kurir yang boleh menagih COD. **Shopee Express (SPX)** menyala sebagai bawaan.
-3. Pastikan layanan kurir itu juga menyala di **2 Layanan kirim**, lalu klik **Simpan layanan & COD**.
+1. Di **3 Bayar di tempat (COD)**, nyalakan saklar **Terima COD** (saklar terkunci sampai Akun Mengantar toko terhubung).
+2. Pilih kurir mana saja yang diizinkan menagih COD pada daftar **Kurir yang boleh menagih COD**.
+3. Pastikan layanan kurir tersebut juga menyala di **2 Layanan kirim**, lalu klik **Simpan layanan & COD**.
 
 </Steps>
 
+Jika salah satu syarat di atas tidak terpenuhi saat pembeli berbelanja, checkout otomatis menyembunyikan opsi COD dan menjelaskan alasannya kepada pembeli.
 
-Saat ini COD tersedia jika semua syarat ini terpenuhi:
+<Shot src={codCheckout} phone alt="Halaman checkout toko di ponsel dengan kolom kontak dan alamat pengiriman untuk menghitung ongkir serta opsi COD." caption="Di halaman checkout, pembeli mengisi kecamatan tujuan agar tarif kurir dan ketersediaan COD langsung dihitung." />
 
-- Kurir COD diaktifkan di toko Anda (**Shopee Express / SPX** aktif sebagai bawaan; kurir lain bisa Anda nyalakan sendiri).
-- Tujuan di DKI Jakarta, Jawa Barat, Jawa Tengah, DI Yogyakarta, Jawa Timur, atau Banten, serta didukung rute COD kurir yang dipilih.
-- Total yang dibayar pembeli (barang, ongkir, dan biaya COD) maksimal Rp2.000.000.
-- Akun Mengantar toko sudah tersambung. Uang COD ditagih kurir lewat akun itu.
+## Gratis ongkir otomatis
 
-Kalau salah satu syarat tidak terpenuhi, checkout tidak menawarkan COD dan menjelaskan alasannya kepada pembeli.
+Pengaturan gratis ongkir otomatis kini berada di menu **Promo → Voucher** (kartu di bagian atas halaman).
 
-<Shot src={codCheckout} phone alt="Checkout toko di ponsel dengan pilihan pembayaran COD terpilih." caption="Yang dilihat pembeli: COD di checkout toko." />
-Biaya COD dibayar pembeli: 3,33% sudah termasuk PPN, dari nilai barang setelah diskon ditambah ongkir yang dibayar (minimal Rp2.775). Hasil penagihan COD dari kurir masuk langsung ke saldo akun Mengantar toko Anda, bukan ke saldo TokoΦ.
+<Steps>
 
-### Gratis ongkir otomatis
+1. Buka **Promo → Voucher** (khusus **Pemilik**).
+2. Pada kartu **Gratis ongkir otomatis**, nyalakan saklar **Aktif**.
+3. Isi **Minimum belanja** (kosongkan atau isi `0` jika semua pesanan mendapat gratis ongkir).
+4. Klik **Simpan**.
 
-Pindah ke menu **Diskon**: kartu **Gratis ongkir otomatis** di bagian atas halaman. Nyalakan, isi **Minimum belanja** (kosong atau 0 berarti semua pesanan gratis ongkir), lalu klik **Simpan**.
+</Steps>
 
 ## Kalau ada masalah
 
-- *"Pilih minimal satu layanan — tanpa itu pembeli tidak bisa checkout."* Nyalakan minimal satu layanan sebelum menyimpan.
-- *"Belum ada layanan yang mendukung COD."* Tombol COD tidak bisa dinyalakan karena belum ada layanan berlabel COD yang tersedia untuk toko Anda.
-- *"Belum ada layanan kirim yang diaktifkan platform. Hubungi TokoΦ."* Buka tiket di [**Bantuan**](https://app.tokophi.com/bantuan).
+- *"Pilih minimal satu layanan — tanpa itu pembeli tidak bisa checkout."* Nyalakan minimal satu layanan di **2 Layanan kirim** sebelum menyimpan.
+- *"Belum ada layanan yang mendukung COD."* Saklar COD belum bisa dinyalakan karena belum ada layanan berlabel COD yang tersedia untuk toko Anda.
+- *"Belum ada layanan kirim yang diaktifkan platform. Hubungi TokoΦ."* Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan).

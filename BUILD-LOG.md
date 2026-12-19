@@ -29,6 +29,17 @@
   password refused, new password set, reused link refused, sign-in with the new password works; 0 console errors, 390 + 1280 px.
 - Docs: SCHEMA/CODE_MAP/STATUS/AGENTS counts → 100 tables · 137 migrations; PAGE_MAP regenerated. No independent review run.
 
+### [2026-12-08 05:55 UTC] — AUDIT · `AUDIT-BACKLOG-1208` reconciled system, docs & multi-surface UI/UX backlog recorded · Main Session
+- **Owner:** "review keseluruhan sistem tokophi, dan doc yang ada apa sudah terupdate. buat reporting. jika perlu termasuk ui ux" → "kamu buat catatanyam biar nanti di kerjakan".
+- **Scope:** Read-only audit across all 7 apps + 4 packages, root/`specs`/ADRs/OpenAPI/`apps/docs` Panduan, and local workstation health, reconciled against `main` `efa0fa17` (`136` migrations `0000`–`0135`, after `#540`–`#547`) so items closed by `COD-FIN-1206`, `SHIP-CONFIG-1204`, and `UI-1207` are excluded.
+- **Key open items captured (4 waves):**
+  - **Wave 1 (P0):** `OrderFunnel.astro` (`/promo/*`, `/lp/*`) + `thanks.astro` still omit `codFeeAllIn` (`3,33%` incl. PPN, min Rp2.775); `apps/landing` false claims (`Chat di toko`, `Stok per lokasi`, `CRM` for all stores, `tanpa akun kurir terpisah`, legacy fee table & frozen `Saldo` screenshot); `apps/docs` pre-SOM Panduan articles (`saldo-dan-penarikan.mdx`, inverted refund responsibility in `retur.mdx`/`tab-dan-status.mdx`, missing `/plugin` guide); `.env.coolify.example` (`PLATFORM_DATABASE_URL`, `APP_DATABASE_URL`, `?secret=` 401 anti-pattern).
+  - **Wave 2 (P1 UI/UX):** Seller `discount-editor.tsx` `refusalOr` error masking, dead `collection-editor.tsx` `"Template tema"` card, `pelanggan-client.tsx` WhatsApp phone search + dead checkboxes, `order-detail.tsx` AWB copy handler, `inventori-client.tsx` `!canWrite` inputs, `not-found.tsx`/`loading.tsx`, `Intl.DateTimeFormat` WIB pin; Super Admin `toko-client.tsx` 1-click `"Cabut VIP"` confirm, `pengaturan-client.tsx` `Sync` stale state (`O-21`), `/update-log` backfill; `apps/account` unpaid Transfer Bank `transfer_destination` display.
+  - **Wave 3 (P1 Docs):** `30+` root/`specs`/`AGENTS.md`/ADR `0023`/OpenAPI files synced to 136 migrations & Seller-Owned Money + `doc-counts.test.ts` expansion.
+  - **Wave 4 (Ops & Enablers):** Local `tokophi-sync-prod` (`133 → 136`) + `npm ci --include=dev`, SOM-4/SOM-8 live production proofs, guest `/lacak`, slim Dockerfiles.
+- **Files:** `specs/docs/tasks/2026-12-08-system-docs-uiux-backlog.md` (new), `specs/docs/TASKS.md`, `specs/docs/tasks/OPEN.md`, `BUILD-LOG.md`. No application code modified.
+- **Verification:** `npm run verify:doc-authority` & `npx vitest run packages/db/src/doc-counts.test.ts test/agents-md-size.test.ts`.
+
 ### [2026-12-07 10:30 UTC] — DEPLOY · `9ba3efab` (PR #546 UI-1207) live; server cleanup · Main Session
 - CI 7/7; dump `/tmp/pre-ui1207-20261207T095637Z.dump` (`pg_restore --list` 1008 entries); Coolify `ur1cluuqtxghblub3hglwfhz`
   finished 10:25 UTC; every app container on `9ba3efab` + healthy, migrate/seed `Exited (0)`; cron-tracking `ok:true`.

@@ -1,0 +1,69 @@
+---
+title: "Panduan afiliator (affiliate.tokophi.com)"
+seoTitle: "Panduan Afiliator: Daftar, Link, dan Pantau Komisi"
+description: "Cara daftar akun di affiliate.tokophi.com, gabung program afiliasi toko, bagikan link ?ref= atau kode, dan pantau status komisi hingga dibayar."
+affiliateRoutes: ["/", "/daftar", "/masuk", "/gabung", "/komisi", "/akun", "/lupa-sandi"]
+storefrontRoutes: ["/affiliate"]
+verified: 2026-12-09
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import affHome from "../../../assets/screens/affiliate-ringkasan-1440.webp";
+import affKomisi from "../../../assets/screens/affiliate-komisi-1440.webp";
+
+Portal [**affiliate.tokophi.com**](https://affiliate.tokophi.com) adalah tempat afiliator mendaftar ke satu atau banyak toko TokoΦ, mengambil link promosi, dan memantau komisi secara transparan. Akun afiliator berdiri sendiri — terpisah dari akun Seller maupun akun belanja pembeli.
+
+<Shot src={affHome} alt="Halaman Ringkasan di affiliate.tokophi.com menampilkan ringkasan komisi, daftar toko aktif, dan kartu salin link afiliasi." caption="Halaman Ringkasan menampilkan total komisi lintas toko dan tombol salin link untuk setiap toko yang aktif." />
+
+## Membuat akun dan bergabung ke toko
+
+Ada dua cara bergabung ke program afiliasi sebuah toko: mendaftar sendiri lewat alamat toko, atau menerima link undangan dari pemilik toko.
+
+<Steps>
+
+1. Buka halaman pendaftaran toko (`https://<alamat-toko>/affiliate`) lalu klik **Daftar jadi affiliate**, atau buka langsung [**affiliate.tokophi.com/daftar**](https://affiliate.tokophi.com/daftar).
+2. Isi **Nama lengkap**, **Email**, **Nomor WhatsApp**, dan **Kata sandi** minimal 8 karakter, lalu selesaikan pendaftaran.
+3. Untuk bergabung ke toko lewat portal, buka menu **Gabung toko**, cari toko berdasarkan alamat/slug-nya, lalu kirim pengajuan. Anda bisa menambahkan catatan rencana promosi serta **Rekening untuk komisi** (nama bank atau e-wallet, nomor rekening, dan nama pemilik).
+4. Jika Seller sudah mendaftarkan Anda secara manual dan mengirim link undangan (`/undangan?t=...`), masuk dulu ke akun afiliator Anda lalu buka link tersebut dan klik **Hubungkan** (link berlaku **7 hari** dan sekali pakai).
+5. Tunggu Seller menyetujui pengajuan Anda. Status toko di halaman **Ringkasan** akan berubah dari **Menunggu persetujuan** menjadi **Aktif**.
+
+</Steps>
+
+## Membagikan link dan kode afiliasi
+
+Begitu status toko menjadi **Aktif**, kartu promosi di halaman **Ringkasan** atau halaman detail toko menampilkan **Kode affiliate** dan **Link affiliate** (`https://<alamat-toko>/?ref=<KODE>`).
+
+- Klik **Salin link** untuk menempelkannya di bio media sosial, deskripsi video, atau artikel.
+- Klik **Salin kode** bila ingin audiens mengetikkan kode Anda secara manual di halaman checkout.
+- Klik **Bagikan ke WhatsApp** untuk langsung mengirim link promosi lewat WhatsApp.
+
+:::tip[Tips membagikan halaman produk tertentu]
+Link bawaan mengarah ke beranda toko. Anda juga bisa menambahkan `?ref=<KODE>` di belakang halaman produk atau halaman promo toko yang sama — pelacakan 30 hari tetap mencatat kode Anda di seluruh halaman toko tersebut.
+:::
+
+## Memantau komisi dan pencairan
+
+Buka menu **Komisi** untuk melihat rincian setiap pesanan yang tercatat atas kode Anda di semua toko. Portal mencatat pesanan dan komisi yang benar-benar terjadi (bukan jumlah klik).
+
+<Shot src={affKomisi} alt="Halaman Komisi di affiliate.tokophi.com menampilkan riwayat pesanan afiliasi dan filter status komisi." caption="Gunakan filter status di menu Komisi untuk membedakan komisi berjalan, ditahan, siap dibayar, dan sudah dibayar." />
+
+Urutan status komisi yang akan Anda lihat:
+
+1. **Pesanan belum selesai**: pembeli sudah memesan, paket masih diproses atau dikirim.
+2. **Ditahan**: pesanan sudah selesai, menunggu masa tahan retur toko berakhir (umumnya 3 hari).
+3. **Siap dibayar**: masa tahan selesai dan komisi menunggu transfer langsung dari Seller.
+4. **Sudah dibayar**: Seller telah mentransfer komisi ke rekening Anda dan menandainya lunas.
+5. **Batal**: pesanan dibatalkan atau diretur oleh pembeli sehingga komisi batal.
+
+## Mengubah rekening, kata sandi, dan keamanan akun
+
+- **Ubah rekening pembayaran**: data rekening di halaman detail toko bersifat baca-saja setelah pendaftaran dikirim. Jika nomor rekening atau e-wallet berubah, hubungi pemilik toko lewat tombol **Hubungi toko via WhatsApp** di halaman detail toko agar Seller memperbaruinya.
+- **Ganti kata sandi**: buka menu **Akun** → **Ganti kata sandi** (minimal 8 karakter). Mengganti kata sandi otomatis mengeluarkan sesi di semua perangkat lain.
+- **Lupa kata sandi**: klik **Lupa kata sandi** di halaman masuk (`/lupa-sandi`), masukkan email akun Anda, lalu buka tautan reset yang dikirim ke email (berlaku **30 menit** dan sekali pakai).
+
+## Kalau ada masalah
+
+- **Pesanan teman atau pembelian pribadi tidak tercatat.** Pesanan yang memakai nomor WhatsApp sama dengan nomor WhatsApp akun afiliator Anda otomatis tidak mendapat komisi (*self-referral*).
+- **Link undangan dari Seller tidak bisa dipakai.** Link undangan hanya berlaku **7 hari** dan sekali pakai. Minta Seller membuat link undangan baru dari menu **Pelanggan → Affiliate**.
+- **Komisi sudah lama berstatus Siap dibayar.** Pencairan dilakukan langsung oleh Seller, bukan oleh tim TokoΦ. Hubungi toko terkait lewat tombol WhatsApp di halaman detail toko.

@@ -1,10 +1,11 @@
-/* Panduan TokoΦ — own identity (spec §6). The accent is the Dashboard Seller's indigo on purpose:
+/* Panduan TokoΦ — own identity (DESIGN.md). The accent is the Dashboard Seller's indigo on purpose:
    the reader moves between this site and the panel, and the same colour on buttons/toggles in the
    screenshots and on links here ties the two together. Type: system UI stack (fast, legible Bahasa
    Indonesia at small sizes), no web-font download. */
 :root {
   --sl-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --sl-content-width: 46rem;
+  --sl-menu-button-size: 2.25rem;
 }
 :root[data-theme="light"] {
   --sl-color-accent-low: #e0e7ff;
@@ -20,30 +21,219 @@
   --sl-color-accent-high: #c7d2fe;
 }
 
-/* Screenshots: a quiet frame so a white panel screenshot does not melt into a white page. */
-.sl-markdown-content img {
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -12px rgb(15 23 42 / 0.18);
+/* ── Screenshots: edge-to-edge surface, zero frame-in-frame. One quiet inset hairline only. ── */
+.sl-markdown-content figure.tp-shot {
+  margin-block: 1.75rem;
+}
+.sl-markdown-content figure.tp-shot .tp-shot-link {
+  display: block;
+  border-radius: 0.5rem;
+  overflow: hidden;
   background: #fff;
+  outline: 1px solid rgb(15 23 42 / 0.1);
+  outline-offset: -1px;
+  cursor: zoom-in;
 }
-.sl-markdown-content figure { margin-block: 1.5rem; }
-.sl-markdown-content figcaption {
-  margin-top: 0.5rem;
+:root[data-theme="dark"] .sl-markdown-content figure.tp-shot .tp-shot-link {
+  outline-color: rgb(255 255 255 / 0.14);
+}
+.sl-markdown-content figure.tp-shot .tp-shot-link:hover {
+  outline-color: color-mix(in srgb, var(--sl-color-accent) 50%, transparent);
+}
+.sl-markdown-content figure.tp-shot .tp-shot-link:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 3px;
+}
+.sl-markdown-content figure.tp-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.sl-markdown-content figure.tp-shot figcaption {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
   font-size: var(--sl-text-sm);
-  color: var(--sl-color-gray-3);
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
 }
-/* Phone captures stay phone-sized instead of filling the column. */
-.sl-markdown-content .shot-phone img { max-width: 20rem; margin-inline: auto; display: block; }
-.sl-markdown-content .shot-phone figcaption { text-align: center; }
+.sl-markdown-content figure.tp-shot .tp-shot-cap {
+  flex: 1 1 16rem;
+}
+.sl-markdown-content figure.tp-shot .tp-zoom-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.25rem;
+  margin-inline: -0.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--sl-color-accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .sl-markdown-content figure.tp-shot .tp-zoom-btn {
+  color: var(--sl-color-accent-high);
+}
+.sl-markdown-content figure.tp-shot .tp-zoom-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sl-markdown-content figure.tp-shot .tp-zoom-btn:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+/* Phone captures stay phone-sized instead of filling the column, with no artificial device bezel. */
+.sl-markdown-content figure.shot-phone .tp-shot-link {
+  max-width: 21rem;
+  margin-inline: auto;
+}
+.sl-markdown-content figure.shot-phone figcaption {
+  max-width: 26rem;
+  margin-inline: auto;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Native <dialog> lightbox for full-size screenshot inspection */
+dialog.tp-lightbox {
+  width: min(94vw, 82rem);
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.75rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  overflow: hidden;
+  box-shadow: 0 24px 64px -16px rgb(15 23 42 / 0.45);
+}
+dialog.tp-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.tp-lightbox::backdrop {
+  background: rgb(15 23 42 / 0.72);
+}
+.tp-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--sl-color-hairline);
+  background: var(--sl-color-bg);
+}
+.tp-lightbox-cap {
+  margin: 0;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+.tp-lightbox-close {
+  flex: none;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--sl-color-white);
+  font: inherit;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tp-lightbox-close:hover { border-color: var(--sl-color-gray-3); }
+.tp-lightbox-close:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+.tp-lightbox-stage {
+  overflow: auto;
+  padding: 1rem;
+  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  display: grid;
+  place-items: center;
+}
+.tp-lightbox-stage img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.375rem;
+  background: #fff;
+  outline: 1px solid rgb(15 23 42 / 0.1);
+}
 
 /* Glossary: term on its own line, definition under it. */
 .sl-markdown-content dl dt { font-weight: 700; margin-top: 1.25rem; color: var(--sl-color-white); }
 .sl-markdown-content dl dd { margin: 0.25rem 0 0; }
 .sl-markdown-content dl dt[id] { scroll-margin-top: 5rem; }
 
-/* Tables of facts read as reference, not as decoration. */
-.sl-markdown-content table { font-size: var(--sl-text-sm); }
+/* Tables of facts read cleanly at every viewport without crushing columns on phones. */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content th,
+.sl-markdown-content td {
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  vertical-align: top;
+}
+.sl-markdown-content th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 44.99rem) {
+  .sl-markdown-content table {
+    font-size: 0.875rem;
+  }
+  .sl-markdown-content th,
+  .sl-markdown-content td {
+    padding: 0.5rem 0.65rem;
+  }
+  .sl-markdown-content th {
+    white-space: normal;
+  }
+}
+
+/* ── Mobile menu button (Starlight 0.42 button.sl-menu-button): match SiteHeader's clean flat icon. ── */
+button.sl-menu-button,
+:root[data-theme="light"] button.sl-menu-button {
+  box-shadow: none !important;
+  border-radius: 0.5rem !important;
+  background-color: transparent !important;
+  color: var(--sl-color-gray-2) !important;
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  padding: 0.375rem !important;
+  align-items: center;
+  justify-content: center;
+}
+button.sl-menu-button:hover,
+:root[data-theme="light"] button.sl-menu-button:hover,
+button.sl-menu-button:has(~ :popover-open),
+:root[data-theme="light"] button.sl-menu-button:has(~ :popover-open) {
+  background-color: var(--sl-color-gray-6) !important;
+  color: var(--sl-color-white) !important;
+  box-shadow: none !important;
+}
+button.sl-menu-button:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
 
 /* ── Sidebar: minimal. No filled block for the current page — accent text + a 2px rule. ── */
 .sidebar-content .large {
@@ -78,21 +268,32 @@ starlight-toc a[aria-current="true"] { color: var(--sl-color-accent); font-weigh
 /* ── Search trigger: a real-looking input, not a pill button. ── */
 site-search button[data-open-modal] {
   width: 100%;
+  max-width: none !important;
   justify-content: flex-start;
   gap: 0.5rem;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: 0.5rem;
   background: var(--sl-color-bg);
-  color: var(--sl-color-gray-3);
+  color: var(--sl-color-gray-2);
   box-shadow: none;
+  white-space: nowrap;
 }
-site-search button[data-open-modal]:hover { border-color: var(--sl-color-gray-3); color: var(--sl-color-gray-2); }
-site-search button[data-open-modal] kbd { margin-inline-start: auto; }
-.tp-sidebar-search site-search button[data-open-modal] { min-height: 2.5rem; padding-inline: 0.75rem; }
-.tp-sidebar-search site-search button[data-open-modal] > span { display: block; }
+site-search button[data-open-modal]:hover { border-color: var(--sl-color-gray-3); color: var(--sl-color-white); }
+site-search button[data-open-modal] kbd { margin-inline-start: auto; flex: none; }
+.tp-sidebar-search site-search button[data-open-modal] {
+  min-height: 2.5rem;
+  padding-inline: 0.65rem;
+  gap: 0.4rem;
+  font-size: var(--sl-text-sm);
+}
+.tp-sidebar-search site-search button[data-open-modal] > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* Home hero: one large field, label always visible (also on phones). */
-.tp-hero-search { display: block; margin-top: 2rem; }
+.tp-hero-search { display: block; margin-top: 1.75rem; }
 .tp-hero-search button[data-open-modal] {
   min-height: 3.5rem;
   padding-inline: 1.25rem;
@@ -101,14 +302,11 @@ site-search button[data-open-modal] kbd { margin-inline-start: auto; }
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 6px 20px -10px rgb(15 23 42 / 0.25);
 }
 .tp-hero-search button[data-open-modal] > span { display: block; }
-.tp-hero-search button[data-open-modal] svg { width: 1.25rem; height: 1.25rem; }
+.tp-hero-search button[data-open-modal] svg { width: 1.25rem; height: 1.25rem; flex: none; }
 
 /* Splash page: centre the content column under the hero. */
 [data-has-hero] .sl-markdown-content { max-width: 60rem; margin-inline: auto; }
 
-/* ── Audit fixes (render critique 2026-10-12) ── */
-/* Search fields fill their container; Starlight caps the trigger at 22rem from 50rem up. */
-site-search button[data-open-modal] { max-width: none !important; }
 /* Asides: quiet. A thin tint and a 3px rule carry the type; the colour block was too loud. */
 .starlight-aside {
   border-inline-start-width: 3px;
@@ -124,11 +322,10 @@ site-search button[data-open-modal] { max-width: none !important; }
 /* Glossary terms are h3 (so search names the term) but read as dictionary entries, not sections. */
 .sl-markdown-content h3.tp-term { font-size: var(--sl-text-base); margin-top: 1.25rem; }
 .sl-markdown-content h3.tp-term + p { margin-top: 0.25rem; }
-/* The hero band is full-bleed; keep it from creating horizontal scroll. */
-/* Full-bleed bands (hero, footer) must neither scroll sideways nor extend the page: clip both axes. */
+
+/* Full-bleed bands (hero, ecosystem band, footer) must never create horizontal scroll. */
 body { overflow-x: clip; }
-/* The site footer is the last thing on every page: drop the 24px + 27px Starlight leaves under the
-   last content panel and <main> (measured), so the footer band reaches the bottom of the page. */
+/* Drop extra padding Starlight leaves under the footer band so the footer reaches the page bottom. */
 main:has(.tp-footer) { padding-bottom: 0; }
 .content-panel:has(.tp-footer) { padding-bottom: 0; }
 
@@ -140,8 +337,3 @@ main:has(.tp-footer) { padding-bottom: 0; }
 }
 .pagination-links a:hover { border-color: var(--sl-color-accent); }
 .pagination-links .link-title { font-size: var(--sl-text-base); font-weight: 600; line-height: 1.35; }
-
-/* Screenshots open full size (wide panel captures are small on a phone). */
-.sl-markdown-content figure a { display: block; }
-.sl-markdown-content figure a:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; border-radius: 0.75rem; }
-.sl-markdown-content figcaption .tp-zoom { color: var(--sl-color-gray-4); }

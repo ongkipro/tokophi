@@ -1,0 +1,66 @@
+---
+title: "Cara pakai untuk pembeli"
+seoTitle: "Cara Pakai Akun Pembeli: Klaim Pesanan dan Privasi"
+description: "Langkah menyimpan pesanan pasca-checkout ke Akun TokoΦ dengan Google, memantau status dan resi, mencetak bukti pesanan, serta mengelola privasi akun."
+accountRoutes: ["/", "/masuk", "/klaim", "/orders", "/orders/[number]", "/orders/[number]/receipt", "/stores", "/account"]
+verified: 2026-12-09
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import acctOrders from "../../../assets/screens/account-orders-1440.webp";
+import acctDetail from "../../../assets/screens/account-order-detail-1440.webp";
+import acctPrivasi from "../../../assets/screens/account-privasi-1440.webp";
+
+Dengan **Akun TokoΦ** (`account.tokophi.com`), pembeli tidak perlu menyimpan banyak tautan konfirmasi pesanan dari toko berbeda. Cukup klaim pesanan setelah selesai checkout, lalu pantau pembayaran, nomor resi, dan bukti pesanan dari satu tempat.
+
+:::note[Tersedia setelah Akun TokoΦ dibuka]
+Fitur ini bersifat opsional dan belum dibuka untuk umum di produksi. Selama belum aktif, seluruh pembelian tetap berjalan normal sebagai Tamu tanpa akun.
+:::
+
+## Menyimpan pesanan setelah checkout
+
+Akun TokoΦ menggunakan **Masuk dengan Google** (tanpa kata sandi terpisah dan tanpa OTP SMS/email). Dari Google, TokoΦ hanya menyimpan nama dan alamat email Anda.
+
+<Steps>
+
+1. Selesaikan belanja di toko seperti biasa. Pada halaman konfirmasi setelah memesan, klik **Simpan pesanan** di kartu **Simpan ke Akun TokoΦ**.
+2. Anda akan diarahkan ke `account.tokophi.com/klaim` (tautan klaim berlaku **30 hari** dan hanya bisa diklaim oleh satu akun).
+3. Klik **Masuk dengan Google** dan pilih akun Google Anda.
+4. Pada layar persetujuan toko, baca ringkasan data yang ditampilkan, centang *"Saya setuju pesanan dari [Nama Toko] ditampilkan di akun ini"*, lalu klik **Simpan pesanan**.
+
+</Steps>
+
+## Memantau pesanan, resi, dan bukti pesanan
+
+Akun TokoΦ memiliki empat menu utama: **Beranda**, **Pesanan**, **Toko**, dan **Akun**.
+
+<Shot src={acctOrders} alt="Halaman Pesanan di Akun TokoΦ menampilkan pencarian, filter toko, dan lima tab status pesanan." caption="Menu Pesanan menyaring seluruh pesanan tersimpan lintas toko berdasarkan status maupun nama toko." />
+
+- **Beranda**: ringkasan cepat pesanan yang belum dibayar, paket yang sedang dikirim beserta tombol salin resi, pesanan terbaru, dan pintasan **Beli lagi**.
+- **Pesanan**: cari berdasarkan nomor pesanan atau nama produk, saring per toko, atau pilih lima tab status (**Semua**, **Belum bayar**, **Aktif**, **Selesai**, **Dibatalkan/Retur**).
+- **Detail pesanan**: melihat alur status pesanan, info pembayaran, kurir & tombol salin nomor resi, rincian harga, serta batas waktu retur dan penyelesaian komplain jika toko mengisinya. Tersedia tombol **Ajukan retur / komplain** atau **Hubungi via WhatsApp** langsung ke toko.
+- **Bukti pesanan**: klik tautan bukti pesanan dari halaman detail untuk membuka halaman ringkasan siap cetak atau simpan PDF (**Cetak atau simpan PDF**). Dokumen ini adalah bukti pesanan, bukan faktur pajak.
+
+<Shot src={acctDetail} alt="Halaman detail pesanan di Akun TokoΦ menampilkan status pesanan, tombol Bukti pesanan, dan rincian Pembayaran." caption="Detail pesanan menampilkan status terkini, tombol Bukti pesanan, serta rincian Pembayaran, Pengiriman, dan Produk." />
+
+## Mengelola toko terhubung, perangkat, dan privasi
+
+- **Putuskan toko** (menu **Toko** → pilih toko): klik **Putuskan toko** jika tidak ingin lagi menampilkan riwayat pesanan toko tersebut di akun Anda. Tindakan ini tidak menghapus catatan pesanan di sisi toko.
+- **Kelola perangkat** (menu **Akun**): ubah nama tampilan (email Google bersifat tetap), lihat daftar **Perangkat yang masuk**, lalu keluarkan satu perangkat atau klik **Keluar dari semua perangkat lain**.
+
+<Shot src={acctPrivasi} alt="Halaman Akun di Akun TokoΦ menampilkan informasi pribadi, daftar perangkat masuk, tampilan tema, dan opsi tutup akun." caption="Menu Akun memberi kendali penuh atas nama tampilan, perangkat yang aktif, tema, dan penutupan akun." />
+
+:::caution[Penting sebelum menutup akun]
+Menu **Akun → Tutup akun** bersifat permanen. Semua tautan pesanan dan sesi di Akun TokoΦ akan ditutup, sementara catatan transaksi yang sudah terjadi tetap tersimpan di masing-masing toko untuk keperluan pembukuan dan pengiriman.
+:::
+
+## Yang belum ada di tahap awal
+
+Untuk menjaga kesederhanaan dan privasi tahap awal, Akun TokoΦ sengaja **tidak** menyimpan nomor HP profil, buku alamat tersimpan otomatis, preferensi notifikasi, atau fitur unduh arsip data mandiri. Alamat pengiriman tetap diisi atau dikonfirmasi saat checkout di toko.
+
+## Kalau ada masalah
+
+- **Tautan klaim pesanan tidak berlaku.** Tautan klaim hanya aktif selama **30 hari** setelah pesanan dibuat dan hanya bisa diklaim satu kali oleh satu akun.
+- **Pesanan lama tidak otomatis muncul di akun.** TokoΦ tidak pernah mencocokkan pesanan secara diam-diam lewat nomor HP atau email. Hanya pesanan yang Anda klik **Simpan pesanan** yang muncul di akun.
+- **Ingin mengajukan komplain atau retur.** Gunakan tombol WhatsApp di detail pesanan untuk langsung menghubungi toko penjual.

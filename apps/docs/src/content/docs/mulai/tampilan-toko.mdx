@@ -3,7 +3,7 @@ title: "Rapikan tampilan toko"
 seoTitle: "Rapikan Tampilan Toko dengan Store Builder dan Menu"
 description: "Susun beranda toko dengan Store Builder, pilih font dan nuansa warna, atur menu header dan footer, lalu lihat hasilnya langsung di toko Anda."
 routes: ["/tema", "/navigasi"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -22,6 +22,10 @@ Toko baru sudah punya tampilan bawaan, jadi langkah ini tidak wajib untuk mulai 
 
 ### Beranda
 
+:::caution[Penting sebelum menekan Publish]
+**Publish** adalah satu-satunya tombol simpan di Store Builder. Tidak ada draft dan tidak ada simpan otomatis — perubahan langsung tayang untuk pembeli. Jika halaman ditutup sebelum klik **Publish**, seluruh perubahan hilang.
+:::
+
 <Steps>
 
 1. Buka **Tema** di grup menu **Toko Online**. Ada tiga tab: **Beranda**, **Kategori**, dan **Produk**. Template berlabel **Default** adalah yang tampil di toko.
@@ -33,10 +37,6 @@ Toko baru sudah punya tampilan bawaan, jadi langkah ini tidak wajib untuk mulai 
 </Steps>
 
 <Shot src={builder} alt="Store Builder TokoΦ: daftar bagian seperti Hero dan Grid Produk di kiri, pratinjau beranda toko di kanan." caption="Store Builder. Seret bagian dari kiri ke kanvas, lalu klik untuk mengubah isinya." />
-
-:::caution[Penting]
-**Publish** adalah satu-satunya tombol simpan di builder. Tidak ada draft dan tidak ada simpan otomatis, dan perubahan langsung tampil untuk pembeli. Kalau Anda menutup halaman sebelum Publish, perubahan hilang. Peringatan *"Ada perubahan yang belum diterbitkan"* muncul sebelum itu terjadi.
-:::
 
 :::tip[Tips]
 Template **Kategori** harus punya bagian **Daftar Produk**. Tanpa itu, halaman kategori hanya menampilkan judul dan sampulnya, tanpa produk.
@@ -55,7 +55,7 @@ Template **Kategori** harus punya bagian **Daftar Produk**. Tanpa itu, halaman k
 
 ### Lihat hasilnya
 
-Klik nama toko di bilah atas Dashboard Seller, lalu pilih **Kunjungi storefront**. Toko Anda terbuka di tab baru, di alamat `nama-toko.tokophi.id`.
+Klik tombol **Lihat toko** di bilah atas Dashboard Seller (di ponsel, buka menu avatar di kanan atas lalu pilih **Lihat toko**). Jika akun Anda mengelola lebih dari satu toko, tautan **Kunjungi storefront** juga tersedia di pemilih toko kiri atas. Toko Anda terbuka di tab baru pada alamat `nama-toko.tokophi.id`.
 
 ## Kalau ada masalah
 

@@ -3,7 +3,7 @@ title: "Ubah peran atau keluarkan anggota"
 seoTitle: "Ubah Peran atau Keluarkan Anggota Tim Toko Online"
 description: "Ganti peran anggota tim atau keluarkan mereka dari Dashboard Seller. Perubahan berlaku seketika, tanpa menunggu anggota keluar dan login ulang."
 routes: ["/pengaturan"]
-verified: 2026-10-12
+verified: 2026-12-09
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -32,17 +32,18 @@ Peran baru berlaku seketika. Setiap tindakan berikutnya dari anggota itu diperik
 
 ### Keluarkan anggota
 
+:::caution[Penting sebelum mengeluarkan anggota]
+Mengeluarkan anggota langsung mencabut aksesnya ke toko ini secara seketika. Akun TokoΦ-nya tidak dihapus (ia tetap bisa mengakses toko lain jika terdaftar), dan mengundang ulang nanti tidak membuat kata sandi sementara baru.
+:::
+
 <Steps>
 
 1. Buka **Pengaturan → Pengguna**, lalu klik tombol tiga titik di baris anggota.
 2. Klik **Keluarkan** di bagian paling bawah menu.
-3. Muncul pesan **Anggota dikeluarkan.** dan anggota hilang dari daftar.
+3. Pada dialog **Keluarkan anggota?**, pastikan nama yang dipilih sudah benar lalu klik **Ya, keluarkan**.
+4. Muncul pesan **Anggota dikeluarkan.** dan anggota hilang dari daftar.
 
 </Steps>
-
-:::caution[Penting]
-**Keluarkan** langsung bekerja tanpa jendela konfirmasi. Periksa nama di baris itu sebelum mengklik.
-:::
 
 Anggota yang dikeluarkan kehilangan akses ke toko Anda seketika: halaman atau tindakan berikutnya darinya ditolak dan ia harus masuk lagi. Akun TokoΦ-nya sendiri tidak dihapus, karena akun yang sama bisa dipakai di toko lain. Tidak ada status "nonaktif": mengeluarkan anggota adalah satu-satunya cara mencabut aksesnya.
 
@@ -63,5 +64,4 @@ Bingung memilih peran? Bandingkan aksesnya di [Peran tim](/referensi/peran-tim/)
 - *"Peran pemilik tidak bisa diubah."* atau *"Pemilik tidak bisa dikeluarkan."* Pemilik toko selalu tetap pemilik.
 - *"Anda tidak bisa mengeluarkan diri sendiri."* Akun yang sedang Anda pakai tidak bisa dikeluarkan dari layar ini.
 - *"Anggota tidak ditemukan."* Anggota ini sudah dikeluarkan, mungkin dari tab lain. Muat ulang halaman.
-- Label peran di baris anggota **Advertiser** atau **Customer Service** tampil kosong. Ini kekurangan tampilan di kartu **Pengguna & Peran**. Perannya tetap tersimpan dengan benar. Anggota bisa melihat perannya sendiri di menu avatar kanan atas.
 - Anggota yang dikeluarkan mendapat *"Akun ini tidak punya akses ke toko mana pun. Minta pemilik toko mengundangmu lagi."* saat login. Ini berarti aksesnya memang sudah dicabut dan ia tidak tergabung di toko lain.
