@@ -13,8 +13,15 @@ import {
   UserPlus,
   Store,
   Clock,
+  Trash2,
+  Loader2,
+  Save,
   type LucideIcon,
 } from "lucide-react";
+import { BoardColumns } from "@tokophi/ui/admin/board-columns";
+import { BoardGroup } from "@tokophi/ui/admin/board-group";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { LEAD_BOARD, LEAD_STAGE } from "@/components/admin/keuangan/board-status";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { IDR, NO_FIGURE, share, waLink, fillTemplate } from "@tokophi/lib/format";
@@ -27,7 +34,6 @@ import {
 
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -56,20 +62,10 @@ import { useCan } from "@/components/admin/permissions";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { createLead, setLeadStage, deleteLead } from "@/lib/actions/crm";
 
-// Board columns (kalah is intentionally excluded — still counted for closing rate).
-const COLUMNS: { stage: LeadStage; title: string; accent: string }[] = [
-  { stage: "baru", title: "Baru", accent: "bg-muted-foreground" },
-  { stage: "dihubungi", title: "Dihubungi", accent: "bg-info" },
-  { stage: "nego", title: "Negosiasi", accent: "bg-warning" },
-  { stage: "closing", title: "Closing", accent: "bg-primary" },
-  { stage: "menang", title: "Menang", accent: "bg-success" },
-];
-
-// All stages a lead can be moved to (COLUMNS + the off-board "kalah").
-const ALL_STAGES: { stage: LeadStage; title: string }[] = [
-  ...COLUMNS.map((c) => ({ stage: c.stage, title: c.title })),
-  { stage: "kalah", title: "Kalah" },
-];
+// Board columns = `LEAD_BOARD` (kalah is off the board — still counted for the closing rate, and listed
+// in its own folded group under the board so a lost lead can be found and moved back).
+// All stages a lead can be moved to (the board's five + "kalah").
+const ALL_STAGES: LeadStage[] = [...LEAD_BOARD, "kalah"];
 
 const SOURCE_META: Record<
   LeadSource,
@@ -114,7 +110,8 @@ export function PipelineClient({ leads: LEADS, templates }: { leads: Lead[]; tem
   );
   const activeValue = active.reduce((sum, l) => sum + l.value_idr, 0);
   const wonCount = LEADS.filter((l) => l.stage === "menang").length;
-  const lostCount = LEADS.filter((l) => l.stage === "kalah").length;
+  const lost = LEADS.filter((l) => l.stage === "kalah");
+  const lostCount = lost.length;
   // A closing rate needs closed deals to divide by. With none it was `0`, rendered "0%" — a
   // measurement of "you close nothing" on a pipeline where nothing has been decided yet.
   const closingRate =
@@ -132,64 +129,56 @@ export function PipelineClient({ leads: LEADS, templates }: { leads: Lead[]; tem
       </PageHeader>
 
       {/* Summary strip */}
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryStat label="Prospek aktif" value={String(active.length)} />
-        <SummaryStat
-          label="Nilai pipeline"
-          value={IDR(activeValue, { compact: true })}
-        />
-        <SummaryStat label="Menang" value={String(wonCount)} />
-        <SummaryStat label="Tingkat closing" value={closingRate} />
+      <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <KpiTile label="Prospek aktif" value={String(active.length)} />
+        <KpiTile label="Nilai pipeline" value={IDR(activeValue, { compact: true })} />
+        <KpiTile label="Menang" value={String(wonCount)} />
+        <KpiTile label="Tingkat closing" value={closingRate} caption="menang ÷ (menang + kalah)" />
       </div>
 
-      {/* Kanban board */}
-      <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2">
-        {COLUMNS.map((col) => {
-          const leads = LEADS.filter((l) => l.stage === col.stage);
+      {/* Kanban board (UI-BOARD B4 "Papan"): one column per stage, a lead moves through its menu, which
+          offers only the other stages. The column's anchor (`#tahap-<stage>`) is what the CRM overview's
+          stage legend links to; it rides in `summary` because a board column takes no id of its own. */}
+      <BoardColumns
+        emptyLabel="Belum ada prospek"
+        columns={LEAD_BOARD.map((stage) => {
+          const leads = LEADS.filter((l) => l.stage === stage);
           const total = leads.reduce((sum, l) => sum + l.value_idr, 0);
-          return (
-            <div key={col.stage} className="flex min-w-[260px] flex-1 flex-col">
-              <div className="overflow-hidden rounded-t-lg">
-                <div className={`h-1 w-full ${col.accent}`} />
-              </div>
-              <div className="flex items-center justify-between gap-2 rounded-b-none border-x border-t bg-muted/40 px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">{col.title}</span>
-                  <Badge variant="secondary">{leads.length}</Badge>
-                </div>
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                  {IDR(total, { compact: true })}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col gap-3 rounded-b-lg border-x border-b bg-muted/20 p-3">
-                {leads.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">
-                    Belum ada prospek
-                  </p>
-                ) : (
-                  leads.map((lead) => <LeadCard key={lead.id} lead={lead} waHref={leadWaHref(lead)} />)
-                )}
-              </div>
-            </div>
-          );
+          return {
+            key: stage,
+            title: LEAD_STAGE[stage].label,
+            tone: LEAD_STAGE[stage].tone,
+            count: leads.length,
+            summary: (
+              <>
+                <span id={`tahap-${stage}`} className="block scroll-mt-24" aria-hidden />
+                Estimasi {IDR(total, { compact: true })}
+              </>
+            ),
+            children: leads.map((lead) => <LeadCard key={lead.id} lead={lead} waHref={leadWaHref(lead)} />),
+          };
         })}
-      </div>
+      />
+
+      {lost.length > 0 && (
+        <BoardGroup
+          tone={LEAD_STAGE.kalah.tone}
+          title={LEAD_STAGE.kalah.label}
+          count={lost.length}
+          summary={IDR(lost.reduce((sum, l) => sum + l.value_idr, 0), { compact: true })}
+          defaultOpen={false}
+          className="mt-4"
+        >
+          <div className="grid gap-2 px-3 pt-1 sm:grid-cols-2 lg:grid-cols-4">
+            {lost.map((lead) => <LeadCard key={lead.id} lead={lead} waHref={leadWaHref(lead)} tinted />)}
+          </div>
+        </BoardGroup>
+      )}
     </div>
   );
 }
 
-function SummaryStat({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="py-0">
-      <CardContent className="px-4 py-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-1 text-xl font-bold tabular-nums">{value}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
+function LeadCard({ lead, waHref, tinted }: { lead: Lead; waHref: string; tinted?: boolean }) {
   const { icon: SourceIcon, className: sourceClass } = SOURCE_META[lead.source];
   const canWrite = useCan("crm:write");
   const router = useRouter();
@@ -198,7 +187,7 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
     start(async () => {
       try {
         await setLeadStage(lead.id, stage);
-        toast.success(`${lead.name} dipindah ke ${stage}.`);
+        toast.success(`${lead.name} dipindah ke ${LEAD_STAGE[stage].label}.`);
         router.refresh();
       } catch (error) {
         toast.error(refusalOr(error, "Gagal memindah tahap — coba lagi."));
@@ -219,14 +208,14 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
     });
   return (
     <>
-    <Card className="gap-0 py-0 shadow-xs transition-shadow hover:shadow-md">
+    <Card className={`gap-0 py-0 ${tinted ? "bg-muted/50 shadow-none" : "shadow-xs"}`}>
       <CardContent className="flex flex-col gap-2 p-3">
         <div className="flex items-start justify-between gap-2">
           <p className="line-clamp-2 min-w-0 flex-1 break-words font-medium leading-tight" title={lead.name}>{lead.name}</p>
-          <Badge variant="outline" className="shrink-0 gap-1 font-normal">
-            <SourceIcon className={`size-3 ${sourceClass}`} />
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-xs text-muted-foreground">
+            <SourceIcon aria-hidden className={`size-3.5 ${sourceClass}`} />
             {lead.source}
-          </Badge>
+          </span>
         </div>
 
         <p className="text-sm font-semibold tabular-nums">
@@ -236,7 +225,7 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
         {/* "38 hari lalu" — 5,77px of ink movement per card at 1440px, across a Kanban column of
             twelve cards that all re-render together when a lead is dragged. */}
         <p className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-          <Clock className="size-3" />
+          <Clock aria-hidden className="size-3.5" />
           Terakhir kontak: {lastContactLabel(lead.lastContactDaysAgo)}
         </p>
 
@@ -248,9 +237,9 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
 
         <div className="mt-1 flex items-center justify-between gap-2">
           <Button
-            size="xs"
+            size="sm"
             nativeButton={false}
-            className="bg-primary text-primary-foreground hover:bg-primary/80"
+            className="max-sm:h-10"
             render={
               <a
                 href={waHref}
@@ -259,26 +248,31 @@ function LeadCard({ lead, waHref }: { lead: Lead; waHref: string }) {
               />
             }
           >
-            <Send />
-            WA
+            <Send aria-hidden />
+            Kirim WA
           </Button>
 
           {canWrite && (
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon-xs" aria-label="Aksi prospek" disabled={pending}>
-                  <MoreHorizontal />
+                <Button variant="ghost" size="icon-sm" className="max-sm:size-10" aria-label={`Aksi prospek ${lead.name}`} disabled={pending}>
+                  <MoreHorizontal aria-hidden />
                 </Button>
               }
             />
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Pindah ke tahap</DropdownMenuLabel>
-              {ALL_STAGES.filter((s) => s.stage !== lead.stage).map((s) => (
-                <DropdownMenuItem key={s.stage} onClick={() => move(s.stage)}>{s.title}</DropdownMenuItem>
-              ))}
+              {ALL_STAGES.filter((s) => s !== lead.stage).map((s) => {
+                const Icon = LEAD_STAGE[s].icon;
+                return (
+                  <DropdownMenuItem key={s} onClick={() => move(s)}>
+                    <Icon aria-hidden /> {LEAD_STAGE[s].label}
+                  </DropdownMenuItem>
+                );
+              })}
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={() => setConfirmOpen(true)}>Hapus</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirmOpen(true)}><Trash2 aria-hidden /> Hapus</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           )}
@@ -336,7 +330,7 @@ function AddLeadDialog() {
       <DialogTrigger
         render={
           <Button>
-            <Plus />
+            <Plus aria-hidden />
             Tambah prospek
           </Button>
         }
@@ -352,21 +346,23 @@ function AddLeadDialog() {
         <div className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="lead-nama">Nama</Label>
-            <Input id="lead-nama" placeholder="mis. Rina Wijaya" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="lead-nama" placeholder="mis. Rina Wijaya" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="lead-wa">Nomor WhatsApp</Label>
+            <Label htmlFor="lead-wa">Nomor WhatsApp (opsional)</Label>
             <Input
               id="lead-wa"
-              inputMode="numeric"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
               placeholder="mis. 6281234567890"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
           </div>
           <div className="grid gap-2">
-            <Label>Sumber</Label>
-            <div className="flex flex-wrap gap-1.5">
+            <span id="lead-sumber" className="text-sm leading-none font-medium">Sumber</span>
+            <div role="group" aria-labelledby="lead-sumber" className="flex flex-wrap gap-1.5">
               {SOURCES.map((s) => {
                 const { icon: Icon, className } = SOURCE_META[s];
                 const selected = s === source;
@@ -376,9 +372,10 @@ function AddLeadDialog() {
                     type="button"
                     size="sm"
                     variant={selected ? "secondary" : "outline"}
+                    aria-pressed={selected}
                     onClick={() => setSource(s)}
                   >
-                    <Icon className={`size-3.5 ${className}`} />
+                    <Icon aria-hidden className={`size-3.5 ${className}`} />
                     {s}
                   </Button>
                 );
@@ -386,17 +383,18 @@ function AddLeadDialog() {
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="lead-nilai">Estimasi nilai</Label>
+            <Label htmlFor="lead-nilai">Estimasi nilai (opsional)</Label>
             <Input
               id="lead-nilai"
               inputMode="numeric"
-              placeholder="mis. 450000"
+              autoComplete="off"
+              placeholder="Rupiah, angka saja — mis. 450000"
               value={nilai}
               onChange={(e) => setNilai(e.target.value)}
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="lead-catatan">Catatan</Label>
+            <Label htmlFor="lead-catatan">Catatan (opsional)</Label>
             <Textarea
               id="lead-catatan"
               placeholder="mis. Tanya stok kaos ukuran XL"
@@ -410,6 +408,7 @@ function AddLeadDialog() {
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Tutup</Button>} />
           <Button disabled={pending || !name.trim()} onClick={save}>
+            {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
             {pending ? "Menyimpan…" : "Simpan"}
           </Button>
         </DialogFooter>
