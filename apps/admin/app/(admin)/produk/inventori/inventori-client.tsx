@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { updateStock } from "@/lib/actions/inventory";
 import { useCan } from "@/components/admin/permissions";
 import {
-  Boxes, Minus, Plus, Download,
+  Boxes, Minus, Plus, Download, List, PackageX, Save, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -19,11 +19,10 @@ import { IDR, num } from "@tokophi/lib/format";
 import { type Product } from "@/lib/types/domain";
 import { type InventoryReceiptFact } from "@/lib/data/inventory";
 import { exportCsv } from "@/lib/csv";
-import { cn } from "@tokophi/ui/lib/utils";
+import { LOW_STOCK, StockCell } from "../product-states";
 
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import {
@@ -35,29 +34,18 @@ import {
   TableRow,
 } from "@tokophi/ui/table";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import {
   ADMIN_LIST_PAGE_SIZE,
   ListPagination,
 } from "@tokophi/ui/admin/list-pagination";
 
-const LOW_STOCK = 20;
-
 type TabKey = "all" | "low" | "out";
 
-function StockStatusBadge({ qty }: { qty: number }) {
-  if (qty <= 0) return <Badge variant="destructive">Habis</Badge>;
-  if (qty < LOW_STOCK)
-    return (
-      <Badge className="border-warning/30 bg-warning/10 text-warning">
-        Menipis
-      </Badge>
-    );
-  return (
-    <Badge className="border-success/30 bg-success/10 text-success">
-      Tersedia
-    </Badge>
-  );
-}
+const TAB_ICON: Record<TabKey, LucideIcon> = { all: List, low: TriangleAlert, out: PackageX };
+
+const StockStatusBadge = ({ qty }: { qty: number }) => <StockCell qty={qty} />;
 
 function stockByVariant(products: Product[]): Record<string, number | ""> {
   const stock: Record<string, number | ""> = {};
@@ -263,6 +251,7 @@ export function InventoriClient({
         </Button>
         {canWrite && (
           <Button onClick={save} disabled={pending || changed.length === 0}>
+            <Save aria-hidden />
             {pending
               ? "Menyimpan…"
               : changed.length
@@ -282,32 +271,26 @@ export function InventoriClient({
       </div>
 
       {/* Status tabs */}
-      <div className="mb-3 flex items-center gap-1 overflow-x-auto border-b">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={cn(
-              "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors",
-              tab === t.key
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.label}
-            <span
-              className={cn(
-                "rounded-full px-1.5 text-xs tabular-nums",
-                tab === t.key
-                  ? "bg-primary/10 text-primary"
-                  : "bg-muted text-muted-foreground",
-              )}
-            >
-              {t.count}
-            </span>
-          </button>
-        ))}
-      </div>
+      {/* The same tab strip as Produk (was a hand-drawn underline row: a rule under the whole strip
+          plus a 2px rule under the active tab). */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="mb-3">
+        <TabStrip>
+          <TabsList className="w-max">
+            {TABS.map((t) => {
+              const Icon = TAB_ICON[t.key];
+              return (
+                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                  <Icon aria-hidden className="size-4" />
+                  {t.label}
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground">
+                    {num(t.count)}
+                  </span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </TabStrip>
+      </Tabs>
 
       {/* Toolbar */}
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -485,7 +468,7 @@ export function InventoriClient({
                   return (
                     <TableRow
                       key={v.id}
-                      className="border-t-0 bg-muted/10 transition-colors hover:bg-muted/30"
+                      className="bg-muted/10 transition-colors hover:bg-muted/30"
                     >
                       <TableCell className="py-2.5 pl-12">
                         <div className="flex items-center gap-2">

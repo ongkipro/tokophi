@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Plus,MoreHorizontal, Pencil, ExternalLink, Trash2,
-  Zap, Hand, FolderTree,
+  Zap, Hand, FolderTree, CircleCheck, FilePen,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -20,7 +20,7 @@ import { type Collection } from "@/lib/types/domain";
 
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
@@ -29,25 +29,21 @@ import {
 import { SearchInput } from "@tokophi/ui/admin/search-input";
 import { ADMIN_LIST_PAGE_SIZE, ListPagination } from "@tokophi/ui/admin/list-pagination";
 
+// The type is a property, not a state: glyph + word in body text, no cell.
 function TypeBadge({ type }: { type: Collection["type"] }) {
-  return type === "otomatis" ? (
-    <Badge variant="outline" className="gap-1 text-muted-foreground">
-      <Zap className="size-3 text-primary" /> Otomatis
-    </Badge>
-  ) : (
-    <Badge variant="secondary" className="gap-1">
-      <Hand className="size-3" /> Manual
-    </Badge>
+  const Icon = type === "otomatis" ? Zap : Hand;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+      <Icon aria-hidden className="size-4 shrink-0" /> {type === "otomatis" ? "Otomatis" : "Manual"}
+    </span>
   );
 }
 
 function StatusBadge({ published }: { published: boolean }) {
   return published ? (
-    <Badge className="border-success/30 bg-success/10 text-success">
-      Terbit
-    </Badge>
+    <StatusCell tone="good" icon={CircleCheck}>Terbit</StatusCell>
   ) : (
-    <Badge variant="outline" className="text-muted-foreground">Draft</Badge>
+    <StatusCell tone="neutral" icon={FilePen}>Draft</StatusCell>
   );
 }
 
@@ -145,13 +141,13 @@ export function KategoriClient({ collections, storefrontBase }: { collections: C
       </PageHeader>
 
       {/* Helper: Otomatis vs Manual */}
-      <div className="mb-4 flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 text-sm sm:flex-row sm:items-center sm:gap-6">
+      <div className="mb-4 flex flex-col gap-2 rounded-lg bg-muted/50 p-3 text-sm sm:flex-row sm:items-center sm:gap-6">
         <p className="flex items-center gap-2">
-          <Zap className="size-4 shrink-0 text-primary" />
+          <Zap aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <span className="text-muted-foreground"><span className="font-medium text-foreground">Otomatis</span> — produk masuk sendiri sesuai aturan (tag, harga, stok).</span>
         </p>
         <p className="flex items-center gap-2">
-          <Hand className="size-4 shrink-0 text-muted-foreground" />
+          <Hand aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <span className="text-muted-foreground"><span className="font-medium text-foreground">Manual</span> — Anda pilih produk satu per satu.</span>
         </p>
       </div>

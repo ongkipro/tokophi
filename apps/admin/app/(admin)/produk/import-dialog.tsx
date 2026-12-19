@@ -66,12 +66,9 @@ export function ImportProductsDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => exportCsv("template-impor-produk.csv", IMPORT_TEMPLATE_ROWS)}>
-            <Download /> Unduh template
-          </Button>
-          <label className="text-sm">
-            <span className="sr-only">File CSV produk</span>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="grid min-w-0 flex-1 basis-60 gap-1.5 text-sm">
+            <span className="font-medium">File CSV produk</span>
             <input
               type="file"
               accept=".csv,text/csv"
@@ -79,11 +76,15 @@ export function ImportProductsDialog() {
               disabled={pending}
               className="block w-full max-w-full text-sm file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-background file:px-3 file:text-sm file:font-medium max-md:file:h-11"
             />
+            <span className="text-xs text-muted-foreground">Kolom mengikuti template; maksimal {IMPORT_MAX_BYTES / 1024} KB.</span>
           </label>
+          <Button variant="outline" onClick={() => exportCsv("template-impor-produk.csv", IMPORT_TEMPLATE_ROWS)}>
+            <Download /> Unduh template
+          </Button>
         </div>
 
         {fileError ? (
-          <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {fileName ? `${fileName}: ` : ""}{fileError}
           </p>
         ) : null}
@@ -98,9 +99,9 @@ export function ImportProductsDialog() {
             </p>
 
             {bad.length ? (
-              <ul className="max-h-56 overflow-y-auto rounded-md border text-sm">
+              <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto text-sm">
                 {bad.map((r) => (
-                  <li key={r.line} className="border-b px-3 py-2 last:border-b-0">
+                  <li key={r.line} className="rounded-md bg-muted/50 px-3 py-2">
                     <span className="font-medium tabular-nums">Baris {r.line}</span>
                     {r.name ? <span className="text-muted-foreground"> · {r.name}</span> : null}
                     <ul className="mt-0.5 text-destructive">
@@ -110,9 +111,9 @@ export function ImportProductsDialog() {
                 ))}
               </ul>
             ) : (
-              <div className="max-h-56 overflow-auto rounded-md border">
+              <div className="max-h-56 overflow-auto rounded-md bg-muted/50">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-background text-left text-xs text-muted-foreground">
+                  <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">Nama</th>
                       <th scope="col" className="px-3 py-2 text-right font-medium">Harga</th>
@@ -122,7 +123,7 @@ export function ImportProductsDialog() {
                   </thead>
                   <tbody>
                     {good.map((item, i) => (
-                      <tr key={i} className="border-t">
+                      <tr key={i}>
                         <td className="px-3 py-2">{item.name}</td>
                         <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{IDR(item.price)}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{num(item.stock)}</td>
@@ -139,6 +140,7 @@ export function ImportProductsDialog() {
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>Batal</Button>
           <Button onClick={submit} disabled={!canImport}>
+            <Upload aria-hidden />
             {pending ? "Mengimpor…" : good.length && !bad.length ? `Impor ${num(good.length)} produk` : "Impor"}
           </Button>
         </DialogFooter>

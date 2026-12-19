@@ -117,7 +117,7 @@
 | `/produk/kategori/[id]` | Collection editor (manual/conditions). | page | `apps/admin/app/(admin)/produk/kategori/[id]/page.tsx` | `collection-editor.tsx` | `collections` `products` | `collections` `media` | — | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` |
 | `/produk/kategori/baru` | New collection. | page | `apps/admin/app/(admin)/produk/kategori/baru/page.tsx` | — | `products` | — | — | — | ✓ | — |
 | `/produk/kategori` | 'Kategori' (collections) — list. | page | `apps/admin/app/(admin)/produk/kategori/page.tsx` | `kategori-client.tsx` | `collections` `domain` `store` | `collections` | `session` | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
-| `/produk` | 'Produk' — product list (archive-delete), 'Berat belum diisi' warnings. | page | `apps/admin/app/(admin)/produk/page.tsx` | `import-dialog.tsx` `produk-client.tsx` | `products` | `products` | — | — | ✓ | `apps/admin/app/(admin)/produk/[id]/product-editor-unsaved.test.ts` `apps/admin/lib/actions/inventory.test.ts` `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/form-labels.test.tsx` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/product-text.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/produk` | 'Produk' — product list (archive-delete), 'Berat belum diisi' warnings. | page | `apps/admin/app/(admin)/produk/page.tsx` | `import-dialog.tsx` `product-states.tsx` `produk-client.tsx` | `products` | `products` | — | — | ✓ | `apps/admin/app/(admin)/produk/[id]/product-editor-unsaved.test.ts` `apps/admin/lib/actions/inventory.test.ts` `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/form-labels.test.tsx` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/product-text.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/produk/pembelian` | 'Pembelian' — purchase orders: build lines, 'Terima barang' adds stock, cancel = delete. | page | `apps/admin/app/(admin)/produk/pembelian/page.tsx` | `pembelian-client.tsx` | `purchases` | `purchases` | — | — | ✓ | — |
 | `/promo/[id]` | Promo campaign detail. | page | `apps/admin/app/(admin)/promo/[id]/page.tsx` | `promo-editor-client.tsx` | `promo` | `promo` | — | — | ✓ | `apps/admin/lib/promo-ai.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/promo/html/[id]` | Landing HTML editor (same owner-only rule for the markup). | page | `apps/admin/app/(admin)/promo/html/[id]/page.tsx` | `landing-editor-client.tsx` | `landing` | `landing` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
@@ -361,7 +361,7 @@
 | `pages.ts` | `getPage` `getPages` |
 | `platform-finance.ts` | `getSubscriptionPpnEnabled` |
 | `plugin-nav.ts` | `getPluginNav` |
-| `products.ts` | `getCategoryOptions` `getProduct` `getProducts` `productNumberById` `resolveProductIdByNumber` `serverNowTs` |
+| `products.ts` | `countArchivedProducts` `getCategoryOptions` `getProduct` `getProducts` `productNumberById` `resolveProductIdByNumber` `serverNowTs` |
 | `promo.ts` | `getPromoEditor` `listPromoPages` |
 | `purchases.ts` | `getPurchaseOrders` `getPurchaseProducts` |
 | `reconciliation.ts` | `getReconciliationMismatches` `reconciliationMismatchRows` |

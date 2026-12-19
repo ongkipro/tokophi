@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
 import { getAccountCustomers } from "@/lib/data/customers";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { num, timeAgo } from "@tokophi/lib/format";
 
@@ -26,18 +28,8 @@ export default async function AkunPembeliPage() {
       />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Pelanggan terhubung</CardDescription>
-            <CardTitle className="text-2xl tabular-nums">{num(rows.length)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Pesanan tersimpan di akun</CardDescription>
-            <CardTitle className="text-2xl tabular-nums">{num(saved)}</CardTitle>
-          </CardHeader>
-        </Card>
+        <KpiTile label="Pelanggan terhubung" value={num(rows.length)} />
+        <KpiTile label="Pesanan tersimpan di akun" value={num(saved)} />
       </div>
 
       <Card>
@@ -56,13 +48,14 @@ export default async function AkunPembeliPage() {
               sukses checkout setelah fitur akun diaktifkan untuk platform.
             </p>
           ) : (
-            <ul className="divide-y" role="list">
+            <ul className="flex flex-col gap-0.5 px-2 pb-2" role="list">
               {rows.map((r) => (
                 <li key={r.id}>
                   <Link
                     href={`/pelanggan/${r.id}`}
-                    className="flex flex-col gap-1 px-5 py-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between"
+                    className="group/row flex items-center gap-3 rounded-md px-3 py-3 transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
+                    <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{r.name}</span>
                       <span className="block text-sm text-muted-foreground">
@@ -75,6 +68,8 @@ export default async function AkunPembeliPage() {
                         Terhubung {r.linkedDaysAgo === 0 ? "hari ini" : `${num(r.linkedDaysAgo)} hari lalu`} · terakhir disimpan {timeAgo(r.lastSavedMinutesAgo)}
                       </span>
                     </span>
+                    </span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover/row:translate-x-0.5" />
                   </Link>
                 </li>
               ))}

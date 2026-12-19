@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@toko
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Switch } from "@tokophi/ui/switch";
+import { Loader2, Save } from "lucide-react";
 import { IDR } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
 import { getFreeShip, setFreeShip } from "@/lib/actions/shipping";
@@ -50,12 +51,14 @@ export function FreeShipCard() {
           <label htmlFor="free-ship-on" className="text-sm font-medium">Aktif</label>
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor="free-ship-min" className="text-sm font-medium">Minimum belanja</label>
+          <label htmlFor="free-ship-min" className="text-sm font-medium">Minimum belanja <span className="font-normal text-muted-foreground">(opsional)</span></label>
           <div className="relative w-44">
             <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
             <Input
               id="free-ship-min"
               inputMode="numeric"
+              autoComplete="off"
+              aria-describedby="free-ship-hint"
               value={min}
               onChange={(e) => setMin(e.target.value.replace(/[^\d]/g, ""))}
               placeholder="0"
@@ -64,12 +67,13 @@ export function FreeShipCard() {
             />
           </div>
         </div>
-        <p className="min-h-11 flex-1 basis-56 self-center text-xs text-muted-foreground tabular-nums">
-          {!on ? "Mati." : minIdr > 0 ? `Belanja mulai ${IDR(minIdr)} dapat gratis ongkir.` : "Semua pesanan dapat gratis ongkir."}
+        <p id="free-ship-hint" className="min-h-11 flex-1 basis-56 content-center text-xs text-muted-foreground tabular-nums">
+          {!on ? "Mati — ongkir dihitung normal." : minIdr > 0 ? `Belanja mulai ${IDR(minIdr)} dapat gratis ongkir.` : "Semua pesanan dapat gratis ongkir."}
         </p>
         {canWrite && (
           <Button onClick={save} disabled={!loaded || saving}>
-            Simpan
+            {saving ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
+            {saving ? "Menyimpan…" : "Simpan"}
           </Button>
         )}
       </CardContent>

@@ -11,14 +11,18 @@ import {
   MoreHorizontal,
   Check,
   EyeOff,
-  MessageSquare,Trash2,
+  MessageSquare, Trash2,
   Clock,
+  List,
+  Save,
+  type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { Card } from "@tokophi/ui/card";
-import { Badge } from "@tokophi/ui/badge";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { Button } from "@tokophi/ui/button";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -26,7 +30,6 @@ import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
   DialogHeader, DialogTitle,
 } from "@tokophi/ui/dialog";
-import { Separator } from "@tokophi/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import {
   DropdownMenu,
@@ -70,26 +73,17 @@ function Stars({
 }
 
 function StatusBadge({ status }: { status: ReviewStatus }) {
-  if (status === "terbit") {
-    return (
-      <Badge className="border-success/20 bg-success/10 text-success">
-        <Check className="size-3!" /> Terbit
-      </Badge>
-    );
-  }
-  return (
-    <Badge className="border-warning/20 bg-warning/10 text-warning">
-      <Clock className="size-3!" /> Menunggu
-    </Badge>
-  );
+  return status === "terbit"
+    ? <StatusCell tone="good" icon={Check}>Terbit</StatusCell>
+    : <StatusCell tone="warn" icon={Clock}>Menunggu</StatusCell>;
 }
 
 type TabKey = "semua" | ReviewStatus;
 
-const STATUS_TABS: Array<{ key: TabKey; label: string }> = [
-  { key: "semua", label: "Semua" },
-  { key: "terbit", label: "Terbit" },
-  { key: "menunggu", label: "Menunggu" },
+const STATUS_TABS: Array<{ key: TabKey; label: string; icon: LucideIcon }> = [
+  { key: "semua", label: "Semua", icon: List },
+  { key: "terbit", label: "Terbit", icon: Check },
+  { key: "menunggu", label: "Menunggu", icon: Clock },
 ];
 
 export function UlasanClient({ reviews }: { reviews: Review[] }) {
@@ -136,44 +130,15 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
 
       {/* stat cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="gap-0 p-5">
-          <span className="text-sm font-medium text-muted-foreground">
-            Rating rata-rata
-          </span>
-          <div className="mt-3 flex items-end gap-2.5">
-            <span className="text-2xl font-bold tracking-tight tabular-nums">
-              {avgLabel}
-            </span>
-            <Stars rating={Math.round(avg)} className="mb-1.5" />
-          </div>
-          <div className="mt-1 text-xs text-muted-foreground tabular-nums">
-            dari {num(reviews.length)} ulasan
-          </div>
-        </Card>
-
-        <Card className="gap-0 p-5">
-          <span className="text-sm font-medium text-muted-foreground">
-            Total ulasan
-          </span>
-          <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">
-            {num(reviews.length)}
-          </div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            seluruh produk
-          </div>
-        </Card>
-
-        <Card className="gap-0 p-5">
-          <span className="text-sm font-medium text-muted-foreground">
-            Menunggu moderasi
-          </span>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-warning tabular-nums">
-            {num(menungguCount)}
-          </div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            perlu ditinjau
-          </div>
-        </Card>
+        {/* No reviews = no average: "—", never "0,0" (a figure with no source is a dash). */}
+        <KpiTile
+          label="Rating rata-rata"
+          value={reviews.length ? avgLabel : "—"}
+          aside={reviews.length ? <Stars rating={Math.round(avg)} className="mb-1" /> : undefined}
+          caption={<span className="tabular-nums">dari {num(reviews.length)} ulasan</span>}
+        />
+        <KpiTile label="Total ulasan" value={num(reviews.length)} caption="seluruh produk" />
+        <KpiTile label="Menunggu moderasi" value={num(menungguCount)} caption="perlu ditinjau" />
       </div>
 
       <Card className="gap-0 py-0">
@@ -183,6 +148,7 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
             <TabsList>
               {STATUS_TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
+                  <t.icon aria-hidden className="size-4" />
                   {t.label}
                   <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[t.key]}
@@ -201,15 +167,10 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
           />
         </div>
 
-        <Separator />
-
-        {/* review list */}
-        <div>
-          {rows.map((r, i) => (
-            <div key={r.id}>
-              {i > 0 && <Separator />}
-              <ReviewRow review={r} />
-            </div>
+        {/* review list: rows separated by spacing and a muted tile, not rules */}
+        <div className="flex flex-col gap-2 px-2 sm:px-3">
+          {rows.map((r) => (
+            <ReviewRow key={r.id} review={r} />
           ))}
           {/* A store that has never had a review used to be told its SEARCH missed — advice about a
               filter nobody set. There is deliberately no CTA on the `kosong` arm: nothing the seller
@@ -238,13 +199,10 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
         </div>
 
         {rows.length > 0 && (
-          <>
-            <Separator />
-            {/* Rewritten by the filter tabs and the search box, i.e. by typing. */}
-            <div className="p-4 text-xs text-muted-foreground tabular-nums">
-              Menampilkan {num(rows.length)} ulasan
-            </div>
-          </>
+          // Rewritten by the filter tabs and the search box, i.e. by typing.
+          <div className="p-4 text-xs text-muted-foreground tabular-nums">
+            Menampilkan {num(rows.length)} ulasan
+          </div>
         )}
       </Card>
     </div>
@@ -253,9 +211,9 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
 
 function ReviewRow({ review: r }: { review: Review }) {
   return (
-    <div className="flex gap-4 p-4 sm:p-5">
+    <div className="flex gap-4 rounded-lg bg-muted/40 p-4">
       {/* product emoji tile */}
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-xl">
+      <div aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-card text-xl">
         {r.emoji}
       </div>
 
@@ -288,7 +246,7 @@ function ReviewRow({ review: r }: { review: Review }) {
         </p>
 
         {r.reply && (
-          <div className="mt-3 rounded-lg border-l-2 border-primary/40 bg-muted/40 px-3 py-2">
+          <div className="mt-3 rounded-lg bg-card px-3 py-2">
             <p className="text-xs font-medium text-muted-foreground">Balasan Anda</p>
             <p className="mt-1 text-sm leading-relaxed text-foreground/90">{r.reply}</p>
           </div>
@@ -329,7 +287,7 @@ function ReviewActions({ id, status, reply = "" }: { id: string; status: ReviewS
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button variant="ghost" size="icon-sm" aria-label="Aksi ulasan">
+            <Button variant="ghost" size="icon-sm" className="max-sm:size-11" aria-label="Aksi ulasan">
               <MoreHorizontal className="size-4" />
             </Button>
           }
@@ -402,7 +360,7 @@ function ReplyDialog({
         </div>
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Tutup</Button>} />
-          <Button onClick={save}>Simpan</Button>
+          <Button onClick={save}><Save aria-hidden /> Simpan</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

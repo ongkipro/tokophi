@@ -10,13 +10,19 @@ import {
   ShoppingCart,
   MessageCircle,
   Check,
+  List,
+  Phone,
+  PhoneOff,
+  Clock3,
+  Loader2,
+  type LucideIcon,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Card } from "@tokophi/ui/card";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Button } from "@tokophi/ui/button";
-import { Separator } from "@tokophi/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
 import { CheckoutStepBadge } from "@/components/admin/pelanggan/checkout-step-badge";
@@ -43,6 +49,13 @@ function itemsLabel(cart: AbandonedCart): string {
 }
 
 type Tab = "semua" | "punya_wa" | "belum_dihubungi" | "anonim";
+
+const TABS: Array<[Tab, string, LucideIcon]> = [
+  ["semua", "Semua", List],
+  ["punya_wa", "Ada nomor WA", Phone],
+  ["belum_dihubungi", "Belum dihubungi", Clock3],
+  ["anonim", "Anonim", PhoneOff],
+];
 
 export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; metrics: CheckoutMetrics }) {
   const router = useRouter();
@@ -134,7 +147,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
         <div className="flex items-center justify-end gap-2">
           {c.contactedLabel && (
             <span className="hidden items-center gap-1 text-xs text-muted-foreground tabular-nums sm:inline-flex">
-              <Check className="size-3" /> WA dibuka {c.contactedLabel}
+              <Check aria-hidden className="size-3.5" /> WA dibuka {c.contactedLabel}
             </span>
           )}
           <Button
@@ -144,7 +157,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
             disabled={pending && busyId === c.id}
             onClick={() => contact(c)}
           >
-            <MessageCircle className="size-4" />
+            {pending && busyId === c.id ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <MessageCircle aria-hidden className="size-4" />}
             {c.contactedLabel ? "Hubungi lagi" : "Hubungi via WA"}
           </Button>
         </div>
@@ -254,18 +267,14 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 px-4 py-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{s.value}</div>
-            {/* The caption is where this card keeps its ARITHMETIC — "632 ditinggal ÷ 798 checkout
-                (166 jadi pesanan)" — three counts and two prose fragments that have to line up
-                across four cards in one row. Measured 1440px, all-1 vs all-8: 27,39px on the first
-                caption, 26,55px on the second, 18,23px on the third. The bold figure above it was
-                already tabular, so the tile read as a fixed number over a sentence that crawled. */}
-            <div className="mt-1 text-xs text-muted-foreground tabular-nums">{s.sub}</div>
-          </Card>
+          // The caption is where this tile keeps its ARITHMETIC ("632 ditinggal ÷ 798 checkout (166 jadi
+          // pesanan)"): counts that must line up across four tiles, so it stays tabular.
+          <KpiTile
+            key={s.label}
+            label={s.label}
+            value={s.value}
+            caption={<span className="tabular-nums">{s.sub}</span>}
+          />
         ))}
       </div>
 
@@ -274,15 +283,9 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
           <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0">
             <TabStrip>
             <TabsList className="w-max">
-              {(
-                [
-                  ["semua", "Semua"],
-                  ["punya_wa", "Ada nomor WA"],
-                  ["belum_dihubungi", "Belum dihubungi"],
-                  ["anonim", "Anonim"],
-                ] as Array<[Tab, string]>
-              ).map(([k, label]) => (
+              {TABS.map(([k, label, Icon]) => (
                 <TabsTrigger key={k} value={k} className="gap-1.5">
+                  <Icon aria-hidden className="size-4" />
                   {label}
                   <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[k]}
@@ -301,8 +304,6 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
             inputClassName="h-8 w-full sm:w-72"
           />
         </div>
-
-        <Separator />
 
         {/* Cards below md (O-13): Nilai, Berhenti di and the WhatsApp button ran off a phone. With no
             rows the table's own empty state renders on every width. */}
@@ -336,7 +337,6 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
           />
         )}
 
-        <Separator />
         {/* Both counts here are rewritten by the tab filter and the search box, i.e. by typing. */}
         <div className="flex flex-col gap-1 p-4 text-xs text-muted-foreground tabular-nums sm:flex-row sm:items-center sm:justify-between">
           <span>
