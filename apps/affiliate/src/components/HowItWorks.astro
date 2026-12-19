@@ -1,12 +1,13 @@
 ---
 // The ledger status language, without implying a payout date or in-app withdrawal.
+import Icon from "./Icon.astro";
 interface Props { holdDays: number | null }
 const { holdDays } = Astro.props;
 const hold = holdDays === null ? "sesuai aturan tiap toko" : holdDays + " hari";
 ---
-<details class="border-t">
-  <summary class="w-fit cursor-pointer rounded-sm py-3 text-sm font-medium">Kapan komisi dibayar?</summary>
-  <ol class="flex list-decimal flex-col gap-2 pb-2 pl-5 text-sm text-muted-foreground">
+<details class="group rounded-lg bg-card px-4 sm:px-5">
+  <summary class="flex min-h-12 cursor-pointer items-center rounded-sm text-sm font-medium gap-2 hover:text-primary [&::-webkit-details-marker]:hidden"><Icon name="chevron-right" class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />Kapan komisi dibayar?</summary>
+  <ol class="flex list-decimal flex-col gap-2 pb-4 pl-5 text-sm text-muted-foreground">
     <li>Pesanan lewat link atau kode Anda dicatat sebagai <strong>Pesanan belum selesai</strong>.</li>
     <li>Setelah pesanan selesai, komisi <strong>Ditahan</strong> selama masa tahan {hold}.</li>
     <li>Setelah masa tahan, komisi <strong>Siap dibayar</strong>. Toko mentransfer komisi di luar TokoΦ.</li>

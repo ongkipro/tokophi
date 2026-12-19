@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@tokophi/ui/button";
 
-export default function CopyButton({ targetId, label, name }: { targetId: string; label: string; name: string }) {
+/** `children` is the decorative icon the Astro caller slots in (static markup, drawn before the label). */
+export default function CopyButton({ targetId, label, name, children }: { targetId: string; label: string; name: string; children?: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -27,7 +28,7 @@ export default function CopyButton({ targetId, label, name }: { targetId: string
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button type="button" variant="outline" className="min-h-11" aria-label={name} onClick={copy}>{label}</Button>
+      <Button type="button" variant="ghost" className="min-h-11 bg-card" aria-label={name} onClick={copy}>{children}{label}</Button>
       <p role="status" className="empty:sr-only text-xs text-muted-foreground">{status}</p>
     </div>
   );

@@ -9,12 +9,12 @@ import { Alert, AlertTitle } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import ActionLink from "../components/ActionLink.astro";
-import { Badge } from "@tokophi/ui/badge";
-import { Separator } from "@tokophi/ui/separator";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import Icon from "../components/Icon.astro";
+import { PROGRAMME_STATUS_META } from "../components/status-meta";
 import { db } from "@tokophi/db";
 import { joinProgramme, joinableStore, myAffiliateStores, type JoinResult } from "../data/affiliate";
 import { signInUrl, slugFromInput, storefrontOrigin } from "../lib/nav";
-import { STATUS_LABEL } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) {
@@ -73,10 +73,10 @@ if (Astro.request.method === "POST" && store && !mine) {
               {lookupError && <p class="text-sm text-destructive" id="toko-err">{lookupError}</p>}
               <p class="text-sm text-muted-foreground" id="toko-help">Masukkan nama di alamat toko atau tempel link toko atau produknya.</p>
             </div>
-            <Button type="submit" className="min-h-11 self-start">Cari toko</Button>
+            <Button type="submit" className="min-h-11 self-start"><Icon name="search" />Cari toko</Button>
           </form>
         </CardContent></Card>
-        <section class="flex flex-col gap-2 border-t pt-4">
+        <section class="flex flex-col gap-2 rounded-lg bg-card p-4">
           <h2>Sudah diundang seller?</h2>
           <p class="text-sm text-muted-foreground">Buka link undangan dari seller saat masuk dengan akun ini. Tidak perlu mengajukan pendaftaran baru.</p>
         </section>
@@ -89,13 +89,13 @@ if (Astro.request.method === "POST" && store && !mine) {
             <h1 class="wrap-anywhere">{store.name}</h1>
             <p class="text-sm text-muted-foreground wrap-anywhere">{storefrontOrigin(store.slug).replace(/^https:\/\//, "")}</p>
           </div>
-          <ActionLink variant="outline" href="/gabung">Ganti toko</ActionLink>
+          <ActionLink variant="soft" href="/gabung"><Icon name="search" />Ganti toko</ActionLink>
         </header>
         {mine ? (
           <Card><CardContent><div class="flex flex-col gap-4">
             <h2>Anda sudah terdaftar di program ini</h2>
-            <Badge variant={STATUS_LABEL[mine.status].tone}>{STATUS_LABEL[mine.status].text}</Badge>
-            <ActionLink class="self-start" href={`/toko/${mine.affiliateId}`}>Buka program</ActionLink>
+            <StatusCell tone={PROGRAMME_STATUS_META[mine.status].tone}>{PROGRAMME_STATUS_META[mine.status].label}</StatusCell>
+            <ActionLink class="self-start" href={`/toko/${mine.affiliateId}`}>Buka program<Icon name="chevron-right" /></ActionLink>
           </div></CardContent></Card>
         ) : (
           <Card><CardContent>
@@ -107,15 +107,14 @@ if (Astro.request.method === "POST" && store && !mine) {
                 <Label htmlFor="note">Di mana Anda akan promosi? <span class="text-muted-foreground">(opsional)</span></Label>
                 <Input id="note" name="note" maxLength={200} defaultValue={v.note} autoCapitalize="sentences" placeholder="Mis. TikTok atau grup WhatsApp" className="h-11" />
               </div>
-              <Separator />
-              <fieldset class="flex flex-col gap-4">
-                <legend class="mb-2 font-medium">Rekening untuk komisi <span class="text-sm text-muted-foreground">(opsional)</span></legend>
+              <fieldset class="flex flex-col gap-4 rounded-lg bg-muted/50 p-3 sm:p-4">
+                <legend class="float-left w-full font-medium">Rekening untuk komisi <span class="text-sm text-muted-foreground">(opsional)</span></legend>
                 <p class="text-sm text-muted-foreground">Komisi ditransfer langsung oleh toko. Perubahan rekening setelah mendaftar dilakukan melalui seller.</p>
-                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankName">Bank / e-wallet</Label><Input id="bankName" name="bankName" maxLength={60} defaultValue={v.bankName} autoComplete="off" className="h-11" /></div>
-                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankAccount">Nomor rekening</Label><Input id="bankAccount" name="bankAccount" inputMode="numeric" maxLength={40} autoComplete="off" defaultValue={v.bankAccount} className="h-11" /></div>
-                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankHolder">Atas nama</Label><Input id="bankHolder" name="bankHolder" maxLength={80} autoComplete="off" autoCapitalize="words" defaultValue={v.bankHolder} className="h-11" /></div>
+                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankName">Bank / e-wallet</Label><Input id="bankName" name="bankName" maxLength={60} defaultValue={v.bankName} autoComplete="off" placeholder="Mis. BCA atau GoPay" className="h-11" /></div>
+                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankAccount">Nomor rekening</Label><Input id="bankAccount" name="bankAccount" inputMode="numeric" maxLength={40} autoComplete="off" defaultValue={v.bankAccount} placeholder="Mis. 1234567890" className="h-11" /></div>
+                <div class="flex min-w-0 flex-col gap-2"><Label htmlFor="bankHolder">Atas nama</Label><Input id="bankHolder" name="bankHolder" maxLength={80} autoComplete="off" autoCapitalize="words" defaultValue={v.bankHolder} placeholder="Sesuai nama di rekening" className="h-11" /></div>
               </fieldset>
-              <Button type="submit" className="min-h-11">Kirim pendaftaran</Button>
+              <Button type="submit" className="min-h-11"><Icon name="send" />Kirim pendaftaran</Button>
             </form>
           </CardContent></Card>
         )}

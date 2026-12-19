@@ -18,7 +18,7 @@ const link = `${storefrontOrigin(storeSlug)}/?ref=${encodeURIComponent(code)}`;
 const codeId = `code-${affiliateId}`;
 const linkId = `link-${affiliateId}`;
 ---
-<div class="flex min-w-0 flex-col gap-3 border-t pt-4">
+<div class="flex min-w-0 flex-col gap-3 rounded-lg bg-muted/50 p-3 sm:p-4">
   <dl class="flex min-w-0 flex-col gap-2 text-sm sm:flex-row sm:gap-6">
     <div class="shrink-0">
       <dt class="text-muted-foreground">Kode affiliate</dt>
@@ -30,9 +30,9 @@ const linkId = `link-${affiliateId}`;
     </div>
   </dl>
   <div class="flex flex-wrap items-start gap-2">
-    <CopyButton client:load targetId={linkId} label="Salin link" name={`Salin link ${storeName}`} />
-    <CopyButton client:load targetId={codeId} label="Salin kode" name={`Salin kode ${code}`} />
-    <ActionLink variant="outline" href={waShareUrl(storeName, link)} target="_blank" rel="noopener noreferrer">
+    <CopyButton client:load targetId={linkId} label="Salin link" name={`Salin link ${storeName}`}><Icon name="link" /></CopyButton>
+    <CopyButton client:load targetId={codeId} label="Salin kode" name={`Salin kode ${code}`}><Icon name="copy" /></CopyButton>
+    <ActionLink variant="soft" href={waShareUrl(storeName, link)} target="_blank" rel="noopener noreferrer">
       <Icon name="message" />Bagikan ke WhatsApp<span class="sr-only"> (membuka WhatsApp)</span>
     </ActionLink>
   </div>

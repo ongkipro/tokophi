@@ -4,7 +4,7 @@ import Layout from "../layouts/Layout.astro";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
-import { Separator } from "@tokophi/ui/separator";
+import Icon from "../components/Icon.astro";
 import PasswordField from "../components/PasswordField.astro";
 import ForgotPassword from "../components/ForgotPassword.astro";
 import { db } from "@tokophi/db";
@@ -35,9 +35,9 @@ if (Astro.request.method === "POST") {
         <div class="flex flex-col gap-2">
           <h2 id="profile-h">Profil</h2>
           <p class="font-medium wrap-anywhere">{account.name}</p>
-          <dl class="flex flex-col gap-2 text-sm">
-            <div><dt class="text-muted-foreground">Email</dt><dd class="wrap-anywhere">{account.email}</dd></div>
-            <div><dt class="text-muted-foreground">WhatsApp</dt><dd class="tabular-nums">{account.phone}</dd></div>
+          <dl class="grid gap-2 text-sm sm:grid-cols-2">
+            <div class="min-w-0 rounded-lg bg-muted/50 p-3"><dt class="text-muted-foreground">Email</dt><dd class="wrap-anywhere">{account.email}</dd></div>
+            <div class="min-w-0 rounded-lg bg-muted/50 p-3"><dt class="text-muted-foreground">WhatsApp</dt><dd class="tabular-nums">{account.phone}</dd></div>
           </dl>
         </div>
       </CardContent>
@@ -57,15 +57,14 @@ if (Astro.request.method === "POST") {
                 <p class="text-sm text-muted-foreground" id="next-help">Minimal {PASSWORD_MIN} karakter. Perangkat lain yang sedang masuk akan dikeluarkan.</p>
               </PasswordField>
             </div>
-            <Button type="submit" className="min-h-11 self-start">Simpan kata sandi</Button>
+            <Button type="submit" className="min-h-11 self-start"><Icon name="save" />Simpan kata sandi</Button>
           </form>
-          <Separator />
-          <ForgotPassword />
+          <div class="rounded-lg bg-muted/50 px-3"><ForgotPassword /></div>
         </div>
       </CardContent>
     </Card>
     <form method="post" action="/keluar">
-      <Button type="submit" variant="outline" className="min-h-11">Keluar dari akun</Button>
+      <Button type="submit" variant="ghost" className="min-h-11 bg-card"><Icon name="log-out" />Keluar dari akun</Button>
     </form>
   </div>
 </Layout>

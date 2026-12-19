@@ -2,21 +2,33 @@
 // Totals and promotion tools for the signed-in affiliate, across their own stores.
 import Layout from "../layouts/Layout.astro";
 import ActionLink from "../components/ActionLink.astro";
+import Icon from "../components/Icon.astro";
 import { Alert, AlertTitle, AlertDescription } from "@tokophi/ui/alert";
 import { Card, CardContent } from "@tokophi/ui/card";
-import { Badge } from "@tokophi/ui/badge";
+import { Widget } from "@tokophi/ui/admin/widget";
+import { DistributionBar } from "@tokophi/ui/admin/distribution-bar";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import ShareBlock from "../components/ShareBlock.astro";
 import MoneySummary from "../components/MoneySummary.astro";
 import HowItWorks from "../components/HowItWorks.astro";
+import { PROGRAMME_STATUS_META, PROGRAMME_STATUS_ORDER } from "../components/status-meta";
 import { db } from "@tokophi/db";
 import { IDR, num } from "@tokophi/lib/format";
-import { myAffiliateStores } from "../data/affiliate";
+import { myAffiliateStores, myCommissions } from "../data/affiliate";
 import { signInUrl } from "../lib/nav";
-import { STATUS_LABEL, STATUS_NOTE, byStatus } from "../lib/view";
+import { STATUS_NOTE, byStatus } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
-const stores = (await myAffiliateStores(db, account.id)).sort(byStatus);
+// The two states inside "Belum siap dibayar", so each legend row can link to its own /komisi filter.
+// lazy: myCommissions also reads a page of rows we do not show; a totals-by-state read in the data
+// layer would replace both calls.
+const [storesRaw, unfinished, held] = await Promise.all([
+  myAffiliateStores(db, account.id),
+  myCommissions(db, account.id, { state: "belum_selesai" }),
+  myCommissions(db, account.id, { state: "ditahan" }),
+]);
+const stores = storesRaw.sort(byStatus);
 let readyIdr = 0;
 let heldIdr = 0;
 let paidIdr = 0;
@@ -28,6 +40,12 @@ for (const store of stores) {
   if (store.holdDays !== holdDays) holdDays = null;
 }
 const inReview = stores.some((s) => s.status === "menunggu");
+const programmeSegments = PROGRAMME_STATUS_ORDER.map((key) => ({
+  key,
+  label: PROGRAMME_STATUS_META[key].label,
+  tone: PROGRAMME_STATUS_META[key].tone,
+  value: stores.filter((s) => s.status === key).length,
+}));
 ---
 <Layout title="Ringkasan" active="ringkasan">
   <div class="flex flex-col gap-6">
@@ -42,39 +60,42 @@ const inReview = stores.some((s) => s.status === "menunggu");
           <div class="flex flex-col items-start gap-4">
             <h2>Belum ada toko</h2>
             <p class="text-sm text-muted-foreground">Ajukan pendaftaran ke toko yang ingin Anda promosikan. Setelah seller menyetujui, link, kode, dan komisi toko akan tampil di sini.</p>
-            <ActionLink href="/gabung">Cari toko</ActionLink>
+            <ActionLink href="/gabung"><Icon name="search" />Cari toko</ActionLink>
             <p class="text-sm text-muted-foreground">Sudah tercatat sebagai affiliate? Minta link undangan dari seller, lalu buka link itu saat masuk dengan akun ini.</p>
           </div>
         </CardContent>
       </Card>
     ) : (
       <>
-        <section aria-labelledby="money-h" class="flex flex-col gap-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="money-h">Komisi semua toko</h2>
-            <ActionLink href="/komisi" variant="ghost">Lihat riwayat komisi</ActionLink>
+        <div class="grid items-start gap-4 lg:grid-cols-3">
+          <div class="min-w-0 lg:col-span-2">
+            <MoneySummary id="money" {readyIdr} {heldIdr} {paidIdr} {holdDays} label="Komisi semua toko" linked split={{ belumSelesaiIdr: unfinished.commissionIdr, ditahanIdr: held.commissionIdr }}>
+              <ActionLink href="/komisi" variant="secondary" class="self-start"><Icon name="wallet" />Lihat riwayat komisi</ActionLink>
+            </MoneySummary>
           </div>
-          <MoneySummary {readyIdr} {heldIdr} {paidIdr} {holdDays} label="Total komisi semua toko" />
-        </section>
+          <Widget id="prog-split" title="Status toko" note={`${num(stores.length)} toko yang Anda ikuti`}>
+            <DistributionBar segments={programmeSegments} format={num} className="sm:[&_ul]:grid-cols-1" />
+          </Widget>
+        </div>
 
         <section aria-labelledby="prog-h" class="flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-baseline gap-2"><h2 id="prog-h">Toko saya</h2><span class="text-sm text-muted-foreground tabular-nums">{num(stores.length)} toko</span></div>
-            <ActionLink href="/gabung" variant="outline">Gabung toko lain</ActionLink>
+            <ActionLink href="/gabung" variant="soft"><Icon name="plus" />Gabung toko lain</ActionLink>
           </div>
           {stores.map((s) => {
-            const st = STATUS_LABEL[s.status];
+            const st = PROGRAMME_STATUS_META[s.status];
             const hasHistory = s.readyIdr > 0 || s.heldIdr > 0 || s.paidIdr > 0;
             return (
               <Card role="article" aria-labelledby={`name-${s.affiliateId}`}>
                 <CardContent>
                   <div class="flex min-w-0 flex-col gap-3">
                     <div class="flex flex-wrap items-start justify-between gap-2">
-                      <div class="flex min-w-0 flex-col gap-1">
+                      <div class="flex min-w-0 flex-col gap-1.5">
                         <h3 id={`name-${s.affiliateId}`} class="font-semibold wrap-anywhere">{s.storeName}</h3>
-                        <Badge variant={st.tone}>{st.text}</Badge>
+                        <StatusCell tone={st.tone}>{st.label}</StatusCell>
                       </div>
-                      <ActionLink href={`/toko/${s.affiliateId}`} variant="ghost" aria-label={`Detail ${s.storeName}`}>Detail toko</ActionLink>
+                      <ActionLink href={`/toko/${s.affiliateId}`} variant="ghost" aria-label={`Detail ${s.storeName}`}>Detail toko<Icon name="chevron-right" /></ActionLink>
                     </div>
                     {s.status !== "aktif" && <p class="text-sm text-muted-foreground">{STATUS_NOTE[s.status]}</p>}
                     {hasHistory && <p class="text-sm text-muted-foreground tabular-nums">Siap dibayar <strong class="text-foreground">{IDR(s.readyIdr)}</strong> · Belum siap <strong class="text-foreground">{IDR(s.heldIdr)}</strong> · Dibayar <strong class="text-foreground">{IDR(s.paidIdr)}</strong></p>}
