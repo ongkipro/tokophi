@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 60 | 4 | 23 |
+| Seller (merchant panel) | 61 | 4 | 23 |
 | Super Admin (platform control plane) | 16 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-60 pages · 4 layouts · 23 API routes
+61 pages · 4 layouts · 23 API routes
 
 ### Pages
 
@@ -106,6 +106,7 @@
 | `/pemasaran` | 'Pemasaran' — ad channels (Meta/Google/TikTok) connection, catalog id scheme, conversion queue health; 'dari pesanan toko Anda', never 'menurut Meta'. | page | `apps/admin/app/(admin)/pemasaran/page.tsx` | `feed-card.tsx` `pemasaran-client.tsx` | `feed` `marketing` `tracking` | `tracking` | `session` | — | ✓ | — |
 | `/pengaturan` | 'Pengaturan' — store profile, pickup address ('Alamat': kecamatan + kelurahan → the courier's ids), shipping ('Pengiriman'/'Jasa Kirim' per service, COD opt-in), 'Layanan Pembeli' (return window + complaint-resolution days a buyer reads in the Akun TokoΦ, ADR 0016), domains, users/roles. Payment channels are NOT here (platform decision). | page | `apps/admin/app/(admin)/pengaturan/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/actions/users.test.ts` `apps/admin/lib/bank-readiness.test.ts` `apps/admin/lib/mengantar-readiness.test.ts` |
 | `/pesanan/[id]` | Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service without exceeding buyer-charged shipping (SOM-6a: no ledger debit), label, tracking. | page | `apps/admin/app/(admin)/pesanan/[id]/page.tsx` | `order-detail.tsx` | `order-detail` `orders` | `mengantar` `orders` `payments` `plugins` `shipping` `transfer-payment` | `tenant` | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` |
+| `/pesanan/baru` | 'Buat pesanan' — the Seller records a WhatsApp or counter order; written by the same handler as a storefront order (server price, re-quoted ongkir, stock lock), channel `other`, no conversion event. | page | `apps/admin/app/(admin)/pesanan/baru/page.tsx` | `manual-order-client.tsx` | `manual-order` | `manual-order` | — | — | ✓ | — |
 | `/pesanan/massal` | 'Pesanan massal' — bulk booking with the service the shopper paid for, bulk labels, 'sudah/belum dicetak'. | page | `apps/admin/app/(admin)/pesanan/massal/page.tsx` | `massal-client.tsx` | `bulk-shipping` | `bulk-shipping` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/pesanan` | 'Pesanan' — orders list with status tabs; URL params validated before any enum cast. | page | `apps/admin/app/(admin)/pesanan/page.tsx` | `pesanan-client.tsx` | `orders` `returns` | `orders` | — | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/data/action-queue.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` `test/pagination-keyboard.test.ts` |
 | `/plugin/[id]` | One plugin's own page (PLUG-NAV-2, 2026-12-19): its Aktif switch, 'Hapus koneksi', and its connection + settings — Kelola CRM's credential, abandoned-cart switch and 7-day send summary; AutoLaris Payment Gateway's per-seller API key, channel sync and checkout channels. Linked from the sidebar as a child of Plugin only while the plugin is active. Unknown id = 404. `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/[id]/page.tsx` | — | — | — | — | — |  | — |
@@ -349,6 +350,7 @@
 | `inventory.ts` | `getInventoryReceiptFacts` `inventoryReceiptFactsForStore` |
 | `landing.ts` | `getLandingEditor` `listLandings` `newLandingEditor` |
 | `ledger.ts` | `getBalance` `getExportRows` `getInvoiceDetail` `getLedgerCounts` `getMovements` `getPayoutContext` `getPayouts` `getPendingFunds` |
+| `manual-order.ts` | `getSellableVariants` |
 | `marketing.ts` | `getAdChannels` |
 | `menus.ts` | `getMenus` |
 | `order-detail.ts` | `getOrderDetail` |
@@ -391,7 +393,7 @@
 | `inventory.ts` | `updateStock` |
 | `landing.ts` | `deleteLanding` `saveLanding` |
 | `ledger.ts` | `fetchExportRows` `fetchInvoiceDetail` `requestPayout` `saveBankAccount` |
-| `manual-order.ts` | `createManualOrder` |
+| `manual-order.ts` | `createManualOrder` `quoteManualOrder` `searchManualOrderAreas` |
 | `media.ts` | `deleteMedia` `deleteProductImage` `getMedia` `getMediaPage` `uploadMedia` `uploadProductImage` |
 | `mengantar.ts` | `connectMengantar` `getMengantarCard` `getMengantarDashboardNotice` `getShippingViaMengantar` `payMengantarShipping` `rotateMengantarKey` `saveMengantarEmailAndConnect` |
 | `menus.ts` | `createMenu` `saveMenu` |

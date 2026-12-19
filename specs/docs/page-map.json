@@ -925,6 +925,27 @@
           "whatItIs": "Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service without exceeding buyer-charged shipping (SOM-6a: no ledger debit), label, tracking."
         },
         {
+          "url": "/pesanan/baru",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/(admin)/pesanan/baru/page.tsx",
+          "clients": [
+            "manual-order-client.tsx"
+          ],
+          "data": [
+            "manual-order"
+          ],
+          "actions": [
+            "manual-order"
+          ],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "'Buat pesanan' — the Seller records a WhatsApp or counter order; written by the same handler as a storefront order (server price, re-quoted ongkir, stock lock), channel `other`, no conversion event."
+        },
+        {
           "url": "/pesanan/massal",
           "kind": "page",
           "methods": [],
@@ -4175,6 +4196,12 @@
         ]
       },
       {
+        "module": "manual-order.ts",
+        "exports": [
+          "getSellableVariants"
+        ]
+      },
+      {
         "module": "marketing.ts",
         "exports": [
           "getAdChannels"
@@ -4474,7 +4501,9 @@
       {
         "module": "manual-order.ts",
         "exports": [
-          "createManualOrder"
+          "createManualOrder",
+          "quoteManualOrder",
+          "searchManualOrderAreas"
         ]
       },
       {

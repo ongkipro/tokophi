@@ -1,5 +1,10 @@
 "use server";
+import { db, schema } from "@tokophi/db";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { resolveArea, type Area } from "@/lib/data/areas";
+import { MAX_CART_ITEMS } from "@/lib/public-guard";
+import { quoteShipping, shippingConfigured } from "@/lib/shipping-quote";
 import { requireCapability } from "@/lib/rbac";
 import { placeManualOrder, type ManualOrderInput, type ManualOrderResult } from "@/lib/manual-order";
 
@@ -13,4 +18,41 @@ export async function createManualOrder(input: ManualOrderInput): Promise<Manual
     revalidatePath("/");
   }
   return result;
+}
+
+export type ManualOrderRate = { code: string; type: string; name: string; cost: number; etd: string; cod: boolean };
+
+/** Kecamatan search for the destination. Gated: it can reach the shipping provider. */
+export async function searchManualOrderAreas(q: string): Promise<Area[]> {
+  await requireCapability("orders:write");
+  const term = q.trim();
+  return term.length < 3 ? [] : resolveArea(term);
+}
+
+/** The services and prices for this cart and destination, from the one quote producer. Display
+ *  only: the order handler quotes again and refuses a service that is no longer offered. */
+export async function quoteManualOrder(input: {
+  destId: number;
+  items: { handle: string; variant: string; qty: number }[];
+  cod: boolean;
+}): Promise<{ ok: true; rates: ManualOrderRate[]; codEnabled: boolean } | { ok: false; error: string }> {
+  const { storeId } = await requireCapability("orders:write");
+  if (!Number.isInteger(input.destId) || input.destId <= 0) return { ok: false, error: "Pilih kecamatan tujuan." };
+  if (!input.items.length || input.items.length > MAX_CART_ITEMS) return { ok: false, error: "Tambahkan produk dulu." };
+  if (!(await shippingConfigured())) return { ok: false, error: "Pengiriman belum dikonfigurasi." };
+  // `stores` has no store_id: the WHERE on the session's id is the rule.
+  const [store] = await db.select({ city: schema.stores.city }).from(schema.stores).where(eq(schema.stores.id, storeId));
+  const q = await quoteShipping({
+    storeId,
+    storeCity: store?.city ?? null,
+    destinationId: input.destId,
+    items: input.items.map((i) => ({ handle: i.handle, variant: i.variant, qty: i.qty })),
+    cod: input.cod,
+  });
+  if (!q.ok) return { ok: false, error: q.error };
+  return {
+    ok: true,
+    codEnabled: q.codEnabled,
+    rates: q.rates.map((r) => ({ code: r.code, type: r.type, name: r.name, cost: r.cost, etd: r.etd, cod: r.cod })),
+  };
 }

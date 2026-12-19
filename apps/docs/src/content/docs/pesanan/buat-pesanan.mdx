@@ -1,0 +1,50 @@
+---
+title: "Buat pesanan manual"
+seoTitle: "Buat Pesanan Manual dari WhatsApp di Dashboard Seller"
+description: "Cara mencatat pesanan dari WhatsApp atau langsung di toko lewat Dashboard Seller: pilih produk, isi alamat, cek ongkir, lalu pilih COD atau transfer."
+routes: ["/pesanan/baru", "/pesanan"]
+verified: 2026-12-19
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Tidak semua pembeli memesan lewat toko online. Untuk pesanan yang masuk lewat WhatsApp atau langsung di toko, Anda bisa mencatatnya sendiri di **Pesanan → Buat pesanan**. Pesanan ini diperlakukan sama seperti pesanan dari toko online: harga diambil dari produk, ongkir dihitung dari alamat pengambilan toko, dan stok langsung berkurang.
+
+## Yang Anda perlukan
+
+- Produk berstatus **Aktif** dan stoknya tersedia. Produk **Draft** tidak muncul di pencarian.
+- **Akun Mengantar** toko terhubung dan alamat pengambilan sudah diisi ([Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/)).
+- Untuk **Transfer Bank**: rekening toko sudah diisi dan metode transfer menyala.
+- Nama, nomor WhatsApp, alamat lengkap, kecamatan, dan kode pos pembeli.
+
+## Langkah
+
+<Steps>
+
+1. Buka **Pesanan**, lalu klik **Buat pesanan**.
+2. Di **Produk**, ketik nama produk atau varian, lalu pilih dari daftar. Atur jumlahnya dengan tombol **+** dan **−**. Jumlah tidak bisa melebihi stok.
+3. Di **Pembeli**, isi **Nama** dan **No. WhatsApp**. **Email** boleh dikosongkan.
+4. Di **Alamat pengiriman**, ketik nama kecamatan (minimal 3 huruf), klik **Cari**, lalu pilih kecamatannya. Isi **Alamat lengkap** dan **Kode pos**.
+5. Pilih **COD** atau **Transfer Bank**, lalu klik **Cek ongkir**. Pilih salah satu layanan pengiriman. Pada COD, layanan yang tidak tersedia untuk COD tampil redup dan tidak bisa dipilih.
+6. Periksa **Ringkasan**, lalu klik **Buat pesanan**. Anda langsung dibawa ke halaman detail pesanan itu.
+
+</Steps>
+
+Setelah itu pesanan diproses seperti biasa: [pesan kurir](/pesanan/booking-pengiriman/), lalu [cetak label](/pesanan/cetak-label/). Pesanan transfer menunggu Anda menandainya lunas setelah pembeli membayar.
+
+:::note[Perkiraan total bisa berbeda dari total akhir]
+**Ringkasan** menampilkan subtotal ditambah ongkir. Total akhir dihitung saat pesanan dibuat, jadi bisa lebih tinggi karena biaya COD atau pajak, dan bisa lebih rendah bila produk sedang ikut flash sale. Sebutkan total akhir di halaman detail pesanan kepada pembeli. Rincian biaya COD ada di [Pesanan COD](/pesanan/pesanan-cod/).
+:::
+
+## Yang perlu diketahui
+
+- Mengubah produk, jumlah, kecamatan, atau metode pembayaran menghapus daftar ongkir. Klik **Cek ongkir** lagi sebelum membuat pesanan.
+- Pesanan manual tidak dihitung sebagai hasil iklan: di **Analitik** ia masuk saluran **Lainnya**, dan tidak dikirim ke pixel iklan.
+- Pembeli dicocokkan lewat nomor WhatsApp. Nomor yang sudah pernah memesan memakai data pelanggan yang sama.
+
+## Kalau ada masalah
+
+- *"Tidak ada produk aktif yang cocok"*: periksa ejaan, atau pastikan produknya berstatus **Aktif**.
+- *"Kecamatan tidak ditemukan"*: coba nama kecamatan saja tanpa nama kota.
+- *"Alamat pengambilan toko belum diatur"*: lengkapi alamat di **Pengaturan → Alamat**.
+- Tombol **Buat pesanan** tidak aktif: pastikan produk, nama, nomor WhatsApp, alamat, kode pos 5 angka, dan layanan pengiriman sudah terisi.

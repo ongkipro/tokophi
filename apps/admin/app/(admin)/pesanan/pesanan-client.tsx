@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Download, MoreHorizontal, PackageCheck, Eye, XCircle, CheckCircle2, AlertTriangle, Handshake } from "lucide-react";
+import { Download, MoreHorizontal, Plus, PackageCheck, Eye, XCircle, CheckCircle2, AlertTriangle, Handshake } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -141,6 +141,11 @@ export function PesananClient({
         pending={pending}
       />
       <PageHeader title="Pesanan Saya">
+        {canWrite && (
+          <Button nativeButton={false} className="gap-2" render={<Link href="/pesanan/baru" />}>
+            <Plus className="size-4" aria-hidden /> Buat pesanan
+          </Button>
+        )}
         <Button
           variant="outline"
           className="gap-2"

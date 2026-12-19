@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-19 10:02 UTC — `ORDER-MANUAL` (branch, not yet deployed):** a Seller can record an order by hand at `/pesanan/baru`. 🟢 real: it is written by `POST /api/public/order` itself through `lib/internal-order.ts` (server price, re-quoted ongkir, stock lock), with `orders.channel = 'other'` and no conversion event. `npm run test:db`: **327 files / 2,902 passed, 0 skipped**; migrations unchanged (138). Not verified: a quote or booking against the real Mengantar sandbox.
+
 > **2026-12-18 — `DEVKIT-AUDIT-1218` doc & hygiene refresh** (`origin/main` `0744188e`, **100 tables · 138 migrations `0000`–`0137`**): historical pre-SOM audit snapshots (July–Nov 2026) moved verbatim to [`docs/archive/STATUS-2026-12-18.md`](../../docs/archive/STATUS-2026-12-18.md). Root `CODEMAP.md` adopted, `ADR 0023` marked accepted, active queue trimmed under 50 KB in root [`TASKS.md`](../../TASKS.md).
 
 > **2026-12-13 14:45 UTC — Production = `760e64a6`** (PR #572): Mengantar partner webhook hardened after a review (streamed 16 KB body cap incl. chunked, secret from the 60 s provider cache — a forged request costs no DB read; KYC read cached 60 s). `SYSTEM_MAP.md` refreshed to the Mengantar-only, frozen-ledger system. 138 migrations. Probe exit 0.
