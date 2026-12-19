@@ -5,7 +5,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Users, TrendingUp, TrendingDown, Plus, MoreHorizontal,
-  Crown, UserPlus, Sparkles, MapPin, AlertTriangle,
+  Crown, UserPlus, Sparkles, MapPin, AlertTriangle, Pencil, Trash2, Save,
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
@@ -66,16 +66,16 @@ function SegmentActions({ segment }: { segment: CustSegment }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Aksi segmen" />}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="max-sm:size-11" aria-label={`Aksi segmen ${segment.name}`} />}>
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {/* No segment membership model exists (memberCount is a stored count, not an evaluated rule),
               so there is nothing to list — honest disabled rather than a no-op. */}
           <DropdownMenuItem disabled className="opacity-60"><Users /> Lihat pelanggan<span className="ml-auto text-xs text-muted-foreground">segera</span></DropdownMenuItem>
-          {canWrite && <DropdownMenuItem onClick={() => setEditOpen(true)}><Sparkles /> Edit</DropdownMenuItem>}
+          {canWrite && <DropdownMenuItem onClick={() => setEditOpen(true)}><Pencil /> Edit</DropdownMenuItem>}
           {canWrite && <DropdownMenuSeparator />}
-          {canWrite && <DropdownMenuItem variant="destructive" disabled={pending} onClick={() => setConfirmOpen(true)}><TrendingDown /> Hapus</DropdownMenuItem>}
+          {canWrite && <DropdownMenuItem variant="destructive" disabled={pending} onClick={() => setConfirmOpen(true)}><Trash2 /> Hapus</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
       {editOpen && <EditSegmentDialog segment={segment} onOpenChange={setEditOpen} />}
@@ -115,16 +115,16 @@ function EditSegmentDialog({ segment, onOpenChange }: { segment: CustSegment; on
         <div className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="seg-nama">Nama</Label>
-            <Input id="seg-nama" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="seg-nama" autoComplete="off" required value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="seg-desc">Deskripsi</Label>
+            <Label htmlFor="seg-desc">Deskripsi <span className="font-normal text-muted-foreground">(opsional)</span></Label>
             <Textarea id="seg-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
           </div>
         </div>
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Tutup</Button>} />
-          <Button disabled={pending || !name.trim()} onClick={save}>{pending ? "Menyimpan…" : "Simpan"}</Button>
+          <Button disabled={pending || !name.trim()} onClick={save}><Save aria-hidden /> {pending ? "Menyimpan…" : "Simpan"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -136,7 +136,7 @@ function SegmentCard({ segment }: { segment: CustSegment }) {
   const up = segment.growth >= 0;
 
   return (
-    <Card className="gap-3 p-4 transition-shadow hover:shadow-md hover:ring-foreground/15">
+    <Card className="gap-3 p-4">
       <div className="flex items-start justify-between gap-2">
         <Icon aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
         <SegmentActions segment={segment} />
@@ -152,7 +152,7 @@ function SegmentCard({ segment }: { segment: CustSegment }) {
               up ? "text-success" : "text-destructive",
             )}
           >
-            {up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
+            {up ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
             {pct(segment.growth)}
           </span>
         </div>
@@ -199,16 +199,16 @@ function CreateSegmentDialog({ onOpenChange }: { onOpenChange: (o: boolean) => v
         <div className="grid gap-4 py-1">
           <div className="grid gap-2">
             <Label htmlFor="segmen-nama">Nama segmen</Label>
-            <Input id="segmen-nama" placeholder="mis. Pelanggan Setia" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="segmen-nama" placeholder="mis. Pelanggan Setia" autoComplete="off" required value={name} onChange={(e) => setName(e.target.value)} />
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="segmen-deskripsi">Deskripsi</Label>
+            <Label htmlFor="segmen-deskripsi">Deskripsi <span className="font-normal text-muted-foreground">(opsional)</span></Label>
             <Textarea id="segmen-deskripsi" placeholder="Jelaskan siapa yang termasuk dalam segmen ini." rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} />
           </div>
 
-          <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+          <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+            <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>
               Aturan segmen otomatis (mis. total belanja, jumlah pesanan, lokasi) bisa diatur setelah segmen dibuat —
               pelanggan yang cocok akan masuk dan keluar sendiri.
@@ -218,7 +218,7 @@ function CreateSegmentDialog({ onOpenChange }: { onOpenChange: (o: boolean) => v
 
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Batal</Button>} />
-          <Button onClick={create} disabled={pending}>{pending ? "Menyimpan…" : "Simpan"}</Button>
+          <Button onClick={create} disabled={pending}><Save aria-hidden /> {pending ? "Menyimpan…" : "Simpan"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -245,15 +245,15 @@ export function SegmenClient({ segments }: { segments: CustSegment[] }) {
       {/* Ringkasan — a strip reading "0 segmen aktif · 0 pelanggan tersegmen" is two zeroes where a
           first-time seller needs a sentence, so it is held back until there is something to count. */}
       {!empty && (
-      <div className="mb-4 flex flex-col gap-3 rounded-lg border bg-muted/40 p-3 text-sm sm:flex-row sm:items-center sm:gap-8">
+      <div className="mb-4 flex flex-col gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:flex-row sm:items-center sm:gap-8">
         <p className="flex items-center gap-2">
-          <Users className="size-4 shrink-0 text-primary" />
+          <Users aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <span className="text-muted-foreground">
             <span className="font-medium tabular-nums text-foreground">{num(segments.length)}</span> segmen aktif
           </span>
         </p>
         <p className="flex items-center gap-2">
-          <TrendingUp className="size-4 shrink-0 text-primary" />
+          <TrendingUp aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <span className="text-muted-foreground">
             <span className="font-medium tabular-nums text-foreground">{num(totalCustomers)}</span> pelanggan tersegmen
           </span>

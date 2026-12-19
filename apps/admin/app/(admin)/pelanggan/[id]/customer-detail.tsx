@@ -18,14 +18,14 @@ import {
   ShoppingBag,
   Award,
   Plus,
+  Save,
   X,
 } from "lucide-react";
 
-import { type Customer } from "@/lib/types/domain";
 import type { CustomerOrder, CustomerRow } from "@/lib/data/customers";
 import { AccountBadge } from "@/components/admin/pelanggan/account-badge";
+import { SEGMENTS, SegmentBadge } from "@/components/admin/pelanggan/segment-badge";
 import { IDR, num, timeAgo, waLink } from "@tokophi/lib/format";
-import { cn } from "@tokophi/ui/lib/utils";
 
 import {
   Card,
@@ -34,11 +34,9 @@ import {
   CardContent,
 } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
-import { Separator } from "@tokophi/ui/separator";
 import {
   Table,
   TableBody,
@@ -48,38 +46,6 @@ import {
   TableRow,
 } from "@tokophi/ui/table";
 import { OrderStatusBadge } from "@/components/admin/order-status";
-
-// ---- segment styling (per spec: vip=amber, loyal=violet, reguler=blue, baru=emerald) ----
-const SEGMENT_META: Record<
-  Customer["segment"],
-  { label: string; cls: string }
-> = {
-  vip: {
-    label: "VIP",
-    cls: "bg-warning/15 text-warning",
-  },
-  loyal: {
-    label: "Loyal",
-    cls: "bg-primary/12 text-primary",
-  },
-  reguler: {
-    label: "Reguler",
-    cls: "bg-info/12 text-info",
-  },
-  baru: {
-    label: "Baru",
-    cls: "bg-success/12 text-success",
-  },
-};
-
-function SegmentBadge({ segment }: { segment: Customer["segment"] }) {
-  const s = SEGMENT_META[segment];
-  return (
-    <Badge variant="secondary" className={cn("border-0 font-medium", s.cls)}>
-      {s.label}
-    </Badge>
-  );
-}
 
 export function CustomerDetail({
   customer,
@@ -101,7 +67,7 @@ export function CustomerDetail({
 
   // ---- editable tags + notes (persist to Postgres) ----
   const [tags, setTags] = React.useState<string[]>(
-    customer.tags ?? ["pelanggan", SEGMENT_META[customer.segment].label.toLowerCase()],
+    customer.tags ?? ["pelanggan", SEGMENTS[customer.segment].label.toLowerCase()],
   );
   const [tagInput, setTagInput] = React.useState("");
   const [note, setNote] = React.useState(customer.notes ?? "");
@@ -163,7 +129,7 @@ export function CustomerDetail({
     },
     {
       icon: Award,
-      title: `Menjadi pelanggan ${SEGMENT_META[customer.segment].label}`,
+      title: `Menjadi pelanggan ${SEGMENTS[customer.segment].label}`,
       desc: "Berdasarkan riwayat belanja",
     },
   ];
@@ -171,7 +137,7 @@ export function CustomerDetail({
   return (
     <div>
       {/* Top bar */}
-      <div className="mb-5 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <Button
             variant="ghost"
@@ -188,7 +154,7 @@ export function CustomerDetail({
                 Pelanggan
               </Link>
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-xl font-bold tracking-tight">
                 {customer.name}
               </h1>
@@ -210,16 +176,23 @@ export function CustomerDetail({
               />
             }
           >
-            <MessageCircle className="size-4" /> Kirim WhatsApp
+            <MessageCircle className="size-4" aria-hidden /> Kirim WhatsApp
           </Button>
-          <Button
-            variant="outline"
-            className="gap-2"
-            nativeButton={false}
-            render={<a href={`mailto:${customer.email}`} />}
-          >
-            <Mail className="size-4" /> Kirim email
-          </Button>
+          {/* No address on file: a disabled button, not a `mailto:` with nothing after the colon. */}
+          {customer.email ? (
+            <Button
+              variant="outline"
+              className="gap-2"
+              nativeButton={false}
+              render={<a href={`mailto:${customer.email}`} />}
+            >
+              <Mail className="size-4" aria-hidden /> Kirim email
+            </Button>
+          ) : (
+            <Button variant="outline" className="gap-2" disabled>
+              <Mail className="size-4" aria-hidden /> Kirim email
+            </Button>
+          )}
         </div>
       </div>
 
@@ -228,10 +201,9 @@ export function CustomerDetail({
         {/* MAIN */}
         <div className="space-y-5 lg:col-span-2">
           {/* stat row */}
-          <Card className="p-0">
-            <div className="grid grid-cols-2 divide-y divide-border sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {stats.map((s) => (
-                <div key={s.label} className="p-5">
+                <div key={s.label} className="rounded-lg bg-card p-5">
                   <div className="text-xs text-muted-foreground">
                     {s.label}
                   </div>
@@ -240,15 +212,13 @@ export function CustomerDetail({
                   </div>
                 </div>
               ))}
-            </div>
-          </Card>
+          </div>
 
           {/* recent orders */}
           <Card className="gap-0 py-0">
             <CardHeader className="px-5 py-4">
               <CardTitle className="text-base">Pesanan terakhir</CardTitle>
             </CardHeader>
-            <Separator />
             {recentOrders.length > 0 ? (
               <Table>
                 <TableHeader>
@@ -304,11 +274,11 @@ export function CustomerDetail({
                 {timeline.map((t, i) => (
                   <li key={i} className="flex gap-3">
                     <div className="relative flex flex-col items-center">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                         <t.icon aria-hidden className="size-4" />
                       </span>
                       {i < timeline.length - 1 && (
-                        <span className="mt-1 w-px flex-1 bg-border" />
+                        <span aria-hidden className="mt-1 w-0.5 flex-1 rounded-full bg-muted" />
                       )}
                     </div>
                     <div className="pb-1">
@@ -333,29 +303,30 @@ export function CustomerDetail({
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center gap-2.5">
-                <Mail className="size-4 shrink-0 text-muted-foreground" />
-                <a
-                  href={`mailto:${customer.email}`}
-                  className="truncate hover:underline"
-                >
-                  {customer.email}
-                </a>
+                <Mail aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                {customer.email ? (
+                  <a href={`mailto:${customer.email}`} className="truncate hover:underline">
+                    {customer.email}
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
               </div>
               <div className="flex items-center gap-2.5">
-                <Phone className="size-4 shrink-0 text-muted-foreground" />
-                <span className="tabular-nums">+{customer.phone}</span>
-                <a
+                <Phone aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <span className="tabular-nums">{customer.phone ? `+${customer.phone}` : "—"}</span>
+                {customer.phone && <a
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-medium text-success hover:underline"
                 >
                   WhatsApp
-                </a>
+                </a>}
               </div>
               <div className="flex items-center gap-2.5">
-                <MapPin className="size-4 shrink-0 text-muted-foreground" />
-                <span>{customer.city}</span>
+                <MapPin aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <span>{customer.city || "—"}</span>
               </div>
             </CardContent>
           </Card>
@@ -368,7 +339,7 @@ export function CustomerDetail({
             <CardContent className="space-y-1 text-sm">
               <div className="font-medium">{customer.name}</div>
               <div className="text-muted-foreground tabular-nums">
-                +{customer.phone}
+                {customer.phone ? `+${customer.phone}` : "—"}
               </div>
               {customer.city ? (
                 <>
@@ -413,7 +384,10 @@ export function CustomerDetail({
                 )}
               </div>
               <div className="flex items-center gap-2">
+                <Label htmlFor="tag-baru" className="sr-only">Tag baru</Label>
                 <Input
+                  id="tag-baru"
+                  autoComplete="off"
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -422,7 +396,7 @@ export function CustomerDetail({
                       addTag();
                     }
                   }}
-                  placeholder="Tambah tag…"
+                  placeholder="Tambah tag, lalu Enter"
                   className="h-8"
                 />
                 <Button
@@ -435,10 +409,8 @@ export function CustomerDetail({
                 </Button>
               </div>
 
-              <Separator />
-
-              <div className="space-y-1.5">
-                <Label htmlFor="catatan">Catatan</Label>
+              <div className="space-y-1.5 pt-2">
+                <Label htmlFor="catatan">Catatan <span className="font-normal text-muted-foreground">(opsional)</span></Label>
                 <Textarea
                   id="catatan"
                   value={note}
@@ -449,6 +421,7 @@ export function CustomerDetail({
               </div>
               {canWrite && (
                 <Button onClick={saveProfile} disabled={saving} className="w-full">
+                  <Save aria-hidden />
                   {saving ? "Menyimpan…" : "Simpan tag & catatan"}
                 </Button>
               )}
@@ -467,8 +440,6 @@ export function CustomerDetail({
                   Pelanggan sejak {num(customer.joinedDaysAgo)} hari lalu
                 </div>
               </div>
-
-              <Separator />
 
               {/* Akun (TokoΦ Account link, ADR 0016; or the older customers.registered_at). Tamu = normal: belanja di sini tidak pernah
                   mewajibkan akun, dan memang tidak boleh — itu keputusan, bukan kekurangan data. */}

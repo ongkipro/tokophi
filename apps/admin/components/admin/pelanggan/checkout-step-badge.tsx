@@ -1,22 +1,23 @@
-import { Badge } from "@tokophi/ui/badge";
-import { cn } from "@tokophi/ui/lib/utils";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import type { StatusTone } from "@tokophi/ui/admin/status-tones";
+import { Contact, MapPin, ShoppingCart, Truck, Wallet, type LucideIcon } from "lucide-react";
 import type { CheckoutStep } from "@/lib/data/checkout";
 
 // How far the shopper got before leaving (`checkout_sessions.step`). The further right, the hotter
-// the cart: someone who reached "Pembayaran" had their wallet open.
-export const STEP_META: Record<CheckoutStep, { label: string; cls: string }> = {
-  keranjang: { label: "Keranjang", cls: "bg-muted text-muted-foreground" },
-  kontak: { label: "Kontak", cls: "bg-info/12 text-info" },
-  alamat: { label: "Alamat", cls: "bg-primary/12 text-primary" },
-  pengiriman: { label: "Pengiriman", cls: "bg-warning/15 text-warning" },
-  pembayaran: { label: "Pembayaran", cls: "bg-destructive/12 text-destructive" },
+// the cart: someone who reached "Pembayaran" had their wallet open — so it gets the attention tone.
+export const STEP_META: Record<CheckoutStep, { label: string; tone: StatusTone; icon: LucideIcon }> = {
+  keranjang: { label: "Keranjang", tone: "neutral", icon: ShoppingCart },
+  kontak: { label: "Kontak", tone: "info", icon: Contact },
+  alamat: { label: "Alamat", tone: "info", icon: MapPin },
+  pengiriman: { label: "Pengiriman", tone: "progress", icon: Truck },
+  pembayaran: { label: "Pembayaran", tone: "warn", icon: Wallet },
 };
 
 export function CheckoutStepBadge({ step, className }: { step: CheckoutStep; className?: string }) {
   const s = STEP_META[step];
   return (
-    <Badge variant="secondary" className={cn("border-0 font-medium", s.cls, className)}>
+    <StatusCell tone={s.tone} icon={s.icon} weight="soft" className={className}>
       {s.label}
-    </Badge>
+    </StatusCell>
   );
 }

@@ -5,10 +5,12 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Plus, MoreHorizontal, Eye, PackageCheck, XCircle, Undo2,
-  PackageOpen, ChevronDown, Trash2,
+  PackageOpen, ChevronDown, Trash2, FilePen, Send, PackageMinus, List,
+  Rows3, Table2, type LucideIcon,
 } from "lucide-react";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
@@ -19,10 +21,15 @@ import { type POProduct } from "@/lib/data/purchases";
 import { createPurchaseOrder, receivePurchaseOrder, cancelPurchaseOrder, unreceivePurchaseOrder } from "@/lib/actions/purchases";
 import { useCan } from "@/components/admin/permissions";
 import { cn } from "@tokophi/ui/lib/utils";
+import { BoardGroup } from "@tokophi/ui/admin/board-group";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import type { StatusTone } from "@tokophi/ui/admin/status-tones";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { ViewSwitch } from "@tokophi/ui/admin/view-switch";
+import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -37,29 +44,25 @@ import {
 } from "@tokophi/ui/dropdown-menu";
 
 // ---- status presentation ----
-const STATUS_META: Record<POStatus, { label: string; className: string }> = {
-  draft: {
-    label: "Draf",
-    className: "bg-muted text-muted-foreground",
-  },
-  dipesan: {
-    label: "Dipesan",
-    className: "border-transparent bg-info/10 text-info",
-  },
-  sebagian: {
-    label: "Diterima sebagian",
-    className: "border-transparent bg-warning/10 text-warning",
-  },
-  diterima: {
-    label: "Diterima",
-    className: "border-transparent bg-success/10 text-success",
-  },
+// A purchase order's lifecycle on the shared status vocabulary (UI-BOARD): glyph + word, never colour alone.
+const STATUS_META: Record<POStatus, { label: string; tone: StatusTone; icon: LucideIcon }> = {
+  draft: { label: "Draft", tone: "neutral", icon: FilePen },
+  dipesan: { label: "Dipesan", tone: "info", icon: Send },
+  sebagian: { label: "Diterima sebagian", tone: "warn", icon: PackageMinus },
+  diterima: { label: "Diterima", tone: "good", icon: PackageCheck },
 };
+const STATUS_ORDER: POStatus[] = ["draft", "dipesan", "sebagian", "diterima"];
 
 function StatusBadge({ status }: { status: POStatus }) {
   const m = STATUS_META[status];
-  return <Badge className={m.className}>{m.label}</Badge>;
+  return <StatusCell tone={m.tone} icon={m.icon}>{m.label}</StatusCell>;
 }
+
+type ViewKey = "tabel" | "grup";
+const VIEW_META: Record<ViewKey, { label: string; icon: LucideIcon }> = {
+  tabel: { label: "Tabel", icon: Table2 },
+  grup: { label: "Grup", icon: Rows3 },
+};
 
 function etaLabel(days: number): { text: string; muted: boolean } {
   if (days > 0) return { text: `${num(days)} hari lagi`, muted: false };
@@ -69,12 +72,12 @@ function etaLabel(days: number): { text: string; muted: boolean } {
 
 // ---- filter tabs ----
 type TabKey = "semua" | POStatus;
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "semua", label: "Semua" },
-  { key: "draft", label: "Draft" },
-  { key: "dipesan", label: "Dipesan" },
-  { key: "sebagian", label: "Sebagian" },
-  { key: "diterima", label: "Diterima" },
+const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
+  { key: "semua", label: "Semua", icon: List },
+  { key: "draft", label: "Draft", icon: STATUS_META.draft.icon },
+  { key: "dipesan", label: "Dipesan", icon: STATUS_META.dipesan.icon },
+  { key: "sebagian", label: "Sebagian", icon: STATUS_META.sebagian.icon },
+  { key: "diterima", label: "Diterima", icon: STATUS_META.diterima.icon },
 ];
 
 function RowActions({ po }: { po: PurchaseOrder }) {
@@ -128,7 +131,7 @@ function RowActions({ po }: { po: PurchaseOrder }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Aksi pesanan" />}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="max-sm:size-11" aria-label={`Aksi ${po.id}`} />}>
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -236,13 +239,13 @@ function CreateOrderDialog({ products }: { products: POProduct[] }) {
         </DialogHeader>
 
         <div className="flex flex-col gap-4 py-1">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="po-supplier">Pemasok</Label>
-              <Input id="po-supplier" placeholder="mis. CV Sumber Rejeki" value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+              <Input id="po-supplier" placeholder="mis. CV Sumber Rejeki" autoComplete="organization" required value={supplier} onChange={(e) => setSupplier(e.target.value)} />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="po-eta">Estimasi tiba</Label>
+              <Label htmlFor="po-eta">Estimasi tiba <span className="font-normal text-muted-foreground">(opsional)</span></Label>
               <Input id="po-eta" type="date" value={eta} onChange={(e) => setEta(e.target.value)} />
             </div>
           </div>
@@ -254,6 +257,15 @@ function CreateOrderDialog({ products }: { products: POProduct[] }) {
             </div>
             {lines.length === 0 && (
               <p className="text-xs text-muted-foreground">Belum ada item — klik &ldquo;Tambah item&rdquo;.</p>
+            )}
+            {/* Column labels, visible: the two number fields used to be named only to a screen reader. */}
+            {lines.length > 0 && (
+              <div aria-hidden className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1">Produk</span>
+                <span className="w-16 text-center">Jumlah</span>
+                <span className="w-24 text-right">HPP / unit (Rp)</span>
+                <span className="w-8" />
+              </div>
             )}
             {lines.map((l, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -270,13 +282,13 @@ function CreateOrderDialog({ products }: { products: POProduct[] }) {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Input aria-label="Jumlah" type="number" min={1} value={l.qty} onChange={(e) => setLine(i, { qty: parseInt(e.target.value) || 0 })} className="w-16 text-center" />
-                <Input aria-label="HPP" type="number" min={0} value={l.cost} onChange={(e) => setLine(i, { cost: parseInt(e.target.value) || 0 })} className="w-24 text-right tabular-nums" />
+                <Input aria-label="Jumlah" type="number" inputMode="numeric" min={1} value={l.qty} onChange={(e) => setLine(i, { qty: parseInt(e.target.value) || 0 })} className="w-16 text-center tabular-nums" />
+                <Input aria-label="HPP per unit (Rp)" type="number" inputMode="numeric" min={0} value={l.cost} onChange={(e) => setLine(i, { cost: parseInt(e.target.value) || 0 })} className="w-24 text-right tabular-nums" />
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="Hapus item" onClick={() => removeLine(i)}><Trash2 className="size-4" /></Button>
               </div>
             ))}
             {lines.length > 0 && (
-              <div className="flex justify-between border-t pt-2 text-sm">
+              <div className="flex justify-between rounded-md bg-muted/50 px-3 py-2 text-sm">
                 <span className="text-muted-foreground">Total</span>
                 <span className="font-semibold tabular-nums">{IDR(total)}</span>
               </div>
@@ -284,14 +296,14 @@ function CreateOrderDialog({ products }: { products: POProduct[] }) {
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="po-note">Catatan</Label>
-            <Textarea id="po-note" rows={2} placeholder="Catatan untuk pemasok (opsional)…" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Label htmlFor="po-note">Catatan <span className="font-normal text-muted-foreground">(opsional)</span></Label>
+            <Textarea id="po-note" rows={2} placeholder="mis. Kirim sebelum tanggal 25" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
 
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Batal</Button>} />
-          <Button onClick={create} disabled={pending}>{pending ? "Membuat…" : "Buat"}</Button>
+          <Button onClick={create} disabled={pending}><Plus aria-hidden /> {pending ? "Membuat…" : "Buat"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -300,6 +312,10 @@ function CreateOrderDialog({ products }: { products: POProduct[] }) {
 
 export function PembelianClient({ orders, products }: { orders: PurchaseOrder[]; products: POProduct[] }) {
   const [tab, setTab] = React.useState<TabKey>("semua");
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const view: ViewKey = params.get("view") === "grup" ? "grup" : "tabel";
+  const viewHref = (key: ViewKey) => (key === "tabel" ? pathname : `${pathname}?view=${key}`);
 
   const counts = React.useMemo(() => {
     const c: Record<TabKey, number> = { semua: orders.length, draft: 0, dipesan: 0, sebagian: 0, diterima: 0 };
@@ -322,6 +338,7 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
   return (
     <div>
       <PageHeader title="Pembelian" desc="Kelola pesanan pembelian stok ke pemasok.">
+        <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />
         <CreateOrderDialog products={products} />
       </PageHeader>
 
@@ -333,20 +350,20 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
       </div>
 
       {/* Status tabs */}
-      <div className="mb-3 flex items-center gap-1 overflow-x-auto border-b">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={cn(
-              "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors",
-              tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.label}
-            <span className={cn("rounded-full px-1.5 text-xs tabular-nums", tab === t.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{counts[t.key]}</span>
-          </button>
-        ))}
+      <div className="mb-3">
+        <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
+          <TabStrip>
+            <TabsList className="w-max">
+              {TABS.map((t) => (
+                <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                  <t.icon aria-hidden className="size-4" />
+                  {t.label}
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground">{num(counts[t.key])}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </TabStrip>
+        </Tabs>
       </div>
 
       {/* Table */}
@@ -358,6 +375,37 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
             <p className="text-sm text-muted-foreground">Belum ada pesanan dengan status ini.</p>
           </CardContent>
         </Card>
+      ) : view === "grup" ? (
+        <div className="flex flex-col gap-3" data-po-groups>
+          {STATUS_ORDER.filter((st) => tab === "semua" || st === tab).map((st) => {
+            const rows = filtered.filter((po) => po.status === st);
+            if (rows.length === 0) return null;
+            const m = STATUS_META[st];
+            return (
+              <BoardGroup key={st} tone={m.tone} title={m.label} count={rows.length} summary={IDR(rows.reduce((sum, po) => sum + po.total, 0))}>
+                <ul className="flex flex-col gap-0.5 pr-1">
+                  {rows.map((po) => {
+                    const eta = etaLabel(po.etaDays);
+                    return (
+                      <li key={po.id} className="flex min-h-14 items-center gap-3 rounded-md px-3 py-2">
+                        <span className="w-28 shrink-0 font-mono text-sm font-medium max-sm:hidden">{po.id}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{po.supplier}</span>
+                          <span className="block truncate text-xs text-muted-foreground tabular-nums">
+                            <span className="font-mono sm:hidden">{po.id} · </span>
+                            {num(po.items)} item · {eta.muted ? "estimasi tiba sudah lewat" : `tiba ${eta.text.toLowerCase()}`}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right text-sm font-semibold tabular-nums">{IDR(po.total)}</span>
+                        <RowActions po={po} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </BoardGroup>
+            );
+          })}
+        </div>
       ) : (
         <Card className="overflow-hidden py-0">
           <Table>
@@ -377,7 +425,7 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
               {filtered.map((po) => {
                 const eta = etaLabel(po.etaDays);
                 return (
-                  <TableRow key={po.id} className="cursor-pointer">
+                  <TableRow key={po.id}>
                     <TableCell className="font-mono text-sm font-medium tabular-nums">{po.id}</TableCell>
                     <TableCell className="font-medium">{po.supplier}</TableCell>
                     <TableCell><StatusBadge status={po.status} /></TableCell>
@@ -387,7 +435,7 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
                       <span className={cn("text-sm tabular-nums", eta.muted && "text-muted-foreground")}>{eta.text}</span>
                     </TableCell>
                     <TableCell className="hidden text-right text-sm tabular-nums text-muted-foreground lg:table-cell">{num(po.createdDaysAgo)} hari lalu</TableCell>
-                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}><RowActions po={po} /></TableCell>
+                    <TableCell className="text-right"><RowActions po={po} /></TableCell>
                   </TableRow>
                 );
               })}

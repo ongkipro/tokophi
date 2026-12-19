@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Rocket, Pencil, ExternalLink, Copy, Check, Code2, Plus } from "lucide-react";
+import { Rocket, Pencil, ExternalLink, Copy, Check, Code2, Plus, CircleCheck, CirclePause } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -12,9 +12,17 @@ import type { LandingListRow } from "@/lib/data/landing";
 
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { num } from "@tokophi/lib/format";
 import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
+
+// On or off: glyph + word, never colour alone (UI-BOARD).
+function PageStatus({ enabled }: { enabled: boolean }) {
+  return enabled
+    ? <StatusCell tone="good" icon={CircleCheck}>Aktif</StatusCell>
+    : <StatusCell tone="neutral" icon={CirclePause}>Nonaktif</StatusCell>;
+}
 
 function PromoCard({ href, title, image, enabled, shareUrl, copied, onCopy, slug, product }: {
   href: string; title: string; image?: string | null; enabled: boolean; shareUrl: string;
@@ -24,7 +32,7 @@ function PromoCard({ href, title, image, enabled, shareUrl, copied, onCopy, slug
     <DataCard
       title={<Link href={href} className="block min-h-11 content-center font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-ring">{title}</Link>}
       lead={image ? <ProductThumb src={image} alt="" className="size-10 shrink-0" /> : undefined}
-      badge={<Badge variant={enabled ? "success" : "secondary"}>{enabled ? "Aktif" : "Nonaktif"}</Badge>}
+      badge={<PageStatus enabled={enabled} />}
       media={enabled && (
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="min-h-11" onClick={onCopy}>
@@ -66,9 +74,9 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
 
       <Card>
         <CardContent className="p-0">
-          <div className="flex items-center justify-between border-b px-4 py-3 text-sm text-muted-foreground">
-            <span>{rows.length} produk</span>
-            <span>{enabledCount} halaman promo aktif</span>
+          <div className="flex items-center justify-between px-4 py-3 text-sm text-muted-foreground tabular-nums">
+            <span className="font-medium text-foreground">Landing produk</span>
+            <span>{num(rows.length)} produk · {num(enabledCount)} halaman aktif</span>
           </div>
           <ResponsiveTable
             table={
@@ -96,11 +104,7 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
                         </div>
                       </TableCell>
                       <TableCell>
-                        {r.enabled ? (
-                          <Badge variant="success">Aktif</Badge>
-                        ) : (
-                          <Badge variant="secondary">Nonaktif</Badge>
-                        )}
+                        <PageStatus enabled={r.enabled} />
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
@@ -108,20 +112,22 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
                             <>
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon-sm"
                                 onClick={() => copy(r.shareUrl, r.productId)}
                                 title="Salin link"
+                                aria-label={`Salin link ${r.name}`}
                               >
-                                {copied === r.productId ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                                {copied === r.productId ? <Check aria-hidden className="text-success" /> : <Copy aria-hidden />}
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon-sm"
                                 nativeButton={false}
                                 title="Buka halaman"
+                                aria-label={`Buka halaman ${r.name}`}
                                 render={<a href={r.shareUrl} target="_blank" rel="noreferrer" />}
                               >
-                                <ExternalLink className="h-4 w-4" />
+                                <ExternalLink aria-hidden />
                               </Button>
                             </>
                           )}
@@ -131,7 +137,7 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
                             nativeButton={false}
                             render={<Link href={`/promo/${r.productId}`} />}
                           >
-                            <Pencil className="mr-1.5 h-4 w-4" />
+                            <Pencil aria-hidden />
                             Atur
                           </Button>
                         </div>
@@ -159,12 +165,12 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
       {/* Landing HTML custom — paste-your-own-HTML landings (/lp/<slug>) */}
       <Card>
         <CardContent className="p-0">
-          <div className="flex items-center justify-between gap-4 border-b px-4 py-3">
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground">Landing HTML Custom</span> — tempel HTML desain sendiri
             </div>
             <Button size="sm" nativeButton={false} render={<Link href="/promo/html/baru" />}>
-              <Plus className="mr-1.5 h-4 w-4" /> Buat baru
+              <Plus aria-hidden /> Buat baru
             </Button>
           </div>
           <ResponsiveTable
@@ -197,26 +203,22 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
                   </TableCell>
                   <TableCell className="max-w-xs"><span className="line-clamp-2 whitespace-normal break-words text-sm text-muted-foreground" title={l.productName}>{l.productName}</span></TableCell>
                   <TableCell>
-                    {l.enabled ? (
-                      <Badge variant="success">Aktif</Badge>
-                    ) : (
-                      <Badge variant="secondary">Nonaktif</Badge>
-                    )}
+                    <PageStatus enabled={l.enabled} />
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
                       {l.enabled && (
                         <>
-                          <Button variant="ghost" size="sm" onClick={() => copy(l.shareUrl, l.id)} title="Salin link">
-                            {copied === l.id ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                          <Button variant="ghost" size="icon-sm" onClick={() => copy(l.shareUrl, l.id)} title="Salin link" aria-label={`Salin link ${l.title}`}>
+                            {copied === l.id ? <Check aria-hidden className="text-success" /> : <Copy aria-hidden />}
                           </Button>
-                          <Button variant="ghost" size="sm" nativeButton={false} title="Buka halaman" render={<a href={l.shareUrl} target="_blank" rel="noreferrer" />}>
-                            <ExternalLink className="h-4 w-4" />
+                          <Button variant="ghost" size="icon-sm" nativeButton={false} title="Buka halaman" aria-label={`Buka halaman ${l.title}`} render={<a href={l.shareUrl} target="_blank" rel="noreferrer" />}>
+                            <ExternalLink aria-hidden />
                           </Button>
                         </>
                       )}
                       <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/promo/html/${l.id}`} />}>
-                        <Pencil className="mr-1.5 h-4 w-4" /> Atur
+                        <Pencil aria-hidden /> Atur
                       </Button>
                     </div>
                   </TableCell>
