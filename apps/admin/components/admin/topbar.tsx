@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Menu, Bell, Sun, Moon, ChevronDown, Check, ExternalLink, LogOut, User, CreditCard, ShieldCheck, Wallet, Store } from "lucide-react";
+import { Menu, Sun, Moon, ChevronDown, Check, ExternalLink, LogOut, User, CreditCard, ShieldCheck, Wallet, Store } from "lucide-react";
 import type { SearchItem } from "@/lib/data/search";
 import type { TopbarData } from "@/lib/data/topbar";
 import type { SubscriptionBadge } from "@/lib/subscription-badge";
@@ -15,6 +15,8 @@ import { CommandPalette } from "./command-palette";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
 import { Badge } from "@tokophi/ui/badge";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@tokophi/ui/sheet";
+import { NotificationCenter } from "@/components/admin/notification-center";
+import type { NotifFeed } from "@/lib/notif-feed";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -99,7 +101,7 @@ export function Topbar({
   searchIndex = [],
   balance,
   subscription,
-  notifs = [],
+  feed,
   navCounts,
   stores = [],
   currentStoreId,
@@ -112,7 +114,8 @@ export function Topbar({
   balance?: TopbarData["balance"];
   /** The subscription chip (label, days left, tone), computed by the layout from the bill. */
   subscription?: SubscriptionBadge | null;
-  notifs?: TopbarData["notifs"];
+  /** The notification feed, read once by the layout; the bell re-reads it on a timer. */
+  feed?: NotifFeed;
   /** Live nav badge counts — this is a client component, so the layout fetches and hands them in. */
   navCounts?: NavCounts;
   /** EVERY live membership of the signed-in user, in contract order (Task 5.9 — `listMemberships`). */
@@ -153,20 +156,6 @@ export function Topbar({
   const roleLabel = user?.role ? ROLE_LABEL[user.role as Role] ?? user.role : null;
   const avatarInitials = initials(name);
   const theme = useThemeToggle();
-  // The bell lists what needs the seller's hand. Order and affiliate rows reuse the SIDEBAR's counts
-  // (`navCounts`, one query each in the layout) so the bell, the badge and the tab they open always
-  // show the same number; stock rows come from `getTopbarData`.
-  const perluDikirim = navCounts?.perluDikirim ?? 0;
-  const affiliateMenunggu = navCounts?.affiliateMenunggu ?? 0;
-  const items: TopbarData["notifs"] = [
-    ...(perluDikirim > 0
-      ? [{ id: "orders-ship", title: `${perluDikirim} pesanan perlu dikirim`, sub: "Sudah dibayar atau COD — siap diproses", href: "/pesanan?tab=perlu_dikirim" }]
-      : []),
-    ...(affiliateMenunggu > 0
-      ? [{ id: "affiliate-wait", title: `${affiliateMenunggu} pendaftar affiliate menunggu`, sub: "Terima atau tolak", href: "/affiliate" }]
-      : []),
-    ...notifs,
-  ];
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-canvas px-4 sm:px-6">
       {/* mobile menu — CONTROLLED so a nav tap closes the drawer. It was uncontrolled, so tapping a
@@ -266,47 +255,7 @@ export function Topbar({
         {balance?.hasHistory && <SaldoChip balance={balance} />}
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
         <ThemeToggle className="hidden sm:inline-flex" />
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className={HIT}
-                // ⚠️ The dot below was the ONLY signal that anything is waiting — a bare coloured
-                // circle with no text, and the label said "Notifikasi" either way, so nothing about
-                // "there is something new" reached a screen reader or anyone who cannot see the
-                // colour. `obrolan-client.tsx` already does it right; this is the same fix.
-                aria-label={items.length > 0 ? `Notifikasi — ${items.length} perlu ditindak` : "Notifikasi"}
-              >
-                <Bell className="size-4" />
-                {/* A count, not a bare dot: "3" says how much is waiting, a dot only that something is.
-                    aria-hidden — the label above already says it in words. */}
-                {items.length > 0 && (
-                  <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold tabular-nums leading-none text-primary-foreground ring-2 ring-background">
-                    {items.length > 9 ? "9+" : items.length}
-                  </span>
-                )}
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel>Notifikasi</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {items.length === 0 ? (
-              <p className="px-2 py-4 text-center text-sm text-muted-foreground">
-                Tidak ada yang perlu ditindak.
-              </p>
-            ) : (
-              items.map((n) => (
-                <DropdownMenuItem key={n.id} className="flex-col items-start gap-0.5" render={<Link href={n.href} />}>
-                  <span className="text-sm font-medium">{n.title}</span>
-                  <span className="text-xs text-muted-foreground">{n.sub}</span>
-                </DropdownMenuItem>
-              ))
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {feed && currentStoreId && <NotificationCenter initial={feed} storeId={currentStoreId} />}
 
         <DropdownMenu>
           <DropdownMenuTrigger

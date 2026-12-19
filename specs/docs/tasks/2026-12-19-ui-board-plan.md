@@ -144,3 +144,39 @@ audit across all reference screens; BUILD-LOG, STATUS, PAGE_MAP; then deploy on 
 - The reference tool Chamjo holds mobile screens and has no entry for the named reference; the six
   patterns are described here in words instead of from captured screens.
 - Lane count is 6, each one agent in its own worktree, started only after F0 is merged.
+
+## 9. Owner addendum, 2026-12-19: precision pass and notifications
+
+Owner's words: "Review dan scan antar halaman, isi halaman, sub menu halaman, button, dropdown, dll.
+Pastikan interactive uiux … Penggunaan icon juga dimaksimalkan. Konfigurasi juga. Memastikan presisi.
+Field dan kebutuhan field rapi. Sistem presisi. Notification mungkin buat list. Sound notification.
+Bedakan ada order masuk, atau kebutuhan notifikasi lain."
+
+**9.1 Precision checklist (applies to every lane and to F7).** Per screen, including its sub-menus,
+tabs, dialogs, dropdowns and empty states:
+1. Every dropdown and dialog opened once in a browser; none overflows at 390 px or throws.
+2. Icons: each action button, dropdown item, tab and status has a fitting lucide icon (one stroke
+   weight, `aria-hidden` beside its label; icon-only buttons carry an `aria-label`). The same action
+   uses the same icon everywhere. No tinted icon tile (`design/admin-contract.json`).
+3. Feedback: clickable rows, tiles and segments have a hover tone and a focus ring; async buttons show
+   a pending state and cannot be submitted twice.
+4. Precision: controls in one row share a height (32, 36 or 40 px), one gap scale, aligned baselines;
+   numbers right-aligned in `tabular-nums`.
+5. Fields: visible label, a hint inside the field where the format is not obvious, the right
+   `type`/`inputMode`/`autoComplete`, the error under the field in Indonesian, optional fields marked
+   "(opsional)". A field is removed only when its form's action provably ignores it.
+6. Configuration screens: related fields grouped under a short heading, one primary Save per form in
+   one position, destructive actions separated and confirmed.
+
+**9.2 Notification centre (Seller), built by the main session.** The bell opens a LIST, not a menu.
+- Two families: "Pesanan masuk" (one row per order a buyer placed in the last 48 h; orders the seller
+  typed in are excluded) and "Perlu ditindak" (standing tasks with a count: transfer to confirm,
+  parcels to ship, low stock, affiliate applicants, reviews to moderate, tickets answered).
+- Derived live from the owning tables (`apps/admin/lib/data/notifications.ts`); no table, no migration.
+- Polled every 45 s while the tab is visible (`GET /api/admin/notifications`, 401 without a session).
+- Sound, synthesised (no audio files): a new order plays two rising notes twice; a task whose count
+  rose plays one short note; a count that fell is silent; the first load announces nothing.
+- Per device: read state and the two sound switches with a volume live in localStorage
+  (Pengaturan, Notifikasi). Ceiling: they do not follow the seller to another device, and a closed tab
+  cannot ring. Upgrade path: a store-scoped notifications table plus Web Push.
+- Not built: Super Admin, Affiliate and Akun notification lists; email, WhatsApp or push delivery.

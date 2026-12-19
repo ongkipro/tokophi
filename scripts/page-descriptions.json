@@ -60,6 +60,7 @@
     "admin:/faktur/[number]": "Printable subscription invoice (renders the STORED tax).",
     "admin:/login": "Seller login (rate-limited per IP + per account; no published credentials).",
     "admin:/api/admin/labels": "Renders 100×150 mm shipping labels (Code 128) for orders that already have a real AWB; prints the courier's sorting code above the barcode (always drawn for SPX/ID Express/J&T/J&T Cargo) and returns `missingSortingCode`.",
+    "admin:/api/admin/notifications": "Seller notification feed (incoming orders + standing tasks), re-read by the bell every 45 s; 401 without a session",
     "admin:/api/auth/google/start": "Google sign-in start.",
     "admin:/api/auth/google/callback": "Google sign-in callback → session cookie.",
     "admin:/api/auth/signout": "Deletes the session cookie (a Server Component cannot).",
