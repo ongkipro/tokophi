@@ -12,7 +12,8 @@ const groups = [
     ["Tambah produk pertama", "/mulai/tambah-produk/"],
     ["Lihat ketujuh langkah", "/mulai/"],
   ] },
-  { icon: "package", title: "Produk", href: "/produk/", desc: "Varian, foto, kategori, stok, dan PO.", links: [
+  { icon: "package", title: "Produk", href: "/produk/", desc: "Impor CSV, varian, foto, kategori, stok, dan PO.", links: [
+    ["Impor produk dari CSV", "/produk/impor-csv/"],
     ["Atur varian produk", "/produk/varian/"],
     ["Buat kategori dan isi produknya", "/produk/kategori/"],
     ["Pantau dan ubah stok di Inventori", "/produk/inventori/"],
@@ -122,8 +123,8 @@ const groups = [
   :global([data-theme="dark"]) .tp-group h2 a:hover { color: var(--sl-color-accent-high); }
   .tp-group-head p {
     margin: 0.25rem 0 0;
-    font-size: 0.9375rem;
-    line-height: 1.5;
+    font-size: 1rem;
+    line-height: 1.55;
     color: var(--sl-color-gray-3);
   }
   .tp-group ul {
@@ -134,11 +135,22 @@ const groups = [
   .tp-group li a {
     display: block;
     padding: 0.42rem 0;
-    font-size: 0.96875rem;
+    font-size: 1rem;
     font-weight: 500;
     line-height: 1.45;
     color: var(--sl-color-accent);
     text-decoration: none;
+  }
+  @media (max-width: 44.99rem) {
+    .tp-group li a {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0.45rem 0;
+    }
+  }
+  @media (max-width: 25.99rem) {
+    .tp-group ul { padding-left: 2.75rem; }
   }
   :global([data-theme="dark"]) .tp-group li a { color: var(--sl-color-accent); }
   .tp-group li a:hover {

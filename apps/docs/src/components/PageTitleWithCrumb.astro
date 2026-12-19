@@ -76,4 +76,10 @@ const onChapterHome = chapterHome?.isCurrent ?? false;
   }
   .tp-crumb-sep { color: var(--sl-color-gray-4); }
   .tp-crumb + :global(h1) { margin-top: 0.4rem; }
+  @media (max-width: 47.99rem) {
+    .tp-crumb a {
+      min-height: 2.5rem;
+      margin-block: -0.35rem;
+    }
+  }
 </style>

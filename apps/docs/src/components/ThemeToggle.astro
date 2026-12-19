@@ -27,6 +27,9 @@ import Lucide from "./Lucide.astro";
   }
   .tp-theme-btn:hover { color: var(--sl-color-white); background: var(--sl-color-gray-6); }
   .tp-theme-btn:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  @media (max-width: 55.99rem) {
+    .tp-theme-btn { width: 2.75rem; height: 2.75rem; }
+  }
   :global([data-theme="light"]) .tp-theme-btn :global(.i-sun) { display: none; }
   :global([data-theme="dark"]) .tp-theme-btn :global(.i-moon) { display: none; }
 </style>

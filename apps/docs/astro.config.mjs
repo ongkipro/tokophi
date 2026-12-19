@@ -29,7 +29,7 @@ export default defineConfig({
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
       sidebar: [
         { label: "Mulai di sini", items: ["mulai", "mulai/daftar-toko", "mulai/amankan-akun", "mulai/profil-dan-alamat", "mulai/pengiriman-dan-cod", "mulai/tambah-produk", "mulai/tampilan-toko", "mulai/pesanan-pertama"] },
-        { label: "Produk", collapsed: true, items: ["produk", "produk/varian", "produk/foto", "produk/kategori", "produk/inventori", "produk/pembelian"] },
+        { label: "Produk", collapsed: true, items: ["produk", "produk/impor-csv", "produk/varian", "produk/foto", "produk/kategori", "produk/inventori", "produk/pembelian"] },
         { label: "Tampilan & Plugin", collapsed: true, items: ["tampilan", "tampilan/susun-halaman", "tampilan/plugin", "tampilan/menu-navigasi", "tampilan/halaman-statis", "tampilan/artikel-blog", "tampilan/domain-sendiri"] },
         { label: "Promo & Pemasaran", collapsed: true, items: ["promo", "promo/voucher-dan-flash-sale", "promo/pelanggan-dan-keranjang", "promo/pelacakan-dan-feed"] },
         { label: "Pesanan", collapsed: true, items: ["pesanan", "pesanan/tab-dan-status", "pesanan/booking-pengiriman", "pesanan/cetak-label", "pesanan/retur", "pesanan/pesanan-cod"] },
