@@ -24,13 +24,13 @@ const MARKETING_HOME = process.env.NEXT_PUBLIC_MARKETING_URL || "https://tokophi
 export default function LoginPage() {
   const [state, action, pending] = useActionState(signIn, {});
   return (
-    <div className="grid min-h-svh lg:grid-cols-[46fr_54fr]">
+    <div className="grid min-h-svh lg:grid-cols-2">
       <main className="flex h-svh flex-col overflow-hidden px-6 pb-5 pt-6 sm:px-10 lg:h-auto lg:min-h-svh lg:justify-center lg:overflow-visible lg:px-14 lg:py-10">
         <div className="mx-auto flex min-h-0 w-full max-w-[26rem] flex-1 flex-col lg:flex-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
           {/* The only way OUT of this form leads to the marketing site: `/` is the dashboard behind
               middleware and would bounce straight back here. `py-2` keeps the target ≥ 44px. */}
           <a href={MARKETING_HOME} aria-label="TokoΦ — ke beranda" className="inline-flex shrink-0 self-start rounded-md py-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-            <BrandWordmark className="text-lg" />
+            <BrandWordmark className="text-xl" />
           </a>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
@@ -52,7 +52,7 @@ export default function LoginPage() {
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="password">Kata sandi</Label>
-                <Input id="password" name="password" type="password" required autoComplete="current-password" className="h-11" />
+                <Input id="password" name="password" type="password" placeholder="Masukkan kata sandi" required autoComplete="current-password" className="h-11" />
               </div>
               {/* An error gets its own surface and `role="alert"` — bare red text on a two-field screen
                   reads as a label, and a screen reader would have to hunt for it. */}

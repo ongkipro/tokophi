@@ -1,4 +1,5 @@
 ---
+import Logo from "./Logo.astro";
 // Header override (DESIGN.md C1): wordmark "Toko" + the Φ mark, "Panduan", primary nav (<= 5 items),
 // theme icon button, and Seller entry points. Search stays in the home hero and sidebar (owner ruling).
 import ThemeSelect from "virtual:starlight/components/ThemeSelect";
@@ -16,7 +17,7 @@ const APP = "https://app.tokophi.com";
 
 <div class="tp-header">
   <a href="/" class="tp-brand" aria-label="Panduan TokoΦ, ke beranda">
-    <span class="tp-word">Toko<span class="tp-mark" aria-hidden="true"><svg class="tp-phi" viewBox="2400 -790 660 1006" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z"/></svg></span></span>
+    <Logo />
     <span class="tp-section">Panduan</span>
   </a>
 
@@ -57,19 +58,11 @@ const APP = "https://app.tokophi.com";
     color: var(--sl-color-white);
     min-width: 0;
   }
-  .tp-word {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.05rem;
-    font-weight: 700;
-    font-size: 1.25rem;
-    letter-spacing: -0.01em;
-  }
-  /* Φ is the landing's geometric mark (apps/landing/src/components/LogoMark.astro), not a font glyph:
-     same shape on every platform, no Greek-glyph fallback. Sized to sit on the "Toko" baseline. */
-  .tp-mark { display: inline-flex; color: var(--sl-color-accent); line-height: 1; }
-  .tp-mark :global(.tp-phi) { height: 1.2em; width: auto; translate: 0 0.02em; }
-  :global([data-theme="dark"]) .tp-mark { color: var(--sl-color-accent-high); }
+  /* The whole wordmark is outlines (Logo.astro), the same shape as the landing page: no font and
+     no Greek-glyph fallback. "Toko" follows the text colour, Φ the accent. */
+  .tp-brand :global(.tp-logo) { height: 1.6rem; width: auto; display: block; overflow: visible; }
+  .tp-brand :global(.tp-logo-phi) { fill: var(--sl-color-accent); }
+  :global([data-theme="dark"]) .tp-brand :global(.tp-logo-phi) { fill: var(--sl-color-accent-high); }
   .tp-section {
     padding-left: 0.75rem;
     border-left: 1px solid var(--sl-color-gray-5);
