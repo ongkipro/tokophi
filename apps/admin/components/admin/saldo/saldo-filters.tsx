@@ -2,7 +2,7 @@
 import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
-import { Calendar, Check, ChevronDown, Download, Loader2, X } from "lucide-react";
+import { Calendar, CalendarRange, Check, ChevronDown, Download, Infinity as AllTime, Layers, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@tokophi/ui/button";
 import {
@@ -18,6 +18,16 @@ import { fetchExportRows } from "@/lib/actions/ledger";
 import type { LedgerFilters } from "@/lib/data/ledger";
 import { LEDGER_STATUS_LABEL, type LedgerStatus, type SaldoTab } from "./ledger-ui";
 import { useSaldoUrl } from "./use-saldo-url";
+import { MOVEMENT_STATUS } from "../keuangan/board-status";
+
+// The status menu's glyphs are the SAME ones the rows' status cells carry, so an item and the rows it
+// filters to are recognisably one thing.
+const STATUS_ICON: Record<LedgerStatus, React.ElementType> = {
+  semua: Layers,
+  proses: MOVEMENT_STATUS.proses.icon,
+  belum: MOVEMENT_STATUS.belum.icon,
+  ditarik: MOVEMENT_STATUS.ditarik.icon,
+};
 
 // `new Date()` here is fine and deliberate: it only ever runs inside a click handler, never in a
 // render path, so SSR and the client still agree on the markup.
@@ -150,9 +160,9 @@ export function SaldoFilters({
         <DropdownMenuTrigger
           render={
             <Button variant="outline" size="sm" className="gap-2">
-              <Calendar className="size-4 text-muted-foreground" />
+              <Calendar aria-hidden className="size-4 text-muted-foreground" />
               Periode
-              <ChevronDown className="size-4 text-muted-foreground" />
+              <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
             </Button>
           }
         />
@@ -160,12 +170,12 @@ export function SaldoFilters({
           <DropdownMenuLabel>Rentang cepat</DropdownMenuLabel>
           {PRESETS.map((p) => (
             <DropdownMenuItem key={p.label} onClick={() => filter(p.range())}>
-              {p.label}
+              <CalendarRange aria-hidden /> {p.label}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => filter({ dari: undefined, sampai: undefined })}>
-            Semua waktu
+            <AllTime aria-hidden /> Semua waktu
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -198,17 +208,21 @@ export function SaldoFilters({
               <Button variant="outline" size="sm" className="gap-2">
                 <span className="text-muted-foreground">Status:</span>
                 <span className="font-medium">{LEDGER_STATUS_LABEL[status]}</span>
-                <ChevronDown className="size-4 text-muted-foreground" />
+                <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
               </Button>
             }
           />
-          <DropdownMenuContent align="start" className="w-48">
-            {STATUSES.map((s) => (
-              <DropdownMenuItem key={s} onClick={() => filter({ status: s === "semua" ? undefined : s })} className="justify-between">
-                {LEDGER_STATUS_LABEL[s]}
-                {s === status && <Check className="size-4 text-primary" />}
-              </DropdownMenuItem>
-            ))}
+          <DropdownMenuContent align="start" className="w-52">
+            {STATUSES.map((s) => {
+              const Icon = STATUS_ICON[s];
+              return (
+                <DropdownMenuItem key={s} onClick={() => filter({ status: s === "semua" ? undefined : s })}>
+                  <Icon aria-hidden />
+                  <span className="flex-1">{LEDGER_STATUS_LABEL[s]}</span>
+                  {s === status && <><Check aria-hidden className="size-4 text-primary" /><span className="sr-only">(dipilih)</span></>}
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
@@ -220,7 +234,7 @@ export function SaldoFilters({
           className="gap-1.5 text-muted-foreground"
           onClick={() => filter({ dari: undefined, sampai: undefined, status: undefined })}
         >
-          <X className="size-3.5" /> Reset
+          <X aria-hidden className="size-3.5" /> Reset
         </Button>
       )}
 
@@ -228,7 +242,7 @@ export function SaldoFilters({
         <span className="text-xs text-muted-foreground tabular-nums">{total} baris</span>
         {/* Exports the whole FILTERED set, not the visible page. */}
         <Button variant="outline" size="sm" className="gap-1.5" onClick={download} disabled={busy || total === 0}>
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Ekspor CSV
+          {busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Download aria-hidden className="size-4" />} Ekspor CSV
         </Button>
       </div>
     </div>

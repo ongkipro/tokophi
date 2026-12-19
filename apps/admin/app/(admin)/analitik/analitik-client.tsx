@@ -1,10 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Wallet, ShoppingBag, Users, Receipt, Download, MapPin, Smartphone, Filter } from "lucide-react";
+import { Wallet, ShoppingBag, Users, Receipt, Download } from "lucide-react";
 import type { DayPoint, Product } from "@/lib/types/domain";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Separator } from "@tokophi/ui/separator";
+import { Widget } from "@tokophi/ui/admin/widget";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { DateRangeSwitcher } from "@/components/admin/date-range-switcher";
 import { KpiCard } from "@/components/admin/kpi-card";
@@ -106,7 +105,7 @@ export function AnalitikClient({
           className="gap-2"
           onClick={() => exportCsv("analitik-produk", [...products].sort((a, b) => b.unitsSold - a.unitsSold).map((p) => ({ Produk: p.name, Kategori: p.category, Terjual: p.unitsSold, Harga: p.price, Stok: p.stock })))}
         >
-          <Download className="size-4" /> Ekspor
+          <Download aria-hidden className="size-4" /> Ekspor
         </Button>
       </PageHeader>
 
@@ -115,111 +114,81 @@ export function AnalitikClient({
         {kpis.map((k) => <KpiCard key={k.label} {...k} compareLabel={s.compareLabel} />)}
       </div>
 
-      {/* Sales trend — full width */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <div>
-            <CardTitle>Tren Penjualan</CardTitle>
-            {/* Every figure on this line is rewritten by the range switcher, and neither of them was
-                tabular: measured 1440px, all-1 vs all-8, the money moved 29,67px and the delta
-                10,92px, so the "·" between them landed somewhere new on each click. Its twin on the
-                dashboard (`dashboard-client.tsx`) has carried `tabular-nums` since it was measured
-                at 71,67px; this line is the same sentence and was missed. */}
-            <CardDescription className="tabular-nums">Total {IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}</CardDescription>
-          </div>
+      {/* Sales trend — full width. Every figure in the note is rewritten by the range switcher, and
+          neither of them was tabular: measured 1440px, all-1 vs all-8, the money moved 29,67px and the
+          delta 10,92px, so the "·" between them landed somewhere new on each click. Its twin on the
+          dashboard (`dashboard-client.tsx`) carries `tabular-nums` for the same reason. */}
+      <Widget
+        id="tren-penjualan"
+        title="Tren Penjualan"
+        note={<span className="tabular-nums">Total {IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}</span>}
+        action={
           <div className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
             <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[var(--chart-1)]" /> Periode ini</span>
-            <span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t-2 border-dashed border-muted-foreground" /> Periode lalu</span>
+            {/* A dashed key drawn as a background, not a border: it is a swatch, not a rule. */}
+            <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-[repeating-linear-gradient(90deg,var(--muted-foreground)_0_4px,transparent_4px_7px)]" /> Periode lalu</span>
           </div>
-        </CardHeader>
-        <CardContent><SalesChart points={points} /></CardContent>
-      </Card>
+        }
+      >
+        <SalesChart points={points} />
+      </Widget>
 
       {/* Category + channel */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Penjualan per Kategori</CardTitle>
-            {/* COD-FIN-1206 D7: line-item totals are BEFORE the order-level voucher, so these bars add up to more
-                than the Penjualan/Hak Seller figures above. Say so instead of letting them look inconsistent. */}
-            <CardDescription>Harga barang sebelum diskon voucher pesanan · semua pesanan</CardDescription>
-          </CardHeader>
-          <CardContent>
+        {/* COD-FIN-1206 D7: line-item totals are BEFORE the order-level voucher, so these bars add up to more
+            than the Penjualan/Hak Seller figures above. Say so instead of letting them look inconsistent. */}
+        <Widget id="penjualan-kategori" title="Penjualan per Kategori" note="Harga barang sebelum diskon voucher pesanan · semua pesanan">
             {categories.length ? (
               <CategoryChart data={categories} />
             ) : (
               <EmptyState text="Belum ada penjualan — kategori akan muncul setelah pesanan pertama masuk." />
             )}
-          </CardContent>
-        </Card>
+        </Widget>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Sumber Penjualan</CardTitle>
-            <CardDescription>Channel yang tercatat di tiap pesanan · {rangeLabel(range)}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Widget id="sumber-penjualan" title="Sumber Penjualan" note={`Channel yang tercatat di tiap pesanan · ${rangeLabel(range)}`}>
             {channelSlices.length ? (
               <ChannelChart data={channelSlices} />
             ) : (
               <EmptyState text="Belum ada pesanan pada periode ini." />
             )}
-          </CardContent>
-        </Card>
+        </Widget>
       </div>
 
       {/* Top products + summary */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Produk Terlaris</CardTitle>
-            <CardDescription>Harga barang sebelum diskon voucher pesanan · {rangeLabel(range)}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Widget id="produk-terlaris" title="Produk Terlaris" note={`Harga barang sebelum diskon voucher pesanan · ${rangeLabel(range)}`}>
             {topProducts.length ? (
               <TopProducts items={topProducts} />
             ) : (
               <EmptyState text="Belum ada penjualan pada periode ini." />
             )}
-          </CardContent>
-        </Card>
+        </Widget>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Ringkasan</CardTitle>
-            <CardDescription>Dihitung dari pesanan toko ini (di luar pesanan batal)</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Widget id="ringkasan" title="Ringkasan" note="Dihitung dari pesanan toko ini (di luar pesanan batal)">
             {stats.orders === 0 ? (
               <EmptyState text="Belum ada pesanan." />
             ) : (
               <>
-                <dl className="divide-y divide-border">
+                {/* Four figures as tone tiles, not four rows divided by rules (UI-BOARD B1). */}
+                <dl className="grid grid-cols-2 gap-2">
                   {summaryRows.map((r) => (
-                    <div key={r.label} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                    <div key={r.label} className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
                       <dt className="text-sm text-muted-foreground">{r.label}</dt>
-                      <dd className="text-sm font-semibold tabular-nums">{r.value}</dd>
+                      <dd className="mt-1 text-lg font-semibold tabular-nums">{r.value}</dd>
                     </div>
                   ))}
                 </dl>
-                <Separator className="my-4" />
                 {/* 18,72px + 8,88px of ink movement, under a <dl> whose own figures are tabular. */}
-                <p className="text-xs text-muted-foreground tabular-nums">
+                <p className="mt-4 text-xs text-muted-foreground tabular-nums">
                   Nilai order rata-rata {IDR(stats.aov)} dari {num(stats.orders)} pesanan.
                 </p>
               </>
             )}
-          </CardContent>
-        </Card>
+        </Widget>
       </div>
 
       {/* Funnel konversi — counted from analytics_events */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Filter className="size-4 text-muted-foreground" /> Funnel Konversi</CardTitle>
-          <CardDescription>Dihitung dari event kunjungan storefront · {rangeLabel(range)}</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Widget id="funnel-konversi" title="Funnel Konversi" note={`Dihitung dari event kunjungan storefront · ${rangeLabel(range)}`}>
           {!steps ? (
             <EmptyState text="Belum ada data kunjungan — funnel muncul setelah storefront Anda menerima pengunjung." />
           ) : (
@@ -247,8 +216,7 @@ export function AnalitikClient({
                   );
                 })}
               </div>
-              <Separator className="my-4" />
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-4 rounded-lg bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground">
                 Tingkat konversi keseluruhan{" "}
                 <span className="font-semibold text-foreground tabular-nums">
                   {/* ⚠️ THE BOUNDARY IS THE DENOMINATOR. `steps[0].count` is the visit count, and a
@@ -260,17 +228,11 @@ export function AnalitikClient({
               </p>
             </>
           )}
-        </CardContent>
-      </Card>
+      </Widget>
 
       {/* Wilayah + perangkat/pelanggan */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><MapPin className="size-4 text-muted-foreground" /> Penjualan per Wilayah</CardTitle>
-            <CardDescription>Kota pengiriman dengan penjualan tertinggi · semua pesanan</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Widget id="penjualan-wilayah" title="Penjualan per Wilayah" note="Kota pengiriman dengan penjualan tertinggi · semua pesanan" className="lg:col-span-2">
             {regions.length ? (
               <ul className="space-y-3">
                 {regions.map((r) => (
@@ -286,15 +248,9 @@ export function AnalitikClient({
             ) : (
               <EmptyState text="Belum ada pesanan — data wilayah muncul dari kota tujuan pengiriman." />
             )}
-          </CardContent>
-        </Card>
+        </Widget>
 
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Smartphone className="size-4 text-muted-foreground" /> Perangkat & Pelanggan</CardTitle>
-            <CardDescription>Sesi kunjungan · {rangeLabel(range)}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <Widget id="perangkat-pelanggan" title="Perangkat & Pelanggan" note={`Sesi kunjungan · ${rangeLabel(range)}`} className="lg:col-span-1" bodyClassName="space-y-3">
             {!deviceSplit ? (
               <EmptyState text="Belum ada data kunjungan." />
             ) : (
@@ -310,7 +266,8 @@ export function AnalitikClient({
                 </div>
               ))
             )}
-            <Separator className="my-1" />
+            {/* Spacing, not a rule, between the device split and the customer mix. */}
+            <div aria-hidden className="h-1" />
             {totalMix === 0 ? (
               <p className="text-xs text-muted-foreground">Belum ada pelanggan dengan pesanan.</p>
             ) : (
@@ -327,8 +284,7 @@ export function AnalitikClient({
                 );
               })
             )}
-          </CardContent>
-        </Card>
+        </Widget>
       </div>
     </div>
   );

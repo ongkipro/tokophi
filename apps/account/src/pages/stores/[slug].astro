@@ -6,8 +6,9 @@ import Layout from "../../layouts/Layout.astro";
 import InitialsAvatar from "../../components/InitialsAvatar";
 import ButtonLink from "../../components/ButtonLink";
 import ConfirmAction from "../../components/ConfirmAction";
+import Icon from "../../components/Icon";
 import OrderRow from "../../components/OrderRow.astro";
-import Panel from "../../components/Panel.astro";
+import { Widget } from "@tokophi/ui/admin/widget";
 import { db } from "@tokophi/db";
 import { waLink } from "@tokophi/lib/format";
 import { myOrders, myStore, unlinkStore } from "../../data/orders";
@@ -33,24 +34,23 @@ const wa = store.whatsapp ? waLink(store.whatsapp) : null;
       <h1 class="text-2xl font-bold tracking-tight">{store.name}</h1>
       <p class="text-sm text-muted-foreground">Terhubung sejak {whenLong(store.linkedAt)}</p>
     </div>
-    <ButtonLink href={store.origin} rel="noopener noreferrer" className="min-h-11">Kunjungi toko</ButtonLink>
+    <ButtonLink href={store.origin} rel="noopener noreferrer" className="min-h-11"><Icon name="store" />Kunjungi toko</ButtonLink>
   </header>
   <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-    <section aria-labelledby="store-orders" class="flex min-w-0 flex-col gap-3">
-      <h2 id="store-orders" class="font-semibold">Pesanan Anda di toko ini</h2>
+    <Widget id="store-orders" title="Pesanan Anda di toko ini" bodyClassName="flex flex-col gap-2">
       {orders.length === 0 ? <p class="text-sm text-muted-foreground">Belum ada pesanan tersimpan dari toko ini.</p> :
-        <ul class="divide-y border-y" role="list">{orders.map((order) => <OrderRow order={order} showStore={false} />)}</ul>}
-      {store.orders > orders.length && <ButtonLink variant="outline" className="min-h-11 self-start" href={`/orders?toko=${encodeURIComponent(store.slug)}`}>Semua {store.orders} pesanan</ButtonLink>}
-    </section>
-    <Panel title="Hubungan dengan toko">
+        <ul class="-mx-3 flex flex-col gap-1" role="list">{orders.map((order) => <OrderRow order={order} showStore={false} />)}</ul>}
+      {store.orders > orders.length && <ButtonLink variant="secondary" className="min-h-11 self-start" href={`/orders?toko=${encodeURIComponent(store.slug)}`}><Icon name="list" />Semua {store.orders} pesanan</ButtonLink>}
+    </Widget>
+    <Widget id="hubungan" title="Hubungan dengan toko" bodyClassName="flex flex-col gap-4 text-sm wrap-anywhere">
       <dl class="flex flex-col gap-2">
         <div class="flex justify-between gap-3"><dt>Pesanan tersimpan</dt><dd class="text-right tabular-nums">{store.orders}</dd></div>
-        {store.firstOrderAt && <div class="flex justify-between gap-3"><dt>Pesanan pertama</dt><dd class="text-right">{whenLong(store.firstOrderAt)}</dd></div>}
-        {store.lastOrderAt && <div class="flex justify-between gap-3"><dt>Pesanan terakhir</dt><dd class="text-right">{whenLong(store.lastOrderAt)}</dd></div>}
+        {store.firstOrderAt && <div class="flex justify-between gap-3"><dt>Pesanan pertama</dt><dd class="text-right tabular-nums">{whenLong(store.firstOrderAt)}</dd></div>}
+        {store.lastOrderAt && <div class="flex justify-between gap-3"><dt>Pesanan terakhir</dt><dd class="text-right tabular-nums">{whenLong(store.lastOrderAt)}</dd></div>}
       </dl>
-      {wa && <ButtonLink className="h-auto min-h-11 self-start whitespace-normal" variant="outline" href={wa} rel="noopener noreferrer" target="_blank">Hubungi toko via WhatsApp</ButtonLink>}
-      <p class="border-t pt-3 text-muted-foreground">Toko ini dapat melihat bahwa pesanannya tersimpan, tetapi tidak dapat melihat isi akun atau pesanan Anda di toko lain.</p>
-      <ConfirmAction client:load title="Putuskan toko" submit="Ya, putuskan toko" description={`Pesanan dari ${store.name} tidak lagi tampil di akun ini. Data di toko tidak berubah. Anda bisa terhubung lagi dengan menyimpan pesanan dari toko ini dan memberi persetujuan baru.`} />
-    </Panel>
+      {wa && <ButtonLink className="h-auto min-h-11 self-start whitespace-normal" variant="secondary" href={wa} rel="noopener noreferrer" target="_blank"><Icon name="message-circle" />Hubungi toko via WhatsApp</ButtonLink>}
+      <p class="rounded-lg bg-muted/50 p-3 text-muted-foreground">Toko ini dapat melihat bahwa pesanannya tersimpan, tetapi tidak dapat melihat isi akun atau pesanan Anda di toko lain.</p>
+      <ConfirmAction client:load title="Putuskan toko" icon="unlink" submit="Ya, putuskan toko" description={`Pesanan dari ${store.name} tidak lagi tampil di akun ini. Data di toko tidak berubah. Anda bisa terhubung lagi dengan menyimpan pesanan dari toko ini dan memberi persetujuan baru.`} />
+    </Widget>
   </div>
 </Layout>
