@@ -228,7 +228,8 @@ export function DaftarForm({
       {/* Google sits ABOVE the form on desktop and BELOW "Lanjut" on a phone (same order as /login).
           Above, it and its divider cost 92px before the first field on a 360px screen. Two placements,
           one of them `display: none`, rather than CSS `order`: tab and reading order stay the visual one. */}
-      {google && <div className="hidden flex-col gap-3 lg:flex">{google}{divider}</div>}
+      {/* On a short laptop (1366×768) the "atau" rule is dropped: with it the page scrolled 58px. */}
+      {google && <div className="hidden flex-col gap-3 lg:flex">{google}<div className="[@media(min-width:1024px)_and_(max-height:820px)]:hidden">{divider}</div></div>}
 
       {/* Where they are and how much is left. On a phone the three labels do not fit side by side
           ("Alamat penjemputan" wrapped and pushed its bar out of line), so there the bars stand alone

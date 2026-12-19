@@ -129,7 +129,7 @@ export function FrontDoorShell({
             {/* Satu-satunya `h1` halaman ini — lantai a11y yang dijaga `admin-h1-floor.test.ts`. */}
             <h1 className={`mt-2 ${wide ? "max-lg:mt-3" : ""} ${wide ? "text-[clamp(1.75rem,3vw,2.1rem)]" : "text-[clamp(1.75rem,3.4vw,2.35rem)]"} font-semibold leading-[1.1] tracking-[-0.035em]`}>{title}</h1>
             {/* 16px di ponsel (teks isi tidak boleh lebih kecil dari itu), 15px di `lg` seperti semula. */}
-            <p className="mt-2.5 text-base leading-snug text-muted-foreground lg:text-[0.9375rem] lg:leading-relaxed">{lead}</p>
+            <p className={`mt-2.5 text-base leading-snug text-muted-foreground lg:text-[0.9375rem] lg:leading-relaxed ${wide ? "[@media(min-width:1024px)_and_(max-height:820px)]:hidden" : ""}`}>{lead}</p>
 
             <div className={`mt-5 pb-1 ${wide ? "lg:mt-5" : "lg:mt-7"}`}>{children}</div>
           </div>

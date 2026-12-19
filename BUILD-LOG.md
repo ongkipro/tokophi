@@ -7078,3 +7078,10 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Two behaviour changes in the form components (owner should know):** both forms are `noValidate` and re-check the same browser rules in `onSubmit` so the message is ours; Enter inside a `/daftar` step now moves to the next field and acts as "Lanjut" on the last one. Before, Enter on step 2 fired the first submit button, "Lewati", and created the store mid-typing.
 - **Verified by the agent:** vitest 2,892 passed, `tsc` clean, eslint clean; states exercised: empty submit, malformed email, wrong password, short password, unknown signup code, taken email. Main Session viewed the 360×740 screenshots of both screens in their error states.
 - **Not verified:** a real phone with a real on-screen keyboard; the 2FA field; a taken store name; clicking the Google buttons. Known and unchanged: `/daftar` at 1366×768 scrolls 58 px when Google sign-in is configured.
+
+### [2026-12-19 10:55 UTC] — DAFTAR-FIT-1219 · `/daftar` fits 1366×768 with Google sign-in on · Main Session
+- **Why:** AUTH-MOBILE-1219 measured 58 px of page scroll on `/daftar` at 1366×768 when Google sign-in is configured (the earlier "0 px" was measured with it off).
+- **Change (viewports at least 1024 px wide and at most 820 px tall only):** the "atau" rule under the Google button and the lead sentence are hidden (`daftar-form.tsx`, `front-door-shell.tsx`). Nothing else moves; phones and taller desktops are untouched.
+- **Browser, Google on by placeholder config, signup open, throwaway DB:** `/daftar` scroll excess 58 → 0 at 1366×768; 0 at 1440×900 and 390×844; `/login` 0 at all sizes; one h1; 0 console errors. Screenshot viewed.
+- **Not fixed:** `/daftar` at 1280×720 still scrolls 23 px.
+- **Verified:** vitest (apps/admin) green, `tsc` clean.
