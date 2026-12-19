@@ -94,7 +94,7 @@ export function FrontDoorShell({
        "goyang" yang dilaporkan. `svh` adalah viewport KECIL — bilah alamat diperhitungkan — sehingga
        tingginya tidak berubah saat bilah itu muncul/hilang. `dvh` sengaja TIDAK dipakai: ia ikut
        berubah mengikuti bilah alamat, yang justru menggeser tata letak persis saat orang menggulir. */
-    <div className={`grid min-h-svh ${formSide === "right" ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-[46fr_54fr]"}`}>
+    <div className={`grid min-h-svh lg:grid-cols-2`}>
       {/* ── kiri: formulir ───────────────────────────────────────────────────────────────────
           Di ponsel kolom ini SETINGGI LAYAR dan halamannya tidak menggulir sama sekali; yang
           menggulir hanya wilayah tengah, saat isinya memang tak muat (langkah ② dan ③ /daftar di
@@ -114,7 +114,7 @@ export function FrontDoorShell({
             className="inline-flex shrink-0 self-start rounded-md py-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
             {/* Wordmark-nya bersama sekarang — pintu depan ini sempat menulis salinannya sendiri. */}
-            <BrandWordmark className="text-lg" />
+            <BrandWordmark className="text-xl" />
           </a>
 
           {/* `overscroll-contain`: gulir yang mentok di sini TIDAK diteruskan ke halaman, jadi tak

@@ -1,4 +1,5 @@
 ---
+import Logo from "./Logo.astro";
 // Footer override: Starlight's prev/next pagination + calm site footer.
 // Home (no sidebar): full-bleed tinted band. Article pages (with sidebar): hairline rule flush with
 // the centred article column so left/right margins stay strictly symmetric at every viewport width.
@@ -17,7 +18,7 @@ const cols = [
 <footer class="tp-footer">
   <div class="tp-footer-inner">
     <div class="tp-footer-brand">
-      <a href="/" class="tp-footer-word" aria-label="Panduan TokoΦ">Toko<span aria-hidden="true"><svg class="tp-phi" viewBox="2400 -790 660 1006" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z"/></svg></span> <small>Panduan</small></a>
+      <a href="/" class="tp-footer-word" aria-label="Panduan TokoΦ"><Logo /> <small>Panduan</small></a>
       <p>Panduan dari tim TokoΦ untuk Seller, afiliator, dan pembeli. Butuh bantuan toko? Buat tiket dari menu <strong>Bantuan</strong> di Dashboard Seller.</p>
     </div>
     {cols.map((c) => (
@@ -77,9 +78,9 @@ const cols = [
     color: var(--sl-color-white);
     text-decoration: none;
   }
-  .tp-footer-word span { display: inline-flex; align-self: center; color: var(--sl-color-accent); }
-  .tp-footer-word :global(.tp-phi) { height: 1.15em; width: auto; }
-  :global([data-theme="dark"]) .tp-footer-word span { color: var(--sl-color-accent-high); }
+  .tp-footer-word :global(.tp-logo) { height: 1.4rem; width: auto; display: block; overflow: visible; }
+  .tp-footer-word :global(.tp-logo-phi) { fill: var(--sl-color-accent); }
+  :global([data-theme="dark"]) .tp-footer-word :global(.tp-logo-phi) { fill: var(--sl-color-accent-high); }
   .tp-footer-word small { margin-inline-start: 0.4rem; font-weight: 400; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
   .tp-footer-brand p { margin-top: 0.6rem; max-width: 22rem; line-height: 1.6; }
   .tp-footer h2 {

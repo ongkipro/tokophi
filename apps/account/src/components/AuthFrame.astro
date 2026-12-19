@@ -1,4 +1,5 @@
 ---
+import Logo from "./Logo.astro";
 // The buyer account's front door (masuk, belum-dibuka): the same shape as the Seller's /login
 // (apps/admin front-door-shell.tsx) and the affiliate's FrontDoor.astro, so the product reads as one
 // family. Sign-IN puts the form on the RIGHT; below `lg` the side panel is hidden and the form is the page.
@@ -22,10 +23,10 @@ const FACTS = [
 ] as const;
 ---
 <Layout title={title}>
-  <div id={id} class:list={["grid min-h-dvh", side === "right" ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-[46fr_54fr]"]}>
+  <div id={id} class:list={["grid min-h-dvh", "lg:grid-cols-2"]}>
     <div class:list={["flex flex-col px-5 pt-6 pb-10 sm:px-10 lg:justify-center lg:px-14 lg:py-10", side === "right" && "lg:order-2"]}>
       <div class="mx-auto w-full max-w-[26rem] wrap-anywhere">
-        <span class="inline-flex min-h-11 items-center font-semibold tracking-tight">Toko<span class="text-primary">Φ</span> <span class="ml-2 text-sm font-normal text-muted-foreground">Akun</span></span>
+        <span class="inline-flex min-h-11 items-center font-semibold tracking-tight"><Logo /> <span class="ml-2 text-sm font-normal text-muted-foreground">Akun</span></span>
         <h1 class="mt-5 text-[clamp(1.6rem,3vw,2.1rem)] leading-tight font-semibold tracking-tight">{heading}</h1>
         <p class="mt-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{description}</p>
         <div class="mt-6 flex flex-col gap-4"><slot /></div>

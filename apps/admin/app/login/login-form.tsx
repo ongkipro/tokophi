@@ -39,7 +39,7 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
               not a placeholder. The `placeholder` is the right affordance: it shows the SHAPE without
               naming an account. Do not add it back "for dev convenience"; that is exactly the reason
               it was there. */}
-          <Input id="email" name="email" type="email" inputMode="email" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@toko.id" required autoComplete="email" className="h-11" {...errorProps("email", fieldError)} />
+          <Input id="email" name="email" type="email" inputMode="email" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Masukkan email, mis. nama@toko.id" required autoComplete="email" className="h-11" {...errorProps("email", fieldError)} />
           <FieldErrorText id="email" error={fieldError} />
         </div>
         <div data-field className="flex flex-col gap-2">
@@ -52,13 +52,13 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
               Butuh bantuan masuk?
             </a>
           </div>
-          <PasswordInput id="password" name="password" required enterKeyHint="go" autoComplete="current-password" {...errorProps("password", fieldError)} />
+          <PasswordInput id="password" name="password" required placeholder="Masukkan kata sandi" enterKeyHint="go" autoComplete="current-password" {...errorProps("password", fieldError)} />
           <FieldErrorText id="password" error={fieldError} />
         </div>
         {state?.need2fa && (
           <div className="flex flex-col gap-2">
             <Label htmlFor="code">Kode autentikasi (2FA)</Label>
-            <Input id="code" name="code" inputMode="numeric" enterKeyHint="go" maxLength={6} placeholder="000000" autoFocus autoComplete="one-time-code" className="h-11 font-mono tracking-widest" />
+            <Input id="code" name="code" inputMode="numeric" enterKeyHint="go" maxLength={6} placeholder="6 angka dari aplikasi" autoFocus autoComplete="one-time-code" className="h-11 font-mono tracking-widest" />
             <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Masukkan 6 digit dari aplikasi authenticator Anda.</p>
           </div>
         )}

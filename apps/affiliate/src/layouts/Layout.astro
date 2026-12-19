@@ -1,4 +1,5 @@
 ---
+import Logo from "../components/Logo.astro";
 // One shell for every affiliate page (ADR 0022). Bahasa Indonesia, no third-party script (pages carry an
 // affiliate's earnings and, on the invitation link, a token in the URL). Signed in: the four sections as
 // a top-bar menu on wide screens and a bottom tab bar on phones (same links, one <nav>).
@@ -42,7 +43,7 @@ const NAV: { key: Section; href: string; label: string; icon: IconName }[] = [
     <header class="border-b bg-card">
       <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
         <a class="inline-flex min-h-11 items-center gap-2 rounded-md font-bold tracking-tight" href="/">
-          TokoΦ <span class="text-sm font-medium text-muted-foreground">Affiliate</span>
+          <Logo /> <span class="text-sm font-medium text-muted-foreground">Affiliate</span>
         </a>
         {account && (
           <nav class="affiliate-nav fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 gap-1 border-t bg-card px-2 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:border-0 sm:p-0" aria-label="Menu affiliate">

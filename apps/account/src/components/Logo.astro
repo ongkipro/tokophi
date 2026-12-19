@@ -1,0 +1,11 @@
+---
+// TokoΦ wordmark, drawn from the shared outlines (@tokophi/lib/brand-logo): the same shape as the
+// landing page, the Seller panel and Super Admin. Sized by the surrounding font-size.
+import { LOGO_PHI_PATH, LOGO_TOKO_PATH, LOGO_VIEWBOX } from "@tokophi/lib/brand-logo";
+interface Props { class?: string }
+const { class: className } = Astro.props;
+---
+<svg viewBox={LOGO_VIEWBOX} role="img" aria-label="TokoΦ" focusable="false" class:list={["inline-block h-[1.3em] w-auto shrink-0 align-middle", className]}>
+  <path fill="currentColor" d={LOGO_TOKO_PATH} />
+  <path class="fill-primary" d={LOGO_PHI_PATH} />
+</svg>

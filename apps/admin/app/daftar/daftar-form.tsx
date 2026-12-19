@@ -261,7 +261,7 @@ export function DaftarForm({
               required
               minLength={3}
               maxLength={60}
-              placeholder="Batik Nusantara"
+              placeholder="Masukkan nama toko"
               autoComplete="organization"
               autoCapitalize="words"
               enterKeyHint="next"
@@ -288,12 +288,12 @@ export function DaftarForm({
           </div>
           <div data-field className="flex flex-col gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" inputMode="email" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false} required placeholder="nama@toko.id" autoComplete="email" className="h-11" {...errorProps("email", fieldError)} />
+            <Input id="email" name="email" type="email" inputMode="email" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false} required placeholder="Masukkan email, mis. nama@toko.id" autoComplete="email" className="h-11" {...errorProps("email", fieldError)} />
             <FieldErrorText id="email" error={fieldError} />
           </div>
           <div data-field className="flex flex-col gap-2">
             <Label htmlFor="password">Kata sandi</Label>
-            <PasswordInput id="password" name="password" required minLength={8} enterKeyHint="next" autoComplete="new-password" {...errorProps("password", fieldError, "password-hint")} />
+            <PasswordInput id="password" name="password" required minLength={8} placeholder="Buat kata sandi" enterKeyHint="next" autoComplete="new-password" {...errorProps("password", fieldError, "password-hint")} />
             {/* The rule and its violation are the same sentence, so the error REPLACES the hint. */}
             {fieldError?.id === "password" ? (
               <FieldErrorText id="password" error={fieldError} />
@@ -366,12 +366,12 @@ export function DaftarForm({
         <div ref={step === 1 ? stepRef : undefined} data-step={1} onKeyDown={onStepEnter} className={step === 1 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
           <div data-field className="flex flex-col gap-2">
             <Label htmlFor="ownerName">Nama lengkap</Label>
-            <Input id="ownerName" name="ownerName" required maxLength={60} placeholder="Nama lengkap Anda" autoComplete="name" autoCapitalize="words" enterKeyHint="next" className="h-11" {...errorProps("ownerName", fieldError)} />
+            <Input id="ownerName" name="ownerName" required maxLength={60} placeholder="Masukkan nama lengkap" autoComplete="name" autoCapitalize="words" enterKeyHint="next" className="h-11" {...errorProps("ownerName", fieldError)} />
             <FieldErrorText id="ownerName" error={fieldError} />
           </div>
           <div data-field className="flex flex-col gap-2">
             <Label htmlFor="ownerPhone">WhatsApp</Label>
-            <Input id="ownerPhone" name="ownerPhone" type="tel" inputMode="tel" enterKeyHint="next" placeholder="0812xxxxxxx" autoComplete="tel" className="h-11" />
+            <Input id="ownerPhone" name="ownerPhone" type="tel" inputMode="tel" enterKeyHint="next" placeholder="Masukkan nomor WhatsApp" autoComplete="tel" className="h-11" />
             <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Dipakai kurir saat menjemput paket. Bisa diisi nanti.</p>
           </div>
         </div>
@@ -450,12 +450,12 @@ export function DaftarForm({
             <Label htmlFor="senderPostcode">Kode pos</Label>
             {/* Filled from the kelurahan and ALWAYS editable — the districts with no kelurahan data
                 have to be typed, and a locked field would strand exactly those sellers. */}
-            <Input id="senderPostcode" name="senderPostcode" inputMode="numeric" enterKeyHint="next" autoComplete="postal-code" maxLength={5} placeholder="55281" value={postcode} onChange={(e) => setPostcode(e.target.value)} className="h-11 font-mono" />
+            <Input id="senderPostcode" name="senderPostcode" inputMode="numeric" enterKeyHint="next" autoComplete="postal-code" maxLength={5} placeholder="5 angka" value={postcode} onChange={(e) => setPostcode(e.target.value)} className="h-11 font-mono" />
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="senderAddress">Alamat lengkap</Label>
-            <Input id="senderAddress" name="senderAddress" placeholder="Jl. Melati No. 12, RT 03 / RW 05" autoComplete="street-address" enterKeyHint="done" className="h-11" />
+            <Input id="senderAddress" name="senderAddress" placeholder="Nama jalan, nomor, RT/RW" autoComplete="street-address" enterKeyHint="done" className="h-11" />
             <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Titik jemput kurir. Bisa diisi nanti di Pengaturan → Pengiriman.</p>
           </div>
         </div>

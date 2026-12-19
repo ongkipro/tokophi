@@ -1,3 +1,4 @@
+import { LOGO_PHI_PATH, LOGO_TOKO_PATH, LOGO_VIEWBOX } from "@tokophi/lib/brand-logo";
 import { cn } from "../../lib/utils";
 
 /**
@@ -25,10 +26,21 @@ import { cn } from "../../lib/utils";
  * komponen React, jadi ia menyalin markup-nya dengan komentar yang menunjuk ke berkas ini — satu-
  * satunya salinan yang disengaja, dan alasannya tertulis di sana.
  */
+// 2026-12-19: the word is now DRAWN, from the same outlines as the landing page
+// (`@tokophi/lib/brand-logo`), so the Seller, Super Admin and landing marks are one shape. It is
+// sized by the caller's font-size (`text-lg`, `text-sm`, …): 1.3em tall, of which the Latin letters
+// take the same height a 1em semibold word did. `currentColor` inks "Toko"; Φ is the brand colour.
 export function BrandWordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("font-semibold leading-tight tracking-[-0.02em]", className)}>
-      Toko<span className="text-primary">Φ</span>
-    </span>
+    <svg
+      viewBox={LOGO_VIEWBOX}
+      role="img"
+      aria-label="TokoΦ"
+      focusable="false"
+      className={cn("inline-block h-[1.3em] w-auto shrink-0 align-middle", className)}
+    >
+      <path fill="currentColor" d={LOGO_TOKO_PATH} />
+      <path className="fill-primary" d={LOGO_PHI_PATH} />
+    </svg>
   );
 }

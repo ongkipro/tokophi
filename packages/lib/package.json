@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./format": "./src/format.ts",
+    "./brand-logo": "./src/brand-logo.ts",
     "./features": "./src/features.ts",
     "./mengantar": "./src/mengantar.ts",
     "./redact": "./src/redact.ts",
