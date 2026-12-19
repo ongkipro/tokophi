@@ -62,7 +62,7 @@ function base(db: Tx, storeId: string, locationId: string | null) {
 function toProduct(r: {
   id: string; name: string; handle: string; number?: number; emoji: string | null; status: "active" | "draft" | "archived";
   category: string | null; unitsSold: number; createdAt: Date; price: number | null; stock: number | null; image: string | null;
-  weightMissing?: boolean; googleCategoryPath?: string | null;
+  weightMissing?: boolean; googleCategoryPath?: string | null; productType?: string | null;
 }): Product {
   return {
     id: r.id,
@@ -79,6 +79,7 @@ function toProduct(r: {
     stock: Number(r.stock ?? 0),
     status: r.status === "draft" ? "draft" : "active",
     category: r.category ?? "",
+    productType: r.productType ?? "",
     unitsSold: r.unitsSold,
     addedTs: r.createdAt.getTime(),
     weightMissing: !!r.weightMissing,
@@ -99,6 +100,7 @@ export async function getProducts(): Promise<Product[]> {
         emoji: schema.products.emoji,
         status: schema.products.status,
         category: schema.products.category,
+        productType: schema.products.productType, // Kategori otomatis preview reads it (lib/collection-rules.ts)
         unitsSold: schema.products.unitsSold,
         createdAt: schema.products.createdAt,
         googleCategoryPath: schema.products.googleCategoryPath, // functionally dependent on products.id (grouped) — no aggregate needed

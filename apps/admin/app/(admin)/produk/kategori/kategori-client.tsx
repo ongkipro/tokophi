@@ -136,7 +136,7 @@ export function KategoriClient({ collections, storefrontBase }: { collections: C
 
   return (
     <div>
-      <PageHeader title="Kategori" desc="Kelompokkan produk ke dalam koleksi yang tampil di toko.">
+      <PageHeader title="Kategori" desc="Kelompokkan produk supaya pembeli mudah menemukannya di toko.">
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/produk/kategori/baru" />}>
             <Plus /> Buat kategori

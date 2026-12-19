@@ -66,8 +66,8 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 
 ## K
 
-<h3 id="kategori" class="tp-term">Kategori (koleksi)</h3>
-<p>Kelompok produk yang punya halaman sendiri di toko, misalnya "Dress". Produk masuk ke halaman kategori lewat menu <strong>Produk → Kategori</strong> dengan jenis <strong>Manual</strong>, bukan lewat pilihan Kategori di editor produk.</p>
+<h3 id="kategori" class="tp-term">Kategori</h3>
+<p>Kelompok produk yang punya halaman sendiri di toko, misalnya "Dress". Produk masuk ke halaman kategori lewat menu <strong>Produk → Kategori</strong> dengan jenis <strong>Manual</strong> (dipilih satu per satu) atau <strong>Otomatis</strong> (lewat kondisi), bukan langsung dari pilihan Kategori di editor produk.</p>
 <h3 id="kecamatan" class="tp-term">Kecamatan (area pengiriman)</h3>
 <p>Satuan wilayah yang dipakai kurir untuk menghitung tarif. Alamat jemput Anda dan alamat pembeli sama-sama dipilih per kecamatan.</p>
 <h3 id="kelola-crm" class="tp-term">Kelola CRM</h3>

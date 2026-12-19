@@ -4,6 +4,8 @@ import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireCapability } from "@/lib/rbac";
 import { withTenant } from "@/lib/tenant";
+import { syncAutoCollections } from "@/lib/auto-collections";
+import { usableRules } from "@/lib/collection-rules";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -24,9 +26,6 @@ export type CollectionInput = {
   conditions?: CollectionCondition[];
 };
 
-const COND_FIELDS = ["tag", "title", "type", "price", "stock", "category"];
-const COND_OPS = ["eq", "neq", "gt", "lt", "contains"];
-
 const fields = (i: CollectionInput) => ({
   title: i.name.trim(),
   // A merchant-typed handle wins (re-slugified for safety); fall back to the title.
@@ -45,28 +44,26 @@ const fields = (i: CollectionInput) => ({
 type Tx = Parameters<Parameters<typeof withTenant>[1]>[0];
 
 // Replace the collection's children to match the input: manual → membership rows (ordered), otomatis →
-// condition rows only (membership is KEPT — see below). Only valid enum values survive (a bad
-// field/operator would violate the pgEnum and fail the whole save).
-async function syncChildren(db: Tx, collectionId: string, input: CollectionInput) {
-  // 🔴 NOTHING EVALUATES `collection_conditions` — no storefront read, no job (grep it). So an
-  // "otomatis" save used to delete every membership row and insert none: the category went EMPTY on
-  // the storefront while the editor promised "ditambahkan otomatis". Until an evaluator exists the
-  // membership rows are left exactly as they are for an otomatis save; only a manual save rewrites them.
+// condition rows, then the members those conditions select (`syncAutoCollections`).
+// Only conditions the evaluator can run are stored (`usableRules`): a row it would skip is a rule the
+// seller believes is active and is not.
+async function syncChildren(db: Tx, storeId: string, collectionId: string, input: CollectionInput) {
   if (input.type === "manual") await syncMembers(db, collectionId, input);
   await db.delete(schema.collectionConditions).where(eq(schema.collectionConditions.collectionId, collectionId));
-  const conds = input.type === "otomatis"
-    ? (input.conditions ?? []).filter((c) => COND_FIELDS.includes(c.field) && COND_OPS.includes(c.operator) && c.value.trim())
-    : [];
+  const conds = input.type === "otomatis" ? usableRules(input.conditions ?? []) : [];
   if (conds.length) {
     await db.insert(schema.collectionConditions).values(
       conds.map((c) => ({
         collectionId,
         field: c.field as typeof schema.collectionConditions.$inferInsert.field,
         operator: c.operator as typeof schema.collectionConditions.$inferInsert.operator,
-        value: c.value.trim(),
+        value: c.value,
       })),
     );
   }
+  // An otomatis save with NO usable condition leaves the membership rows exactly as they are: such
+  // categories exist from before the evaluator and hold hand-picked products.
+  if (input.type === "otomatis") await syncAutoCollections(db, storeId, collectionId);
 }
 
 async function syncMembers(db: Tx, collectionId: string, input: CollectionInput) {
@@ -93,7 +90,7 @@ export async function createCollection(input: CollectionInput): Promise<string> 
   const { storeId: sid } = await requireCapability("content:write");
   const id = await withTenant(sid, async (db) => {
     const [c] = await db.insert(schema.collections).values({ storeId: sid, ...fields(input) }).returning();
-    await syncChildren(db, c.id, input);
+    await syncChildren(db, sid, c.id, input);
     return c.id;
   });
   revalidatePath("/produk/kategori");
@@ -108,7 +105,7 @@ export async function updateCollection(id: string, input: CollectionInput): Prom
     const [owned] = await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, id)).limit(1);
     if (!owned) return;
     await db.update(schema.collections).set({ ...fields(input), updatedAt: new Date() }).where(eq(schema.collections.id, id));
-    await syncChildren(db, id, input);
+    await syncChildren(db, sid, id, input);
   });
   revalidatePath("/produk/kategori");
   revalidatePath(`/produk/kategori/${id}`);
