@@ -209,7 +209,7 @@ export function SaldoSection({
       <div className="grid gap-5 lg:grid-cols-3">
         {/* LEDGER */}
         <Card className="gap-0 py-0 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-2">
             <div className="flex items-center gap-2 font-semibold">
               <ReceiptText className="size-4 text-muted-foreground" /> Log transaksi
               <span className="text-xs font-normal text-muted-foreground">({num(total)} entri)</span>

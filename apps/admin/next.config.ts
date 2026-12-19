@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
   // `headers()` matches BEFORE the filesystem, so this covers API routes, /public assets and
   // non-HTML responses that a <meta> tag can never reach. (middleware.ts adds the same header to
   // its own redirects/rewrites, which short-circuit before this config is applied.)
+  // Browsers still ask for /favicon.ico on some navigations; the only icon is app/icon.svg, so that
+  // request was a 404 in the console on every such page (production included, measured 2026-12-19).
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/icon.svg" }];
+  },
   async headers() {
     return [
       {

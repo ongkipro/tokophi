@@ -223,7 +223,7 @@ function ItemRow({
 
         <div
           className={[
-            "group flex items-center gap-3 rounded-lg border bg-card px-2.5 py-2 ring-foreground/5 transition-colors hover:bg-muted/40",
+            "group flex items-center gap-3 rounded-lg bg-muted/50 px-2.5 py-2 transition-colors hover:bg-muted",
             isDragging ? "opacity-40" : "",
           ].join(" ")}
         >
@@ -674,7 +674,7 @@ export function NavigasiClient({ menus: initialMenus }: { menus: NavMenu[] }) {
                     className={[
                       "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
                       active
-                        ? "bg-muted ring-1 ring-foreground/10"
+                        ? "bg-primary/10 text-foreground"
                         : "hover:bg-muted/50",
                     ].join(" ")}
                   >

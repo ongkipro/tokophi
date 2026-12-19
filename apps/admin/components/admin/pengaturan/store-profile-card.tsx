@@ -105,7 +105,7 @@ export function StoreProfileCard() {
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="grid gap-5">
+      <CardContent className="grid max-w-2xl gap-5">
         {loading ? (
           <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Memuat…
@@ -115,6 +115,8 @@ export function StoreProfileCard() {
             {/* Branding first: it is the thing a merchant recognises as "my shop", and it lands on
                 every page a shopper sees. `logo_url` had readers in the storefront and no writer
                 anywhere — this form is that missing writer. */}
+            {/* Grouped under short headings (owner 2026-12-19, "Konfigurasi juga": related fields together). */}
+            <h3 className="pt-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Merek</h3>
             <BrandingUpload
               label="Logo toko"
               // The numbers are MEASURED off the storefront, not rounded to something that sounds
@@ -196,6 +198,7 @@ export function StoreProfileCard() {
               <p className="text-xs text-muted-foreground">Muncul sebagai deskripsi toko di hasil pencarian &amp; footer. Kosongkan jika belum.</p>
             </div>
 
+            <h3 className="pt-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Kontak di storefront</h3>
             <div className="grid gap-1.5">
               <Label htmlFor="sp-wa" className="flex items-center gap-1.5">
                 <MessageCircle className="h-3.5 w-3.5" /> No. WhatsApp
@@ -279,18 +282,18 @@ export function StoreProfileCard() {
                 The prefix adornment is what makes that obvious without a paragraph of instructions —
                 and a merchant who pastes the whole URL anyway is handled on save, not scolded. */}
             <div className="grid gap-1.5">
-              <Label className="flex items-center gap-1.5">
-                <Share2 className="h-3.5 w-3.5" /> Media sosial
-              </Label>
+              <h3 className="flex items-center gap-1.5 pt-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                <Share2 aria-hidden className="h-3.5 w-3.5" /> Media sosial
+              </h3>
               <div className="grid gap-2">
                 {SOCIAL_PLATFORMS.map((p) => {
                   const meta = SOCIAL_META[p];
                   return (
-                    <div key={p} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
+                    <div key={p} className="grid gap-1 sm:grid-cols-[5.5rem_1fr] sm:items-center sm:gap-2">
                       <Label htmlFor={`sp-social-${p}`} className="text-sm font-normal text-muted-foreground">
                         {meta.label}
                       </Label>
-                      <div className="flex h-8 items-center rounded-lg border border-input bg-transparent pl-2.5 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-disabled:bg-input/50 has-disabled:opacity-50">
+                      <div className="flex h-9 items-center rounded-md border border-input bg-transparent pl-2.5 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-disabled:bg-input/50 has-disabled:opacity-50">
                         <span className="shrink-0 select-none text-sm text-muted-foreground">{meta.prefix}</span>
                         <Input
                           id={`sp-social-${p}`}
@@ -300,7 +303,7 @@ export function StoreProfileCard() {
                           autoComplete="off"
                           spellCheck={false}
                           disabled={!canWrite}
-                          className="h-8 rounded-none border-0 bg-transparent pl-0 focus-visible:border-0 focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100"
+                          className="h-9 rounded-none border-0 bg-transparent pl-0 focus-visible:border-0 focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100"
                         />
                       </div>
                     </div>

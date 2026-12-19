@@ -79,7 +79,7 @@ export function ProfilClient({ profile }: { profile: Profile }) {
                 <p className="text-xs text-muted-foreground">Mengganti email login perlu konfirmasi kata sandi.</p>
               </div>
             )}
-            <div className="flex justify-end border-t pt-4">
+            <div className="flex justify-end pt-2">
               <Button disabled={pending || !dirty} onClick={save}>{pending ? "Menyimpan…" : "Simpan perubahan"}</Button>
             </div>
           </CardContent>
