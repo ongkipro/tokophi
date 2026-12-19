@@ -23,7 +23,7 @@ export default async function PencairanPage() {
     getRefundSummary(),
   ]);
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Pencairan (Riwayat)" desc="Mode riwayat — tidak ada saldo, pencairan, atau refund platform baru yang dibuat." />
       <Alert variant="warning" data-pencairan-readonly="">
         <Info />

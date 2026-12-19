@@ -140,7 +140,7 @@ export default async function PlatformDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Dashboard" desc="Ringkasan performa seluruh platform" />
 
       {/* KPIs */}

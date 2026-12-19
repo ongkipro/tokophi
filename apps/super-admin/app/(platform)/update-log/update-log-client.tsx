@@ -96,7 +96,7 @@ export function UpdateLogClient() {
   const view = pageSlice(filteredLogs, page, UPDATE_LOG_PAGE_SIZE);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <PageHeader title="Update Log" desc="Riwayat perubahan platform: masalahnya, perbaikannya, dan buktinya.">
         <p className="text-sm text-muted-foreground tabular-nums">
           Terbaru <span className="font-mono font-medium text-foreground">{LATEST.version}</span> · {formatDate(LATEST.date)} ·{" "}

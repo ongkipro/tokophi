@@ -11,7 +11,7 @@ export default async function KodeDaftarPage() {
   if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
   const codes = await listSignupCodes();
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Kode Daftar"
         desc="Kode yang dimasukkan calon seller di halaman daftar memberi potongan sekali untuk tagihan langganan pertamanya (bila diisi) dan mencatat asal mitra/kampanye. Semua toko baru menggunakan pengiriman Mengantar. Kode tidak pernah dihapus — nonaktifkan bila tidak dipakai lagi."

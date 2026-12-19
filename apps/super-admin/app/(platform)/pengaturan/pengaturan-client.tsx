@@ -215,7 +215,7 @@ export function PengaturanClient({
   }
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Pengaturan" desc="Pembayaran langganan, keuangan, dan tim platform. Kurir dan COD ada di menu Pengiriman." />
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
