@@ -1,0 +1,63 @@
+---
+title: "Impor produk dari CSV"
+seoTitle: "Impor Produk Massal dari CSV sebagai Draf di TokoΦ"
+description: "Cara mengimpor banyak produk sekaligus dari file CSV ke Dashboard Seller sebagai draf: format kolom, batas 200 baris, dan perbaikan galat."
+routes: ["/produk"]
+verified: 2026-12-19
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import produkList from "../../../assets/screens/seller-produk-1600.webp";
+
+Fitur **Impor** membantu Anda memasukkan banyak produk sekaligus ke Dashboard Seller tanpa mengisi formulir satu per satu. Setiap baris pada file CSV dibuat menjadi satu produk baru berstatus **Draft** dengan satu varian bawaan.
+
+<Shot src={produkList} alt="Halaman Produk di Dashboard Seller menampilkan tombol Impor di sebelah Tambah Produk." caption="Klik tombol Impor di kanan atas halaman Produk untuk mengunggah file CSV." />
+
+## Yang Anda perlukan
+
+- Login sebagai **Pemilik**, **Admin**, atau **Staf** (`products:write`). Peran **Staf Gudang**, **Advertiser**, dan **Customer Service** tidak memiliki akses impor produk. Lihat [Peran tim](/referensi/peran-tim/).
+- File CSV dengan ukuran maksimal **512 KB** dan isi maksimal **200 produk** (di luar baris judul kolom).
+- Pemisah koma (`,`) atau titik koma (`;`) — Excel dengan setelan regional Indonesia menyimpan dengan `;` dan langsung dikenali otomatis oleh sistem, termasuk file UTF-8 ber-BOM.
+
+## Langkah
+
+<Steps>
+
+1. Buka menu **Produk**, lalu klik tombol **Impor** di sebelah **Tambah Produk**.
+2. Klik **Unduh template** untuk mengambil file contoh (`template-impor-produk.csv`) agar nama kolom persis sesuai ketentuan.
+3. Isi daftar produk Anda di spreadsheet sesuai kolom template (minimal kolom `nama` dan `harga`), lalu simpan sebagai file `.csv`.
+4. Pilih file CSV tersebut di jendela **Impor produk dari CSV**. Dashboard langsung menampilkan pratinjau jumlah baris yang terbaca beserta daftar baris bermasalah bila ada.
+5. Jika masih ada baris yang bermasalah, perbaiki langsung di file CSV Anda lalu pilih ulang file tersebut sampai muncul keterangan siap diimpor.
+6. Klik tombol impor. Semua baris disimpan bersama dalam satu transaksi sebagai **Draft** — jika seluruh baris valid, semuanya masuk sekaligus; jika ada yang gagal, tidak ada baris yang tersimpan setengah.
+7. Buka produk hasil impor untuk menambahkan foto, varian tambahan, atau dimensi paket, lalu ubah statusnya ke **Aktif** agar tampil di toko.
+
+</Steps>
+
+:::note[Batas versi impor CSV]
+- Satu baris menjadi satu produk baru dengan satu varian bawaan dan selalu masuk sebagai **Draft**.
+- Impor CSV **tidak memperbarui** produk yang sudah ada, dan tidak membaca multi-varian maupun foto produk dari file.
+- Kategori pada kolom `kategori` mengisi kategori toko pada organisasi produk (teks maksimal 100 karakter); penempatan halaman kategori mengikuti aturan di [Kategori](/produk/kategori/).
+:::
+
+## Format kolom CSV
+
+Urutan kolom pada template:
+
+| Kolom | Wajib | Aturan |
+|---|---|---|
+| `nama` | Ya | Judul produk, maksimal **70 karakter**, harus mengandung huruf atau angka. |
+| `deskripsi` | Tidak | Deskripsi lengkap produk, maksimal **20.000 karakter**. |
+| `harga` | Ya | Angka bulat **> 0** dan maks 100 miliar (boleh `150000`, `150.000`, atau `Rp 150.000`). **Tanpa koma desimal.** |
+| `harga_coret` | Tidak | Angka bulat; jika diisi, nilainya harus **lebih tinggi dari `harga`**. |
+| `sku` | Tidak | Kode SKU varian bawaan, maksimal **100 karakter**. |
+| `berat_gram` | Tidak | Angka bulat berat dalam gram (`0`–`1.000.000`). |
+| `stok` | Tidak | Angka bulat stok awal (`0`–`1.000.000`). |
+| `kategori` | Tidak | Nama kategori organisasi produk, maksimal **100 karakter**. |
+
+## Kalau ada masalah
+
+- ***"File terlalu besar (maksimal 512 KB)."*** Perkecil file atau pecah menjadi beberapa file CSV maksimal 200 produk per file.
+- ***"Ada tanda kutip (`"`) yang tidak ditutup, sehingga baris setelahnya tidak terbaca."*** Periksa tanda kutip ganda di sel deskripsi atau judul pada aplikasi spreadsheet, lalu simpan ulang sebagai CSV.
+- **Angka harga atau stok ditolak.** Sistem hanya menerima bilangan bulat (atau pemisah ribuan titik seperti `150.000`) dan sengaja menolak angka dengan koma seperti `150,000` atau `150000.50` agar tidak salah baca seribu kali lipat.
+- ***"Nama produk maksimal 70 karakter"*** atau ***"Harga coret harus lebih tinggi dari harga."*** Perbaiki baris sesuai nomor baris yang tertera di jendela pratinjau, simpan file, lalu pilih kembali filenya.

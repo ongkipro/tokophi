@@ -4,7 +4,7 @@ seoTitle: "Cara Mengaktifkan dan Kelola Program Afiliasi Seller"
 description: "Aktifkan program afiliasi toko di Pelanggan → Affiliate, atur komisi standar dan per produk, setujui pendaftar, lalu catat pembayaran komisi."
 routes: ["/affiliate", "/pengaturan"]
 storefrontRoutes: ["/affiliate"]
-verified: 2026-12-09
+verified: 2026-12-19
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -39,7 +39,7 @@ Buka tab **Affiliate** untuk melihat semua pendaftar beserta statusnya (**Menung
 
 <Steps>
 
-1. Untuk pendaftar baru dari `<alamat-toko>/affiliate` yang berstatus **Menunggu persetujuan**, periksa catatan promosi dan rekeningnya, lalu klik **Setujui** atau **Tolak**. Pendaftar yang ditolak tetap bisa Anda setujui di lain waktu.
+1. Untuk pendaftar baru dari `<alamat-toko>/affiliate` yang berstatus **Menunggu persetujuan**, periksa catatan promosi dan rekeningnya, lalu klik **Setujui** atau **Tolak**. Pendaftar yang ditolak tetap bisa Anda setujui di lain waktu. Jika alamat email afiliator tercatat, TokoΦ juga mengirim email pemberitahuan saat pengajuan disetujui atau ditolak.
 2. Untuk mendaftarkan mitra secara langsung, klik **Tambah affiliate**. Isi nama, nomor WhatsApp, email (opsional), kode afiliasi khusus 3–20 huruf/angka (kosongkan agar dibuatkan otomatis), dan data rekening bank atau e-wallet. Afiliator manual langsung berstatus **Aktif**.
 3. Agar afiliator manual bisa memantau komisinya sendiri di **affiliate.tokophi.com**, klik **Undang ke akun** di baris afiliator tersebut, lalu kirimkan link undangannya (berlaku **7 hari** dan sekali pakai).
 4. Gunakan **Salin link** (`https://<alamat-toko>/?ref=<KODE>`) atau **WhatsApp** untuk langsung membagikan link promosi, atau klik **Ubah data** bila perlu memperbarui rekening afiliator.
@@ -68,7 +68,7 @@ Menandai komisi sebagai **Dibayar** bersifat permanen dan tidak bisa dibatalkan.
 
 1. Saring tab **Komisi** ke status **Siap dibayar** dan periksa data rekening afiliator di tab **Affiliate**.
 2. Transfer nominal komisi langsung dari rekening bank atau e-wallet toko Anda (di luar TokoΦ).
-3. Kembali ke tab **Komisi**, klik **Tandai dibayar** pada baris terkait, lalu konfirmasi di jendela yang muncul.
+3. Kembali ke tab **Komisi**, klik **Tandai dibayar** pada baris terkait, lalu konfirmasi di jendela yang muncul. Bila alamat email afiliator tercatat, sistem mengirimkan email pemberitahuan pembayaran tersebut sementara catatan utama tetap berada di **affiliate.tokophi.com**.
 4. Untuk pembukuan bulanan atau pencatatan pajak, klik **Unduh CSV komisi** berdasarkan rentang tanggal pesanan (WIB).
 
 </Steps>

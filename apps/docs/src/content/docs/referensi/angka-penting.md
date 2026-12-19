@@ -2,7 +2,7 @@
 title: Angka penting
 seoTitle: "Angka Penting: Batas Foto, COD, Resi, dan Afiliasi"
 description: "Batas dan angka penting di TokoΦ: ukuran foto 2 MB, jadwal jemput kurir, batas COD, masa tahan komisi afiliasi, dan batas klaim Akun Pembeli."
-verified: 2026-12-09
+verified: 2026-12-19
 ---
 
 ## Akun dan toko
@@ -21,6 +21,9 @@ verified: 2026-12-09
 
 | Ketentuan | Batas / Nilai |
 |---|---|
+| Judul produk | Maksimal 70 karakter (termasuk spasi) |
+| Deskripsi singkat produk | Maksimal 180 karakter |
+| Impor produk CSV | Maksimal 200 produk dan 512 KB per file (masuk sebagai **Draft**) |
 | Ukuran foto & unggahan Files | Maksimal 2 MB per file (JPG, PNG, WebP, SVG; selain SVG dikonversi ke WebP) |
 | Jenis varian | Maksimal 2 jenis opsi per produk (misalnya Warna dan Ukuran) |
 | Berat kosong | Ongkir dihitung dengan asumsi 500 g |

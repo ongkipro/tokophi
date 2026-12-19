@@ -2,8 +2,8 @@
 title: "Ringkasan keuangan dan penghasilan"
 seoTitle: "Laporan Keuangan, Omzet, dan Penghasilan Toko"
 description: "Cara membaca menu Keuangan di Dashboard Seller: omzet 30 hari, perkiraan hasil bersih, ongkir pembeli, penghasilan harian, dan sumber penjualan."
-routes: ["/keuangan", "/keuangan/penghasilan", "/saldo"]
-verified: 2026-12-09
+routes: ["/keuangan", "/keuangan/penghasilan", "/analitik", "/saldo"]
+verified: 2026-12-19
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -39,6 +39,11 @@ Buka **Keuangan → Ringkasan**. Seluruh metrik utama mencakup **30 hari terakhi
 :::note[Pesanan yang masuk hitungan]
 Laporan **Keuangan** hanya menghitung pesanan berstatus **dibayar**. Pesanan Transfer Bank, QRIS, atau Virtual Account yang belum lunas serta pesanan COD yang belum selesai belum masuk hitungan. Pesanan **Batal** dan **Retur** tidak pernah dihitung. Pesanan dicatat pada hari pesanan dibuat, bukan hari saat dibayar.
 :::
+
+## Ringkasan di Beranda dan menu Analitik
+
+- **Grafik Penjualan di Beranda (Dashboard)**: kartu **Grafik Penjualan** juga menampilkan empat angka cepat (**Pesanan**, **Rata-rata pesanan**, **Pengunjung**, dan **Konversi**) yang otomatis mengikuti rentang waktu terpilih.
+- **Analitik produk & kategori terlaris**: di menu **Analitik**, rincian penjualan per produk dan per kategori dihitung dari **harga barang sebelum diskon voucher pesanan**, sehingga tetap mencerminkan kontribusi masing-masing barang meskipun pembeli memakai voucher di keranjang.
 
 ## Mengunduh data untuk pembukuan
 

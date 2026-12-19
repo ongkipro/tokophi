@@ -10,8 +10,8 @@ const { title = data.title, tagline } = data.hero || {};
 const popular = [
   { label: "Resi belum terbit", href: "/faq/#resi-belum-terbit" },
   { label: "Syarat COD", href: "/mulai/pengiriman-dan-cod/#bayar-di-tempat-cod-opsional" },
+  { label: "Impor produk CSV", href: "/produk/impor-csv/" },
   { label: "Pasang AutoLaris", href: "/tampilan/plugin/" },
-  { label: "Program afiliasi", href: "/afiliasi/" },
   { label: "Biaya langganan", href: "/referensi/biaya/" },
 ];
 ---
@@ -80,21 +80,46 @@ const popular = [
     text-wrap: pretty;
   }
   .tp-popular {
-    margin-top: 0.9rem;
+    margin-top: 1rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.15rem 1rem;
+    gap: 0.45rem 0.55rem;
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-3);
   }
+  .tp-popular span { margin-inline-end: 0.15rem; }
   .tp-popular a {
     display: inline-flex;
     align-items: center;
-    min-height: 1.75rem;
+    min-height: 2.25rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--sl-color-bg) 88%, transparent);
     color: var(--sl-color-gray-2);
-    text-underline-offset: 3px;
+    text-decoration: none;
+    font-size: 0.875rem;
   }
-  .tp-popular a:hover { color: var(--sl-color-accent); }
+  .tp-popular a:hover,
+  .tp-popular a:focus-visible {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-accent);
+  }
+  :global([data-theme="dark"]) .tp-popular a:hover,
+  :global([data-theme="dark"]) .tp-popular a:focus-visible {
+    border-color: var(--sl-color-accent-high);
+    color: var(--sl-color-accent-high);
+  }
+  .tp-popular a:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+  @media (max-width: 44.99rem) {
+    .tp-popular a {
+      min-height: 2.5rem;
+      padding: 0.25rem 0.75rem;
+    }
+  }
 </style>
