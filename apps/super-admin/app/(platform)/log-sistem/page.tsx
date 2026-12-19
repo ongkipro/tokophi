@@ -47,7 +47,7 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
   const filtered = Boolean(query.kind || query.storeId || query.q);
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Log Sistem"
         desc="Jejak audit platform: setiap tindakan operator dan peristiwa sistem, terbaru di atas. Tindakan pada satu toko juga tampil di halaman toko tersebut."

@@ -71,7 +71,7 @@ export default async function AnalitikPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Keuangan & Analitik" desc="Pendapatan langganan, GMV, dan status sistem platform." />
 
       {/* finance KPIs */}

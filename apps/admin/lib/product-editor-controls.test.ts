@@ -113,6 +113,8 @@ const FORM_STATE: Record<string, Fate> = {
   poOpen: { local: "dialog open/closed" },
   savedSnapshot: { local: "Task 5.6 unsaved-changes guard — the JSON of the last ACCEPTED payload; `dirty` is derived by comparing `buildInput()` against it, so it is never itself submitted" },
   dragOver: { local: "drag-hover styling on the media grid" },
+  openGroups: { local: "which variant groups (first option value) are expanded in the matrix; display only" },
+  seoOpen: { local: "whether the SEO fields are shown under the search preview; the fields keep their state while hidden" },
 };
 
 const editorCode = () => codeOnly(read(EDITOR));

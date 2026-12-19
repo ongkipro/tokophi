@@ -30,7 +30,7 @@ export default async function AffiliateAccountsPage({ searchParams }: { searchPa
   const { rows, total } = await listAffiliateAccounts(db, q);
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Akun Affiliate"
         desc="Akun yang dipakai affiliate untuk masuk ke area affiliate TokoΦ. Reset kata sandi hanya untuk pemilik akun yang menghubungi kami dari email akunnya; kata sandi baru tampil sekali dan semua sesinya dicabut."

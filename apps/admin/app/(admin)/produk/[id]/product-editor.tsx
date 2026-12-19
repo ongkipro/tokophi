@@ -15,6 +15,8 @@ import {
   Plus,
   Trash2,
   ChevronDown,
+  ChevronRight,
+  Pencil,
   X,
   MoreHorizontal,
   Tags,
@@ -32,7 +34,7 @@ import { useCatalogAutoFill } from "./use-catalog-autofill";
 import { ArchiveProductButton } from "./archive-product";
 import { ProductEditorDialogs } from "./product-editor-dialogs";
 
-import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
@@ -106,6 +108,8 @@ function cartesian(valueLists: string[][]): string[][] {
   return valueLists.reduce<string[][]>((acc, vals) => acc.flatMap((combo) => vals.map((v) => [...combo, v])), [[]]);
 }
 const comboKeyOf = (combo: string[]) => combo.join(" / ");
+// A property row in the right rail: label left, control right.
+const RAIL_ROW = "grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3";
 
 
 export function ProductEditor({ product, categoryOptions = [] }: { product?: Product; categoryOptions?: string[] }) {
@@ -156,6 +160,10 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const [valueDrafts, setValueDrafts] = React.useState<string[]>([]); // per-option "type new value" input
   const [bulkPrice, setBulkPrice] = React.useState("");
   const [bulkStock, setBulkStock] = React.useState("");
+  // Variant groups (first option value) the seller has opened, and the SEO fields: both start
+  // closed so a product with a dozen variants is a short screen.
+  const [openGroups, setOpenGroups] = React.useState<string[]>([]);
+  const [seoOpen, setSeoOpen] = React.useState(false);
   const loaded = React.useMemo(() => loadedStock(product), [product]); // O-04, lib/loaded-stock.ts
   // per-combo overrides keyed by "val1 / val2" → { price, stock, sku }
   const [variantMap, setVariantMap] = React.useState<Record<string, { price: string; stock: string; sku: string }>>(() => {
@@ -501,6 +509,36 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
   const useVariantRows = hasVariants && parsedOptions.length > 0 && combos.length > 0;
   const variantAt = (key: string) => variantMap[key] ?? { price, stock: "0", sku: "" };
   const comboKeys = combos.map(comboKeyOf);
+  const variantStockTotal = comboKeys.reduce((n, k) => n + (Number(variantAt(k).stock) || 0), 0);
+  // With two options the matrix is shown grouped by the first one (per colour, say), each group
+  // closed until opened. One option stays a flat list: there is nothing to group by.
+  const variantGroups = parsedOptions.length >= 2
+    ? parsedOptions[0].values.map((g) => ({ name: g, rows: combos.filter((c) => c[0] === g) }))
+    : [];
+  const variantRow = (c: string[], label: string, nested: boolean) => {
+    const key = comboKeyOf(c);
+    const row = variantAt(key);
+    return (
+      <TableRow key={key}>
+        <TableCell className={`truncate font-medium ${nested ? "pl-9" : ""}`} title={key}>{label}</TableCell>
+        <TableCell>
+          <Input aria-label={`SKU ${key}`} value={row.sku} onChange={(e) => setVariantField(key, "sku", e.target.value)} placeholder="SKU" className="h-8" />
+        </TableCell>
+        <TableCell>
+          <div className="relative">
+            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
+            <Input aria-label={`Harga ${key}`} inputMode="numeric" value={row.price} onChange={(e) => setVariantField(key, "price", e.target.value.replace(/[^\d]/g, ""))} className="h-8 pl-8 tabular-nums" />
+          </div>
+        </TableCell>
+        <TableCell>
+          <Input aria-label={`Stok ${key}`} inputMode="numeric" value={row.stock} onChange={(e) => setVariantField(key, "stock", e.target.value.replace(/[^\d]/g, ""))} className="h-8 tabular-nums" />
+        </TableCell>
+      </TableRow>
+    );
+  };
+  const allGroupsOpen = variantGroups.length > 0 && variantGroups.every((g) => openGroups.includes(g.name));
+  const toggleGroup = (g: string) =>
+    setOpenGroups((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]));
   const activeStockKey = useVariantRows
     ? (comboKeys.includes(stockComboKey) ? stockComboKey : comboKeys[0])
     : "";
@@ -665,84 +703,16 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* MAIN */}
         <div className="flex flex-col gap-5 lg:col-span-2">
-          {/* Judul + Deskripsi */}
-          <Card>
-            <CardContent className="flex flex-col gap-4">
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="p-judul">Judul</Label>
-                  <span className={`text-xs tabular-nums ${counterClass(name.length, PRODUCT_TITLE_MAX)}`}>
-                    {num(name.length)}/{PRODUCT_TITLE_MAX}
-                  </span>
-                </div>
-                <Input
-                  id="p-judul"
-                  value={name}
-                  maxLength={titleMax}
-                  onChange={(e) => { setName(e.target.value); runAutoFill(e.target.value, category, description); }}
-                  placeholder="Contoh: Kaos Polos Premium Cotton"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Nama yang tampil di kartu &amp; halaman produk. Untuk kata kunci pencarian yang panjang,
-                  isi <span className="font-medium">Judul SEO</span> di bagian SEO — biar halaman tetap rapi.
-                </p>
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="p-short-desc">Deskripsi Singkat</Label>
-                  <span className={`text-xs tabular-nums ${counterClass(shortDescription.length, PRODUCT_SHORT_DESC_MAX)}`}>
-                    {num(shortDescription.length)}/{PRODUCT_SHORT_DESC_MAX}
-                  </span>
-                </div>
-                <Textarea
-                  id="p-short-desc"
-                  value={shortDescription}
-                  maxLength={shortMax}
-                  onChange={(e) => setShortDescription(e.target.value)}
-                  placeholder="Satu kalimat pemikat — tampil di dekat harga."
-                  className="min-h-16"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Hook singkat di dekat harga (di atas lipatan). Deskripsi lengkap tetap tampil di bawah tombol beli.
-                </p>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="p-desc">Deskripsi</Label>
-                {/* REMOVED: a five-button formatting toolbar (Tebal · Miring · Daftar · Tautan ·
-                    Gambar). Every one was a <Button> with an aria-label, a hover state and NO
-                    onClick — five controls a merchant could click all day for nothing. And there
-                    was nothing to wire them to in either direction: this is a plain <Textarea>, not
-                    a rich-text editor, and the storefront PDP renders `product.description` as TEXT
-                    (split on blank lines into <p class="whitespace-pre-line">, never `set:html`), so
-                    markup a toolbar inserted would be published to shoppers verbatim. Same call as
-                    the "Video produk" card below: nothing is scheduled, so a "segera hadir"
-                    placeholder would be the same promise in a quieter font. Bring the toolbar back
-                    in the commit that brings a formatting pipeline. */}
-                <Textarea
-                  id="p-desc"
-                  value={description}
-                  onChange={(e) => { setDescription(e.target.value); runAutoFill(name, category, e.target.value); }}
-                  placeholder="Ceritakan keunggulan produk ini…"
-                  className="min-h-40"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Media */}
           <Card>
-            <CardHeader>
-              <CardTitle>Media</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <p className="text-xs text-muted-foreground">Maks <span className="font-medium text-foreground">2MB</span> per gambar · otomatis dikonversi ke WebP.</p>
+            <CardContent className="flex flex-col gap-3">
               {/* Image grid */}
               {isEdit ? (
                 <div
                   onDragOver={(e) => { e.preventDefault(); if (canMedia) setDragOver(true); }}
                   onDragLeave={() => setDragOver(false)}
                   onDrop={(e) => { e.preventDefault(); setDragOver(false); if (canMedia) onDropFiles(e.dataTransfer.files); }}
-                  className={`grid grid-cols-4 gap-3 rounded-lg transition-colors sm:grid-cols-5 ${dragOver ? "bg-primary/5 ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+                  className={`grid grid-cols-4 gap-3 rounded-lg transition-colors sm:grid-cols-6 ${dragOver ? "bg-primary/5 ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
                 >
                   {(product!.media ?? []).map((m, i) => (
                     <div key={m.id} className="group relative aspect-square overflow-hidden rounded-lg border bg-muted">
@@ -824,6 +794,64 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
             </CardContent>
           </Card>
 
+          {/* Judul + Deskripsi */}
+          <Card>
+            <CardContent className="flex flex-col gap-4">
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="p-judul" className="text-muted-foreground">Judul produk</Label>
+                  <span className={`text-xs tabular-nums ${counterClass(name.length, PRODUCT_TITLE_MAX)}`}>
+                    {num(name.length)}/{PRODUCT_TITLE_MAX}
+                  </span>
+                </div>
+                <Input
+                  id="p-judul"
+                  value={name}
+                  maxLength={titleMax}
+                  onChange={(e) => { setName(e.target.value); runAutoFill(e.target.value, category, description); }}
+                  placeholder="Contoh: Kaos Polos Premium Cotton"
+                  className="h-auto rounded-none border-0 border-b border-transparent bg-transparent px-0 py-1 text-2xl font-semibold tracking-tight shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-2xl dark:bg-transparent"
+                />
+              </div>
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="p-short-desc">Deskripsi Singkat</Label>
+                  <span className={`text-xs tabular-nums ${counterClass(shortDescription.length, PRODUCT_SHORT_DESC_MAX)}`}>
+                    {num(shortDescription.length)}/{PRODUCT_SHORT_DESC_MAX}
+                  </span>
+                </div>
+                <Textarea
+                  id="p-short-desc"
+                  value={shortDescription}
+                  maxLength={shortMax}
+                  onChange={(e) => setShortDescription(e.target.value)}
+                  placeholder="Satu kalimat pemikat, tampil di dekat harga."
+                  className="min-h-16"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="p-desc">Deskripsi</Label>
+                {/* REMOVED: a five-button formatting toolbar (Tebal · Miring · Daftar · Tautan ·
+                    Gambar). Every one was a <Button> with an aria-label, a hover state and NO
+                    onClick — five controls a merchant could click all day for nothing. And there
+                    was nothing to wire them to in either direction: this is a plain <Textarea>, not
+                    a rich-text editor, and the storefront PDP renders `product.description` as TEXT
+                    (split on blank lines into <p class="whitespace-pre-line">, never `set:html`), so
+                    markup a toolbar inserted would be published to shoppers verbatim. Same call as
+                    the "Video produk" card below: nothing is scheduled, so a "segera hadir"
+                    placeholder would be the same promise in a quieter font. Bring the toolbar back
+                    in the commit that brings a formatting pipeline. */}
+                <Textarea
+                  id="p-desc"
+                  value={description}
+                  onChange={(e) => { setDescription(e.target.value); runAutoFill(name, category, e.target.value); }}
+                  placeholder="Ceritakan keunggulan produk ini…"
+                  className="min-h-40"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Harga */}
           <Card>
             <CardHeader>
@@ -831,7 +859,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-3">
-                <div className="grid gap-2">
+                <div className="grid content-start gap-2">
                   <Label htmlFor="p-harga">Harga</Label>
                   <div className="relative">
                     <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
@@ -854,7 +882,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                     </p>
                   )}
                 </div>
-                <div className="grid gap-2">
+                <div className="grid content-start gap-2">
                   <Label htmlFor="p-coret">Harga coret</Label>
                   <div className="relative">
                     <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
@@ -870,7 +898,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                     />
                   </div>
                 </div>
-                <div className="grid gap-2">
+                <div className="grid content-start gap-2">
                   <Label htmlFor="p-biaya">Biaya per item</Label>
                   <div className="relative">
                     <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
@@ -917,13 +945,39 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   to stay live and editable anyway — a merchant retyping a SKU on a product with
                   variants was typing into nothing. Disabled with a title naming where the value
                   actually lives (the repo's convention for a control that cannot act right now),
-                  never hidden: the saved values still have to be readable. */}
+                  and since 2026-12-19 replaced by a read-only summary: total stock, variant count, and the
+                  saved product-level SKU / barcode as text when there is one, so they stay readable. */}
               {useVariantRows && (
                 <p className="text-xs text-muted-foreground">
                   Produk ini punya varian, jadi SKU, barcode &amp; stok diatur per varian di kartu{" "}
                   <span className="font-medium text-foreground">Varian</span>.
                 </p>
               )}
+              {useVariantRows && (
+                <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Total stok</dt>
+                    <dd className="font-medium tabular-nums">{num(variantStockTotal)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Varian</dt>
+                    <dd className="font-medium tabular-nums">{num(combos.length)}</dd>
+                  </div>
+                  {sku && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">SKU produk</dt>
+                      <dd className="font-medium">{sku}</dd>
+                    </div>
+                  )}
+                  {barcode && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Barcode</dt>
+                      <dd className="font-medium">{barcode}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+              {!useVariantRows && (<>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor="p-sku">SKU</Label>
@@ -966,6 +1020,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   </p>
                 )}
               </div>
+              </>)}
             </CardContent>
           </Card>
 
@@ -985,8 +1040,8 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   {/* option types (locked to 2) — chip values, TikTok Shop / Shopee-style */}
                   <div className="flex flex-col gap-3">
                     {options.map((opt, i) => (
-                      <div key={i} className="flex flex-col gap-3 rounded-lg border p-3">
-                        <div className="flex items-end gap-3">
+                      <div key={i} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
+                        <div className="flex items-end gap-1">
                           <div className="grid flex-1 gap-1.5">
                             <Label className="text-xs text-muted-foreground">Jenis varian {i + 1}</Label>
                             <Input value={opt.name} onChange={(e) => setOptionName(i, e.target.value)} placeholder={i === 0 ? "mis. Warna" : "mis. Ukuran"} />
@@ -995,9 +1050,9 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                             <Trash2 className="size-4" />
                           </Button>
                         </div>
-                        <div className="grid gap-1.5">
+                        <div className="grid content-start gap-1.5">
                           <Label className="text-xs text-muted-foreground">Nilai</Label>
-                          <div className="flex flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1.5">
+                          <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1">
                             {opt.values.map((v) => (
                               <Badge key={v} variant="secondary" className="gap-1 pr-1">
                                 {v}
@@ -1050,8 +1105,14 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                       one, a 390px phone squeezed SKU and Harga to ~25px ("S", "Rp") instead of letting
                       this box scroll sideways. */}
                   {combos.length > 0 ? (
-                    <div className="overflow-x-auto rounded-lg border">
-                      <Table>
+                    <div className="overflow-hidden rounded-lg border" data-variant-table>
+                      <Table className="min-w-[30rem] table-fixed">
+                        <colgroup>
+                          <col />
+                          <col className="w-36" />
+                          <col className="w-40" />
+                          <col className="w-24" />
+                        </colgroup>
                         <TableHeader>
                           <TableRow>
                             <TableHead>Varian</TableHead>
@@ -1061,31 +1122,54 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {combos.map((c) => {
-                            const key = comboKeyOf(c);
-                            const row = variantAt(key);
-                            return (
-                              <TableRow key={key}>
-                                <TableCell className="font-medium whitespace-nowrap">{key}</TableCell>
-                                <TableCell>
-                                  <Input value={row.sku} onChange={(e) => setVariantField(key, "sku", e.target.value)} placeholder="SKU" className="min-w-24 max-w-32" />
-                                </TableCell>
-                                <TableCell>
-                                  <div className="relative min-w-28 max-w-36">
-                                    <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-                                    <Input inputMode="numeric" value={row.price} onChange={(e) => setVariantField(key, "price", e.target.value.replace(/[^\d]/g, ""))} className="pl-8 tabular-nums" />
-                                  </div>
-                                </TableCell>
-                                <TableCell>
-                                  <Input inputMode="numeric" value={row.stock} onChange={(e) => setVariantField(key, "stock", e.target.value.replace(/[^\d]/g, ""))} className="min-w-16 max-w-24 tabular-nums" />
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
+                          {variantGroups.length > 0
+                            ? variantGroups.map((g) => {
+                                const open = openGroups.includes(g.name);
+                                const prices = g.rows.map((c) => toNum(variantAt(comboKeyOf(c)).price));
+                                const lo = Math.min(...prices);
+                                const hi = Math.max(...prices);
+                                const stock = g.rows.reduce((n, c) => n + (Number(variantAt(comboKeyOf(c)).stock) || 0), 0);
+                                return (
+                                  <React.Fragment key={g.name}>
+                                    <TableRow data-variant-group={g.name} className="bg-muted/30">
+                                      <TableCell colSpan={2}>
+                                        <button
+                                          type="button"
+                                          aria-expanded={open}
+                                          onClick={() => toggleGroup(g.name)}
+                                          className="flex w-full items-center gap-2 rounded-sm text-left font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                        >
+                                          <ChevronRight className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} />
+                                          <span className="truncate">{g.name}</span>
+                                          <span className="shrink-0 text-xs font-normal text-muted-foreground">{g.rows.length} varian</span>
+                                        </button>
+                                      </TableCell>
+                                      <TableCell className="text-muted-foreground tabular-nums">
+                                        {lo === hi ? IDR(lo) : `${IDR(lo)} – ${IDR(hi)}`}
+                                      </TableCell>
+                                      <TableCell className="text-muted-foreground tabular-nums">{num(stock)}</TableCell>
+                                    </TableRow>
+                                    {open && g.rows.map((c) => variantRow(c, c.slice(1).join(" / "), true))}
+                                  </React.Fragment>
+                                );
+                              })
+                            : combos.map((c) => variantRow(c, comboKeyOf(c), false))}
                         </TableBody>
                       </Table>
-                      <div className="border-t px-3 py-2 text-xs text-muted-foreground">
-                        {combos.length} varian dari {parsedOptions.length} opsi
+                      <div className="flex items-center justify-between gap-3 border-t px-3 py-2 text-xs text-muted-foreground">
+                        <span>
+                          {combos.length} varian dari {parsedOptions.length} opsi · total stok{" "}
+                          <span className="tabular-nums">{num(variantStockTotal)}</span>
+                        </span>
+                        {variantGroups.length > 0 && (
+                          <button
+                            type="button"
+                            className="font-medium text-foreground underline-offset-4 hover:underline"
+                            onClick={() => setOpenGroups(allGroupsOpen ? [] : variantGroups.map((g) => g.name))}
+                          >
+                            {allGroupsOpen ? "Tutup semua" : "Buka semua"}
+                          </button>
+                        )}
                       </div>
                     </div>
                   ) : (
@@ -1147,9 +1231,27 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
           {/* SEO */}
           <Card>
             <CardHeader>
-              <CardTitle>Pratinjau mesin pencari</CardTitle>
+              <CardTitle>Tampilan di mesin pencari</CardTitle>
+              <CardAction>
+                <Button type="button" variant="ghost" size="sm" aria-expanded={seoOpen} aria-controls="seo-fields" onClick={() => setSeoOpen((v) => !v)}>
+                  {seoOpen ? "Tutup" : <><Pencil /> Ubah</>}
+                </Button>
+              </CardAction>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
+              <div className="max-w-2xl">
+                <p className="truncate text-xs text-muted-foreground">
+                  {seoUrl}
+                </p>
+                <p className="mt-1 truncate text-base text-primary">
+                  {seoTitleText}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+                  {seoDescText}
+                </p>
+              </div>
+              {seoOpen && (
+              <div id="seo-fields" className="flex flex-col gap-4 border-t pt-4">
               <div className="grid gap-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="seo-title">Judul SEO</Label>
@@ -1199,18 +1301,8 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   />
                 </div>
               </div>
-
-              <div className="max-w-2xl rounded-lg border bg-muted/30 p-3">
-                <p className="truncate text-xs text-success">
-                  {seoUrl}
-                </p>
-                <p className="mt-0.5 truncate text-sm text-primary">
-                  {seoTitleText}
-                </p>
-                <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                  {seoDescText}
-                </p>
               </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -1219,10 +1311,12 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
         <div className="flex flex-col gap-5 lg:col-span-1">
           {/* Status */}
           <Card>
-            <CardHeader>
-              <CardTitle>Status</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+            <CardContent className="flex flex-col gap-5">
+              <div className="flex flex-col gap-2">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <span aria-hidden className={`size-2 rounded-full ${status === "active" ? "bg-success" : "bg-muted-foreground/50"}`} />
+                {status === "active" ? "Aktif, tampil di toko" : "Draft, tidak tampil di toko"}
+              </p>
               <div className="flex items-center gap-1 rounded-lg border bg-background p-0.5">
                 <Button
                   variant={status === "active" ? "secondary" : "ghost"}
@@ -1243,13 +1337,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   Draft
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {status === "active"
-                  ? "Produk aktif tampil di toko"
-                  : "Draft — tidak tampil"}
-              </p>
-            </CardContent>
-          </Card>
+              </div>
 
           {/* REMOVED: the whole "Saluran penjualan" card and its "Toko Online" Switch — the sibling
               of the one removed from `collection-editor.tsx` in #289, deliberately left for this
@@ -1263,14 +1351,10 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               consults is the speculative schema Task 5.2 forbids. `status` (Aktif/Draft) is the
               control that already answers "is this product sellable", and it persists. */}
 
-          {/* Organisasi */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Organisasi</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="product-category">Kategori toko</Label>
+          {/* Organisasi: label on the left, value on the right, like a property list */}
+              <div className="flex flex-col gap-3 border-t pt-5">
+              <div className={RAIL_ROW}>
+                <Label htmlFor="product-category">Kategori</Label>
                 <Input
                   id="product-category"
                   list="product-category-options"
@@ -1283,6 +1367,26 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   {categoryOptions.map((c) => <option key={c} value={c} />)}
                 </datalist>
               </div>
+              <div className={RAIL_ROW}>
+                <Label htmlFor="p-tipe">Tipe</Label>
+                <Input
+                  id="p-tipe"
+                  value={productType}
+                  onChange={(e) => setProductType(e.target.value)}
+                  placeholder="Contoh: Kaos"
+                />
+              </div>
+              <div className={RAIL_ROW}>
+                <Label htmlFor="p-vendor">Vendor</Label>
+                <Input
+                  id="p-vendor"
+                  value={vendor}
+                  onChange={(e) => setVendor(e.target.value)}
+                  placeholder="Nama vendor"
+                />
+              </div>
+              </div>
+              <div className="flex flex-col gap-4 border-t pt-5">
               <GoogleCategoryField
                 value={gcatId}
                 path={gcatPath}
@@ -1296,8 +1400,8 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
               {/* Feed attributes (ADR 0011 Phase 2). Optional overrides — kondisi = Baru and warna/ukuran come
                   from variants; gender and usia are emitted ONLY when set here (product-feed.ts never
                   invents them), so the empty state reads "Pilih", never a value nobody chose. */}
-              <div className="grid gap-3 rounded-lg border bg-muted/20 p-3">
-                <p className="text-xs font-medium text-muted-foreground">Atribut katalog <span className="font-normal">(Google/Meta — opsional; juga tampil di tab Spesifikasi halaman produk)</span></p>
+              <div className="grid gap-3">
+                <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Atribut katalog</span> · opsional, untuk Google/Meta dan tab Spesifikasi</p>
                 {showApparel ? (
                 <div className="grid grid-cols-2 gap-3">
                   <div className="grid gap-1.5">
@@ -1337,24 +1441,6 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                 <p className="text-xs text-muted-foreground">Warna &amp; ukuran diambil otomatis dari varian · brand dari toko · kondisi = Baru.</p>
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="p-tipe">Tipe produk</Label>
-                <Input
-                  id="p-tipe"
-                  value={productType}
-                  onChange={(e) => setProductType(e.target.value)}
-                  placeholder="Contoh: Kaos"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="p-vendor">Vendor</Label>
-                <Input
-                  id="p-vendor"
-                  value={vendor}
-                  onChange={(e) => setVendor(e.target.value)}
-                  placeholder="Nama vendor"
-                />
-              </div>
               {/* REMOVED: a "Tag" input ("Pisahkan dengan koma") and the three chips under it
                   (terlaris · baru · promo). `products` has NO tags column — the only `tags` in the
                   schema is `customers.tags` (CRM) — `buildInput()` never carried the value, and
@@ -1372,6 +1458,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
                   each look finished. `products.badge` + `products.bestseller` DO exist and DO reach the
                   storefront ribbon, but they are single-valued and no editor exposes them; wiring
                   those is its own piece of work, not a rename of this box. */}
+              </div>
             </CardContent>
           </Card>
 

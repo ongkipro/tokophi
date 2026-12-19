@@ -26,7 +26,7 @@ Di akhir langkah ini produk pertama Anda tampil di toko dengan foto, harga, dan 
 <Steps>
 
 1. Buka **Produk**, lalu klik **Tambah Produk** (jika ingin memasukkan banyak produk sekaligus dari spreadsheet, gunakan tombol **Impor** — lihat [Impor produk dari CSV](/produk/impor-csv/)).
-2. Isi **Judul** (maksimal **70 karakter** termasuk spasi). Hanya kolom ini yang wajib. Lalu isi **Deskripsi Singkat** (maksimal **180 karakter**, satu kalimat yang tampil di dekat harga) dan **Deskripsi**.
+2. Isi **Judul produk** (maksimal **70 karakter** termasuk spasi). Hanya kolom ini yang wajib. Lalu isi **Deskripsi Singkat** (maksimal **180 karakter**, satu kalimat yang tampil di dekat harga) dan **Deskripsi**.
 3. Di bagian **Harga** isi **Harga**. **Harga coret** boleh diisi untuk menampilkan harga sebelum diskon. **Biaya per item** hanya terlihat oleh Anda dan dipakai untuk menghitung margin.
 4. Di bagian **Inventaris** isi **SKU** dan **Kuantitas** (stok).
 5. Kalau produk punya pilihan warna atau ukuran, nyalakan **Produk ini memiliki varian**. Isi jenisnya (misalnya `Warna`), lalu ketik tiap nilai dan tekan Enter. Anda bisa menambah satu jenis lagi lewat **Tambah jenis varian**, maksimal 2 jenis. Isi harga dan stok per varian, atau pakai **Harga semua** / **Stok semua** lalu klik **Terapkan ke semua**.
@@ -37,7 +37,7 @@ Di akhir langkah ini produk pertama Anda tampil di toko dengan foto, harga, dan 
 
 </Steps>
 
-<Shot src={editor} alt="Editor produk TokoΦ: Judul, Deskripsi, Media dengan foto utama, Harga, serta kartu Status Aktif/Draft di samping." caption="Editor produk. Status Aktif ada di kanan atas, tombol Simpan di pojok kanan." />
+<Shot src={editor} alt="Editor produk TokoΦ: Media dengan foto utama, Judul produk, Deskripsi, Harga, serta status Aktif/Draft di panel kanan." caption="Editor produk. Status Aktif ada di kanan atas, tombol Simpan di pojok kanan." />
 
 :::caution[Penting]
 Isi berat dengan berat asli barang. Kalau dikosongkan, ongkir dihitung dengan asumsi 500 g dan bisa salah, dan daftar produk menandai produk itu dengan **Berat belum diisi**. Kurir juga menghitung berat volumetrik (P × L × T ÷ 6.000), dan yang dipakai adalah angka yang lebih besar. Paket yang besar tapi ringan tetap perlu diisi ukurannya.
@@ -49,7 +49,7 @@ Foto baru bisa ditambahkan setelah produk disimpan sekali. Ini memang begitu, bu
 
 ### Tampilkan di halaman kategori
 
-Pilihan **Kategori** di kartu **Organisasi** editor produk tidak memasukkan produk ke halaman kategori di toko. Untuk menampilkan produk di halaman kategori:
+Pilihan **Kategori** di panel kanan editor produk tidak memasukkan produk ke halaman kategori di toko. Untuk menampilkan produk di halaman kategori:
 
 <Steps>
 
@@ -63,6 +63,6 @@ Jenis **Otomatis** mengisi kategori dari kondisi, misalnya semua produk di bawah
 
 ## Kalau ada masalah
 
-- *"Nama produk wajib diisi"*: isi **Judul**.
+- *"Nama produk wajib diisi"*: isi **Judul produk**.
 - *"…melebihi 2MB"*: perkecil foto sebelum diunggah.
 - Produk tidak muncul di toko: pastikan statusnya **Aktif**. Kalau yang dicari adalah halaman kategori, pastikan kategori berstatus terbit dan produk sudah termasuk di dalamnya lewat **Produk → Kategori** (dipilih pada kategori **Manual** atau cocok dengan kondisi kategori **Otomatis**).

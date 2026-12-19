@@ -14,7 +14,7 @@ export default async function TiketPage() {
 
   const tickets = await getAllTickets();
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Tiket Support" desc="Semua tiket bantuan dari merchant. Balas & tutup di sini." />
       <TiketClient tickets={tickets} />
     </div>

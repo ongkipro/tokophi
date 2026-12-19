@@ -217,7 +217,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   ];
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       {/* top bar */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Menu, Bell, Sun, Moon, ChevronDown, Check, ExternalLink, LogOut, User, CreditCard, ShieldCheck, Wallet, Store } from "lucide-react";
 import type { SearchItem } from "@/lib/data/search";
 import type { TopbarData } from "@/lib/data/topbar";
+import type { SubscriptionBadge } from "@/lib/subscription-badge";
 import { IDR, initials } from "@tokophi/lib/format";
 import { Button } from "@tokophi/ui/button";
 import { ThemeToggle, useThemeToggle } from "@tokophi/ui/admin/theme-toggle";
@@ -40,6 +41,30 @@ const HIT = "relative after:absolute after:-inset-1";
  * one historic figure, never "Dalam proses" (that pending money can no longer settle), and renders
  * only for a store that has ledger rows at all (the layout passes `balance` only then).
  */
+const SUB_DOT: Record<SubscriptionBadge["tone"], string> = {
+  success: "bg-success", warning: "bg-warning", destructive: "bg-destructive", primary: "bg-primary",
+};
+
+/** Subscription state, one tap from Akun → Langganan. The word carries the state; the dot repeats it.
+ *  From md up only: on a phone this bar has no room, and the billing banner already covers the
+ *  states that need action. */
+function SubscriptionChip({ sub }: { sub: SubscriptionBadge }) {
+  const days = sub.days === null ? "" : ` · ${sub.days} hari`;
+  return (
+    <Button
+      variant="ghost"
+      nativeButton={false}
+      render={<Link href="/akun/langganan" />}
+      className="hidden shrink-0 gap-2 px-2 text-sm font-normal md:flex"
+      aria-label={`Langganan: ${sub.label}${sub.days === null ? "" : `, ${sub.days} hari lagi`}. Buka langganan`}
+    >
+      <span aria-hidden className={`size-2 rounded-full ${SUB_DOT[sub.tone]}`} />
+      <span className="font-medium">{sub.label}</span>
+      {days && <span className="text-muted-foreground tabular-nums max-lg:hidden">{days.slice(3)}</span>}
+    </Button>
+  );
+}
+
 function SaldoChip({ balance }: { balance: TopbarData["balance"] }) {
   return (
     // Was `hidden … sm:flex` — so below 640px a seller could not see their own money at all, on the
@@ -73,6 +98,7 @@ export function Topbar({
   storefrontHost,
   searchIndex = [],
   balance,
+  subscription,
   notifs = [],
   navCounts,
   stores = [],
@@ -84,6 +110,8 @@ export function Topbar({
   storefrontHost?: string;
   searchIndex?: SearchItem[];
   balance?: TopbarData["balance"];
+  /** The subscription chip (label, days left, tone), computed by the layout from the bill. */
+  subscription?: SubscriptionBadge | null;
   notifs?: TopbarData["notifs"];
   /** Live nav badge counts — this is a client component, so the layout fetches and hands them in. */
   navCounts?: NavCounts;
@@ -234,6 +262,7 @@ export function Topbar({
       <CommandPalette index={searchIndex} />
 
       <div className="ml-auto flex items-center gap-1">
+        {subscription && <SubscriptionChip sub={subscription} />}
         {balance?.hasHistory && <SaldoChip balance={balance} />}
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
         <ThemeToggle className="hidden sm:inline-flex" />
