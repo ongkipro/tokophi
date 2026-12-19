@@ -7152,3 +7152,9 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Checks after merging main:** vitest 2,436 passed (523 skipped); `tsc` clean; eslint 0 errors. Palette guard proven red with `bg-emerald-500` injected.
 - **Main session viewed:** dashboard and Toko Per tahap at 1440.
 - **Not cleaned:** `/pengaturan` main form, `/toko/[id]`, `/analitik`, `/pelacakan`, `/affiliate` (F7). Dark theme and widths between 390 and 1440 not checked.
+
+### [2026-12-19 14:45 UTC] — UI-BOARD library gaps from lanes P1/P4/P5 · Main Session
+- **Why:** two lanes reported the same gaps and worked around them with `className` overrides: `DistributionBar` legend rows were 36 px on phones and had no per-segment icon or column control; `Widget` truncated its title at 390 px when an action sat beside it ("Status t…").
+- **Changed:** `packages/ui/src/components/admin/distribution-bar.tsx` (rows `min-h-11` on phones, `sm:min-h-9` up; `Segment.icon?`; `columns?: 1 | 2`); `widget.tsx` (header wraps, title `text-balance` instead of `truncate`, the action drops below the title when there is no room); `ui-board.test.tsx` +2 tests, each proven red (`truncate` put back; `min-h-9` put back).
+- **Browser (throwaway seeded database):** Seller `/` and Super Admin `/` and `/paket` at 1440 and 390: no widget title clipped, the Seller "Pesanan Terbaru" action moves below its title at 390, 0 console errors, no horizontal overflow. Seller dashboard at 390 viewed.
+- **Checks:** vitest 2,438 passed (523 skipped); `tsc` clean (Seller, Super Admin); `check:affiliate` 0 errors.
