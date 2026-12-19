@@ -8,6 +8,7 @@ import { DistributionBar } from "./components/admin/distribution-bar";
 import { StatusCell } from "./components/admin/status-cell";
 import { STATUS_TONE_NAMES, STATUS_TONES } from "./components/admin/status-tones";
 import { ViewSwitch } from "./components/admin/view-switch";
+import { Widget } from "./components/admin/widget";
 import { Card } from "./components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./components/ui/table";
 
@@ -75,6 +76,20 @@ describe("board patterns", () => {
     const out = html(<DistributionBar segments={segs.map((s) => ({ ...s, value: 0 }))} emptyLabel="Belum ada pesanan" />);
     expect(out).toContain("Belum ada pesanan");
     expect(out).not.toContain("<ul");
+  });
+  it("DistributionBar: phone rows are 44 px; columns={1} keeps one column; a segment may bring its own icon", () => {
+    const Star = (p: { className?: string }) => <svg data-icon="star" className={p.className} />;
+    const out = html(<DistributionBar segments={[{ ...segs[0], icon: Star }, segs[1]]} columns={1} />);
+    expect(out).toMatch(/min-h-11[^"]*sm:min-h-9/);
+    expect(out).not.toContain("sm:grid-cols-2");
+    expect(out).toContain('data-icon="star"');
+    expect(html(<DistributionBar segments={segs} />)).toContain("sm:grid-cols-2");
+  });
+  it("Widget: the title wraps instead of truncating, so an action never cuts it off", () => {
+    const out = html(<Widget id="w" title="Status toko yang Anda ikuti" action={<a href="/x">Lihat</a>}>x</Widget>);
+    expect(out).toContain("Status toko yang Anda ikuti");
+    expect(out).not.toMatch(/<h2[^>]*truncate/);
+    expect(out).toMatch(/<header[^>]*flex-wrap/);
   });
   it("BoardGroup is a native details element, open by default, with count and total", () => {
     const out = html(<BoardGroup tone="warn" title="Perlu dikirim" count={25} summary="Rp 9.048.000">rows</BoardGroup>);
