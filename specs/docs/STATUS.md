@@ -1,6 +1,6 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
-> **2026-12-19 18:30 UTC — UI-BOARD F7 part 2 on branch `feat/ui-board-f7-part2`** (not merged): no list table overflows at 390–1440 on Seller or Super Admin; `npm run test:db` 335 files, 2,971 tests passed. The same branch carries the phone front doors (Affiliate, Akun, Seller, Super Admin login), re-conceived as direction A "brand band + sheet" (owner-picked): one screen tall, no scroll, 360×640 to 1440×900, except Seller /daftar step 1 on phones.
+> **2026-12-20 04:20 UTC — Production = `4cf80276`** (PR #620: UI-BOARD F7 part 2 review pass; front doors on phones re-conceived as direction A "brand band + sheet" on Seller, Affiliate, Akun and Super Admin). `npm run test:db` 335 files, 2,971 tests passed; probe exit 0 after Docker cleanup (disk 23%); all 7 app containers healthy.
 >
 > **2026-12-19 14:45 UTC — Production = `0b900547`** (PRs #608–#618: UI-BOARD work boards on every panel, Seller notification list with order vs task sounds, favicon fix). Probe exit 0; all 7 app containers healthy.
 >
