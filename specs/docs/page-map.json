@@ -1187,6 +1187,7 @@
           "file": "apps/admin/app/(admin)/produk/page.tsx",
           "clients": [
             "import-dialog.tsx",
+            "product-states.tsx",
             "produk-client.tsx"
           ],
           "data": [
@@ -4288,6 +4289,7 @@
       {
         "module": "products.ts",
         "exports": [
+          "countArchivedProducts",
           "getCategoryOptions",
           "getProduct",
           "getProducts",

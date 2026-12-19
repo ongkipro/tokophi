@@ -5,9 +5,7 @@
 import Layout from "../../layouts/Layout.astro";
 import { Alert, AlertDescription } from "@tokophi/ui/alert";
 import InitialsAvatar from "../../components/InitialsAvatar";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
-import ButtonLink from "../../components/ButtonLink";
-import Panel from "../../components/Panel.astro";
+import Icon from "../../components/Icon";
 import { db } from "@tokophi/db";
 import { myOrders, myStores } from "../../data/orders";
 import { signInUrl } from "../../lib/nav";
@@ -25,24 +23,29 @@ const unlinked = Astro.url.searchParams.has("diputus");
   <h1 class="text-2xl font-bold tracking-tight">Toko tempat Anda berbelanja</h1>
   {unlinked && <Alert variant="success" role="status"><AlertDescription>Toko diputus. Pesanannya tidak lagi tampil di akun ini; data di toko tidak berubah.</AlertDescription></Alert>}
   {stores.length === 0 ? (
-    <Panel title="Belum ada toko terhubung"><p>Toko akan muncul setelah Anda menyimpan pesanan pertamanya lewat halaman sukses checkout.</p></Panel>
+    <section aria-labelledby="empty-title" class="flex flex-col items-start gap-3 rounded-lg bg-card p-5 sm:p-6">
+      <Icon name="store" className="size-8 text-muted-foreground" />
+      <h2 id="empty-title" class="text-base font-semibold">Belum ada toko terhubung</h2>
+      <p class="text-sm text-muted-foreground">Toko akan muncul setelah Anda menyimpan pesanan pertamanya lewat halaman sukses checkout.</p>
+    </section>
   ) : (
     <ul class="grid gap-4 sm:grid-cols-2" role="list">
       {stores.map((s) => {
         const o = latest.get(s.slug);
         return (
           <li>
-            <Card className="h-full">
-              <CardHeader className="flex items-center gap-3">
+            {/* The whole tile is the one action (open the store's profile), so it is one link. */}
+            <a href={`/stores/${encodeURIComponent(s.slug)}`} class="group flex h-full flex-col gap-4 rounded-lg bg-card p-4 text-sm hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:p-5">
+              <div class="flex items-center gap-3">
                 <InitialsAvatar initials={initials(s.name)} size="lg" />
-                <div class="min-w-0">
-                  <CardTitle className="wrap-anywhere">{s.name}</CardTitle>
-                  <p class="text-muted-foreground">{s.orders} pesanan tersimpan</p>
+                <div class="min-w-0 grow">
+                  <h2 class="font-semibold wrap-anywhere">{s.name}</h2>
+                  <p class="text-muted-foreground tabular-nums">{s.orders} pesanan tersimpan</p>
                 </div>
-              </CardHeader>
-              {o && <CardContent className="wrap-anywhere"><p class="font-medium">Pesanan terakhir · {when(o.placedAt)}</p><p class="text-muted-foreground">{o.firstLine ?? "Pesanan"} · {o.number}</p></CardContent>}
-              <CardFooter className="mt-auto"><ButtonLink href={`/stores/${encodeURIComponent(s.slug)}`} variant="outline" className="min-h-11">Lihat toko<span class="sr-only"> {s.name}</span></ButtonLink></CardFooter>
-            </Card>
+              </div>
+              {o && <div class="rounded-lg bg-muted/50 p-3 wrap-anywhere"><p class="font-medium tabular-nums">Pesanan terakhir · {when(o.placedAt)}</p><p class="text-muted-foreground">{o.firstLine ?? "Pesanan"} · {o.number}</p></div>}
+              <span class="mt-auto inline-flex min-h-11 items-center gap-2 self-start font-medium text-primary group-hover:underline">Lihat toko<span class="sr-only"> {s.name}</span><Icon name="chevron-right" /></span>
+            </a>
           </li>
         );
       })}

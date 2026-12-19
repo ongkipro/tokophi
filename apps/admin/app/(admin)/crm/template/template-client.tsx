@@ -5,7 +5,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
   Plus, MoreHorizontal, Pencil, Copy, Trash2, MessageSquare,
-  ShoppingCart, CreditCard, PackageCheck, Star, Repeat, Megaphone,
+  ShoppingCart, CreditCard, PackageCheck, Star, Repeat, Megaphone, Check, Loader2, Save,
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
@@ -21,7 +21,6 @@ import { type WaTemplate, type FollowupType } from "@/lib/types/domain";
 
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Textarea } from "@tokophi/ui/textarea";
@@ -36,49 +35,16 @@ import {
 
 type TemplType = FollowupType | "broadcast";
 
-const typeMeta: Record<TemplType, { label: string; icon: React.ComponentType<{ className?: string }>; badge: string; dot: string }> = {
-  keranjang: {
-    label: "Keranjang",
-    icon: ShoppingCart,
-    badge: "border-warning/30 bg-warning/10 text-warning",
-    dot: "bg-warning",
-  },
-  pembayaran: {
-    label: "Pembayaran",
-    icon: CreditCard,
-    badge: "border-destructive/30 bg-destructive/10 text-destructive",
-    dot: "bg-destructive",
-  },
-  konfirmasi: {
-    label: "Konfirmasi",
-    icon: PackageCheck,
-    badge: "border-info/30 bg-info/10 text-info",
-    dot: "bg-info",
-  },
-  pascabeli: {
-    label: "Pasca-beli",
-    icon: MessageSquare,
-    badge: "border-success/30 bg-success/10 text-success",
-    dot: "bg-success",
-  },
-  ulasan: {
-    label: "Ulasan",
-    icon: Star,
-    badge: "border-warning/30 bg-warning/10 text-warning",
-    dot: "bg-warning",
-  },
-  repeat: {
-    label: "Repeat",
-    icon: Repeat,
-    badge: "border-primary/30 bg-primary/10 text-primary",
-    dot: "bg-primary",
-  },
-  broadcast: {
-    label: "Broadcast",
-    icon: Megaphone,
-    badge: "border-border bg-muted text-muted-foreground",
-    dot: "bg-muted-foreground",
-  },
+// A template's JENIS is a category, not a state: glyph + word on a neutral chip (UI-BOARD). It used to
+// wear status colours (red for "Pembayaran"), which read as a verdict on a message.
+const typeMeta: Record<TemplType, { label: string; icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }> }> = {
+  keranjang: { label: "Keranjang", icon: ShoppingCart },
+  pembayaran: { label: "Pembayaran", icon: CreditCard },
+  konfirmasi: { label: "Konfirmasi", icon: PackageCheck },
+  pascabeli: { label: "Pasca-beli", icon: MessageSquare },
+  ulasan: { label: "Ulasan", icon: Star },
+  repeat: { label: "Repeat", icon: Repeat },
+  broadcast: { label: "Broadcast", icon: Megaphone },
 };
 
 // Placeholder tokens + short gloss for the "Variabel tersedia" strip / insert chips.
@@ -112,9 +78,9 @@ function TypeBadge({ type }: { type: TemplType }) {
   const meta = typeMeta[type];
   const Icon = meta.icon;
   return (
-    <Badge className={`gap-1 ${meta.badge}`}>
-      <Icon className="size-3" /> {meta.label}
-    </Badge>
+    <span className="inline-flex h-6 w-fit items-center gap-1 rounded-md bg-muted px-2 text-xs font-medium text-muted-foreground">
+      <Icon aria-hidden className="size-3.5" /> {meta.label}
+    </span>
   );
 }
 
@@ -164,14 +130,14 @@ function CardActions({ t }: { t: WaTemplate }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Aksi template" disabled={pending} />}>
-          <MoreHorizontal />
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="max-sm:size-10" aria-label={`Aksi template ${t.name}`} disabled={pending} />}>
+          <MoreHorizontal aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setEditOpen(true)}><Pencil /> Edit</DropdownMenuItem>
-          <DropdownMenuItem onClick={dup}><Copy /> Duplikat</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setEditOpen(true)}><Pencil aria-hidden /> Edit</DropdownMenuItem>
+          <DropdownMenuItem onClick={dup}><Copy aria-hidden /> Duplikat</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" disabled={pending} onClick={() => setConfirmOpen(true)}><Trash2 /> Hapus</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" disabled={pending} onClick={() => setConfirmOpen(true)}><Trash2 aria-hidden /> Hapus</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {editOpen && <TemplateDialog initial={t} onOpenChange={setEditOpen} />}
@@ -193,7 +159,7 @@ function TemplateCard({ t }: { t: WaTemplate }) {
   const filled = fillTemplate(t.body, PREVIEW_VARS);
   return (
     <Card className="gap-0 overflow-hidden py-0">
-      <div className="flex items-start justify-between gap-2 border-b p-4">
+      <div className="flex items-start justify-between gap-2 p-4 pb-3">
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="line-clamp-2 break-words font-medium leading-tight" title={t.name}>{t.name}</p>
           <TypeBadge type={t.type} />
@@ -202,7 +168,7 @@ function TemplateCard({ t }: { t: WaTemplate }) {
       </div>
 
       {/* WhatsApp-style chat preview */}
-      <div className="bg-muted/30 p-4">
+      <div className="mx-4 rounded-lg bg-muted/50 p-4">
         <div className="relative max-w-[92%] rounded-lg rounded-tl-sm bg-success/10 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground shadow-sm">
           {/* bubble tail */}
           <span className="absolute -left-1 top-0 size-3 rotate-45 rounded-sm bg-success/10" aria-hidden />
@@ -210,8 +176,8 @@ function TemplateCard({ t }: { t: WaTemplate }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 border-t px-4 py-2.5 text-xs text-muted-foreground">
-        <MessageSquare className="size-3.5" />
+      <div className="flex items-center gap-1.5 px-4 py-3 text-xs text-muted-foreground">
+        <MessageSquare aria-hidden className="size-3.5" />
         {t.type === "broadcast" ? "Dipakai untuk broadcast massal" : "Dipakai di follow-up otomatis"}
       </div>
     </Card>
@@ -262,12 +228,12 @@ function TemplateDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label>Jenis</Label>
+            <span id="tpl-jenis" className="text-sm leading-none font-medium">Jenis</span>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline" className="justify-start gap-2 font-normal">
-                    <JenisIcon className="size-4" /> {meta.label}
+                  <Button variant="outline" aria-labelledby="tpl-jenis tpl-jenis-value" className="justify-start gap-2 font-normal">
+                    <JenisIcon aria-hidden className="size-4" /> <span id="tpl-jenis-value">{meta.label}</span>
                   </Button>
                 }
               />
@@ -277,7 +243,8 @@ function TemplateDialog({
                   const Icon = m.icon;
                   return (
                     <DropdownMenuItem key={j} onClick={() => setJenis(j)}>
-                      <Icon /> {m.label}
+                      <Icon aria-hidden /> <span className="flex-1">{m.label}</span>
+                      {j === jenis && <Check aria-hidden className="size-4 text-primary" />}
                     </DropdownMenuItem>
                   );
                 })}
@@ -288,13 +255,14 @@ function TemplateDialog({
           <div className="grid gap-2">
             <Label htmlFor="tpl-isi">Isi pesan</Label>
             {/* Click a token to append it to the message. */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sisipkan variabel">
               {VARIABLES.map((v) => (
                 <button
                   key={v.token}
                   type="button"
                   onClick={() => setBody((b) => b + v.token)}
-                  className="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                  title={`Sisipkan ${v.gloss}`}
+                  className="inline-flex h-8 items-center rounded-md bg-muted px-2 font-mono text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/70 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   {v.token}
                 </button>
@@ -316,6 +284,7 @@ function TemplateDialog({
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Tutup</Button>} />
           <Button disabled={pending || !name.trim() || !body.trim()} onClick={save}>
+            {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
             {pending ? "Menyimpan…" : "Simpan"}
           </Button>
         </DialogFooter>
@@ -337,7 +306,7 @@ export function TemplateClient({ templates }: { templates: WaTemplate[] }) {
       >
         {canWrite && (
           <Button onClick={() => setCreateOpen(true)}>
-            <Plus /> Buat template
+            <Plus aria-hidden /> Buat template
           </Button>
         )}
       </PageHeader>
@@ -347,12 +316,12 @@ export function TemplateClient({ templates }: { templates: WaTemplate[] }) {
           a feature the store has no instance of, and the editor dialog already offers the same
           tokens as insert chips at the moment they are useful. */}
       {!empty && (
-        <div className="mb-5 flex flex-col gap-2.5 rounded-lg border bg-muted/40 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+        <div className="mb-5 flex flex-col gap-2.5 rounded-lg bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
           <span className="text-sm font-medium">Variabel tersedia</span>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {VARIABLES.map((v) => (
               <span key={v.token} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <code className="rounded bg-background px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
+                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                   {v.token}
                 </code>
                 {v.gloss}

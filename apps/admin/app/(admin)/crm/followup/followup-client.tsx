@@ -20,14 +20,20 @@ import {
   MessageCircle,
   Eye,
   ChevronDown,
+  Layers,
+  List,
+  Clock3,
+  TriangleAlert,
+  CircleCheck,
   type LucideIcon,
 } from "lucide-react";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { FOLLOWUP_STATUS } from "@/components/admin/keuangan/board-status";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
-import { Separator } from "@tokophi/ui/separator";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
 import {
   Table,
@@ -56,6 +62,7 @@ import { num, waLink, fillTemplate } from "@tokophi/lib/format";
 import { cn } from "@tokophi/ui/lib/utils";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { TileButton } from "@/components/admin/keuangan/tile-link";
 
 
 // ---- helpers ----
@@ -68,75 +75,19 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-type TypeMeta = { label: string; Icon: LucideIcon; badgeClass: string };
-function typeMeta(type: FollowupType): TypeMeta {
-  switch (type) {
-    case "keranjang":
-      return {
-        label: "Keranjang",
-        Icon: ShoppingCart,
-        badgeClass:
-          "bg-warning/10 text-warning",
-      };
-    case "pembayaran":
-      return {
-        label: "Pembayaran",
-        Icon: CreditCard,
-        badgeClass:
-          "bg-destructive/10 text-destructive",
-      };
-    case "konfirmasi":
-      return {
-        label: "Konfirmasi",
-        Icon: PackageCheck,
-        badgeClass:
-          "bg-info/10 text-info",
-      };
-    case "pascabeli":
-      return {
-        label: "Pasca-beli",
-        Icon: MessageCircle,
-        badgeClass:
-          "bg-success/10 text-success",
-      };
-    case "repeat":
-      return {
-        label: "Repeat order",
-        Icon: Repeat,
-        badgeClass:
-          "bg-primary/10 text-primary",
-      };
-    case "ulasan":
-      return {
-        label: "Ulasan",
-        Icon: Star,
-        badgeClass:
-          "bg-warning/10 text-warning",
-      };
-  }
-}
-
-const STATUS_META: Record<FollowupStatus, { label: string; badgeClass: string }> = {
-  menunggu: {
-    label: "Menunggu",
-    badgeClass:
-      "bg-warning/10 text-warning",
-  },
-  terkirim: {
-    label: "Terkirim",
-    badgeClass:
-      "bg-info/10 text-info",
-  },
-  dibalas: {
-    label: "Dibalas",
-    badgeClass:
-      "bg-success/10 text-success",
-  },
-  selesai: {
-    label: "Selesai",
-    badgeClass: "bg-muted text-muted-foreground",
-  },
+// A follow-up TYPE is a category, not a verdict, so it is told apart by its glyph and word on a
+// neutral chip. It used to borrow status colours (red for "Pembayaran"), which read as "something is
+// wrong" on a row that only says what kind of message it is.
+type TypeMeta = { label: string; Icon: LucideIcon };
+const TYPE_META: Record<FollowupType, TypeMeta> = {
+  keranjang: { label: "Keranjang", Icon: ShoppingCart },
+  pembayaran: { label: "Pembayaran", Icon: CreditCard },
+  konfirmasi: { label: "Konfirmasi", Icon: PackageCheck },
+  pascabeli: { label: "Pasca-beli", Icon: MessageCircle },
+  repeat: { label: "Repeat order", Icon: Repeat },
+  ulasan: { label: "Ulasan", Icon: Star },
 };
+const typeMeta = (type: FollowupType): TypeMeta => TYPE_META[type];
 
 const ALL_TYPES: FollowupType[] = [
   "keranjang",
@@ -166,11 +117,11 @@ function buildMessage(f: Followup, body: string, toko: string) {
 }
 
 type TabKey = "semua" | "menunggu" | "telat" | "selesai";
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: "semua", label: "Semua" },
-  { key: "menunggu", label: "Menunggu" },
-  { key: "telat", label: "Telat" },
-  { key: "selesai", label: "Selesai" },
+const TABS: Array<{ key: TabKey; label: string; Icon: LucideIcon }> = [
+  { key: "semua", label: "Semua", Icon: List },
+  { key: "menunggu", label: "Menunggu", Icon: Clock3 },
+  { key: "telat", label: "Telat", Icon: TriangleAlert },
+  { key: "selesai", label: "Selesai", Icon: CircleCheck },
 ];
 
 export function FollowupClient({ followups, templates }: { followups: Followup[]; templates: WaTemplate[] }) {
@@ -216,27 +167,13 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
     const telat = followups.filter((f) => isTelat(f)).length;
     const terkirim = followups.filter((f) => effStatus(f) === "terkirim").length;
     const dibalas = followups.filter((f) => effStatus(f) === "dibalas").length;
+    // Each tile opens the tab that lists exactly its rows; Terkirim and Dibalas have no tab of their
+    // own, so they are shown and not linked (`tab: null`).
     return [
-      {
-        label: "Menunggu",
-        value: menunggu,
-        valueClass: "",
-      },
-      {
-        label: "Telat",
-        value: telat,
-        valueClass: "text-destructive",
-      },
-      {
-        label: "Terkirim",
-        value: terkirim,
-        valueClass: "",
-      },
-      {
-        label: "Dibalas",
-        value: dibalas,
-        valueClass: "text-success",
-      },
+      { label: "Menunggu", value: menunggu, tab: "menunggu" as TabKey | null },
+      { label: "Telat", value: telat, tab: "telat" as TabKey | null },
+      { label: "Terkirim", value: terkirim, tab: null },
+      { label: "Dibalas", value: dibalas, tab: null },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done, followups]);
@@ -283,23 +220,15 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
 
       {/* stat cards */}
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label} className="gap-0 px-4 py-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">
-                {s.label}
-              </span>
-            </div>
-            <div
-              className={cn(
-                "mt-3 text-2xl font-bold tracking-tight tabular-nums",
-                s.valueClass,
-              )}
-            >
-              {num(s.value)}
-            </div>
-          </Card>
-        ))}
+        {stats.map((s) => {
+          const tile = <KpiTile label={s.label} value={num(s.value)} />;
+          const tab = s.tab;
+          return tab ? (
+            <TileButton key={s.label} onClick={() => setTab(tab)}>{tile}</TileButton>
+          ) : (
+            <div key={s.label}>{tile}</div>
+          );
+        })}
       </div>
 
       <Card className="gap-0 py-0">
@@ -310,6 +239,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
             <TabsList className="w-max">
               {TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
+                  <t.Icon aria-hidden />
                   {t.label}
                   <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[t.key]}
@@ -331,14 +261,15 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline" className="gap-2 whitespace-nowrap">
+                  <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap max-sm:h-10">
+                    <Layers aria-hidden className="size-4" />
                     <span className="hidden sm:inline">
                       {typeFilter === "semua"
                         ? "Semua jenis"
                         : typeMeta(typeFilter).label}
                     </span>
                     <span className="sm:hidden">Jenis</span>
-                    <ChevronDown className="size-4" />
+                    <ChevronDown aria-hidden className="size-4" />
                   </Button>
                 }
               />
@@ -351,7 +282,9 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                     typeFilter === "semua" && "font-medium text-foreground",
                   )}
                 >
-                  Semua jenis
+                  <Layers aria-hidden className="size-4" />
+                  <span className="flex-1">Semua jenis</span>
+                  {typeFilter === "semua" && <Check aria-hidden className="size-4 text-primary" />}
                 </DropdownMenuItem>
                 {ALL_TYPES.map((t) => {
                   const m = typeMeta(t);
@@ -363,7 +296,9 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                         typeFilter === t && "font-medium text-foreground",
                       )}
                     >
-                      <m.Icon className="size-4" /> {m.label}
+                      <m.Icon aria-hidden className="size-4" />
+                      <span className="flex-1">{m.label}</span>
+                      {typeFilter === t && <Check aria-hidden className="size-4 text-primary" />}
                     </DropdownMenuItem>
                   );
                 })}
@@ -371,8 +306,6 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
             </DropdownMenu>
           </div>
         </div>
-
-        <Separator />
 
         {/* table */}
         <Table>
@@ -394,7 +327,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
             {rows.map((f) => {
               const meta = typeMeta(f.type);
               const status = effStatus(f);
-              const smeta = STATUS_META[status];
+              const smeta = FOLLOWUP_STATUS[status];
               const isDone = status === "selesai";
               const tpl =
                 templates.find((t) => t.type === f.type) ?? templates[0];
@@ -418,21 +351,19 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                           +{f.phone}
                         </div>
                         {/* Phone: status under the name so the Aksi button fits (O-13). */}
-                        <Badge className={cn("mt-1 border-transparent sm:hidden", smeta.badgeClass)}>
-                          {smeta.label}
-                        </Badge>
+                        <div className="mt-1 sm:hidden">
+                          <StatusCell tone={smeta.tone} icon={smeta.icon}>{smeta.label}</StatusCell>
+                        </div>
                       </div>
                     </div>
                   </TableCell>
 
                   {/* Jenis */}
                   <TableCell className="hidden sm:table-cell">
-                    <Badge
-                      className={cn("gap-1 border-transparent", meta.badgeClass)}
-                    >
-                      <meta.Icon className="size-3" />
+                    <span className="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-xs font-medium text-muted-foreground">
+                      <meta.Icon aria-hidden className="size-3.5" />
                       {meta.label}
-                    </Badge>
+                    </span>
                   </TableCell>
 
                   {/* Konteks */}
@@ -449,11 +380,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
 
                   {/* Status */}
                   <TableCell className="hidden sm:table-cell">
-                    <Badge
-                      className={cn("border-transparent", smeta.badgeClass)}
-                    >
-                      {smeta.label}
-                    </Badge>
+                    <StatusCell tone={smeta.tone} icon={smeta.icon}>{smeta.label}</StatusCell>
                   </TableCell>
 
                   {/* Aksi */}
@@ -466,13 +393,13 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                           disabled
                           className="gap-1.5"
                         >
-                          <Check className="size-4" /> Selesai
+                          <Check aria-hidden className="size-4" /> Selesai
                         </Button>
                       ) : (
                         <Button
                           size="sm"
                           nativeButton={false}
-                          className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/80"
+                          className="gap-1.5"
                           render={
                             <a
                               href={primaryLink}
@@ -481,7 +408,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                             />
                           }
                         >
-                          <Send className="size-4" /> Kirim WA
+                          <Send aria-hidden className="size-4" /> Kirim WA
                         </Button>
                       )}
                       <DropdownMenu>
@@ -490,9 +417,9 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label="Aksi lainnya"
+                              aria-label={`Aksi lainnya untuk ${f.customer}`}
                             >
-                              <MoreHorizontal className="size-4" />
+                              <MoreHorizontal aria-hidden className="size-4" />
                             </Button>
                           }
                         />
@@ -510,7 +437,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                                 />
                               }
                             >
-                              <MessageCircle className="size-4" /> {t.name}
+                              <MessageCircle aria-hidden className="size-4" /> {t.name}
                             </DropdownMenuItem>
                           ))}
                           {canWrite && <DropdownMenuSeparator />}
@@ -519,13 +446,13 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
                               disabled={isDone}
                               onClick={() => markDone(f.id)}
                             >
-                              <Check className="size-4" /> Tandai selesai
+                              <Check aria-hidden className="size-4" /> Tandai selesai
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem
                             render={<a href={`/pelanggan?cari=${encodeURIComponent(f.customer)}`} />}
                           >
-                            <Eye className="size-4" /> Lihat pelanggan
+                            <Eye aria-hidden className="size-4" /> Lihat pelanggan
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -568,9 +495,8 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
           </TableBody>
         </Table>
 
-        <Separator />
-        <div className="flex items-center justify-between p-4 text-xs text-muted-foreground">
-          <span>Menampilkan {num(rows.length)} follow-up</span>
+        <div className="flex items-center justify-between px-4 pt-2 pb-4 text-xs text-muted-foreground">
+          <span className="tabular-nums">Menampilkan {num(rows.length)} follow-up</span>
         </div>
       </Card>
     </div>

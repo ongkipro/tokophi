@@ -4,7 +4,7 @@ import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
   Copy,
@@ -14,9 +14,13 @@ import {
   Truck,
   MoreHorizontal,
   Pencil,
-  PauseCircle,
+  CirclePause,
   Trash2,
   Ticket,
+  List,
+  Rows3,
+  Table2,
+  type LucideIcon,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -29,8 +33,16 @@ import { type Discount, type DiscountType } from "@/lib/types/domain";
 
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
-import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { BoardGroup } from "@tokophi/ui/admin/board-group";
+import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { ViewSwitch } from "@tokophi/ui/admin/view-switch";
+import {
+  DISCOUNT_STATUS_META,
+  DISCOUNT_STATUS_ORDER,
+  DiscountStatusCell,
+} from "@/components/admin/diskon/discount-status";
 import { Progress } from "@tokophi/ui/progress";
 import { FreeShipCard } from "@/components/admin/diskon/free-ship-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@tokophi/ui/tabs";
@@ -52,27 +64,10 @@ const TYPE_META: Record<DiscountType, { label: string; icon: React.ElementType }
   ongkir: { label: "Gratis Ongkir", icon: Truck },
 };
 
-const STATUS_META: Record<StatusKey, { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
-  aktif: {
-    label: "Aktif",
-    variant: "success",
-  },
-  terjadwal: {
-    label: "Terjadwal",
-    variant: "info",
-  },
-  habis: {
-    label: "Kuota habis",
-    variant: "warning",
-  },
-  nonaktif: {
-    label: "Nonaktif",
-    variant: "secondary",
-  },
-  kadaluarsa: {
-    label: "Kadaluarsa",
-    variant: "secondary",
-  },
+type ViewKey = "tabel" | "grup";
+const VIEW_META: Record<ViewKey, { label: string; icon: LucideIcon }> = {
+  tabel: { label: "Tabel", icon: Table2 },
+  grup: { label: "Grup", icon: Rows3 },
 };
 
 function discountValueLabel(d: Discount): string {
@@ -80,6 +75,10 @@ function discountValueLabel(d: Discount): string {
   if (d.type === "nominal") return IDR(d.value);
   return "Gratis Ongkir";
 }
+
+// `limit` 0 is `usage_limit IS NULL` (no cap), not a cap of zero: "12 / 0" read as over-used.
+const usageText = (d: Pick<Discount, "used" | "limit">) =>
+  d.limit > 0 ? `${num(d.used)} / ${num(d.limit)}` : `${num(d.used)} · tanpa batas`;
 
 function endsLabel(days: number | null): { text: string; muted: boolean } {
   // `null` = `ends_at IS NULL` = no end date at all. It is NOT `0`, which means "ends today" — the
@@ -94,11 +93,11 @@ function endsLabel(days: number | null): { text: string; muted: boolean } {
 // hardcoded AVG_ORDER = 200.000 and rendered ≈Rp90,3jt for a store whose real `sum(discount_idr)` is
 // **0**, over 0 discounted orders. The number now comes from the orders table (`getDiscountSavings`).
 
-const FILTERS: { key: "semua" | StatusKey; label: string }[] = [
-  { key: "semua", label: "Semua" },
-  { key: "aktif", label: "Aktif" },
-  { key: "terjadwal", label: "Terjadwal" },
-  { key: "kadaluarsa", label: "Kadaluarsa" },
+// Every state the server can derive has a tab. "Kuota habis" and "Nonaktif" had none, so a voucher
+// the seller switched off was reachable only by scrolling "Semua".
+const FILTERS: { key: "semua" | StatusKey; label: string; icon: LucideIcon }[] = [
+  { key: "semua", label: "Semua", icon: List },
+  ...DISCOUNT_STATUS_ORDER.map((k) => ({ key: k, label: DISCOUNT_STATUS_META[k].label, icon: DISCOUNT_STATUS_META[k].icon })),
 ];
 
 // ---- small components ----
@@ -126,50 +125,26 @@ function CopyButton({ code }: { code: string }) {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <Card size="sm">
-      <CardContent className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
-        <span className="text-2xl font-bold tracking-tight tabular-nums">{value}</span>
-        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-      </CardContent>
-    </Card>
-  );
-}
-
+// The type is a property of the voucher, not a state: glyph + word in body text, no cell.
 function TypeBadge({ type }: { type: DiscountType }) {
   const meta = TYPE_META[type];
   const Icon = meta.icon;
   return (
-    <Badge variant="outline" className="gap-1 font-normal">
-      <Icon className="size-3" />
+    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+      <Icon aria-hidden className="size-4 shrink-0" />
       {meta.label}
-    </Badge>
+    </span>
   );
 }
 
-function StatusBadge({ status }: { status: StatusKey }) {
-  const meta = STATUS_META[status];
-  return <Badge variant={meta.variant}>{meta.label}</Badge>;
-}
+const StatusBadge = ({ status }: { status: StatusKey }) => <DiscountStatusCell status={status} />;
 
 function UsageCell({ used, limit }: { used: number; limit: number }) {
   const value = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   return (
     <div className="flex w-40 flex-col gap-1.5">
-      <Progress value={value} className="w-full" />
-      <span className="text-xs text-muted-foreground tabular-nums">
-        {num(used)} / {num(limit)}
-      </span>
+      {limit > 0 && <Progress value={value} className="w-full" />}
+      <span className="text-xs text-muted-foreground tabular-nums">{usageText({ used, limit })}</span>
     </div>
   );
 }
@@ -210,7 +185,7 @@ function RowActions({ id }: { id: string }) {
             setting status='nonaktif' would be invisible — needs read-layer + storefront work first. */}
         {canWrite && (
           <DropdownMenuItem disabled className="opacity-60">
-            <PauseCircle />
+            <CirclePause />
             Nonaktifkan
             <span className="ml-auto text-xs text-muted-foreground">segera</span>
           </DropdownMenuItem>
@@ -242,14 +217,20 @@ function RowActions({ id }: { id: string }) {
 /** `savings` = Σ orders.discount_idr — the real rupiah customers were given, not an estimate. */
 export function DiskonClient({ discounts, savings }: { discounts: Discount[]; savings: number }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const view: ViewKey = params.get("view") === "grup" ? "grup" : "tabel";
+  const viewHref = (key: ViewKey) => (key === "tabel" ? pathname : `${pathname}?view=${key}`);
   const canWrite = useCan("discounts:write");
   const [filter, setFilter] = React.useState<"semua" | StatusKey>("semua");
 
   const counts = React.useMemo(() => {
-    const c: Record<string, number> = {
+    const c: Record<"semua" | StatusKey, number> = {
       semua: discounts.length,
       aktif: 0,
       terjadwal: 0,
+      habis: 0,
+      nonaktif: 0,
       kadaluarsa: 0,
     };
     for (const d of discounts) c[d.status]++;
@@ -291,6 +272,7 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
   return (
     <div>
       <PageHeader title="Diskon" desc="Kelola kode promo dan diskon otomatis.">
+        <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/diskon/baru" />}>
             <Plus />
@@ -302,40 +284,75 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
       <FreeShipCard />
 
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <StatCard
-          label="Diskon Aktif"
-          value={num(counts.aktif)}
-          hint={`dari ${num(discounts.length)} total kode`}
-        />
-        <StatCard
-          label="Total Penggunaan"
-          value={num(totalUsed)}
-          hint="redemption sepanjang periode"
-        />
-        <StatCard
-          label="Penghematan Pelanggan"
+        <KpiTile label="Diskon aktif" value={num(counts.aktif)} caption={`dari ${num(discounts.length)} total kode`} />
+        <KpiTile label="Total penggunaan" value={num(totalUsed)} caption="kali dipakai, semua kode" />
+        <KpiTile
+          label="Penghematan pelanggan"
           value={IDR(savings, { compact: true })}
-          hint="nilai yang benar-benar dipotong dari pesanan"
+          caption="nilai yang benar-benar dipotong dari pesanan"
         />
       </div>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
         {/* Each filter carries a count, so the strip measured 372px and overflowed a 360px phone —
             the most common Android (audit:responsive). It scrolls rather than squeezes. */}
-        <div className="-mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <TabsList className="w-max">
-            {FILTERS.map((f) => (
-              <TabsTrigger key={f.key} value={f.key} className="gap-1.5">
-                {f.label}
-                <span className="rounded bg-foreground/10 px-1 text-xs tabular-nums text-muted-foreground">
-                  {num(counts[f.key])}
-                </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <div className="mb-4">
+          <TabStrip>
+            <TabsList className="w-max">
+              {FILTERS.map((f) => (
+                <TabsTrigger key={f.key} value={f.key} className="gap-1.5 px-2.5">
+                  <f.icon aria-hidden className="size-4" />
+                  {f.label}
+                  <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground">
+                    {num(counts[f.key])}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </TabStrip>
         </div>
 
         <TabsContent value={filter}>
+          {view === "grup" ? (
+            rows.length === 0 ? (
+              <Card className="py-0">{empty}</Card>
+            ) : (
+              <div className="flex flex-col gap-3" data-discount-groups>
+                {DISCOUNT_STATUS_ORDER.map((st) => {
+                  const list = rows.filter((d) => d.status === st);
+                  if (list.length === 0) return null;
+                  const meta = DISCOUNT_STATUS_META[st];
+                  return (
+                    <BoardGroup key={st} tone={meta.tone} title={meta.label} count={list.length} summary={`${num(list.reduce((s, d) => s + d.used, 0))}× dipakai`}>
+                      <ul className="flex flex-col gap-0.5 pr-1">
+                        {list.map((d) => (
+                          <li key={d.id} className="flex min-h-14 items-center gap-2 rounded-md px-3 py-2 transition-colors hover:bg-muted/60">
+                            <Link
+                              href={`/diskon/${d.id}`}
+                              className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate font-mono text-sm font-semibold">{d.code}</span>
+                                <span className="block truncate text-xs text-muted-foreground tabular-nums">
+                                  {TYPE_META[d.type].label} · {d.status === "terjadwal" && d.startsInDays ? `mulai ${num(d.startsInDays)} hari lagi` : endsLabel(d.endsInDays).text}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-right">
+                                <span className="block text-sm font-semibold tabular-nums">{discountValueLabel(d)}</span>
+                                <span className="block text-xs text-muted-foreground tabular-nums">{usageText(d)}</span>
+                              </span>
+                            </Link>
+                            <CopyButton code={d.code} />
+                            <RowActions id={d.id} />
+                          </li>
+                        ))}
+                      </ul>
+                    </BoardGroup>
+                  );
+                })}
+              </div>
+            )
+          ) : (
           <ResponsiveTable
             table={
               <Card className="py-0">
@@ -418,11 +435,12 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
               >
                 <DataRow label="Tipe"><TypeBadge type={d.type} /></DataRow>
                 <DataRow label="Nilai" strong>{discountValueLabel(d)}</DataRow>
-                <DataRow label="Penggunaan">{num(d.used)} / {num(d.limit)}</DataRow>
+                <DataRow label="Penggunaan"><span className="tabular-nums">{usageText(d)}</span></DataRow>
                 <DataRow label="Berakhir">{endsLabel(d.endsInDays).text}</DataRow>
               </DataCard>
             )) : empty}
           />
+          )}
         </TabsContent>
       </Tabs>
     </div>

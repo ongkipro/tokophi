@@ -3,7 +3,8 @@
 import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   UserPlus,
@@ -13,13 +14,25 @@ import {
   Eye,
   MessageCircle,
   Trash2,
+  Check,
+  List,
+  Rows3,
+  Save,
+  Table2,
+  UserCheck,
+  UserRound,
+  Users,
+  ChevronRight,
+  type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { Card } from "@tokophi/ui/card";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { BoardGroup } from "@tokophi/ui/admin/board-group";
+import { ViewSwitch } from "@tokophi/ui/admin/view-switch";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Checkbox } from "@tokophi/ui/checkbox";
-import { Separator } from "@tokophi/ui/separator";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
 import {
   Table,
@@ -50,7 +63,7 @@ import { exportCsv } from "@/lib/csv";
 import { useCan } from "@/components/admin/permissions";
 import { createCustomer, deleteCustomer } from "@/lib/actions/customers";
 import { cn } from "@tokophi/ui/lib/utils";
-import { SegmentBadge } from "@/components/admin/pelanggan/segment-badge";
+import { SEGMENTS, SEGMENT_ORDER, SegmentBadge } from "@/components/admin/pelanggan/segment-badge";
 import { AccountBadge } from "@/components/admin/pelanggan/account-badge";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
@@ -76,12 +89,21 @@ function joinedLabel(days: number) {
   return rem ? `${years} thn ${rem} bln lalu` : `${years} thn lalu`;
 }
 
-const SEGMENT_TABS: Array<{ key: "semua" | Segment; label: string }> = [
-  { key: "semua", label: "Semua" },
-  { key: "baru", label: "Baru" },
-  { key: "reguler", label: "Reguler" },
-  { key: "loyal", label: "Loyal" },
-  { key: "vip", label: "VIP" },
+const SEGMENT_TABS: Array<{ key: "semua" | Segment; label: string; icon: LucideIcon }> = [
+  { key: "semua", label: "Semua", icon: List },
+  ...(["baru", "reguler", "loyal", "vip"] as Segment[]).map((k) => ({ key: k, label: SEGMENTS[k].label, icon: SEGMENTS[k].icon })),
+];
+
+type ViewKey = "tabel" | "grup";
+const VIEW_META: Record<ViewKey, { label: string; icon: LucideIcon }> = {
+  tabel: { label: "Tabel", icon: Table2 },
+  grup: { label: "Grup", icon: Rows3 },
+};
+
+const ACCOUNT_TABS: Array<[AccountTab, string, LucideIcon]> = [
+  ["semua", "Semua", Users],
+  ["terdaftar", "Terdaftar", UserCheck],
+  ["tamu", "Tamu", UserRound],
 ];
 
 type SortKey = "spent" | "orders" | "recent";
@@ -203,24 +225,24 @@ function AddCustomerDialog() {
           <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="cust-nama">Nama</Label>
-              <Input id="cust-nama" placeholder="mis. Rina Wijaya" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input id="cust-nama" placeholder="mis. Rina Wijaya" autoComplete="off" required value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="cust-wa">Nomor WhatsApp</Label>
-              <Input id="cust-wa" inputMode="numeric" placeholder="mis. 081234567890" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <Label htmlFor="cust-wa">Nomor WhatsApp <span className="font-normal text-muted-foreground">(opsional)</span></Label>
+              <Input id="cust-wa" type="tel" inputMode="tel" autoComplete="off" placeholder="mis. 081234567890" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="cust-email">Email <span className="text-muted-foreground">(opsional)</span></Label>
-              <Input id="cust-email" type="email" placeholder="mis. rina@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Label htmlFor="cust-email">Email <span className="font-normal text-muted-foreground">(opsional)</span></Label>
+              <Input id="cust-email" type="email" inputMode="email" autoComplete="off" placeholder="mis. rina@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
-                <Label htmlFor="cust-kota">Kota</Label>
-                <Input id="cust-kota" placeholder="mis. Bandung" value={city} onChange={(e) => setCity(e.target.value)} />
+                <Label htmlFor="cust-kota">Kota <span className="font-normal text-muted-foreground">(opsional)</span></Label>
+                <Input id="cust-kota" placeholder="mis. Bandung" autoComplete="off" value={city} onChange={(e) => setCity(e.target.value)} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="cust-prov">Provinsi</Label>
-                <Input id="cust-prov" placeholder="mis. Jawa Barat" value={province} onChange={(e) => setProvince(e.target.value)} />
+                <Label htmlFor="cust-prov">Provinsi <span className="font-normal text-muted-foreground">(opsional)</span></Label>
+                <Input id="cust-prov" placeholder="mis. Jawa Barat" autoComplete="off" value={province} onChange={(e) => setProvince(e.target.value)} />
               </div>
             </div>
           </div>
@@ -228,6 +250,7 @@ function AddCustomerDialog() {
           <DialogFooter>
             <DialogClose render={<Button variant="outline">Tutup</Button>} />
             <Button disabled={pending || !name.trim()} onClick={save}>
+              <Save aria-hidden />
               {pending ? "Menyimpan…" : "Simpan"}
             </Button>
           </DialogFooter>
@@ -239,6 +262,10 @@ function AddCustomerDialog() {
 
 export function PelangganClient({ customers, total }: { customers: CustomerRow[]; total: number }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const view: ViewKey = params.get("view") === "grup" ? "grup" : "tabel";
+  const viewHref = (key: ViewKey) => (key === "tabel" ? pathname : `${pathname}?view=${key}`);
   const [tab, setTab] = useState<"semua" | Segment>("semua");
   const [account, setAccount] = useState<AccountTab>("semua");
   const [query, setQuery] = useState("");
@@ -341,6 +368,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
         title="Pelanggan"
         desc="Kelola data pelanggan dan segmen mereka."
       >
+        <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />
         <Button
           variant="outline"
           className="gap-2"
@@ -354,25 +382,15 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
       {/* stat cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="gap-0 px-4 py-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">
-                {s.label}
-              </span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums">
-              {s.value}
-            </div>
-            {/* 8,41px ("7 terdaftar · 18 tamu") and 5,77px ("40% dari total") of ink movement at
-                1440px, under a value that was already tabular. */}
-            <div className="mt-1 text-xs text-muted-foreground tabular-nums">{s.delta}</div>
-          </Card>
+          <KpiTile key={s.label} label={s.label} value={s.value} caption={<span className="tabular-nums">{s.delta}</span>} />
         ))}
       </div>
 
       <Card className="gap-0 py-0">
         {/* segment tabs + toolbar */}
-        <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+        {/* Two rows: the segment strip gets the whole width (with icons it no longer fits beside the
+            account filter, search and sort at 1440 px, and the VIP tab was clipped). */}
+        <div className="flex flex-col gap-3 p-4">
           <Tabs
             value={tab}
             onValueChange={(v) => setTab(v as "semua" | Segment)}
@@ -382,6 +400,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
             <TabsList className="w-max">
               {SEGMENT_TABS.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
+                  <t.icon aria-hidden className="size-4" />
                   {t.label}
                   <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[t.key]}
@@ -395,14 +414,9 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
           <div className="flex flex-wrap items-center gap-2">
             <Tabs value={account} onValueChange={(v) => setAccount(v as AccountTab)}>
               <TabsList>
-                {(
-                  [
-                    ["semua", "Semua"],
-                    ["terdaftar", "Terdaftar"],
-                    ["tamu", "Tamu"],
-                  ] as Array<[AccountTab, string]>
-                ).map(([k, label]) => (
+                {ACCOUNT_TABS.map(([k, label, Icon]) => (
                   <TabsTrigger key={k} value={k} className="gap-1.5">
+                    <Icon aria-hidden className="size-4" />
                     {label}
                     <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                       {accountCounts[k]}
@@ -421,8 +435,8 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline" className="gap-2 whitespace-nowrap">
-                    <ArrowUpDown className="size-4" />
+                  <Button variant="outline" size="sm" className="whitespace-nowrap max-sm:size-11" aria-label={`Urutkan: ${SORTS[sort]}`}>
+                    <ArrowUpDown aria-hidden className="size-4" />
                     <span className="hidden sm:inline">{SORTS[sort]}</span>
                   </Button>
                 }
@@ -436,7 +450,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                     onClick={() => setSort(k)}
                     className={cn(sort === k && "font-medium text-foreground")}
                   >
-                    {SORTS[k]}
+                    {SORTS[k]} {sort === k && <Check aria-hidden className="ml-auto" />}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -444,9 +458,50 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
           </div>
         </div>
 
-        <Separator />
-
-        {/* table — cards below md (O-13): the right-hand columns used to run off a phone */}
+        {/* Grup: the same filtered rows split by segment, highest first; each group sums its spend. */}
+        {view === "grup" ? (
+          <div className="flex flex-col gap-3 px-4 pb-2" data-customer-groups>
+            {rows.length === 0 && (
+              <p className="py-12 text-center text-sm text-muted-foreground">
+                {customers.length === 0 ? "Belum ada pelanggan." : "Tidak ada pelanggan yang cocok."}
+              </p>
+            )}
+            {SEGMENT_ORDER.map((seg) => {
+              const list = rows.filter((c) => c.segment === seg);
+              if (list.length === 0) return null;
+              const meta = SEGMENTS[seg];
+              return (
+                <BoardGroup key={seg} tone={meta.tone} title={meta.label} count={list.length} summary={IDR(list.reduce((s, c) => s + c.spent, 0))} className="bg-muted/30">
+                  <ul className="flex flex-col gap-0.5 pr-1">
+                    {list.map((c) => (
+                      <li key={c.id}>
+                        <Link
+                          href={`/pelanggan/${c.id}`}
+                          className="group/row flex min-h-14 items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                        >
+                          <Avatar className="size-8 max-sm:hidden">
+                            <AvatarFallback className="bg-muted text-xs font-medium">{initials(c.name)}</AvatarFallback>
+                          </Avatar>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{c.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{[c.city, c.email].filter(Boolean).join(" · ") || "—"}</span>
+                          </span>
+                          <span className="w-28 shrink-0 max-md:hidden"><AccountBadge registered={c.registered} /></span>
+                          <span className="w-36 shrink-0 text-right max-sm:w-auto">
+                            <span className="block text-sm font-semibold tabular-nums">{IDR(c.spent)}</span>
+                            <span className="block text-xs text-muted-foreground tabular-nums">{num(c.orders)} pesanan</span>
+                          </span>
+                          <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover/row:translate-x-0.5" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </BoardGroup>
+              );
+            })}
+          </div>
+        ) : (
+        /* table — cards below md (O-13): the right-hand columns used to run off a phone */
         <ResponsiveTable
           table={
             <Table>
@@ -589,8 +644,8 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
             )
           }
         />
+        )}
 
-        <Separator />
         <div className="flex items-center justify-between p-4 text-xs text-muted-foreground tabular-nums">
           <span>
             Menampilkan {num(rows.length)} pelanggan

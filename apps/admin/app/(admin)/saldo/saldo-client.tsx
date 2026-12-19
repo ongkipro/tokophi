@@ -5,16 +5,18 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowDownToLine, CalendarDays, ChevronDown, Clock, Info, Loader2, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowRight, CalendarDays, ChevronDown, Clock, Hourglass, Info, Landmark, Loader2, ReceiptText, Save, Wallet } from "lucide-react";
 import { Alert } from "@tokophi/ui/alert";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
+import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Separator } from "@tokophi/ui/separator";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Badge } from "@tokophi/ui/badge";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { Widget } from "@tokophi/ui/admin/widget";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
 import { IDR } from "@tokophi/lib/format";
@@ -25,6 +27,8 @@ import { InvoiceDialog } from "@/components/admin/saldo/invoice-dialog";
 import { SaldoFilters } from "@/components/admin/saldo/saldo-filters";
 import { SaldoPager } from "@/components/admin/saldo/saldo-pager";
 import { useSaldoUrl } from "@/components/admin/saldo/use-saldo-url";
+import { MOVEMENT_STATUS, movementState, payoutStatus, type StatusMeta } from "@/components/admin/keuangan/board-status";
+import { TileLink } from "@/components/admin/keuangan/tile-link";
 import { fetchInvoiceDetail, saveBankAccount } from "@/lib/actions/ledger";
 import type {
   Balance,
@@ -67,18 +71,9 @@ function groupByDay<T extends { createdAt: Date | string | number; amount: numbe
   return out;
 }
 
-const PAYOUT_LABEL: Record<string, { label: string; cls: string }> = {
-  menunggu: { label: "Menunggu", cls: "bg-warning/15 text-warning" },
-  diproses: { label: "Diproses", cls: "bg-info/12 text-info" },
-  selesai: { label: "Selesai", cls: "bg-success/12 text-success" },
-  gagal: { label: "Gagal", cls: "bg-destructive/12 text-destructive" },
-};
-
-/** A ledger row's status in the merchant's words — `payout` rows are stored as `available`. */
-function movementStatus(m: Movement): { label: string; cls: string } {
-  if (m.kind === "payout") return { label: "Sudah ditarik", cls: "bg-info/12 text-info" };
-  if (m.status === "pending") return { label: "Dalam proses", cls: "bg-warning/15 text-warning" };
-  return { label: "Belum ditarik", cls: "bg-success/12 text-success" };
+/** A state as a filled cell: glyph + word (UI-BOARD B2). One renderer for movements and payouts. */
+function StateCell({ meta }: { meta: StatusMeta }) {
+  return <StatusCell tone={meta.tone} icon={meta.icon}>{meta.label}</StatusCell>;
 }
 
 /**
@@ -152,15 +147,16 @@ function MovementDetail({ number, detail, loading }: { number: string | null; de
         )}
       </div>
       {/* Rincian dana */}
-      <div className="space-y-1.5 sm:border-l sm:pl-4">
+      <div className="space-y-1.5 rounded-lg bg-card p-3">
         <MoneyRow label="Subtotal produk" value={IDR(detail.subtotal)} muted />
         {detail.discount > 0 && <MoneyRow label="Diskon" value={`− ${IDR(detail.discount)}`} muted />}
         <MoneyRow label="Ongkos kirim" value={detail.shipping === 0 ? "Gratis" : IDR(detail.shipping)} muted />
-        <Separator className="my-1.5" />
-        <MoneyRow label="Total pesanan" value={IDR(detail.total)} strong />
+        <div className="pt-1.5">
+          <MoneyRow label="Total pesanan" value={IDR(detail.total)} strong />
+        </div>
         <div className="pt-1.5">
           <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/pesanan/${number ?? detail.number}`} />}>
-            Buka pesanan
+            Buka pesanan <ArrowRight aria-hidden />
           </Button>
         </div>
       </div>
@@ -203,6 +199,7 @@ export function SaldoClient({
   const [bankName, setBankName] = React.useState(ctx.bankName ?? "");
   const [bankAccount, setBankAccount] = React.useState(ctx.bankAccount ?? "");
   const [bankHolder, setBankHolder] = React.useState(ctx.bankHolder ?? "");
+  const [tried, setTried] = React.useState(false);
 
   // Which held invoice the merchant opened. The dialog opens immediately (spinner) and the row's
   // detail is fetched in the same click — an effect would just re-render the tree to say "now go".
@@ -268,7 +265,7 @@ export function SaldoClient({
       />
 
       {/* SOM-6a (ADR 0023): platform ledger is read-only history; no new withdrawals are created. */}
-      <Alert variant="info" role="note" data-saldo-readonly="" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <Alert variant="info" role="note" data-saldo-readonly="" className="border-transparent flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2.5 text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
           <p>
@@ -276,52 +273,24 @@ export function SaldoClient({
           </p>
         </div>
         <Button size="sm" variant="outline" className="shrink-0" nativeButton={false} render={<Link href="/pengaturan?section=rekening" />}>
-          Atur rekening penerima transfer
+          <Landmark aria-hidden /> Atur rekening penerima transfer
         </Button>
       </Alert>
 
-      {/* ── Ringkasan riwayat ─────────────────────────────────────────────── */}
+      {/* ── Ringkasan riwayat ───────────────────────────────────────────────
+          Each tile opens the tab that lists its rows (UI-BOARD B5). "Ditarik kembali (retur)" has no
+          list of its own (the mutasi status filter has no retur slice), so it is shown and not linked. */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="space-y-1 pt-5">
-            <div className="text-sm font-medium text-muted-foreground">Saldo tersedia (riwayat)</div>
-            <div className="text-2xl font-semibold tabular-nums">{IDR(balance.available)}</div>
-            <p className="text-xs text-muted-foreground">Catatan saldo platform terdahulu.</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="space-y-1 pt-5">
-            <div className="text-sm font-medium text-muted-foreground">Dana dalam proses</div>
-            <div className="text-2xl font-semibold tabular-nums text-muted-foreground">{IDR(balance.pending)}</div>
-            <p className="text-xs text-muted-foreground">
-              Menunggu {counts.pending} pesanan selesai.{" "}
-              <button
-                type="button"
-                className="font-medium text-primary hover:underline"
-                onClick={() => filter({ tab: "proses" })}
-              >
-                Lihat rincian
-              </button>
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="space-y-1 pt-5">
-            <div className="text-sm font-medium text-muted-foreground">Sudah ditarik</div>
-            <div className="text-2xl font-semibold tabular-nums">{IDR(balance.withdrawn)}</div>
-            <p className="text-xs text-muted-foreground">Total pencairan historis.</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="space-y-1 pt-5">
-            <div className="text-sm font-medium text-muted-foreground">Ditarik kembali (retur)</div>
-            <div className="text-2xl font-semibold tabular-nums">{IDR(balance.returned)}</div>
-            <p className="text-xs text-muted-foreground">Paket yang kembali (historis).</p>
-          </CardContent>
-        </Card>
+        <TileLink href="/saldo?tab=mutasi">
+          <KpiTile label="Saldo tersedia (riwayat)" value={IDR(balance.available)} caption="catatan saldo platform terdahulu" />
+        </TileLink>
+        <TileLink href="/saldo?tab=proses">
+          <KpiTile label="Dana dalam proses" value={IDR(balance.pending)} caption={<span className="tabular-nums">menunggu {counts.pending} pesanan selesai</span>} />
+        </TileLink>
+        <TileLink href="/saldo?tab=penarikan">
+          <KpiTile label="Sudah ditarik" value={IDR(balance.withdrawn)} caption="total pencairan historis" />
+        </TileLink>
+        <KpiTile label="Ditarik kembali (retur)" value={IDR(balance.returned)} caption="paket yang kembali (historis)" />
       </div>
 
       {/* ── Rincian ───────────────────────────────────────────────────────────
@@ -336,10 +305,10 @@ export function SaldoClient({
             `-mx-4 px-4` lets it bleed to the screen edge on mobile so the scroll reads as intentional. */}
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList className="w-max">
-            <TabsTrigger value="mutasi">Mutasi ({counts.movements})</TabsTrigger>
-            <TabsTrigger value="proses">Dana dalam proses ({counts.pending})</TabsTrigger>
-            <TabsTrigger value="penarikan">Penarikan ({counts.payouts})</TabsTrigger>
-            <TabsTrigger value="rekening">Rekening</TabsTrigger>
+            <TabsTrigger value="mutasi" className="tabular-nums"><ArrowLeftRight aria-hidden /> Mutasi ({counts.movements})</TabsTrigger>
+            <TabsTrigger value="proses" className="tabular-nums"><Hourglass aria-hidden /> Dana dalam proses ({counts.pending})</TabsTrigger>
+            <TabsTrigger value="penarikan" className="tabular-nums"><ArrowDownToLine aria-hidden /> Penarikan ({counts.payouts})</TabsTrigger>
+            <TabsTrigger value="rekening"><Landmark aria-hidden /> Rekening</TabsTrigger>
           </TabsList>
         </div>
 
@@ -382,25 +351,20 @@ export function SaldoClient({
                                 hundreds of movements a day buries every other day — collapsing a
                                 day keeps its header (count + net) as the summary line. Open by
                                 default: the common case is reading today, not archiving it. */}
-                            <TableRow
-                              className="cursor-pointer select-none hover:bg-muted/60"
-                              onClick={() => setCollapsedDays((prev) => ({ ...prev, [day.key]: !prev[day.key] }))}
-                            >
-                              <TableCell colSpan={4} className="bg-muted/50 py-2">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="flex items-center gap-1.5 text-xs font-semibold">
-                                    <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${collapsedDays[day.key] ? "-rotate-90" : ""}`} />
-                                    <CalendarDays className="size-3.5 text-muted-foreground" /> {day.label}
-                                    <span className="font-normal text-muted-foreground">· {day.rows.length} mutasi</span>
-                                  </span>
-                                  <span className={`text-xs font-medium tabular-nums ${day.net < 0 ? "text-destructive" : "text-success"}`}>
-                                    {day.net < 0 ? "−" : "+"}{IDR(Math.abs(day.net))}
-                                  </span>
-                                </div>
-                              </TableCell>
-                            </TableRow>
+                            <DayHeader
+                              colSpan={4}
+                              label={day.label}
+                              count={`${day.rows.length} mutasi`}
+                              open={!collapsedDays[day.key]}
+                              onToggle={() => setCollapsedDays((prev) => ({ ...prev, [day.key]: !prev[day.key] }))}
+                              total={
+                                <span className={day.net < 0 ? "text-destructive" : "text-success"}>
+                                  {day.net < 0 ? "−" : "+"}{IDR(Math.abs(day.net))}
+                                </span>
+                              }
+                            />
                             {!collapsedDays[day.key] && day.rows.map((m) => {
-                          const s = movementStatus(m);
+                          const s = MOVEMENT_STATUS[movementState(m)];
                           const canExpand = !!m.orderId;
                           const isOpen = expandedOrder === m.orderId;
                           return (
@@ -417,23 +381,28 @@ export function SaldoClient({
                                   {/* Short title: the label alone carries the line; the long mono
                                       order number drops to its own truncated small line (it used to
                                       sit inline and made every row as wide as PHI-542364344CTQ). */}
-                                  <span className="flex items-center font-medium">
-                                    {KIND_LABEL[m.kind] ?? m.kind}
-                                    {canExpand && (
-                                      <ChevronDown className={`ml-1.5 inline size-3.5 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                                    )}
-                                  </span>
+                                  {/* The row is clickable for a mouse; this button is the same toggle for
+                                      the keyboard and announces whether the detail is open. */}
+                                  {canExpand ? (
+                                    <button
+                                      type="button"
+                                      aria-expanded={isOpen}
+                                      onClick={(e) => { e.stopPropagation(); toggleRow(m.orderId!); }}
+                                      className="-mx-1 flex items-center rounded-md px-1 font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    >
+                                      {KIND_LABEL[m.kind] ?? m.kind}
+                                      <ChevronDown aria-hidden className={`ml-1.5 inline size-3.5 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                                    </button>
+                                  ) : (
+                                    <span className="flex items-center font-medium">{KIND_LABEL[m.kind] ?? m.kind}</span>
+                                  )}
                                   {m.orderNumber && (
                                     <span className="block max-w-[11rem] truncate font-mono text-xs leading-4 text-muted-foreground" title={m.orderNumber}>{m.orderNumber}</span>
                                   )}
-                                  <Badge variant="secondary" className={`mt-1 h-5 border-transparent px-1.5 text-xs sm:hidden ${s.cls}`}>
-                                    {s.label}
-                                  </Badge>
+                                  <div className="mt-1 sm:hidden"><StateCell meta={s} /></div>
                                 </TableCell>
                                 <TableCell className="hidden sm:table-cell">
-                                  <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-xs ${s.cls}`}>
-                                    {s.label}
-                                  </Badge>
+                                  <StateCell meta={s} />
                                 </TableCell>
                                 <TableCell
                                   className={`text-right tabular-nums ${m.amount < 0 ? "text-destructive" : ""}`}
@@ -444,7 +413,7 @@ export function SaldoClient({
                               </TableRow>
                               {isOpen && (
                                 <TableRow className="hover:bg-transparent">
-                                  <TableCell colSpan={4} className="bg-muted/30 p-0">
+                                  <TableCell colSpan={4} className="bg-muted/50 p-0">
                                     <MovementDetail
                                       number={m.orderNumber}
                                       detail={m.orderId ? rowDetail[m.orderId] : null}
@@ -513,7 +482,7 @@ export function SaldoClient({
                             <TableCell>
                               <button
                                 type="button"
-                                className="font-mono font-medium hover:underline"
+                                className="rounded-md font-mono font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 onClick={() => openInvoice(p.orderId, p.number)}
                               >
                                 {p.number}
@@ -540,7 +509,7 @@ export function SaldoClient({
                             <TableCell className="text-right tabular-nums">{IDR(p.amount)}</TableCell>
                             <TableCell className="hidden text-right sm:table-cell">
                               <Button variant="ghost" size="sm" onClick={() => openInvoice(p.orderId, p.number)}>
-                                Rincian
+                                <ReceiptText aria-hidden /> Rincian
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -589,30 +558,23 @@ export function SaldoClient({
                             stack into one wall) — grouped on the REQUEST day, sum = day's total. */}
                         {groupByDay(payouts.rows.map((p) => ({ ...p, createdAt: p.requestedAt }))).map((day) => (
                           <React.Fragment key={day.key}>
-                            <TableRow
-                              className="cursor-pointer select-none hover:bg-muted/60"
-                              onClick={() => setCollapsedDays((prev) => ({ ...prev, ["po-" + day.key]: !prev["po-" + day.key] }))}
-                            >
-                              <TableCell colSpan={5} className="bg-muted/50 py-2">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="flex items-center gap-1.5 text-xs font-semibold">
-                                    <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${collapsedDays["po-" + day.key] ? "-rotate-90" : ""}`} />
-                                    <CalendarDays className="size-3.5 text-muted-foreground" /> {day.label}
-                                    <span className="font-normal text-muted-foreground">· {day.rows.length} penarikan</span>
-                                  </span>
-                                  <span className="text-xs font-medium tabular-nums">{IDR(Math.abs(day.net))}</span>
-                                </div>
-                              </TableCell>
-                            </TableRow>
+                            <DayHeader
+                              colSpan={5}
+                              label={day.label}
+                              count={`${day.rows.length} penarikan`}
+                              open={!collapsedDays["po-" + day.key]}
+                              onToggle={() => setCollapsedDays((prev) => ({ ...prev, ["po-" + day.key]: !prev["po-" + day.key] }))}
+                              total={IDR(Math.abs(day.net))}
+                            />
                             {!collapsedDays["po-" + day.key] && day.rows.map((p) => {
-                          const s = PAYOUT_LABEL[p.status] ?? { label: p.status, cls: "" };
+                          const s = payoutStatus(p.status);
                           return (
                             <TableRow key={p.id}>
                               <TableCell className="py-3.5 text-muted-foreground">
                                 <DateTimeCell value={p.requestedAt} />
                                 <div className="mt-1 flex flex-col items-start gap-1 sm:hidden">
                                   <span className="text-xs text-foreground">{p.bankName} · <span className="tabular-nums">{p.bankAccount}</span></span>
-                                  <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-xs ${s.cls}`}>{s.label}</Badge>
+                                  <StateCell meta={s} />
                                 </div>
                               </TableCell>
                               <TableCell className="hidden py-3.5 text-muted-foreground md:table-cell">
@@ -634,9 +596,7 @@ export function SaldoClient({
                                 )}
                               </TableCell>
                               <TableCell className="hidden sm:table-cell">
-                                <Badge variant="secondary" className={`h-5 border-transparent px-1.5 text-xs ${s.cls}`}>
-                                  {s.label}
-                                </Badge>
+                                <StateCell meta={s} />
                               </TableCell>
                               <TableCell className="text-right tabular-nums">{IDR(p.amount)}</TableCell>
                             </TableRow>
@@ -660,46 +620,51 @@ export function SaldoClient({
         </TabsContent>
 
         <TabsContent value="rekening">
-          <Card>
-            <CardHeader>
-              <CardTitle>Rekening untuk menerima transfer pembeli</CardTitle>
-              <CardDescription>Rekening ini ditampilkan ke pembeli saat memilih metode Transfer Bank di checkout.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid max-w-xl gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="bank">Nama bank</Label>
-                <Input
-                  id="bank"
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  placeholder="BCA"
-                  disabled={!canWrite}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="rek">Nomor rekening</Label>
+          <Widget
+            id="rekening"
+            title="Rekening untuk menerima transfer pembeli"
+            note="Rekening ini ditampilkan ke pembeli saat memilih metode Transfer Bank di checkout."
+          >
+            {/* `saveBankAccount` refuses a blank field; the same rule is checked here first so the
+                sentence lands under the field that is missing instead of in a toast. */}
+            <form
+              noValidate
+              className="grid max-w-xl gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setTried(true);
+                if (bankName.trim() && bankAccount.trim() && bankHolder.trim()) saveBank();
+              }}
+            >
+              <BankField id="bank" label="Nama bank" error={tried && !bankName.trim() ? "Nama bank wajib diisi." : null}>
+                <Input id="bank" value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="mis. BCA" autoComplete="off" disabled={!canWrite} aria-invalid={tried && !bankName.trim() ? true : undefined} aria-describedby={tried && !bankName.trim() ? "bank-error" : undefined} />
+              </BankField>
+              <BankField id="rek" label="Nomor rekening" error={tried && !bankAccount.trim() ? "Nomor rekening wajib diisi." : null}>
                 <Input
                   id="rek"
                   inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="Angka saja, mis. 1234567890"
                   value={bankAccount}
                   onChange={(e) => setBankAccount(e.target.value.replace(/\D/g, ""))}
                   className="tabular-nums"
                   disabled={!canWrite}
+                  aria-invalid={tried && !bankAccount.trim() ? true : undefined}
+                  aria-describedby={tried && !bankAccount.trim() ? "rek-error" : undefined}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="an">Nama pemilik rekening</Label>
-                <Input id="an" value={bankHolder} onChange={(e) => setBankHolder(e.target.value)} disabled={!canWrite} />
-              </div>
+              </BankField>
+              <BankField id="an" label="Nama pemilik rekening" error={tried && !bankHolder.trim() ? "Nama pemilik rekening wajib diisi." : null}>
+                <Input id="an" value={bankHolder} onChange={(e) => setBankHolder(e.target.value)} placeholder="Sesuai buku tabungan" autoComplete="off" disabled={!canWrite} aria-invalid={tried && !bankHolder.trim() ? true : undefined} aria-describedby={tried && !bankHolder.trim() ? "an-error" : undefined} />
+              </BankField>
               {canWrite && (
                 <div className="flex justify-end">
-                  <Button onClick={saveBank} disabled={busy}>
-                    {busy && <Loader2 className="size-4 animate-spin" />} Simpan rekening
+                  <Button type="submit" disabled={busy}>
+                    {busy ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />} Simpan rekening
                   </Button>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </form>
+          </Widget>
         </TabsContent>
       </Tabs>
 
@@ -710,6 +675,43 @@ export function SaldoClient({
         open={!!invoice}
         onOpenChange={(v) => !v && setInvoice(null)}
       />
+    </div>
+  );
+}
+
+/**
+ * A day "folder" row of the Mutasi / Penarikan tables. The whole row is the toggle: a real button
+ * spanning the cell, so it is reachable by keyboard and says whether the day is open.
+ */
+function DayHeader({ colSpan, label, count, total, open, onToggle }: { colSpan: number; label: string; count: string; total: React.ReactNode; open: boolean; onToggle: () => void }) {
+  return (
+    <TableRow className="hover:bg-transparent">
+      <TableCell colSpan={colSpan} className="p-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+          className="flex min-h-10 w-full items-center justify-between gap-2 bg-muted/50 px-2 py-2 text-left outline-none select-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+        >
+          <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+            <ChevronDown aria-hidden className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${open ? "" : "-rotate-90"}`} />
+            <CalendarDays aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="truncate">{label}</span>
+            <span className="shrink-0 font-normal text-muted-foreground tabular-nums">· {count}</span>
+          </span>
+          <span className="shrink-0 text-xs font-medium tabular-nums">{total}</span>
+        </button>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function BankField({ id, label, error, children }: { id: string; label: string; error: string | null; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error && <p id={`${id}-error`} className="text-sm text-destructive">{error}</p>}
     </div>
   );
 }

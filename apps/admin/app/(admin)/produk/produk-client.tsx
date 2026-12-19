@@ -4,11 +4,12 @@ import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Plus, LayoutGrid, List, ChevronDown, MoreHorizontal,
+  Plus, LayoutGrid, ChevronDown, MoreHorizontal,
   Pencil, Copy, Archive, Package, AlertTriangle, Tags, Check,
-  ArrowUpDown, X, CircleCheck, FileText, Calendar, Sparkles,
+  ArrowUpDown, X, CircleCheck, FilePen, Calendar, Sparkles, List, TriangleAlert,
+  Rows3, Table2, RotateCcw, type LucideIcon,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -26,7 +27,6 @@ import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
 import { Checkbox } from "@tokophi/ui/checkbox";
-import { Separator } from "@tokophi/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
 import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import {
@@ -38,10 +38,25 @@ import { ADMIN_LIST_PAGE_SIZE, ListPagination } from "@tokophi/ui/admin/list-pag
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
 import { DateTimeCell } from "@/components/admin/date-time-cell";
-
-const LOW_STOCK = 20;
+import { BoardGroup } from "@tokophi/ui/admin/board-group";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { ViewSwitch } from "@tokophi/ui/admin/view-switch";
+import { LOW_STOCK, PRODUCT_STATUS_META, ProductStatusCell, StockCell } from "./product-states";
 
 type TabKey = "all" | "active" | "draft" | "low";
+type ViewKey = "tabel" | "grup" | "kisi";
+
+const TAB_ICON: Record<TabKey, LucideIcon> = { all: List, active: CircleCheck, draft: FilePen, low: TriangleAlert };
+
+// `?view=` keeps the choice in the URL (a reload or a shared link opens the same view).
+const VIEW_META: Record<ViewKey, { label: string; icon: LucideIcon }> = {
+  tabel: { label: "Tabel", icon: Table2 },
+  grup: { label: "Grup", icon: Rows3 },
+  kisi: { label: "Kisi", icon: LayoutGrid },
+};
+
+/** Rows listed per group in the Grup view; the rest are one click away in the table. */
+const GROUP_CAP = 50;
 type SortKey = "unggulan" | "nama" | "harga-desc" | "harga-asc" | "stok-asc" | "terlaris";
 
 const SORTS: { key: SortKey; label: string }[] = [
@@ -60,18 +75,8 @@ const DATE_RANGES = [
   { days: 90, label: "90 hari terakhir" },
 ];
 
-function StockBadge({ stock }: { stock: number }) {
-  if (stock <= 0) return <Badge variant="destructive">Habis</Badge>;
-  if (stock < LOW_STOCK)
-    return <Badge className="px-2.5 py-1 border-warning/30 bg-warning/10 text-warning">Menipis · {num(stock)}</Badge>;
-  return <Badge className="px-2.5 py-1 border-success/30 bg-success/10 text-success">Stok {num(stock)}</Badge>;
-}
-
-function StatusBadge({ status }: { status: Product["status"] }) {
-  return status === "active"
-    ? <Badge variant="secondary">Aktif</Badge>
-    : <Badge variant="outline" className="text-muted-foreground">Draft</Badge>;
-}
+const StockBadge = ({ stock }: { stock: number }) => <StockCell qty={stock} showQty />;
+const StatusBadge = ({ status }: { status: Product["status"] }) => <ProductStatusCell status={status} />;
 
 function ProductPrice({ product }: { product: Product }) {
   const prices = [...new Set(product.variants?.map((variant) => variant.price) ?? [product.price])].sort((a, b) => a - b);
@@ -90,15 +95,11 @@ const leafOf = (path?: string) => (path ? path.split(" > ").pop()! : "");
 function GoogleCatBadge({ path }: { path?: string }) {
   if (path)
     return (
-      <Badge variant="outline" className="gap-1 font-normal text-muted-foreground" title={path}>
-        <Sparkles className="size-3" /> {leafOf(path)}
-      </Badge>
+      <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground" title={path}>
+        <Sparkles aria-hidden className="size-3.5 shrink-0" /> <span className="truncate">{leafOf(path)}</span>
+      </span>
     );
-  return (
-    <Badge className="gap-1 border-warning/30 bg-warning/10 font-normal text-warning">
-      <AlertTriangle className="size-3" /> Perlu kategori Google
-    </Badge>
-  );
+  return <StatusCell tone="warn" weight="soft" icon={AlertTriangle}>Perlu kategori Google</StatusCell>;
 }
 
 // A variant with no weight → the checkout prices its parcel with the 500 g fallback, which can be wrong
@@ -167,7 +168,7 @@ function RowActions({ id, number, className }: { id: string; number?: number; cl
   );
 }
 
-export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: number }) {
+export function ProdukClient({ products, archivedCount, nowTs }: { products: Product[]; archivedCount: number; nowTs: number }) {
   const CATEGORIES = Array.from(new Set(products.map((p) => p.category).filter(Boolean)));
   const router = useRouter();
   const canWrite = useCan("products:write");
@@ -178,7 +179,17 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
   const [sort, setSort] = React.useState<SortKey>("unggulan");
   const [dateRange, setDateRange] = React.useState<number>(0);
   const [gcat, setGcat] = React.useState<"all" | "set" | "unset">("all"); // Google-taxonomy filter (feed health)
-  const [view, setView] = React.useState<"grid" | "list">("list");
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const rawView = params.get("view");
+  const view: ViewKey = rawView === "grup" || rawView === "kisi" ? rawView : "tabel";
+  const viewHref = (key: ViewKey) => {
+    const sp = new URLSearchParams(params.toString());
+    if (key === "tabel") sp.delete("view");
+    else sp.set("view", key);
+    const qs = sp.toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+  };
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [page, setPage] = React.useState(1);
   const [expandedVariants, setExpandedVariants] = React.useState<Set<string>>(new Set());
@@ -216,6 +227,13 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
     else if (sort === "terlaris") sorted.sort((a, b) => b.unitsSold - a.unitsSold);
     return sorted;
   }, [search, category, tab, sort, dateRange, gcat, nowTs, products]);
+
+  // Grup view: the filtered set split by lifecycle. Archived rows are not loaded (`getProducts` leaves
+  // them out and there is no restore), so that group carries the true count and no rows.
+  const groups = (["active", "draft"] as const).map((status) => {
+    const rows = filtered.filter((p) => p.status === status);
+    return { status, rows, stock: rows.reduce((s, p) => s + p.stock, 0) };
+  });
 
   const TABS: { key: TabKey; label: string; count: number }[] = [
     { key: "all", label: "Semua", count: counts.all },
@@ -279,6 +297,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
   return (
     <div>
       <PageHeader title="Produk" desc="Kelola katalog, stok, dan status produk.">
+        <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />
         {/* CSV import (2026-12-19): drafts only, one default variant per row. Rules in lib/product-import.ts. */}
         {canWrite && <ImportProductsDialog />}
         {canWrite && <Button nativeButton={false} render={<Link href="/produk/baru" />}><Plus /> Tambah Produk</Button>}
@@ -292,6 +311,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
           <TabsList className="w-max">
             {TABS.map((t) => (
               <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5">
+                {React.createElement(TAB_ICON[t.key], { "aria-hidden": true, className: "size-4" })}
                 {t.label}
                 <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">
                   {num(t.count)}
@@ -316,7 +336,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
         />
         <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
               <Tags /> {category === "all" ? "Kategori" : category} <ChevronDown className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
@@ -330,7 +350,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
           </DropdownMenu>
 
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
               <ArrowUpDown /> {SORTS.find((s) => s.key === sort)!.label} <ChevronDown className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -342,7 +362,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
           </DropdownMenu>
 
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
               <Calendar /> {DATE_RANGES.find((d) => d.days === dateRange)!.label} <ChevronDown className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -354,7 +374,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
           </DropdownMenu>
 
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
               <Sparkles /> {gcat === "all" ? "Kategori Google" : gcat === "set" ? "Google: diatur" : "Google: belum"} <ChevronDown className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -365,11 +385,6 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Separator orientation="vertical" className="hidden h-6 sm:block" />
-          <div className="flex items-center gap-1 rounded-lg border bg-background p-0.5">
-            <Button variant={view === "grid" ? "secondary" : "ghost"} size="icon-sm" aria-label="Tampilan grid" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid /></Button>
-            <Button variant={view === "list" ? "secondary" : "ghost"} size="icon-sm" aria-label="Tampilan daftar" aria-pressed={view === "list"} onClick={() => setView("list")}><List /></Button>
-          </div>
         </div>
       </div>
 
@@ -401,20 +416,20 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
               <button onClick={() => setSearch("")} className="rounded-full p-0.5 hover:bg-foreground/10" aria-label="Hapus pencarian"><X className="size-3" /></button>
             </Badge>
           )}
-          <Button variant="ghost" size="sm" className="h-6 text-muted-foreground" onClick={resetFilters}>Bersihkan semua</Button>
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={resetFilters}><RotateCcw /> Bersihkan semua</Button>
         </div>
       )}
 
       {/* Selection bar OR result count */}
       {selected.size > 0 ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-primary/5 px-3 py-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary/5 px-3 py-2">
           <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Pilih semua" />
           <span className="text-sm font-medium">{num(selected.size)} dipilih</span>
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             {canWrite && <Button variant="outline" size="sm" disabled={bulkPending} onClick={() => runBulk((ids) => bulkSetProductStatus(ids, "active"), "diaktifkan")}><CircleCheck /> Jadikan Aktif</Button>}
-            {canWrite && <Button variant="outline" size="sm" disabled={bulkPending} onClick={() => runBulk((ids) => bulkSetProductStatus(ids, "draft"), "dijadikan draft")}><FileText /> Jadikan Draft</Button>}
+            {canWrite && <Button variant="outline" size="sm" disabled={bulkPending} onClick={() => runBulk((ids) => bulkSetProductStatus(ids, "draft"), "dijadikan draft")}><FilePen /> Jadikan Draft</Button>}
             {canDelete && <Button variant="outline" size="sm" className="text-destructive" disabled={bulkPending} onClick={() => setBulkArchiveOpen(true)}><Archive /> Arsipkan</Button>}
-            <Button variant="ghost" size="sm" disabled={bulkPending} onClick={clearSel}>Batal</Button>
+            <Button variant="ghost" size="sm" disabled={bulkPending} onClick={clearSel}><X /> Batal</Button>
           </div>
           {/* `bulkDeleteProducts` ARCHIVES, same as the single action — the button used to read "Hapus"
               and the toast "dihapus" over an UPDATE that deleted nothing. */}
@@ -461,17 +476,71 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
               <>
                 <p className="text-sm font-medium">Tidak ada produk ditemukan</p>
                 <p className="text-sm text-muted-foreground">Coba ubah kata kunci atau filter Anda.</p>
-                {hasFilters && <Button variant="outline" size="sm" className="mt-2" onClick={resetFilters}>Bersihkan filter</Button>}
+                {hasFilters && <Button variant="outline" size="sm" className="mt-2" onClick={resetFilters}><RotateCcw /> Bersihkan filter</Button>}
               </>
             )}
           </CardContent>
         </Card>
-      ) : view === "grid" ? (
+      ) : view === "grup" ? (
+        <div className="flex flex-col gap-3" data-product-groups>
+          {groups.map((g) => {
+            const meta = PRODUCT_STATUS_META[g.status];
+            return (
+              <BoardGroup key={g.status} tone={meta.tone} title={meta.label} count={g.rows.length} summary={`${num(g.stock)} stok`}>
+                {g.rows.length === 0 ? (
+                  <p className="px-4 py-3 text-sm text-muted-foreground">Tidak ada produk {meta.label.toLowerCase()} pada filter ini.</p>
+                ) : (
+                  <ul className="flex flex-col gap-0.5 pr-1">
+                    {g.rows.slice(0, GROUP_CAP).map((p) => (
+                      <li key={p.id}>
+                        <Link
+                          href={`/produk/${p.number ?? p.id}`}
+                          className="group/row flex min-h-14 items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                        >
+                          <ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="size-10 shrink-0 rounded-md" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium" title={p.name}>{p.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {[p.number ? `#${p.number}` : null, p.category, `${num(p.unitsSold)} terjual`].filter(Boolean).join(" · ")}
+                            </span>
+                          </span>
+                          <span className="w-36 shrink-0 max-sm:hidden"><StockBadge stock={p.stock} /></span>
+                          <span className="w-40 shrink-0 text-right max-sm:w-auto">
+                            <ProductPrice product={p} />
+                            <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">Stok {num(p.stock)}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {g.rows.length > GROUP_CAP && (
+                  <p className="px-3 py-2 text-sm text-muted-foreground tabular-nums">
+                    {num(GROUP_CAP)} pertama dari {num(g.rows.length)}.{" "}
+                    <Link href={viewHref("tabel")} className="rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+                      Lihat semuanya di tampilan Tabel
+                    </Link>
+                  </p>
+                )}
+              </BoardGroup>
+            );
+          })}
+          {/* Archived products: true count only. They are hidden from the shop and from this list and
+              there is no restore yet, so a group with rows would offer a click that leads nowhere. */}
+          <BoardGroup tone={PRODUCT_STATUS_META.archived.tone} title={PRODUCT_STATUS_META.archived.label} count={archivedCount} defaultOpen={false}>
+            <p className="px-4 py-3 text-sm text-muted-foreground">
+              {archivedCount === 0
+                ? "Belum ada produk yang diarsipkan."
+                : "Produk arsip disembunyikan dari toko dan dari daftar ini; riwayat pesanannya tetap utuh. Belum ada tombol untuk mengembalikannya dari arsip."}
+            </p>
+          </BoardGroup>
+        </div>
+      ) : view === "kisi" ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {pageProducts.map((p) => {
             const isSel = selected.has(p.id);
             return (
-              <Card key={p.id} className={cn("group relative overflow-hidden py-0 transition-colors hover:border-foreground/20", isSel && "ring-2 ring-primary")}>
+              <Card key={p.id} className={cn("group relative overflow-hidden py-0 transition-shadow hover:shadow-md", isSel && "ring-2 ring-primary")}>
                 <Link href={`/produk/${p.number ?? p.id}`} aria-label={p.name} className="absolute inset-0 z-[1] rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" />
                 {/* image */}
                 <div className={cn("relative aspect-square", p.status === "draft" && "opacity-70")}>
@@ -480,7 +549,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                     <Checkbox checked={isSel} onCheckedChange={() => toggle(p.id)} aria-label={`Pilih ${p.name}`} className="border-2 bg-background/90 shadow-sm" />
                   </div>
                   <div className="absolute right-1.5 top-1.5 z-[2]"><RowActions id={p.id} number={p.number} /></div>
-                  {p.status === "draft" && <Badge variant="outline" className="absolute bottom-1.5 left-1.5 z-[2] bg-background/85 text-xs">Draft</Badge>}
+                  {p.status === "draft" && <ProductStatusCell status="draft" className="absolute bottom-1.5 left-1.5 z-[2]" />}
                 </div>
                 {/* body */}
                 <div className="space-y-1 p-2.5">
@@ -506,9 +575,9 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                   <TableHead className="w-12 px-4"><Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Pilih semua" /></TableHead>
                   <TableHead className="w-[42%] px-4 lg:w-[44%]">Produk</TableHead>
                   <TableHead className="hidden w-[14%] px-4 lg:table-cell">Kategori</TableHead>
-                  <TableHead className="w-[10rem] px-4">Harga</TableHead>
+                  <TableHead className="w-[10rem] px-4 text-right">Harga</TableHead>
                   <TableHead className="px-4">Stok</TableHead>
-                  <TableHead className="hidden px-4 lg:table-cell">Terjual</TableHead>
+                  <TableHead className="hidden px-4 text-right lg:table-cell">Terjual</TableHead>
                   <TableHead className="px-4">Status</TableHead>
                   <TableHead className="hidden px-4 xl:table-cell">Ditambahkan</TableHead>
                   <TableHead className="w-12 px-4" />
@@ -560,9 +629,9 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
                         <TableCell className="hidden px-4 py-3.5 lg:table-cell">
                           <p className="max-w-[10rem] whitespace-normal break-words text-sm leading-5 text-muted-foreground">{p.category}</p>
                         </TableCell>
-                        <TableCell className="px-4 py-3.5"><ProductPrice product={p} /></TableCell>
+                        <TableCell className="px-4 py-3.5 text-right"><ProductPrice product={p} /></TableCell>
                         <TableCell className="px-4 py-3.5"><StockBadge stock={p.stock} /></TableCell>
-                        <TableCell className="hidden px-4 py-3.5 tabular-nums text-muted-foreground lg:table-cell">{num(p.unitsSold)}</TableCell>
+                        <TableCell className="hidden px-4 py-3.5 text-right tabular-nums text-muted-foreground lg:table-cell">{num(p.unitsSold)}</TableCell>
                         <TableCell className="px-4 py-3.5"><StatusBadge status={p.status} /></TableCell>
                         <TableCell className="hidden px-4 py-3.5 text-sm text-muted-foreground xl:table-cell"><DateTimeCell value={p.addedTs} /></TableCell>
                         <TableCell className="px-4 text-right" onClick={(e) => e.stopPropagation()}><RowActions id={p.id} number={p.number} /></TableCell>
@@ -632,7 +701,7 @@ export function ProdukClient({ products, nowTs }: { products: Product[]; nowTs: 
         />
         </Card>
       )}
-      {filtered.length > 0 && <ListPagination page={currentPage} total={filtered.length} unit="produk" onPageChange={setPage} />}
+      {filtered.length > 0 && view !== "grup" && <ListPagination page={currentPage} total={filtered.length} unit="produk" onPageChange={setPage} />}
     </div>
   );
 }

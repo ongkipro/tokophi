@@ -316,3 +316,18 @@ export async function getProduct(id: string): Promise<Product | null> {
 export function serverNowTs(): number {
   return Date.now();
 }
+
+/**
+ * How many of this store's products are ARCHIVED (UI-BOARD, the Produk Grup view's "Arsip" group).
+ * `getProducts()` leaves archived rows out — `deleteProduct` archives, and the list offers no restore —
+ * so this true count is the only place the seller sees that they still exist. Read-only.
+ */
+export async function countArchivedProducts(): Promise<number> {
+  return withCurrentTenant(async (db, storeId) => {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int`.mapWith(Number) })
+      .from(schema.products)
+      .where(and(eq(schema.products.storeId, storeId), eq(schema.products.status, "archived")));
+    return row?.n ?? 0;
+  });
+}

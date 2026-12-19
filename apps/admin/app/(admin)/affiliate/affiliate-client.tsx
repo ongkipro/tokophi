@@ -8,7 +8,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Copy, Download, MessageCircle, Pencil, Plus, Settings, UserPlus, Users } from "lucide-react";
+import { AlertCircle, Check, CirclePause, Coins, Copy, Download, Loader2, MessageCircle, Pencil, Plus, RotateCcw, Save, Settings, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
@@ -16,7 +16,17 @@ import { useCan } from "@/components/admin/permissions";
 import { IDR, dateShort, num, waLink } from "@tokophi/lib/format";
 import { formatRateBps } from "@tokophi/lib/affiliate";
 import type { AffiliateProgram, AffiliateRow } from "@/lib/data/affiliates";
-import { COMMISSION_STATE as STATE } from "@/lib/commission-state";
+import type { CommissionState } from "@/lib/commission-state";
+import {
+  AFFILIATE_ORDER,
+  AFFILIATE_STATUS,
+  COMMISSION_ORDER,
+  COMMISSION_STATUS,
+  type AffiliateStatus,
+} from "@/components/admin/keuangan/board-status";
+import { TileButton } from "@/components/admin/keuangan/tile-link";
+import { BoardGroup } from "@tokophi/ui/admin/board-group";
+import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import {
   createAffiliate,
   exportAffiliateCommissionsCsv,
@@ -28,7 +38,6 @@ import {
   updateAffiliate,
 } from "@/lib/actions/affiliates";
 
-import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
 import {
@@ -48,14 +57,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 
 type Commission = AffiliateProgram["commissions"][number];
 
-const AFF_STATUS: Record<AffiliateRow["status"], { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
-  menunggu: { label: "Menunggu persetujuan", variant: "warning" },
-  aktif: { label: "Aktif", variant: "success" },
-  ditolak: { label: "Ditolak", variant: "secondary" },
-  nonaktif: { label: "Nonaktif", variant: "secondary" },
-};
-// Applicants first (they need a decision), then the ones earning, then the closed ones.
-const STATUS_ORDER: Record<AffiliateRow["status"], number> = { menunggu: 0, aktif: 1, nonaktif: 2, ditolak: 3 };
 const date = (iso: string | null) => (iso ? dateShort(new Date(iso).getTime()) : "—");
 
 export function AffiliateClient({ program }: { program: AffiliateProgram }) {
@@ -75,29 +76,35 @@ export function AffiliateClient({ program }: { program: AffiliateProgram }) {
       </PageHeader>
 
       {!settings.enabled && (
-        <Banner tone="amber" title="Program affiliate belum aktif" action={<Button variant="outline" onClick={() => setTab("pengaturan")}><Settings />Buka pengaturan</Button>}>
+        <Banner tone="amber" title="Program affiliate belum aktif" action={<Button variant="outline" onClick={() => setTab("pengaturan")}><Settings aria-hidden />Buka pengaturan</Button>}>
           Kode affiliate belum dihitung di checkout dan halaman pendaftaran toko belum tampil.
         </Banner>
       )}
       {waiting > 0 && (
-        <Banner tone="indigo" title={`${num(waiting)} pendaftar menunggu persetujuan Anda`} action={<Button onClick={() => setTab("affiliate")}>Tinjau pendaftar</Button>}>
+        <Banner tone="indigo" title={`${num(waiting)} pendaftar menunggu persetujuan Anda`} action={<Button onClick={() => setTab("affiliate")}><UserCheck aria-hidden />Tinjau pendaftar</Button>}>
           Mereka baru bisa membagikan kode dan link setelah Anda setujui.
         </Banner>
       )}
 
-      <Card className="py-0">
-        <CardContent className="grid grid-cols-3 divide-x px-0">
-          <Stat label="Affiliate aktif" value={num(active)} />
-          <Stat label="Menunggu" value={num(waiting)} />
-          <Stat label="Siap dibayar" value={IDR(owed)} hint={readyCount ? `${num(readyCount)} komisi` : undefined} />
-        </CardContent>
-      </Card>
+      {/* Each tile opens the tab that holds its rows (UI-BOARD B5): the tab is client state on this
+          screen, so the tile is a button, not a link. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <TileButton onClick={() => setTab("affiliate")}>
+          <KpiTile label="Affiliate aktif" value={num(active)} caption="kode & link menghasilkan komisi" />
+        </TileButton>
+        <TileButton onClick={() => setTab("affiliate")}>
+          <KpiTile label="Menunggu persetujuan" value={num(waiting)} caption="pendaftar menunggu keputusan Anda" />
+        </TileButton>
+        <TileButton onClick={() => setTab("komisi")} className="col-span-2 sm:col-span-1">
+          <KpiTile label="Siap dibayar" value={IDR(owed)} caption={<span className="tabular-nums">{readyCount ? `${num(readyCount)} komisi` : "tidak ada komisi siap"}</span>} />
+        </TileButton>
+      </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
         <TabsList>
-          <TabsTrigger value="komisi">Komisi</TabsTrigger>
-          <TabsTrigger value="affiliate">Affiliate{waiting ? ` (${waiting} baru)` : ""}</TabsTrigger>
-          <TabsTrigger value="pengaturan">Pengaturan</TabsTrigger>
+          <TabsTrigger value="komisi"><Coins aria-hidden />Komisi</TabsTrigger>
+          <TabsTrigger value="affiliate" className="tabular-nums"><Users aria-hidden />Affiliate{waiting ? ` (${waiting} baru)` : ""}</TabsTrigger>
+          <TabsTrigger value="pengaturan"><Settings aria-hidden />Pengaturan</TabsTrigger>
         </TabsList>
         <TabsContent value="komisi" className="mt-4 grid gap-4">
           <ExportCommissions range={program.exportRange} />
@@ -115,25 +122,16 @@ export function AffiliateClient({ program }: { program: AffiliateProgram }) {
   );
 }
 
+// A tone panel, no outline (UI-BOARD B1): the tint and the title carry it.
 function Banner({ tone, title, action, children }: { tone: "amber" | "indigo"; title: string; action: React.ReactNode; children: React.ReactNode }) {
-  const cls = tone === "amber" ? "border-warning/40 bg-warning/5" : "border-primary/30 bg-primary/5";
+  const cls = tone === "amber" ? "bg-warning/10" : "bg-primary/10";
   return (
-    <div role="status" className={`flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${cls}`}>
+    <div role="status" className={`flex flex-col gap-3 rounded-lg p-4 sm:flex-row sm:items-center sm:justify-between ${cls}`}>
       <div className="min-w-0 text-sm">
         <p className="font-semibold">{title}</p>
         <p className="mt-0.5 text-muted-foreground">{children}</p>
       </div>
       <div className="shrink-0 [&_button]:h-10 [&_button]:w-full sm:[&_button]:h-8 sm:[&_button]:w-auto">{action}</div>
-    </div>
-  );
-}
-
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
-      <p className="truncate text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate text-base font-semibold tabular-nums sm:text-xl">{value}</p>
-      {hint && <p className="truncate text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -155,6 +153,7 @@ function useAction() {
 /** A button that asks before it acts — for decisions that are not undone with one click. */
 function ConfirmAction(props: {
   label: string;
+  icon: React.ElementType;
   title: string;
   description: React.ReactNode;
   confirmLabel: string;
@@ -170,6 +169,7 @@ function ConfirmAction(props: {
       <DialogTrigger
         render={
           <Button size="sm" variant={props.primary ? "default" : "outline"} disabled={props.disabled} className={props.className}>
+            <props.icon aria-hidden />
             {props.label}
           </Button>
         }
@@ -188,6 +188,7 @@ function ConfirmAction(props: {
               props.onConfirm();
             }}
           >
+            <props.icon aria-hidden />
             {props.confirmLabel}
           </Button>
         </DialogFooter>
@@ -208,20 +209,18 @@ function EmptyState({ title, children }: { title: string; children: React.ReactN
   );
 }
 
-function StateBadge({ c }: { c: Commission }) {
-  return (
-    <span className="inline-flex flex-col items-start gap-0.5">
-      <Badge className={STATE[c.state].className}>{STATE[c.state].label}</Badge>
-      {c.state === "ditahan" && <span className="text-xs text-muted-foreground">bisa dibayar {date(c.eligibleAt)}</span>}
-      {c.state === "dibayar" && <span className="text-xs text-muted-foreground">{date(c.paidAt)}</span>}
-    </span>
-  );
+/** When a commission moves next — the one fact a group header cannot carry per row. */
+function scheduleOf(c: Commission): string {
+  if (c.state === "ditahan") return `bisa dibayar ${date(c.eligibleAt)}`;
+  if (c.state === "dibayar") return `dibayar ${date(c.paidAt)}`;
+  return "—";
 }
 
 function MarkPaid({ c, pending, onConfirm, className }: { c: Commission; pending: boolean; onConfirm: () => void; className?: string }) {
   return (
     <ConfirmAction
       primary
+      icon={Check}
       label="Tandai dibayar"
       title="Tandai komisi dibayar?"
       description={
@@ -262,6 +261,7 @@ function ExportCommissions({ range }: { range: AffiliateProgram["exportRange"] }
   return (
     <Card className="gap-3 py-4">
       <CardContent className="grid gap-3 px-4 sm:flex sm:flex-wrap sm:items-end">
+        <p className="text-sm font-semibold sm:basis-full">Ekspor komisi</p>
         <div className="grid grid-cols-2 gap-3 sm:flex sm:gap-3">
           <div className="grid gap-1.5">
             <Label htmlFor="aff-exp-from">Dari tanggal</Label>
@@ -273,8 +273,8 @@ function ExportCommissions({ range }: { range: AffiliateProgram["exportRange"] }
           </div>
         </div>
         <Button variant="outline" className="h-10 sm:h-9" disabled={pending || !from || !to} onClick={download}>
-          <Download />
-          {pending ? "Menyiapkan…" : "Unduh CSV komisi"}
+          {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Download aria-hidden />}
+          {pending ? "Menyiapkan…" : "Ekspor CSV komisi"}
         </Button>
         <p className="text-xs text-muted-foreground sm:basis-full">
           Semua komisi toko ini menurut tanggal pesanan (WIB). Pemotongan pajak atas komisi (PPh) menjadi tanggung jawab toko.
@@ -294,27 +294,37 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
         {program.affiliates.length === 0 && " Mulai dengan menyetujui pendaftar atau menambah affiliate sendiri."}
       </EmptyState>
     );
-  // Payable first — that is the job on this tab — otherwise the newest first, as loaded.
-  const rows = [...program.commissions].sort((a, b) => Number(b.state === "siap") - Number(a.state === "siap"));
+  // Grouped by state (UI-BOARD B3): payable first — that is the job on this tab — then what is coming,
+  // then the closed ones; inside a group the newest first, as loaded. Counts and sums are of the rows
+  // SHOWN (the list is capped, see the note below); the store-wide "Siap dibayar" is the tile above.
+  const groups = COMMISSION_ORDER.map((state) => ({ state, rows: program.commissions.filter((c) => c.state === state) })).filter((g) => g.rows.length);
+  const shown = program.commissions.length;
   const pay = (c: Commission) => run(() => markCommissionPaid(c.id), "Komisi ditandai dibayar.");
   return (
-    <>
-      <ul className="grid gap-3 md:hidden" aria-label="Komisi affiliate">
-        {rows.map((c) => (
-          <li key={c.id}>
-            <Card className="gap-3 py-4">
-              <CardContent className="grid gap-3 px-4">
+    <div className="grid gap-3">
+      {groups.map(({ state, rows }) => (
+        <BoardGroup
+          key={state}
+          tone={COMMISSION_STATUS[state].tone}
+          title={COMMISSION_STATUS[state].label}
+          count={rows.length}
+          summary={IDR(rows.reduce((a, c) => a + c.commissionIdr, 0))}
+          defaultOpen={OPEN_COMMISSION_GROUPS.has(state)}
+        >
+          <ul className="grid gap-2 px-3 pt-1 md:hidden" aria-label={`Komisi ${COMMISSION_STATUS[state].label}`}>
+            {rows.map((c) => (
+              <li key={c.id} className="grid gap-3 rounded-lg bg-muted/50 p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">{c.orderNumber}</p>
                     <p className="text-xs text-muted-foreground">{date(c.createdAt)} · {c.source === "kode" ? "kode diketik" : "lewat link"}</p>
                   </div>
-                  <StateBadge c={c} />
+                  <span className="shrink-0 text-right text-xs text-muted-foreground">{scheduleOf(c)}</span>
                 </div>
                 <p className="text-sm">
                   {c.affiliateName} <span className="font-mono text-xs text-muted-foreground">{c.affiliateCode}</span>
                 </p>
-                <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3 text-sm">
+                <dl className="grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <dt className="text-xs text-muted-foreground">Nilai produk</dt>
                     <dd className="tabular-nums">{IDR(c.baseIdr)}</dd>
@@ -325,58 +335,61 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
                   </div>
                 </dl>
                 {canWrite && c.state === "siap" && <MarkPaid c={c} pending={pending} onConfirm={() => pay(c)} className="h-10 w-full" />}
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
-      <Card className="hidden py-0 md:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-4">Pesanan</TableHead>
-              <TableHead>Affiliate</TableHead>
-              <TableHead className="text-right">Nilai produk</TableHead>
-              <TableHead className="text-right">Komisi</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="pr-4"><span className="sr-only">Aksi</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell className="pl-4">
-                  <div className="font-medium">{c.orderNumber}</div>
-                  <div className="text-xs text-muted-foreground">{date(c.createdAt)} · {c.source === "kode" ? "kode diketik" : "lewat link"}</div>
-                </TableCell>
-                <TableCell>
-                  <div>{c.affiliateName}</div>
-                  <div className="font-mono text-xs text-muted-foreground">{c.affiliateCode}</div>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{IDR(c.baseIdr)}</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <div className="font-medium">{IDR(c.commissionIdr)}</div>
-                  <div className="text-xs text-muted-foreground">{c.rateNote}</div>
-                </TableCell>
-                <TableCell>
-                  <StateBadge c={c} />
-                </TableCell>
-                <TableCell className="pr-4 text-right">
-                  {canWrite && c.state === "siap" && <MarkPaid c={c} pending={pending} onConfirm={() => pay(c)} />}
-                </TableCell>
-              </TableRow>
+              </li>
             ))}
-          </TableBody>
-        </Table>
-      </Card>
-      {program.totals.commissionCount > rows.length && (
+          </ul>
+          <div className="hidden md:block">
+            {/* table-fixed + the same widths in every group, so the columns line up down the board. */}
+            <Table className="table-fixed">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4">Pesanan</TableHead>
+                  <TableHead className="w-48">Affiliate</TableHead>
+                  <TableHead className="w-32 text-right">Nilai produk</TableHead>
+                  <TableHead className="w-32 text-right">Komisi</TableHead>
+                  <TableHead className="w-40">Jadwal</TableHead>
+                  <TableHead className="w-44 pr-4"><span className="sr-only">Aksi</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((c) => (
+                  <TableRow key={c.id}>
+                    <TableCell className="pl-4 whitespace-normal break-words">
+                      <div className="font-medium">{c.orderNumber}</div>
+                      <div className="text-xs text-muted-foreground">{date(c.createdAt)} · {c.source === "kode" ? "kode diketik" : "lewat link"}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div>{c.affiliateName}</div>
+                      <div className="font-mono text-xs text-muted-foreground">{c.affiliateCode}</div>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{IDR(c.baseIdr)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <div className="font-medium">{IDR(c.commissionIdr)}</div>
+                      <div className="text-xs text-muted-foreground">{c.rateNote}</div>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground tabular-nums">{scheduleOf(c)}</TableCell>
+                    <TableCell className="pr-4 text-right">
+                      {canWrite && c.state === "siap" && <MarkPaid c={c} pending={pending} onConfirm={() => pay(c)} />}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </BoardGroup>
+      ))}
+      {program.totals.commissionCount > shown && (
         <p className="text-sm text-muted-foreground tabular-nums">
-          Menampilkan {num(rows.length)} dari {num(program.totals.commissionCount)} komisi (yang siap dibayar lebih dulu). Unduh CSV untuk semuanya.
+          Menampilkan {num(shown)} dari {num(program.totals.commissionCount)} komisi (yang siap dibayar lebih dulu). Ekspor CSV untuk semuanya.
         </p>
       )}
-    </>
+    </div>
   );
 }
+
+/** Groups that hold work or money still moving start open; the closed ones start folded. */
+const OPEN_COMMISSION_GROUPS = new Set<CommissionState>(["siap", "ditahan", "belum_selesai"]);
+const OPEN_AFFILIATE_GROUPS = new Set<AffiliateStatus>(["menunggu", "aktif"]);
 
 /** Approve / reject / deactivate / re-approve — the same rules for the phone card and the table row. */
 function StatusActions({ a, pending, run, wide }: { a: AffiliateRow; pending: boolean; run: ReturnType<typeof useAction>["run"]; wide?: boolean }) {
@@ -386,13 +399,14 @@ function StatusActions({ a, pending, run, wide }: { a: AffiliateRow; pending: bo
     <>
       {(a.status === "menunggu" || a.status === "nonaktif") && (
         <Button size="sm" className={cls} disabled={pending} onClick={() => approve(a.status === "menunggu" ? "Affiliate disetujui." : "Affiliate diaktifkan lagi.")}>
-          <Check />
+          {a.status === "menunggu" ? <Check aria-hidden /> : <RotateCcw aria-hidden />}
           {a.status === "menunggu" ? "Setujui" : "Aktifkan lagi"}
         </Button>
       )}
       {a.status === "menunggu" && (
         <ConfirmAction
           label="Tolak"
+          icon={UserX}
           title={`Tolak pendaftaran ${a.name}?`}
           description="Kode dan link-nya tidak akan menghasilkan komisi. Anda masih bisa menyetujuinya nanti dari daftar ini."
           confirmLabel="Tolak pendaftaran"
@@ -405,6 +419,7 @@ function StatusActions({ a, pending, run, wide }: { a: AffiliateRow; pending: bo
       {a.status === "aktif" && (
         <ConfirmAction
           label="Nonaktifkan"
+          icon={CirclePause}
           title={`Nonaktifkan ${a.name}?`}
           description={
             <>
@@ -421,6 +436,7 @@ function StatusActions({ a, pending, run, wide }: { a: AffiliateRow; pending: bo
       )}
       {a.status === "ditolak" && (
         <Button size="sm" variant="outline" className={cls} disabled={pending} onClick={() => approve("Affiliate disetujui.")}>
+          <Check aria-hidden />
           Setujui
         </Button>
       )}
@@ -449,7 +465,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
           <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
             <code className="rounded-md bg-muted px-2 py-1 text-xs text-foreground">{joinUrl}</code>
             <Button size="sm" variant="outline" onClick={() => copy(joinUrl, "Link pendaftaran")}>
-              <Copy />
+              <Copy aria-hidden />
               Salin link pendaftaran
             </Button>
           </div>
@@ -469,26 +485,32 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
       window.prompt(`Link undangan ${a.name} — kirim hanya ke ${a.name} (7 hari, sekali pakai):`, r.url);
     }
   };
-  const rows = [...program.affiliates].sort((x, y) => STATUS_ORDER[x.status] - STATUS_ORDER[y.status]);
   const linkOf = (a: AffiliateRow) => `https://${program.storeHost}/?ref=${a.code}`;
   const waHref = (a: AffiliateRow) => waLink(a.phone, `Halo ${a.name}, kode affiliate Anda: ${a.code}\nLink: ${linkOf(a)}`);
   const canInvite = (a: AffiliateRow) => program.invites && a.status === "aktif" && !a.linked;
+  // Grouped by status (UI-BOARD B3): applicants first (they need a decision), then the ones earning,
+  // then the closed ones. The group header IS the status, so rows carry no status column.
+  const groups = AFFILIATE_ORDER.map((status) => ({ status, rows: program.affiliates.filter((a) => a.status === status) })).filter((g) => g.rows.length);
 
   return (
-    <>
-      <ul className="grid gap-3 md:hidden" aria-label="Daftar affiliate">
-        {rows.map((a) => (
-          <li key={a.id}>
-            <Card className={`gap-3 py-4 ${a.status === "menunggu" ? "ring-warning/40" : ""}`}>
-              <CardContent className="grid gap-3 px-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium">{a.name}</p>
-                    <p className="wrap-anywhere text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</p>
-                  </div>
-                  <Badge variant={AFF_STATUS[a.status].variant}>{AFF_STATUS[a.status].label}</Badge>
+    <div className="grid gap-3">
+      {groups.map(({ status, rows }) => (
+        <BoardGroup
+          key={status}
+          tone={AFFILIATE_STATUS[status].tone}
+          title={AFFILIATE_STATUS[status].label}
+          count={rows.length}
+          summary={status === "aktif" ? <span className="text-muted-foreground">Siap dibayar <span className="text-foreground">{IDR(rows.reduce((t, a) => t + a.owedIdr, 0))}</span></span> : undefined}
+          defaultOpen={OPEN_AFFILIATE_GROUPS.has(status)}
+        >
+          <ul className="grid gap-2 px-3 pt-1 md:hidden" aria-label={`Affiliate ${AFFILIATE_STATUS[status].label}`}>
+            {rows.map((a) => (
+              <li key={a.id} className="grid gap-3 rounded-lg bg-muted/50 p-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{a.name}</p>
+                  <p className="wrap-anywhere text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</p>
                 </div>
-                {a.note && <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs italic text-muted-foreground">“{a.note}”</p>}
+                {a.note && <p className="rounded-lg bg-card px-3 py-2 text-xs italic text-muted-foreground">“{a.note}”</p>}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span>
                     Kode <span className="font-mono font-medium">{a.code}</span>
@@ -496,13 +518,13 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                   </span>
                   {a.status === "aktif" && (
                     <Button size="sm" variant="outline" className="h-10" onClick={() => copy(linkOf(a), "Link")}>
-                      <Copy />
+                      <Copy aria-hidden />
                       Salin link
                     </Button>
                   )}
                 </div>
                 {a.status !== "menunggu" && (
-                  <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted/50 p-3 text-sm">
+                  <dl className="grid grid-cols-3 gap-2 text-sm">
                     <div>
                       <dt className="text-xs text-muted-foreground">Pesanan</dt>
                       <dd className="tabular-nums">{num(a.orders)}</dd>
@@ -523,91 +545,88 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                   {canWrite && a.bankParts && <EditAffiliateDialog a={a} wide />}
                   {!a.contactMasked && (
                     <Button size="sm" variant="outline" className="h-10 flex-1" nativeButton={false} render={<a href={waHref(a)} target="_blank" rel="noreferrer" />}>
-                      <MessageCircle />
+                      <MessageCircle aria-hidden />
                       WhatsApp
                     </Button>
                   )}
                   {canInvite(a) && (
                     <Button size="sm" variant="outline" className="h-10 flex-1" onClick={() => invite(a)}>
-                      <UserPlus />
+                      <UserPlus aria-hidden />
                       Undang ke akun
                     </Button>
                   )}
                 </div>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
-      <Card className="hidden py-0 md:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-4">Affiliate</TableHead>
-              <TableHead>Kode</TableHead>
-              <TableHead className="text-right">Pesanan</TableHead>
-              <TableHead className="text-right">Siap dibayar</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="pr-4"><span className="sr-only">Aksi</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((a) => (
-              <TableRow key={a.id} className={a.status === "menunggu" ? "bg-warning/5" : undefined}>
-                <TableCell className="pl-4">
-                  <div className="font-medium">{a.name}</div>
-                  <div className="text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</div>
-                  {a.bank && <div className="text-xs text-muted-foreground">{a.bank}</div>}
-                  {a.note && <div className="mt-1 max-w-xs whitespace-normal text-xs italic text-muted-foreground">“{a.note}”</div>}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <span className="font-mono text-sm">{a.code}</span>
-                    {a.status === "aktif" && (
-                      <Button size="icon-sm" variant="ghost" aria-label={`Salin link ${a.code}`} title="Salin link affiliate" onClick={() => copy(linkOf(a), "Link")}>
-                        <Copy />
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{num(a.orders)}</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {IDR(a.owedIdr)}
-                  {a.heldIdr > 0 && <div className="text-xs text-muted-foreground">+{IDR(a.heldIdr)} ditahan</div>}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={AFF_STATUS[a.status].variant}>{AFF_STATUS[a.status].label}</Badge>
-                  {a.linked && <div className="mt-1 text-xs text-muted-foreground">Terhubung ke akun affiliate</div>}
-                </TableCell>
-                <TableCell className="pr-4 text-right">
-                  <div className="flex justify-end gap-1">
-                    {!a.contactMasked && (
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        nativeButton={false}
-                        aria-label={`WhatsApp ${a.name}`}
-                        title={`WhatsApp ${a.name}`}
-                        render={<a href={waHref(a)} target="_blank" rel="noreferrer" />}
-                      >
-                        <MessageCircle />
-                      </Button>
-                    )}
-                    {canInvite(a) && (
-                      <Button size="icon-sm" variant="ghost" aria-label={`Undang ${a.name} ke akun affiliate`} title="Undang ke akun affiliate" onClick={() => invite(a)}>
-                        <UserPlus />
-                      </Button>
-                    )}
-                    {canWrite && a.bankParts && <EditAffiliateDialog a={a} />}
-                    {canWrite && <StatusActions a={a} pending={pending} run={run} />}
-                  </div>
-                </TableCell>
-              </TableRow>
+              </li>
             ))}
-          </TableBody>
-        </Table>
-      </Card>
-    </>
+          </ul>
+          <div className="hidden md:block">
+            {/* table-fixed + the same widths in every group, so the columns line up down the board. */}
+            <Table className="table-fixed">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4">Affiliate</TableHead>
+                  <TableHead className="w-36">Kode</TableHead>
+                  <TableHead className="w-24 text-right">Pesanan</TableHead>
+                  <TableHead className="w-40 text-right">Siap dibayar</TableHead>
+                  <TableHead className="w-72 pr-4"><span className="sr-only">Aksi</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((a) => (
+                  <TableRow key={a.id}>
+                    <TableCell className="pl-4 whitespace-normal break-words">
+                      <div className="font-medium">{a.name}</div>
+                      <div className="text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</div>
+                      {a.bank && <div className="text-xs text-muted-foreground">{a.bank}</div>}
+                      {a.note && <div className="mt-1 max-w-xs whitespace-normal text-xs italic text-muted-foreground">“{a.note}”</div>}
+                      {a.linked && <div className="mt-1 text-xs text-muted-foreground">Terhubung ke akun affiliate</div>}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <span className="font-mono text-sm">{a.code}</span>
+                        {a.status === "aktif" && (
+                          <Button size="icon-sm" variant="ghost" aria-label={`Salin link ${a.code}`} title="Salin link affiliate" onClick={() => copy(linkOf(a), "Link")}>
+                            <Copy aria-hidden />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{num(a.orders)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {IDR(a.owedIdr)}
+                      {a.heldIdr > 0 && <div className="text-xs text-muted-foreground">+{IDR(a.heldIdr)} ditahan</div>}
+                    </TableCell>
+                    <TableCell className="pr-4 text-right">
+                      <div className="flex justify-end gap-1">
+                        {!a.contactMasked && (
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            nativeButton={false}
+                            aria-label={`WhatsApp ${a.name}`}
+                            title={`WhatsApp ${a.name}`}
+                            render={<a href={waHref(a)} target="_blank" rel="noreferrer" />}
+                          >
+                            <MessageCircle aria-hidden />
+                          </Button>
+                        )}
+                        {canInvite(a) && (
+                          <Button size="icon-sm" variant="ghost" aria-label={`Undang ${a.name} ke akun affiliate`} title="Undang ke akun affiliate" onClick={() => invite(a)}>
+                            <UserPlus aria-hidden />
+                          </Button>
+                        )}
+                        {canWrite && a.bankParts && <EditAffiliateDialog a={a} />}
+                        {canWrite && <StatusActions a={a} pending={pending} run={run} />}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </BoardGroup>
+      ))}
+    </div>
   );
 }
 
@@ -635,12 +654,12 @@ function SettingsCard({ program }: { program: AffiliateProgram }) {
         />
         <div className="grid gap-2">
           <Label htmlFor="aff-rate">Komisi standar (%)</Label>
-          <Input id="aff-rate" className="max-w-40 tabular-nums" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} disabled={!canWrite} aria-describedby="aff-rate-help" />
+          <Input id="aff-rate" className="max-w-40 tabular-nums" inputMode="decimal" autoComplete="off" placeholder="mis. 10" value={rate} onChange={(e) => setRate(e.target.value)} disabled={!canWrite} aria-describedby="aff-rate-help" />
           <p id="aff-rate-help" className="text-xs text-muted-foreground">Dari nilai produk setelah diskon — tanpa ongkir dan biaya admin.</p>
         </div>
         <div className="grid gap-2">
           <Label htmlFor="aff-hold">Masa tahan setelah pesanan selesai (hari)</Label>
-          <Input id="aff-hold" className="max-w-40 tabular-nums" inputMode="numeric" value={hold} onChange={(e) => setHold(e.target.value)} disabled={!canWrite} aria-describedby="aff-hold-help" />
+          <Input id="aff-hold" className="max-w-40 tabular-nums" inputMode="numeric" autoComplete="off" placeholder="mis. 3" value={hold} onChange={(e) => setHold(e.target.value)} disabled={!canWrite} aria-describedby="aff-hold-help" />
           <p id="aff-hold-help" className="text-xs text-muted-foreground">Komisi siap dibayar sekian hari setelah pesanan selesai (barang diterima), memberi waktu untuk retur. Standar 3 hari. Pesanan batal/retur tidak menghasilkan komisi.</p>
         </div>
       </CardContent>
@@ -656,6 +675,7 @@ function SettingsCard({ program }: { program: AffiliateProgram }) {
               )
             }
           >
+            {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
             {pending ? "Menyimpan…" : "Simpan pengaturan"}
           </Button>
         </CardFooter>
@@ -680,14 +700,15 @@ function ProductRatesCard({ program }: { program: AffiliateProgram }) {
       </CardHeader>
       <CardContent className="grid gap-4">
         {program.overrides.length > 0 && (
-          <ul className="divide-y rounded-lg border">
+          <ul className="grid gap-1.5" aria-label="Produk dengan komisi khusus">
             {program.overrides.map((o) => (
-              <li key={o.productId} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+              <li key={o.productId} className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-1.5 text-sm">
                 <span className="truncate">{o.title}</span>
                 <span className="flex items-center gap-2">
                   <span className="tabular-nums font-medium">{formatRateBps(o.rateBps)}</span>
                   {canWrite && (
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => setProductAffiliateRate(o.productId, null), "Kembali ke komisi standar.")}>
+                    <Button size="sm" variant="ghost" disabled={pending} aria-label={`Hapus komisi khusus ${o.title}`} onClick={() => run(() => setProductAffiliateRate(o.productId, null), "Kembali ke komisi standar.")}>
+                      <Trash2 aria-hidden />
                       Hapus
                     </Button>
                   )}
@@ -702,7 +723,7 @@ function ProductRatesCard({ program }: { program: AffiliateProgram }) {
               <Label htmlFor="aff-product">Produk</Label>
               <select
                 id="aff-product"
-                className="h-9 w-full rounded-md border bg-background px-2 text-base md:text-sm"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
               >
@@ -716,7 +737,7 @@ function ProductRatesCard({ program }: { program: AffiliateProgram }) {
             </div>
             <div className="grid w-28 gap-2">
               <Label htmlFor="aff-product-rate">Komisi (%)</Label>
-              <Input id="aff-product-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+              <Input id="aff-product-rate" inputMode="decimal" autoComplete="off" placeholder="mis. 15" value={rate} onChange={(e) => setRate(e.target.value)} />
             </div>
             <Button
               disabled={pending || !productId || rate.trim() === ""}
@@ -724,6 +745,7 @@ function ProductRatesCard({ program }: { program: AffiliateProgram }) {
                 run(() => setProductAffiliateRate(productId, rate), "Komisi produk disimpan.")
               }
             >
+              {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
               Simpan
             </Button>
           </div>
@@ -739,12 +761,17 @@ function AddAffiliateDialog() {
   const [open, setOpen] = React.useState(false);
   const [pending, start] = useActionTransition();
   const [f, setF] = React.useState({ name: "", phone: "", email: "", code: "", bankName: "", bankAccount: "", bankHolder: "" });
+  const [error, setError] = React.useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   if (!canWrite) return null;
   const save = () =>
     start(async () => {
+      setError(null);
       const r = await createAffiliate(f);
-      if (!r.ok) return void toast.error(r.error);
+      if (!r.ok) {
+        setError(r.error ?? "Gagal menyimpan.");
+        return void toast.error(r.error);
+      }
       toast.success(`Affiliate ditambahkan dengan kode ${r.code}.`);
       setF({ name: "", phone: "", email: "", code: "", bankName: "", bankAccount: "", bankHolder: "" });
       setOpen(false);
@@ -755,7 +782,7 @@ function AddAffiliateDialog() {
       <DialogTrigger
         render={
           <Button>
-            <Plus />
+            <Plus aria-hidden />
             Tambah affiliate
           </Button>
         }
@@ -766,19 +793,25 @@ function AddAffiliateDialog() {
           <DialogDescription>Untuk orang yang sudah Anda kenal — langsung aktif. Kosongkan kode untuk dibuatkan otomatis.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <Field id="af-name" label="Nama" value={f.name} onChange={set("name")} autoComplete="off" />
+          <Field id="af-name" label="Nama" value={f.name} onChange={set("name")} autoComplete="off" placeholder="mis. Sari Lestari" />
           <Field id="af-phone" label="Nomor WhatsApp" value={f.phone} onChange={set("phone")} type="tel" inputMode="tel" autoComplete="off" placeholder="0812 3456 7890" />
-          <Field id="af-email" label="Email (opsional)" value={f.email} onChange={set("email")} type="email" inputMode="email" autoComplete="off" />
-          <Field id="af-code" label="Kode (opsional)" value={f.code} onChange={set("code")} placeholder="mis. SARI10" autoCapitalize="characters" />
+          <Field id="af-email" label="Email (opsional)" value={f.email} onChange={set("email")} type="email" inputMode="email" autoComplete="off" placeholder="nama@contoh.com" />
+          <Field id="af-code" label="Kode (opsional)" value={f.code} onChange={set("code")} placeholder="mis. SARI10 — huruf/angka, 3–20" autoCapitalize="characters" autoComplete="off" />
           <div className="grid grid-cols-2 gap-3">
-            <Field id="af-bank" label="Bank / e-wallet" value={f.bankName} onChange={set("bankName")} />
-            <Field id="af-acct" label="No. rekening" value={f.bankAccount} onChange={set("bankAccount")} inputMode="numeric" />
+            <Field id="af-bank" label="Bank / e-wallet (opsional)" value={f.bankName} onChange={set("bankName")} placeholder="mis. BCA" autoComplete="off" />
+            <Field id="af-acct" label="No. rekening (opsional)" value={f.bankAccount} onChange={set("bankAccount")} inputMode="numeric" autoComplete="off" />
           </div>
-          <Field id="af-holder" label="Atas nama" value={f.bankHolder} onChange={set("bankHolder")} />
+          <Field id="af-holder" label="Atas nama (opsional)" value={f.bankHolder} onChange={set("bankHolder")} autoComplete="off" />
+          {error && (
+            <p role="alert" className="flex items-start gap-1.5 text-sm text-destructive">
+              <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" /> {error}
+            </p>
+          )}
         </div>
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Batal</Button>} />
           <Button disabled={pending || !f.name.trim() || !f.phone.trim()} onClick={save}>
+            {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
             {pending ? "Menyimpan…" : "Simpan"}
           </Button>
         </DialogFooter>
@@ -802,11 +835,16 @@ function EditAffiliateDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
     note: a.note ?? "",
   });
   const [f, setF] = React.useState(initial);
+  const [error, setError] = React.useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   const save = () =>
     start(async () => {
+      setError(null);
       const r = await updateAffiliate(a.id, f);
-      if (!r.ok) return void toast.error(r.error);
+      if (!r.ok) {
+        setError(r.error ?? "Gagal menyimpan.");
+        return void toast.error(r.error);
+      }
       toast.success(`Data ${f.name.trim()} disimpan.`);
       setOpen(false);
       router.refresh();
@@ -815,7 +853,10 @@ function EditAffiliateDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) setF(initial()); // always start from what the list shows now
+        if (next) {
+          setF(initial()); // always start from what the list shows now
+          setError(null);
+        }
         setOpen(next);
       }}
     >
@@ -823,12 +864,12 @@ function EditAffiliateDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
         render={
           wide ? (
             <Button size="sm" variant="outline" className="h-10 flex-1">
-              <Pencil />
+              <Pencil aria-hidden />
               Ubah data
             </Button>
           ) : (
             <Button size="icon-sm" variant="ghost" aria-label={`Ubah data ${a.name}`} title="Ubah data affiliate">
-              <Pencil />
+              <Pencil aria-hidden />
             </Button>
           )
         }
@@ -845,15 +886,21 @@ function EditAffiliateDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
           <Field id={`ae-phone-${a.id}`} label="Nomor WhatsApp" value={f.phone} onChange={set("phone")} type="tel" inputMode="tel" autoComplete="off" />
           <Field id={`ae-email-${a.id}`} label="Email (opsional)" value={f.email} onChange={set("email")} type="email" inputMode="email" autoComplete="off" />
           <div className="grid grid-cols-2 gap-3">
-            <Field id={`ae-bank-${a.id}`} label="Bank / e-wallet" value={f.bankName} onChange={set("bankName")} />
-            <Field id={`ae-acct-${a.id}`} label="No. rekening" value={f.bankAccount} onChange={set("bankAccount")} inputMode="numeric" />
+            <Field id={`ae-bank-${a.id}`} label="Bank / e-wallet (opsional)" value={f.bankName} onChange={set("bankName")} autoComplete="off" />
+            <Field id={`ae-acct-${a.id}`} label="No. rekening (opsional)" value={f.bankAccount} onChange={set("bankAccount")} inputMode="numeric" autoComplete="off" />
           </div>
-          <Field id={`ae-holder-${a.id}`} label="Atas nama" value={f.bankHolder} onChange={set("bankHolder")} />
-          <Field id={`ae-note-${a.id}`} label="Catatan (opsional)" value={f.note} onChange={set("note")} maxLength={200} />
+          <Field id={`ae-holder-${a.id}`} label="Atas nama (opsional)" value={f.bankHolder} onChange={set("bankHolder")} autoComplete="off" />
+          <Field id={`ae-note-${a.id}`} label="Catatan (opsional)" value={f.note} onChange={set("note")} maxLength={200} autoComplete="off" />
+          {error && (
+            <p role="alert" className="flex items-start gap-1.5 text-sm text-destructive">
+              <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" /> {error}
+            </p>
+          )}
         </div>
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Batal</Button>} />
           <Button disabled={pending || !f.name.trim() || !f.phone.trim()} onClick={save}>
+            {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
             {pending ? "Menyimpan…" : "Simpan"}
           </Button>
         </DialogFooter>

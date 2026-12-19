@@ -7,9 +7,13 @@ import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { tabsListVariants } from "@tokophi/ui/tabs";
+import { BoardGroup } from "@tokophi/ui/admin/board-group";
+import { IDR } from "@tokophi/lib/format";
 import ButtonLink from "../../components/ButtonLink";
+import Icon from "../../components/Icon";
+import type { IconName } from "../../components/icon-paths";
 import OrderRow from "../../components/OrderRow.astro";
-import Panel from "../../components/Panel.astro";
+import { ORDER_GROUP_META, ORDER_GROUP_ORDER, groupOf } from "../../components/status-meta";
 import { db } from "@tokophi/db";
 import { myOrders, myStores, type StatusTab } from "../../data/orders";
 import { signInUrl } from "../../lib/nav";
@@ -26,13 +30,18 @@ const [orders, stores, any] = await Promise.all([
 ]);
 const hasAny = any ?? orders.length > 0;
 const filtered = !!(f.q || f.toko || f.status !== "semua");
-const TABS: [StatusTab, string][] = [
-  ["semua", "Semua"],
-  ["belum-bayar", "Belum bayar"],
-  ["aktif", "Aktif"],
-  ["selesai", "Selesai"],
-  ["batal", "Dibatalkan/Retur"],
+const TABS: [StatusTab, string, IconName][] = [
+  ["semua", "Semua", "list"],
+  ["belum-bayar", "Belum bayar", "wallet"],
+  ["aktif", "Aktif", "truck"],
+  ["selesai", "Selesai", "circle-check"],
+  ["batal", "Dibatalkan/Retur", "ban"],
 ];
+// The board: every order in exactly one group (`groupOf`, the same rule as its status word). `myOrders`
+// returns the whole filtered set (no page), so a group's count and total are the real ones. A
+// cancelled or returned order is not money spent, so those groups carry no total.
+const groups = ORDER_GROUP_ORDER.map((key) => ({ key, ...ORDER_GROUP_META[key], rows: orders.filter((o) => groupOf(o) === key) })).filter((g) => g.rows.length > 0);
+const NO_TOTAL = new Set(["retur", "batal"]);
 /** A tab link keeps the other filters. */
 const tabHref = (status: StatusTab) => {
   const p = new URLSearchParams();
@@ -46,9 +55,11 @@ const tabHref = (status: StatusTab) => {
 <Layout title="Pesanan" active="pesanan">
   <h1 class="text-2xl font-bold tracking-tight">Pesanan Anda</h1>
   {!hasAny ? (
-    <Panel title="Belum ada pesanan tersimpan">
-      <p>Buka halaman sukses checkout di toko TokoΦ, lalu pilih <strong>Simpan ke Akun TokoΦ</strong>. Pesanan akan tampil setelah Anda menyetujui penyimpanannya.</p>
-    </Panel>
+    <section aria-labelledby="empty-title" class="flex flex-col items-start gap-3 rounded-lg bg-card p-5 sm:p-6">
+      <Icon name="package" className="size-8 text-muted-foreground" />
+      <h2 id="empty-title" class="text-base font-semibold">Belum ada pesanan tersimpan</h2>
+      <p class="text-sm text-muted-foreground">Buka halaman sukses checkout di toko TokoΦ, lalu pilih <strong class="text-foreground">Simpan ke Akun TokoΦ</strong>. Pesanan akan tampil setelah Anda menyetujui penyimpanannya.</p>
+    </section>
   ) : (
     <>
       <form class="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" method="get" action="/orders" role="search">
@@ -64,22 +75,28 @@ const tabHref = (status: StatusTab) => {
           </select>
         </div>
         {f.status !== "semua" && <input type="hidden" name="status" value={f.status} />}
-        <Button type="submit" variant="outline" className="h-11 px-4">Cari</Button>
+        <Button type="submit" className="h-11 px-4"><Icon name="search" />Cari</Button>
       </form>
       <nav aria-label="Status pesanan" class={tabsListVariants({ className: "w-full max-w-full flex-wrap justify-start gap-1 p-1 sm:w-fit" })}>
-        {TABS.map(([value, label]) => (
-          <ButtonLink href={tabHref(value)} variant={value === f.status ? "outline" : "ghost"} className="min-h-11" aria-current={value === f.status ? "page" : undefined}>{label}</ButtonLink>
+        {TABS.map(([value, label, icon]) => (
+          <ButtonLink href={tabHref(value)} variant="ghost" className="min-h-11 gap-2 aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm" aria-current={value === f.status ? "page" : undefined}><Icon name={icon} />{label}</ButtonLink>
         ))}
       </nav>
       {orders.length === 0 ? (
-        <Panel title="Tidak ada pesanan yang cocok">
-          <p>Coba nomor atau nama produk lain, atau pilih toko dan status berbeda.</p>
-          {filtered && <ButtonLink href="/orders" variant="outline" className="min-h-11 self-start">Hapus filter</ButtonLink>}
-        </Panel>
+        <section aria-labelledby="nomatch-title" class="flex flex-col items-start gap-3 rounded-lg bg-card p-5 sm:p-6">
+          <Icon name="search" className="size-8 text-muted-foreground" />
+          <h2 id="nomatch-title" class="text-base font-semibold">Tidak ada pesanan yang cocok</h2>
+          <p class="text-sm text-muted-foreground">Coba nomor atau nama produk lain, atau pilih toko dan status berbeda.</p>
+          {filtered && <ButtonLink href="/orders" variant="secondary" className="min-h-11"><Icon name="x" />Hapus filter</ButtonLink>}
+        </section>
       ) : (
-        <section aria-labelledby="order-results" class="flex flex-col gap-2">
-          <h2 id="order-results" class="text-sm text-muted-foreground">{orders.length} pesanan ditampilkan</h2>
-          <ul class="divide-y border-y" role="list">{orders.map((order) => <OrderRow order={order} lazy />)}</ul>
+        <section aria-labelledby="order-results" class="flex flex-col gap-3">
+          <h2 id="order-results" class="text-sm text-muted-foreground tabular-nums">{orders.length} pesanan ditampilkan</h2>
+          {groups.map((g) => (
+            <BoardGroup tone={g.tone} title={g.label} count={g.rows.length} summary={NO_TOTAL.has(g.key) ? undefined : IDR(g.rows.reduce((sum, o) => sum + o.totalIdr, 0))}>
+              <ul class="flex flex-col gap-1 px-1 sm:px-2" role="list" aria-label={g.label}>{g.rows.map((order) => <OrderRow order={order} lazy showStatus={false} />)}</ul>
+            </BoardGroup>
+          ))}
         </section>
       )}
     </>
