@@ -3765,8 +3765,7 @@
             "affiliate"
           ],
           "lib": [
-            "nav",
-            "view"
+            "nav"
           ],
           "locals": true,
           "db": true,

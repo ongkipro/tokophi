@@ -2,6 +2,7 @@
 // Page links for a commission ledger. Plain links that keep every other query parameter (the state
 // filter), so the page is the URL and works without JavaScript. Renders nothing for a single page.
 import ActionLink from "./ActionLink.astro";
+import Icon from "./Icon.astro";
 import { num } from "@tokophi/lib/format";
 
 interface Props {
@@ -18,8 +19,8 @@ const href = (p: number) => {
 ---
 {pages > 1 && (
   <nav class="flex flex-wrap items-center gap-2" aria-label="Halaman riwayat komisi">
-    {page > 1 ? <ActionLink variant="outline" href={href(page - 1)} rel="prev">Sebelumnya</ActionLink> : <span aria-hidden="true" class="min-h-11 px-3 py-2 text-sm text-muted-foreground opacity-50">Sebelumnya</span>}
+    {page > 1 ? <ActionLink variant="soft" href={href(page - 1)} rel="prev"><Icon name="chevron-left" />Sebelumnya</ActionLink> : <span aria-hidden="true" class="inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium text-muted-foreground opacity-50"><Icon name="chevron-left" />Sebelumnya</span>}
     <span class="px-1 text-sm tabular-nums text-muted-foreground" aria-current="page">Halaman {num(page)} dari {num(pages)}</span>
-    {page < pages ? <ActionLink variant="outline" href={href(page + 1)} rel="next">Berikutnya</ActionLink> : <span aria-hidden="true" class="min-h-11 px-3 py-2 text-sm text-muted-foreground opacity-50">Berikutnya</span>}
+    {page < pages ? <ActionLink variant="soft" href={href(page + 1)} rel="next">Berikutnya<Icon name="chevron-right" /></ActionLink> : <span aria-hidden="true" class="inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium text-muted-foreground opacity-50">Berikutnya<Icon name="chevron-right" /></span>}
   </nav>
 )}

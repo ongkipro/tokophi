@@ -1,16 +1,21 @@
 ---
-// One ledger across the signed-in affiliate's programmes, filterable by state.
+// One ledger across the signed-in affiliate's programmes, filterable by state. Unfiltered and on a
+// single page it is a board (one group per state); past one page it stays a flat, date-ordered list,
+// because a group built from one page would show a count that is not the state's count.
 import Layout from "../layouts/Layout.astro";
 import CommissionLedger from "../components/CommissionLedger";
 import { Card, CardContent } from "@tokophi/ui/card";
-import { Badge } from "@tokophi/ui/badge";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { STATUS_TONES } from "@tokophi/ui/admin/status-tones";
+import Icon from "../components/Icon.astro";
+import { COMMISSION_STATE_META } from "../components/status-meta";
 import ActionLink from "../components/ActionLink.astro";
 import { db } from "@tokophi/db";
 import { IDR, num } from "@tokophi/lib/format";
 import { COMMISSION_STATES, myCommissions, type CommissionState } from "../data/affiliate";
 import LedgerPager from "../components/LedgerPager.astro";
 import { signInUrl } from "../lib/nav";
-import { STATE_LABEL, STATE_MEANING } from "../lib/view";
+import { STATE_MEANING } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
@@ -22,24 +27,27 @@ const ledger = await myCommissions(db, account.id, { state, page: Astro.url.sear
   <div class="flex flex-col gap-5">
     <h1>Komisi</h1>
     <nav class="flex flex-wrap gap-2" aria-label="Saring status komisi">
-      <ActionLink variant={state === null ? "default" : "outline"} href="/komisi" aria-current={state === null ? "page" : undefined}>Semua</ActionLink>
-      {COMMISSION_STATES.map((s) => <ActionLink variant={state === s ? "default" : "outline"} href={"/komisi?state=" + s} aria-current={state === s ? "page" : undefined}>{STATE_LABEL[s].text}</ActionLink>)}
+      <ActionLink variant={state === null ? "default" : "soft"} href="/komisi" aria-current={state === null ? "page" : undefined}><Icon name="list" />Semua</ActionLink>
+      {COMMISSION_STATES.map((s) => {
+        const Glyph = STATUS_TONES[COMMISSION_STATE_META[s].tone].glyph;
+        return <ActionLink variant={state === s ? "default" : "soft"} href={"/komisi?state=" + s} aria-current={state === s ? "page" : undefined}><Glyph aria-hidden="true" className="size-4 shrink-0" />{COMMISSION_STATE_META[s].label}</ActionLink>;
+      })}
     </nav>
-    {state && <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Badge variant={STATE_LABEL[state].tone}>{STATE_LABEL[state].text}</Badge> <span>{STATE_MEANING[state]}</span></p>}
+    {state && <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusCell tone={COMMISSION_STATE_META[state].tone}>{COMMISSION_STATE_META[state].label}</StatusCell> <span>{STATE_MEANING[state]}</span></p>}
     {ledger.count === 0 ? (
       <Card>
         <CardContent>
           <div class="flex flex-col items-start gap-3">
             <h2>{state ? "Belum ada komisi dengan status ini" : "Belum ada komisi"}</h2>
             <p class="text-sm text-muted-foreground">{state ? "Pilih Semua untuk melihat komisi berstatus lain." : "Komisi muncul saat ada pesanan lewat link atau kode affiliate Anda."}</p>
-            {state ? <ActionLink variant="outline" href="/komisi">Lihat semua komisi</ActionLink> : <ActionLink href="/">Ke Ringkasan</ActionLink>}
+            {state ? <ActionLink variant="secondary" href="/komisi"><Icon name="list" />Lihat semua komisi</ActionLink> : <ActionLink href="/"><Icon name="dashboard" />Ke Ringkasan</ActionLink>}
           </div>
         </CardContent>
       </Card>
     ) : (
       <>
         <p class="text-sm text-muted-foreground tabular-nums"><strong>{num(ledger.count)} pesanan</strong>{state !== "batal" && <> · Total tercatat <strong>{IDR(ledger.commissionIdr)}</strong>{state === null && " (termasuk komisi batal)"}</>}</p>
-        <CommissionLedger rows={ledger.rows} showStore caption={state ? "Komisi berstatus " + STATE_LABEL[state].text : "Riwayat komisi semua toko"} />
+        <CommissionLedger rows={ledger.rows} showStore grouped={state === null && ledger.pages === 1} caption={state ? "Komisi berstatus " + COMMISSION_STATE_META[state].label : "Riwayat komisi semua toko"} />
         <LedgerPager page={ledger.page} pages={ledger.pages} />
       </>
     )}
