@@ -1,13 +1,12 @@
 ---
 // Sign in: email + password (ADR 0022). Plain form POST to itself — works with JS off. "Lupa kata sandi?"
-// leads to the emailed reset link when the mail sender is configured, otherwise to support (ForgotPassword).
+// links to /lupa-sandi, which sends the reset link when mail is configured and shows the support contact otherwise.
 import FrontDoor from "../components/FrontDoor.astro";
 import { Button } from "@tokophi/ui/button";
 import { Alert, AlertTitle } from "@tokophi/ui/alert";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import PasswordField from "../components/PasswordField.astro";
-import ForgotPassword from "../components/ForgotPassword.astro";
 import { db } from "@tokophi/db";
 import { signInWithPassword } from "../lib/signin";
 import { safeNext } from "../lib/nav";
@@ -40,11 +39,14 @@ const signupHref = next === "/" ? "/daftar" : `/daftar?next=${encodeURIComponent
           <input type="hidden" name="next" value={next} />
           <div class="flex min-w-0 flex-col gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required defaultValue={email} className="h-11" aria-describedby={error ? "form-err" : undefined} />
+            <Input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required defaultValue={email} placeholder="Masukkan email, mis. nama@email.com" className="h-11" aria-describedby={error ? "form-err" : undefined} />
           </div>
           <div class="flex min-w-0 flex-col gap-2">
-            <PasswordField id="password" name="password" label="Kata sandi" autocomplete="current-password" autofocus={!!error} describedBy={error ? "form-err" : undefined} />
-            <ForgotPassword />
+            <PasswordField id="password" name="password" label="Kata sandi" autocomplete="current-password" autofocus={!!error} describedBy={error ? "form-err" : undefined} placeholder="Masukkan kata sandi">
+              {/* /lupa-sandi answers both cases itself (emailed link, or the support contact while mail is off),
+                  so the door only needs the link. -my-3 keeps the 44px tap zone without growing the row. */}
+              <a slot="aside" class="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground hover:underline underline-offset-4" href="/lupa-sandi">Lupa kata sandi?</a>
+            </PasswordField>
           </div>
           <Button type="submit" className="min-h-11">Masuk</Button>
         </form>

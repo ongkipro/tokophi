@@ -361,7 +361,7 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
                     <TableHeader>
                       <TableRow>
                         <TableHead className="pl-4">Kode</TableHead>
-                        <TableHead>Tipe</TableHead>
+                        <TableHead className="hidden xl:table-cell">Tipe</TableHead>
                         <TableHead>Nilai</TableHead>
                         <TableHead>Penggunaan</TableHead>
                         <TableHead>Status</TableHead>
@@ -384,7 +384,8 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
                                 <CopyButton code={d.code} />
                               </div>
                             </TableCell>
-                            <TableCell>
+                            {/* Below xl the value already says the type ("40%", "Rp…", "Gratis ongkir"). */}
+                            <TableCell className="hidden xl:table-cell">
                               <TypeBadge type={d.type} />
                             </TableCell>
                             <TableCell className="font-medium tabular-nums">

@@ -1,7 +1,7 @@
 import { BrandWordmark } from "@tokophi/ui/brand-wordmark";
 import { BILLING } from "@tokophi/lib/billing";
 import { AddressPlate } from "./address-plate";
-import { WelcomePanel } from "./welcome-panel";
+import { PHI, WelcomePanel } from "./welcome-panel";
 
 /**
  * Ke mana wordmark-nya membawa orang: situs pemasaran, BUKAN `/`.
@@ -96,47 +96,54 @@ export function FrontDoorShell({
        berubah mengikuti bilah alamat, yang justru menggeser tata letak persis saat orang menggulir. */
     <div className={`grid min-h-svh lg:grid-cols-2`}>
       {/* ── kiri: formulir ───────────────────────────────────────────────────────────────────
-          Di ponsel kolom ini SETINGGI LAYAR dan halamannya tidak menggulir sama sekali; yang
-          menggulir hanya wilayah tengah, saat isinya memang tak muat (langkah ② dan ③ /daftar di
-          layar 640px, atau kapan pun papan ketik terbuka). Diukur: 360×844 → 0 gulir, 360×640 →
-          langkah ③ butuh 164px lebih. Memaksa SEMUA itu muat berarti memampatkan kolom isian di
-          bawah lantai sentuh 44px — menukar satu cacat dengan yang lebih buruk. Jadi wordmark dan
-          baris "Sudah punya toko?" dipaku, dan hanya isinya yang bergerak: tidak ada pantulan
-          halaman, tidak ada bilah alamat yang muncul-hilang, dan orang tak pernah kehilangan jalan
-          keluar. Di `lg` semuanya kembali ke tata letak biasa. */}
-      <main className={`flex h-svh flex-col overflow-hidden px-6 pb-5 pt-6 max-sm:pb-3 max-sm:pt-3 sm:px-10 lg:h-auto lg:min-h-svh lg:overflow-visible lg:px-14 ${wide ? `lg:justify-start lg:pb-6 lg:pt-[max(1.5rem,6vh)] [@media(min-width:1024px)_and_(max-height:820px)]:pb-3 [@media(min-width:1024px)_and_(max-height:820px)]:pt-3` : "lg:justify-center lg:py-10"} ${formSide === "right" ? "lg:order-2" : ""}`}>
-        <div className={`mx-auto flex min-h-0 w-full ${wide ? "max-w-[26rem] lg:max-w-[34rem]" : "max-w-[26rem]"} flex-1 flex-col lg:flex-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500`}>
+          Ponsel (<lg), 2026-12-20, owner memilih arah A dari 3 ("Pita merek + sheet"; referensi chamjo:
+          Alfagift Login). Kepala halaman (wordmark, eyebrow, judul, lead) menjadi PITA gelap yang membawa kisi
+          dan Φ panel desktop, dan formulir duduk di LEMBAR putih (sudut atas 10px: batas radius `design/admin-contract.json`) yang menumpuk di atasnya;
+          baris "Belum punya toko? Daftar gratis" tepat di bawah formulir. SATU kepala, SATU h1: di `lg`
+          elemen yang sama melepas gaya pitanya dan halamannya kembali ke belah 50/50 yang lama. Ponsel pendek
+          (≤700px tinggi) melepas lead supaya formulirnya tetap muat satu layar. /daftar (wide) melepas lead di SEMUA
+          ponsel dan judulnya lebih kecil: langkah 1-nya lima kolom dan tetap perlu digulir, jadi pitanya sependek mungkin. Kerangka yang sama dengan
+          `apps/affiliate` FrontDoor.astro dan `apps/account` AuthFrame.astro. `svh`, bukan `vh`/`dvh`:
+          tingginya tidak berubah saat bilah alamat muncul/hilang. */}
+      <main className={`flex min-h-svh flex-col lg:px-14 ${wide ? `lg:justify-start lg:pb-6 lg:pt-[max(1.5rem,6vh)] [@media(min-width:1024px)_and_(max-height:820px)]:pb-3 [@media(min-width:1024px)_and_(max-height:820px)]:pt-3` : "lg:justify-center lg:py-10"} ${formSide === "right" ? "lg:order-2" : ""}`}>
+        <div className={`flex w-full flex-1 flex-col lg:mx-auto lg:flex-none ${wide ? "lg:max-w-[34rem]" : "lg:max-w-[26rem]"} motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500`}>
+          <header className="relative overflow-hidden max-lg:bg-[oklch(0.21_0.035_265)] max-lg:dark:bg-[oklch(0.27_0.06_272)] max-lg:px-6 max-lg:pt-3 max-lg:pb-11 max-lg:text-white sm:max-lg:px-10 [@media(max-height:700px)]:max-lg:pb-10">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 lg:hidden"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px)",
+                backgroundSize: "32px 32px",
+              }}
+            />
+            <svg aria-hidden viewBox="2400 -790 660 1006" className="pointer-events-none absolute -right-8 -bottom-14 h-60 w-auto text-primary opacity-30 lg:hidden">
+              <path fill="currentColor" d={PHI} />
+            </svg>
+            <div className="relative mx-auto max-w-[26rem] lg:max-w-none">
           {/* Tautan KELUAR ke situs pemasaran — lihat `MARKETING_HOME`. `py-2` bukan hiasan: tanpa itu
               targetnya 28px, di bawah lantai sentuh 44px, padahal ini satu-satunya jalan keluar. */}
           <a
             href={MARKETING_HOME}
             aria-label="TokoΦ — ke beranda"
-            className="inline-flex shrink-0 self-start rounded-md py-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            className="relative inline-flex shrink-0 self-start rounded-md py-2 max-lg:[&_.fill-primary]:fill-[oklch(0.74_0.15_277)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
             {/* Wordmark-nya bersama sekarang — pintu depan ini sempat menulis salinannya sendiri. */}
             <BrandWordmark className="text-xl" />
           </a>
-
-          {/* `overscroll-contain`: gulir yang mentok di sini TIDAK diteruskan ke halaman, jadi tak
-              ada efek karet di belakangnya. */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
-            {/* /daftar (wide) dijangkar ke ATAS, bukan dipusatkan: tinggi isinya berubah per langkah, dan blok yang dipusatkan membuat judul melompat naik-turun tiap "Lanjut". */}
-            {/* Layar desktop pendek (≤820px tinggi): eyebrow adalah baris pertama yang dikorbankan — judulnya sudah menyebut isi halaman. */}
-            {/* Ponsel (<lg), HANYA /daftar: eyebrow juga dikorbankan. Diukur 2026-12-19 di 360×740 — kolom isian
-                pertama baru muncul di y=447 (60% layar) dan "Lanjut" di y=1007. /login tetap memakainya: di sana
-                ia yang menamai permukaannya ("Dashboard Seller") dan formulirnya muat tanpa menggulir. */}
-            <p className={`mt-3 font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground lg:mt-6 ${wide ? "max-lg:hidden [@media(min-width:1024px)_and_(max-height:820px)]:hidden" : ""}`}>{eyebrow}</p>
+            <p className={`mt-3 font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground max-lg:text-white/60 lg:mt-6 ${wide ? "max-lg:hidden [@media(min-width:1024px)_and_(max-height:820px)]:hidden" : ""}`}>{eyebrow}</p>
             {/* Satu-satunya `h1` halaman ini — lantai a11y yang dijaga `admin-h1-floor.test.ts`. */}
-            <h1 className={`mt-2 ${wide ? "max-lg:mt-3" : ""} ${wide ? "text-[clamp(1.75rem,3vw,2.1rem)]" : "text-[clamp(1.75rem,3.4vw,2.35rem)]"} font-semibold leading-[1.1] tracking-[-0.035em]`}>{title}</h1>
-            {/* 16px di ponsel (teks isi tidak boleh lebih kecil dari itu), 15px di `lg` seperti semula. */}
-            <p className={`mt-2.5 text-base leading-snug text-muted-foreground lg:text-[0.9375rem] lg:leading-relaxed ${wide ? "[@media(min-width:1024px)_and_(max-height:820px)]:hidden" : ""}`}>{lead}</p>
-
-            <div className={`mt-5 pb-1 ${wide ? "lg:mt-5" : "lg:mt-7"}`}>{children}</div>
+            <h1 className={`mt-2 ${wide ? "max-lg:mt-3" : ""} ${wide ? "text-[1.6rem] lg:text-[clamp(1.75rem,3vw,2.1rem)]" : "text-[clamp(1.75rem,3.4vw,2.35rem)]"} font-semibold leading-[1.1] tracking-[-0.035em]`}>{title}</h1>
+            <p className={`mt-2.5 text-base leading-snug text-muted-foreground ${wide ? "max-lg:hidden" : ""} max-lg:max-w-[20rem] max-lg:text-white/70 [@media(max-height:700px)]:max-lg:hidden lg:text-[0.9375rem] lg:leading-relaxed ${wide ? "[@media(min-width:1024px)_and_(max-height:820px)]:hidden" : ""}`}>{lead}</p>
+            </div>
+          </header>
+          <div className="relative flex-1 bg-background max-lg:-mt-6 max-lg:rounded-t-[10px] max-lg:px-6 max-lg:pt-6 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-lg:px-10 lg:flex-none">
+            <div className="mx-auto max-w-[26rem] lg:max-w-none">
+              <div className={`pb-1 ${wide ? "lg:mt-5" : "lg:mt-7"}`}>{children}</div>
+              {/* Tepat di bawah formulir, rata tengah di ponsel; desktop tetap bergaris. */}
+              <div className={`mt-4 text-base text-muted-foreground max-lg:text-center lg:border-t lg:text-sm ${wide ? "lg:mt-5 lg:pt-4" : "lg:mt-7 lg:pt-5"}`}>{footer}</div>
+            </div>
           </div>
-
-          {/* Di ponsel tautan di baris ini setinggi 44px (lihat `min-h-11` di halaman pemanggil), jadi
-              padding atasnya dilepas supaya tinggi barisnya tetap ±sama. */}
-          <div className={`mt-3 shrink-0 border-t pt-1 text-base text-muted-foreground lg:text-sm ${wide ? "lg:mt-5 lg:pt-4" : "lg:mt-7 lg:pt-5"}`}>{footer}</div>
         </div>
       </main>
 

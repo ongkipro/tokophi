@@ -12,7 +12,7 @@
  * Φ di sini adalah path yang SAMA dengan `apps/landing/src/components/LogoMark.astro` (Astro tak bisa
  * meng-import komponen React, jadi ini salinan yang disengaja). Ia dekoratif: `aria-hidden`.
  */
-const PHI =
+export const PHI =
   "M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z";
 
 const FLOW = [

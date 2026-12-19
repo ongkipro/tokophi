@@ -573,13 +573,13 @@ export function ProdukClient({ products, archivedCount, nowTs }: { products: Pro
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-12 px-4"><Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Pilih semua" /></TableHead>
-                  <TableHead className="w-[42%] px-4 lg:w-[44%]">Produk</TableHead>
-                  <TableHead className="hidden w-[14%] px-4 lg:table-cell">Kategori</TableHead>
-                  <TableHead className="w-[10rem] px-4 text-right">Harga</TableHead>
+                  <TableHead className="px-4 xl:w-[44%]">Produk</TableHead>
+                  <TableHead className="hidden w-[14%] px-4 xl:table-cell">Kategori</TableHead>
+                  <TableHead className="px-4 text-right xl:w-[10rem]">Harga</TableHead>
                   <TableHead className="px-4">Stok</TableHead>
-                  <TableHead className="hidden px-4 text-right lg:table-cell">Terjual</TableHead>
+                  <TableHead className="hidden px-4 text-right xl:table-cell">Terjual</TableHead>
                   <TableHead className="px-4">Status</TableHead>
-                  <TableHead className="hidden px-4 xl:table-cell">Ditambahkan</TableHead>
+                  <TableHead className="hidden px-4 2xl:table-cell">Ditambahkan</TableHead>
                   <TableHead className="w-12 px-4" />
                 </TableRow>
               </TableHeader>
@@ -598,7 +598,7 @@ export function ProdukClient({ products, archivedCount, nowTs }: { products: Pro
                           {/* One-line title (owner 2026-12-09). A table cell ignores max-width under
                               auto layout, so the width cap lives on this block: the title truncates
                               here instead of widening the column and pushing "Ditambahkan" off-screen. */}
-                          <div className="flex max-w-[clamp(14rem,32vw,28rem)] items-start gap-3.5">
+                          <div className="flex max-w-[clamp(11rem,20vw,28rem)] items-start gap-3.5 xl:max-w-[clamp(14rem,32vw,28rem)]">
                             <ProductThumb src={p.image} emoji={p.emoji} alt={p.name} className="mt-0.5 size-10 shrink-0 rounded-md" />
                             <div className="min-w-0 flex-1">
                               <Link
@@ -611,7 +611,7 @@ export function ProdukClient({ products, archivedCount, nowTs }: { products: Pro
                               </Link>
                               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                                 {!!p.number && <span className="tabular-nums">#{p.number}</span>}
-                                <span className="lg:hidden">{p.category}</span>
+                                <span className="xl:hidden">{p.category}</span>
                                 {hasMultipleVariants && (
                                   <button
                                     type="button"
@@ -626,14 +626,14 @@ export function ProdukClient({ products, archivedCount, nowTs }: { products: Pro
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="hidden px-4 py-3.5 lg:table-cell">
+                        <TableCell className="hidden px-4 py-3.5 xl:table-cell">
                           <p className="max-w-[10rem] whitespace-normal break-words text-sm leading-5 text-muted-foreground">{p.category}</p>
                         </TableCell>
                         <TableCell className="px-4 py-3.5 text-right"><ProductPrice product={p} /></TableCell>
                         <TableCell className="px-4 py-3.5"><StockBadge stock={p.stock} /></TableCell>
-                        <TableCell className="hidden px-4 py-3.5 text-right tabular-nums text-muted-foreground lg:table-cell">{num(p.unitsSold)}</TableCell>
+                        <TableCell className="hidden px-4 py-3.5 text-right tabular-nums text-muted-foreground xl:table-cell">{num(p.unitsSold)}</TableCell>
                         <TableCell className="px-4 py-3.5"><StatusBadge status={p.status} /></TableCell>
-                        <TableCell className="hidden px-4 py-3.5 text-sm text-muted-foreground xl:table-cell"><DateTimeCell value={p.addedTs} /></TableCell>
+                        <TableCell className="hidden px-4 py-3.5 text-sm text-muted-foreground 2xl:table-cell"><DateTimeCell value={p.addedTs} /></TableCell>
                         <TableCell className="px-4 text-right" onClick={(e) => e.stopPropagation()}><RowActions id={p.id} number={p.number} /></TableCell>
                       </TableRow>
                       {hasMultipleVariants && variantsOpen && (

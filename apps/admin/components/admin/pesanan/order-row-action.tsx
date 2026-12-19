@@ -43,7 +43,11 @@ export function RowAction({
   if (o.status === "diproses") {
     return (
       <Button size="sm" className={cn("gap-1.5", className)} nativeButton={false} render={<Link href={`/pesanan/${o.number}`} />}>
-        <Truck className="size-4" aria-hidden /> Atur Pengiriman
+        <Truck className="size-4" aria-hidden />
+        {/* Shorter below xl: the full label alone made the action column 209px and pushed the
+            table past the 700px content width of 768–1279 (F7 part 2). */}
+        <span className="xl:hidden">Atur kirim</span>
+        <span className="hidden xl:inline">Atur Pengiriman</span>
       </Button>
     );
   }

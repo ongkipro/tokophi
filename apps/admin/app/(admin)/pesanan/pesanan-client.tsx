@@ -291,11 +291,11 @@ export function PesananClient({
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[32%] pl-4">Pesanan</TableHead>
+                  <TableHead className="pl-4 xl:w-[32%]">Pesanan</TableHead>
                   <TableHead>Pembeli</TableHead>
                   <TableHead className="text-right">Total</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Pengiriman</TableHead>
+                  <TableHead className="hidden xl:table-cell">Pengiriman</TableHead>
                   <TableHead className="pr-4 text-right"><span className="sr-only">Aksi</span></TableHead>
                 </TableRow>
               </TableHeader>
@@ -339,10 +339,15 @@ export function PesananClient({
                       <div className="flex flex-col items-start gap-1">
                         <OrderStatusBadge status={o.status} />
                         <PaymentBadge o={o} />
+                        {/* Below xl the Pengiriman column is hidden (the table overflowed 768–1279),
+                            so the shipping state rides under the two badges instead. */}
+                        <div className="mt-0.5 xl:hidden">
+                          <ShippingCell o={o} />
+                        </div>
                       </div>
                     </TableCell>
 
-                    <TableCell className="py-3">
+                    <TableCell className="hidden py-3 xl:table-cell">
                       <ShippingCell o={o} />
                     </TableCell>
 

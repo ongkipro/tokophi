@@ -342,7 +342,7 @@ export function InventoriClient({
                 <TableHead className="hidden text-right md:table-cell">
                   Masuk
                 </TableHead>
-                <TableHead>Status stok</TableHead>
+                <TableHead className="hidden sm:table-cell">Status stok</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -366,14 +366,19 @@ export function InventoriClient({
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/produk/${p.number ?? p.id}`}
-                            className="line-clamp-2 max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words text-sm font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="block max-md:-my-3 max-md:py-3 rounded-sm whitespace-normal break-words text-sm font-medium leading-5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title={p.name}
                           >
-                            {p.name}
-                          </Link>
+                      {/* Clamp on the inner span: on the link itself the 44px tap padding showed the clipped third line over the caption (F7 part 2). */}
+                      <span className="line-clamp-2">{p.name}</span>
+                    </Link>
                           <p className="mt-1 line-clamp-2 whitespace-normal break-words text-xs leading-4 text-muted-foreground">
                             {p.category}
                           </p>
+                          {/* Phones: the status column is hidden, so the status rides under the name. */}
+                          <div className="mt-1.5 sm:hidden">
+                            <StockStatusBadge qty={totalQ} />
+                          </div>
                         </div>
                       </div>
                     </TableCell>
@@ -384,7 +389,7 @@ export function InventoriClient({
                     </TableCell>
                     <TableCell className="py-3.5">
                       {!p.hasVariants && p.variants?.[0] ? (
-                        <div className="mx-auto flex w-fit items-center gap-1">
+                        <div className="mx-auto flex w-fit items-center gap-0.5 sm:gap-1">
                           <Label
                             htmlFor={`qty-${p.variants[0].id}`}
                             className="sr-only"
@@ -392,7 +397,7 @@ export function InventoriClient({
                             Stok {p.name}
                           </Label>
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon-sm"
                             aria-label={`Kurangi stok ${p.name}`}
                             disabled={stockNumber(qty[p.variants[0].id]) <= 0}
@@ -416,11 +421,11 @@ export function InventoriClient({
                                   : next,
                               );
                             }}
-                            className="h-8 w-16 px-1 text-center text-base tabular-nums md:text-sm"
+                            className="h-8 w-12 px-1 text-center text-base tabular-nums sm:w-16 md:text-sm"
                             aria-label={`Stok tersedia ${p.name}`}
                           />
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon-sm"
                             aria-label={`Tambah stok ${p.name}`}
                             onClick={() => bump(p.variants![0].id, 1)}
@@ -451,7 +456,7 @@ export function InventoriClient({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="py-3.5">
+                    <TableCell className="hidden py-3.5 sm:table-cell">
                       <StockStatusBadge qty={totalQ} />
                     </TableCell>
                   </TableRow>
@@ -470,12 +475,15 @@ export function InventoriClient({
                       key={v.id}
                       className="bg-muted/10 transition-colors hover:bg-muted/30"
                     >
-                      <TableCell className="py-2.5 pl-12">
+                      <TableCell className="py-2.5 pl-6 whitespace-normal sm:pl-12">
                         <div className="flex items-center gap-2">
-                          <div className="w-1.5 h-1.5 rounded-full bg-border" />
+                          <div className="size-1.5 shrink-0 rounded-full bg-border" />
                           <span className="text-sm font-medium">
                             {vName || "Default"}
                           </span>
+                        </div>
+                        <div className="mt-1 pl-3.5 sm:hidden">
+                          <StockStatusBadge qty={vq} />
                         </div>
                       </TableCell>
                       <TableCell className="hidden py-2.5 sm:table-cell">
@@ -484,12 +492,12 @@ export function InventoriClient({
                         </span>
                       </TableCell>
                       <TableCell className="py-2.5">
-                        <div className="mx-auto flex w-fit items-center gap-1">
+                        <div className="mx-auto flex w-fit items-center gap-0.5 sm:gap-1">
                           <Label htmlFor={`qty-${v.id}`} className="sr-only">
                             Stok {p.name} - {vName}
                           </Label>
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon-sm"
                             aria-label={`Kurangi stok ${p.name} ${vName}`}
                             disabled={vq <= 0}
@@ -513,11 +521,11 @@ export function InventoriClient({
                                   : next,
                               );
                             }}
-                            className="h-8 w-16 px-1 text-center text-base tabular-nums md:text-sm"
+                            className="h-8 w-12 px-1 text-center text-base tabular-nums sm:w-16 md:text-sm"
                             aria-label={`Stok tersedia ${p.name} ${vName}`}
                           />
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon-sm"
                             aria-label={`Tambah stok ${p.name} ${vName}`}
                             onClick={() => bump(v.id, 1)}
@@ -527,7 +535,7 @@ export function InventoriClient({
                         </div>
                       </TableCell>
                       <TableCell className="hidden py-2.5 text-right md:table-cell" />
-                      <TableCell className="py-2.5">
+                      <TableCell className="hidden py-2.5 sm:table-cell">
                         <StockStatusBadge qty={vq} />
                       </TableCell>
                     </TableRow>

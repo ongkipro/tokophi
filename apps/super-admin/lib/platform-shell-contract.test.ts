@@ -24,12 +24,15 @@ const SHELL_TEXT = textWithoutComments(SHELL_SRC);
 const LOGIN = textWithoutComments(readFileSync(new URL("../app/login/page.tsx", import.meta.url), "utf8"));
 
 describe("platform shell", () => {
-  it("offers a mobile drawer below md, controlled by state", () => {
+  it("offers a mobile drawer below lg, controlled by state", () => {
     expect(SHELL).toMatch(/SheetTrigger/);
     expect(SHELL).toMatch(/Sheet\s+open\s*=\s*\{\s*mobileMenu\s*\}\s+onOpenChange\s*=\s*\{\s*setMobileMenu\s*\}/);
     expect(SHELL).toMatch(/onNavigate\s*=\s*\{\s*\(\s*\)\s*=>\s*setMobileMenu\s*\(\s*false\s*\)\s*\}/);
-    // the trigger must be the thing that HIDES on md, mirroring the sidebar that SHOWS on md
-    expect(SHELL_TEXT).toMatch(/aside\s+className\s*=\s*"[^"]*\bhidden\b[^"]*\bmd:flex\b/);
+    // the trigger must be the thing that HIDES on lg, mirroring the sidebar that SHOWS on lg.
+    // lg, not md, since 2026-12-19: at 768 a 256px sidebar left the store table 456px wide; the
+    // Seller shell switches at lg as well.
+    expect(SHELL_TEXT).toMatch(/aside\s+className\s*=\s*"[^"]*\bhidden\b[^"]*\blg:flex\b/);
+    expect(SHELL_TEXT).toMatch(/SheetTrigger[\s\S]{0,400}?\blg:hidden\b/);
     const uncontrolled = /<\s*Sheet\s*>/;
     expect(SHELL).not.toMatch(uncontrolled);
     expect(codeOnly("<Sheet><SheetTrigger /></Sheet>")).toMatch(uncontrolled); // self-check

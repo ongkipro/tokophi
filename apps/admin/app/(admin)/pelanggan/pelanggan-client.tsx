@@ -515,12 +515,12 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                     />
                   </TableHead>
                   <TableHead>Pelanggan</TableHead>
-                  <TableHead className="hidden md:table-cell">Kota</TableHead>
+                  <TableHead className="hidden xl:table-cell">Kota</TableHead>
                   <TableHead className="text-right">Pesanan</TableHead>
                   <TableHead className="text-right">Total Belanja</TableHead>
                   <TableHead>Segmen</TableHead>
                   <TableHead>Akun</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">
+                  <TableHead className="hidden text-right xl:table-cell">
                     Bergabung
                   </TableHead>
                   <TableHead className="w-10 pr-4" />
@@ -558,10 +558,12 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                           <div className="truncate text-xs text-muted-foreground">
                             {c.email}
                           </div>
+                          {/* Kota is its own column only from xl; below it rides under the email. */}
+                          {c.city ? <div className="truncate text-xs text-muted-foreground xl:hidden">{c.city}</div> : null}
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
+                    <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">
                       {c.city}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
@@ -576,7 +578,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                     <TableCell>
                       <AccountBadge registered={c.registered} />
                     </TableCell>
-                    <TableCell className="hidden text-right text-sm text-muted-foreground tabular-nums lg:table-cell">
+                    <TableCell className="hidden text-right text-sm text-muted-foreground tabular-nums xl:table-cell">
                       {joinedLabel(c.joinedDaysAgo)}
                     </TableCell>
                     <TableCell

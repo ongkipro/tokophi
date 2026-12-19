@@ -34,7 +34,7 @@ const closed = Astro.url.searchParams.has("ditutup");
   {google && (
     <>
       <ButtonLink variant="outline" className="min-h-11 w-full" href={`/auth/google/start?next=${encodeURIComponent(next)}`}>Masuk dengan Google</ButtonLink>
-      <p class="text-muted-foreground">Dari Google, kami hanya menyimpan nama dan email Anda.</p>
+      <p class="text-sm text-muted-foreground">Dari Google, kami hanya menyimpan nama dan email Anda.</p>
     </>
   )}
   {!google && !dev && <Alert variant="destructive"><AlertDescription>Masuk belum tersedia di server ini.</AlertDescription></Alert>}
@@ -45,14 +45,12 @@ const closed = Astro.url.searchParams.has("ditutup");
         <input type="hidden" name="next" value={next} />
         <Label htmlFor="dev-email">Email (masuk lokal)</Label>
         <Input id="dev-email" type="email" name="email" required autoComplete="email" placeholder="nama@contoh.id" aria-describedby="dev-help" aria-invalid={code === "dev_email" ? true : undefined} className="h-11" />
-        <p class="text-muted-foreground" id="dev-help">Khusus server pengembangan. Tidak memerlukan kata sandi.</p>
+        <p class="text-sm text-muted-foreground" id="dev-help">Khusus server pengembangan. Tidak memerlukan kata sandi.</p>
         <Button type="submit" className="h-11">Masuk lokal</Button>
       </form>
     </>
   )}
-  <Separator />
-  <div class="flex flex-wrap items-center gap-x-1">
-    <span class="text-muted-foreground">Punya toko?</span>
-    <ButtonLink href="https://app.tokophi.com/login" variant="ghost" className="min-h-11">Masuk ke Dashboard Seller</ButtonLink>
-  </div>
+  {/* A text link in the pinned footer, like the other doors: as a ghost button its padding pushed it away
+      from "Punya toko?" and set it in a larger size than the line it belongs to. */}
+  <p slot="footer">Punya toko? <a class="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4" href="https://app.tokophi.com/login">Masuk ke Dashboard Seller</a></p>
 </AuthFrame>

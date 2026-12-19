@@ -204,12 +204,13 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <Link
                         href={`/halaman/${p.id}`}
-                        className="line-clamp-2 max-md:-my-3 max-md:py-3 whitespace-normal break-words font-semibold group-hover:underline"
+                        className="block max-md:-my-3 max-md:py-3 whitespace-normal break-words font-semibold group-hover:underline"
                         title={p.title}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {p.title}
-                      </Link>
+                      {/* Clamp on the inner span: on the link itself the 44px tap padding showed the clipped third line over the caption (F7 part 2). */}
+                      <span className="line-clamp-2">{p.title}</span>
+                    </Link>
                       <span className="truncate text-xs text-muted-foreground">
                         /halaman/{p.handle}
                       </span>

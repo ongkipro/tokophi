@@ -324,13 +324,13 @@ export function TokoClient({
             {/* Fixed widths on every column but the first: the grouped views draw one table per
                 group, and without them each group sized its columns to its own rows. */}
             <TableHead>Toko</TableHead>
-            <TableHead className="w-32">Tahap</TableHead>
-            <TableHead className="w-44">Status</TableHead>
-            <TableHead className="w-36">Kesehatan</TableHead>
-            <TableHead className="w-28 text-right">GMV</TableHead>
-            <TableHead className="w-28 text-right">Pesanan (30h)</TableHead>
-            <TableHead className="hidden w-28 text-right md:table-cell">Total pesanan</TableHead>
-            <TableHead className="hidden w-32 md:table-cell">Order terakhir</TableHead>
+            <TableHead className="xl:w-32">Tahap</TableHead>
+            <TableHead className="xl:w-44">Status</TableHead>
+            <TableHead className="xl:w-36">Kesehatan</TableHead>
+            <TableHead className="text-right xl:w-28">GMV</TableHead>
+            <TableHead className="hidden w-28 text-right xl:table-cell">Pesanan (30h)</TableHead>
+            <TableHead className="hidden w-28 text-right 2xl:table-cell">Total pesanan</TableHead>
+            <TableHead className="hidden w-32 xl:table-cell">Order terakhir</TableHead>
             <TableHead className="w-12"><span className="sr-only">Aksi</span></TableHead>
           </TableRow>
         </TableHeader>
@@ -353,7 +353,7 @@ export function TokoClient({
                 {/* A queued signup is `status: "ditangguhkan"` like a punished store, and on a
                     list of many shops that badge is the only thing an operator reads. Naming it
                     is what makes the queue visible without inventing a tab or a second filter. */}
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
                 {s.pendingApproval ? pendingCell : <StatusBadge status={s.status} />}
                 {/* 8.27 — the seeded demo store is a real row and a fake business: it stays on
                     the list (operators test against it) and is excluded from every money KPI. */}
@@ -361,12 +361,16 @@ export function TokoClient({
                 </span>
               </TableCell>
               <TableCell><HealthBadge verdict={verdictOf(s.id)} /></TableCell>
-              <TableCell className="text-right tabular-nums">{IDR(s.gmv, { compact: true })}</TableCell>
               <TableCell className="text-right tabular-nums">
+                {IDR(s.gmv, { compact: true })}
+                {/* Pesanan (30h) is its own column from xl; below it, the count rides under GMV. */}
+                <div className={cn("text-xs text-muted-foreground xl:hidden", s.orders30d === 0 && "text-muted-foreground/70")}>{num(s.orders30d)} pesanan/30h</div>
+              </TableCell>
+              <TableCell className="hidden text-right tabular-nums xl:table-cell">
                 <span className={cn(s.orders30d === 0 && "text-muted-foreground")}>{num(s.orders30d)}</span>
               </TableCell>
-              <TableCell className="hidden text-right tabular-nums md:table-cell">{num(s.orders)}</TableCell>
-              <TableCell className="hidden whitespace-nowrap md:table-cell">
+              <TableCell className="hidden text-right tabular-nums 2xl:table-cell">{num(s.orders)}</TableCell>
+              <TableCell className="hidden whitespace-nowrap xl:table-cell">
                 {s.lastOrderDays == null ? (
                   <span className="text-xs text-muted-foreground">Belum pernah</span>
                 ) : (

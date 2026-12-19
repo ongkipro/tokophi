@@ -7199,3 +7199,102 @@ Executor: Main Session (Claude Code); owner order via supervisor ("review, commi
 - **Deploy:** Coolify `u762jrqeohxqxfeslg4axjin`, finished 14:39 UTC (owner: "Rekomendasimu kerjakan termasuk deploy").
 - **Verified:** admin, super-admin, storefront, landing, account, affiliate, docs containers healthy on image `0b900547bdb2…`; `migrate` and `seed` Exited (0); `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0 (disk 61%). Live: 200 on tokophi.com, app `/login`, rich `/login`, toko, affiliate `/masuk`; app `/favicon.ico` and `/icon.svg` 200 (were 404 / 307); rich `/favicon.ico` 200; app `/` 307 and `/api/admin/notifications` 401 signed out (gates unchanged).
 - **Not verified on production:** signed-in screens (no production login used), notification sounds heard on a real device.
+
+### [2026-12-19 18:30 UTC] — UI-BOARD F7 (part 2): review pass, tablet widths, phone tables, discount editor precision · Main Session
+- **Scan:** every static Seller route (45) at 390, the Seller lists at 768/1024/1280/1440, every Super Admin route at 390/768/1024/1280/1440, dark theme on 7 Seller screens. Script measured tables wider than their container and wrapped `<h1>`s; screenshots viewed.
+- **Found and fixed:**
+  - Tablet gap (768–1279, content ~700px): Seller Pesanan 856px, Produk 902, Pelanggan 866, Diskon 807, Blog 961; Super Admin Toko 1031, dashboard invoices 463/429. Priority columns (secondary columns from `xl`, their facts stacked into a kept cell: shipping under status, city under email, 30-day orders under GMV), fixed `w-*` widths only from `xl`, "Atur Pengiriman" → "Atur kirim" below xl.
+  - `truncate`/`max-w` on a table cell sets the column's MINIMUM (max-width is ignored in auto layout): Blog excerpt, Super Admin dashboard store name, order meta line → one-line clamp that may wrap.
+  - Super Admin shell showed its 256px sidebar from `md`, leaving 456px for content at 768; now `lg` like the Seller shell (drawer below). Shell tests updated; the new trigger assertion proven red on a mutated shell.
+  - Phones (390): Inventori stepper "+" and Status off-screen (status now under the name, ghost steppers, narrower input); Kategori, Pembelian, Pemasaran tables stacked the same way.
+  - Clamped title links with the 44px tap trick (`-my-3 py-3`) showed the clipped third line over the caption (Inventori, latent in Kategori/Blog/Halaman): clamp moved to an inner span. `mobile-touch-css.test.ts` pinned the old string; rewritten to require the tap padding AND refuse a clamp on the padded link, with a self-check, proven red on the old `blog-client.tsx`.
+  - `KpiTile` header wraps instead of truncating the label ("Stok…" beside "perlu restok"); `PageHeader` actions may shrink and wrap, title keeps `sm:min-w-48` ("Pesanan Saya" broke at 768).
+  - Discount editor: header said "Kadaluarsa" while the toggle said "Aktif" and helper said "Langsung dapat digunakan"; an expired voucher read "Berakhir dalam 0 hari". Header now shows the SAVED status (`DiscountStatusCell`); expired seeds a blank period (same save semantics: a blank period on update leaves `ends_at` alone, `fields()` in `lib/actions/discounts.ts`) with "Sudah berakhir N hari lalu"; quota-full voucher says so; "Kosongkan untuk tanpa batas waktu" corrected to "mempertahankan tanggal berakhir" on an edit that has an end date (that is what the server does).
+- **Not changed (by design):** `/obrolan` and `/pelanggan/akun` 404 (feature flags `CHAT_ENABLED`, `buyerAccountEnabled()`).
+- **Files:** Seller `pesanan-client`, `order-row-action`, `order-product-cell`, `produk-client`, `inventori-client`, `kategori-client`, `pembelian-client`, `pelanggan-client`, `diskon-client`, `discount-editor`, `blog-client`, `halaman-client`, `pemasaran-client`, `lib/mobile-touch-css.test.ts`; Super Admin `platform-shell`, `page`, `toko-client`, `lib/platform-shell-contract.test.ts`, `lib/mobile-touch-css.test.ts`; `packages/ui` `kpi-tile`, `page-header`.
+- **Verified:** re-scan 0 overflowing tables at 390/768/1024/1280/1440 on both apps; 0 console errors; `npm run test:db` 335 files, 2,971 tests passed; tsc clean both apps; eslint 0 errors. Not verified: Affiliate and Akun at 768, real devices.
+
+### [2026-12-19 23:55 UTC] — UI-BOARD F7 (part 2b): front doors on phones (Affiliate, Akun, Seller) · Main Session
+
+Owner: "Ui uix login daftar affiliasi dan user belum untuk mobile view … login taruh middle center … pakai chamjo … pastikan 100kv termasuk register".
+
+Benchmark (chamjo): Tokopedia Masuk and Shopee Login share one shape on phones: compact form, "Lupa?" right-aligned on the password row, an eye inside the password field, a full-width button, and the way to the other door pinned to the bottom.
+
+Changes:
+- `apps/affiliate/src/components/FrontDoor.astro`, `apps/account/src/components/AuthFrame.astro`: below `lg` the column is one small viewport tall (`h-svh`, no page scroll). The logo sits at the top and the footer is pinned to the bottom. The form block sits slightly above centre between 2 : 3 spacers; the spacers collapse to 0 when the block does not fit, so nothing is clipped. Only the middle region may scroll, when the keyboard is open. The desktop layout is unchanged. `AuthFrame` gains a `footer` slot.
+- `apps/affiliate`:
+  - `PasswordField` gains an `aside` label-row slot and a `placeholder` prop.
+  - `PasswordControl`: a 44px eye icon inside the field replaces the "Tampilkan" text button (aria-label and `aria-pressed`).
+  - `masuk`: "Lupa kata sandi?" is now a link on the label row, always to `/lupa-sandi`. The raw `<details>` fallback is gone from the door; `/lupa-sandi` shows the support contact itself.
+  - `daftar`: placeholders added; the password hint moved to the label row; the WhatsApp helper is shorter, so the form fits one screen.
+  - `lupa-sandi`: the lead no longer promises an emailed link while mail is off.
+  - Short desktop screens (≤820px tall) use a tighter rhythm, so `/daftar` fits at 1280×720 (it was 42px over).
+- `apps/account/src/pages/masuk.astro`: "Punya toko? Masuk ke Dashboard Seller" is a text link in the pinned footer. As a ghost button it was misaligned and set larger than its line.
+- `apps/admin/components/admin/front-door/front-door-shell.tsx`: `/login` uses the same 2 : 3 centring on phones. `/daftar` (wide) stays anchored to the top on purpose, because its step heights differ.
+
+Verification:
+- Page scroll is 0 for `/masuk`, `/daftar` and `/lupa-sandi` (Affiliate), `/masuk` (Akun), and `/login` and `/daftar` (Seller), at 390×844, 375×667, 360×740 and 360×640, and at 1280×720, 1366×768 and 1440×900.
+- The middle region also does not scroll at those sizes. At 320×568, Affiliate `/daftar` scrolls 86px inside the middle region only, by design.
+- The eye toggle was driven on a production build of the affiliate app (`astro build` + `node dist/server/entry.mjs`). It is a 44×44 target, a tap turns `type` into `text` with `aria-pressed=true`, and there were 0 console errors.
+  - The Astro dev servers in this worktree answer 403 for `/@fs/…/node_modules/@astrojs/react/dist/client.js`, because `node_modules` resolves outside the worktree. That is a local dev issue only.
+- `astro check`: 0 errors for affiliate and account. `npx tsc --noEmit -p apps/admin`: 0 errors. ESLint on the Seller shell: clean.
+- `npm run test:db`: 335 files, 2,971 tests passed.
+
+### [2026-12-20 00:40 UTC] — UI-BOARD F7 (part 2c): front-door group centred on phones · Main Session
+
+Owner, after part 2b: "Kurang pas … seharusnya logo juga ikut middle termasuk daftar atau login text di bawah seperti sudah punya akun dan atau daftar gratis".
+
+Changes:
+- Below `lg`, the logo, heading, form and the footer line ("Belum punya akun? …", "Sudah punya akun? Masuk", "Belum punya toko? Daftar gratis") are now ONE group. The 2 : 3 spacers centre that group in a `min-h-svh` column, slightly above the middle.
+- The footer is no longer pinned to the bottom of the screen and has no rule on phones; the desktop keeps its rule.
+- When the group does not fit, the spacers collapse to 0 and the page scrolls normally, so nothing is clipped.
+- Files: `apps/affiliate/src/components/FrontDoor.astro`, `apps/account/src/components/AuthFrame.astro`, `apps/admin/components/admin/front-door/front-door-shell.tsx`.
+- Seller `/daftar` (wide) keeps the group anchored to the top, because its step heights differ and a centred group would make the title jump on every "Lanjut".
+
+Verification:
+- Page scroll is 0 for Affiliate `/masuk` and `/daftar`, Akun `/masuk`, and Seller `/login` and `/daftar`, at 390×844, 375×667 and 360×640, and at 1280×720 and 1440×900.
+- The Affiliate pages were measured on a production build. The eye toggle was re-driven there: 44×44, `type=text` after a tap, 0 console errors.
+- `astro check`: 0 errors for affiliate and account. `tsc` (admin): 0 errors. ESLint on the Seller shell: clean.
+- `npm run test:db`: 335 files, 2,971 tests passed.
+
+### [2026-12-20 01:40 UTC] — UI-BOARD F7 (part 2d): front doors re-conceived on phones, direction A "brand band + sheet" · Main Session
+
+Owner: "Review dan konsep ulang modern uiux". Review of part 2c: on phones the doors were a plain white form, and the identity that the desktop panel carries (grid + Φ) disappeared below `lg`. Three directions were mocked at 390px (A brand band + sheet, B centred minimal, C card on a grid canvas; references: chamjo Alfagift Login, blu by BCA, SaaS card pattern). **Owner picked A.**
+
+Changes:
+- Below `lg`, the page header (wordmark, eyebrow, heading, lead) is a dark brand band with the desktop panel's grid and a Φ watermark.
+  - A white sheet holding the form overlaps the band.
+  - The footer line sits right under the form, centred.
+  - It is still ONE header and ONE `h1`: on `lg` the same elements drop the band styling, and the 50/50 split is unchanged.
+- Short phones (≤700px tall) drop the lead.
+- Seller `/daftar` drops the lead on every phone and uses a smaller heading.
+- In dark theme the band is a lighter indigo-navy, so it separates from the sheet.
+- The sheet corner is **10px**, the radius ceiling in `design/admin-contract.json`. The mockup's 28px tripped `packages/ui/src/admin-contract.test.ts`; the guard was kept, and 10px is used on all three doors for one family.
+- Files:
+  - `apps/affiliate/src/components/FrontDoor.astro`
+  - `apps/account/src/components/AuthFrame.astro`
+  - `apps/admin/components/admin/front-door/front-door-shell.tsx`
+  - `welcome-panel.tsx` (exports `PHI`, so the band reuses the panel's Φ instead of a new copy)
+
+Verification:
+- Page scroll is 0 at 390×844, 375×667 and 360×640, and at 1280×720 and 1440×900, for:
+  - Affiliate `/masuk`, `/daftar` and `/lupa-sandi`;
+  - Akun `/masuk`;
+  - Seller `/login`.
+- Seller `/daftar` with signup OPEN (dev server restarted with `SIGNUP_ENABLED=1` to measure, then restarted closed; nothing was submitted):
+  - Step 1 has five fields plus hints and still scrolls on phones: 176px at 390×844 and about 394px at 360×640. Fitting it would mean removing fields.
+  - It does not scroll at 1280×720 or 1440×900.
+- Desktop renders compared at 1440×900: unchanged.
+- Dark theme checked at 390.
+- Eye toggle re-driven on a production affiliate build: 44×44, `type=text` after a tap, `aria-pressed=true`, 0 console errors.
+- Checks:
+  - `astro check`: 0 errors for affiliate and account.
+  - `tsc` (admin): 0 errors.
+  - ESLint (`components/admin/front-door/`): clean.
+  - `npm run test:db`: 335 files, 2,971 tests passed.
+
+### [2026-12-20 03:55 UTC] — UI-BOARD F7 (part 2e): Super Admin login on direction A · Main Session
+
+- **Scope:** owner asked whether every login had direction A; Super Admin `/login` (own layout, not the Seller shell) still showed a plain white form on phones. Applied the same band + sheet: dark band with grid + Φ holding wordmark, eyebrow, h1, lead (lead hidden at ≤700px tall); white sheet with 10px top corners (`design/admin-contract.json` ceiling); the invitation/reset note centred under the form on phones. Desktop split and the right panel unchanged. Affiliate `/atur-sandi` and Akun `/belum-dibuka` inherit the frames and were rendered at 360×640.
+- **Files:** `apps/super-admin/app/login/page.tsx`, `specs/docs/TASKS.md`, `specs/docs/STATUS.md`, `BUILD-LOG.md`.
+- **Verification:** page scroll 0 at 390×844, 375×667, 360×640, 1280×720, 1440×900 (screenshots incl. dark at 390×844 viewed); `/atur-sandi`, `/belum-dibuka` scroll 0 at 360×640; `tsc --noEmit -p apps/super-admin` 0 errors; eslint clean; `npm run test:db` 335 files, 2,971 tests passed (`platform-shell-contract` login assertions: one h1, h-11 submit, no defaultValue, role=alert).

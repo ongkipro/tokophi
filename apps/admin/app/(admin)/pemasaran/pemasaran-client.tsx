@@ -283,8 +283,8 @@ function SaluranTab({
               <TableHeader>
                 <TableRow>
                   <TableHead>Saluran</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Pesanan</TableHead>
+                  <TableHead className="hidden sm:table-cell">Status</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Pesanan</TableHead>
                   <TableHead className="text-right">Pendapatan</TableHead>
                 </TableRow>
               </TableHeader>
@@ -299,15 +299,20 @@ function SaluranTab({
                         />
                         {c.name}
                       </span>
+                      <div className="mt-1 pl-8.5 sm:hidden">
+                        <TrackingBadge st={status[c.key as TrackingChannelKey]} />
+                      </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       <TrackingBadge st={status[c.key as TrackingChannelKey]} />
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="hidden text-right tabular-nums sm:table-cell">
                       {num(c.orders)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {IDR(c.revenue)}
+                      {/* Phones: Status and Pesanan columns are hidden (443px table in a 316px card). */}
+                      <div className="text-xs text-muted-foreground sm:hidden">{num(c.orders)} pesanan</div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -325,12 +330,13 @@ function SaluranTab({
               <TableFooter>
                 <TableRow>
                   <TableCell className="font-semibold">Total</TableCell>
-                  <TableCell />
-                  <TableCell className="text-right font-semibold tabular-nums">
+                  <TableCell className="hidden sm:table-cell" />
+                  <TableCell className="hidden text-right font-semibold tabular-nums sm:table-cell">
                     {num(totals.orders)}
                   </TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">
                     {IDR(totals.revenue)}
+                    <div className="text-xs font-normal text-muted-foreground sm:hidden">{num(totals.orders)} pesanan</div>
                   </TableCell>
                 </TableRow>
               </TableFooter>

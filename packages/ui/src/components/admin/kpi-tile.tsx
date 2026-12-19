@@ -103,8 +103,10 @@ export function KpiTile({
 }) {
   return (
     <Card className="gap-0 px-4 py-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-medium text-muted-foreground">{label}</span>
+      {/* Wraps instead of truncating: on a 2-up phone grid a worded badge ("perlu restok") left the
+          label as "Stok…" (F7 part 2, 2026-12-19). Same rule as the Widget header. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="min-w-0 text-sm font-medium text-balance text-muted-foreground">{label}</span>
         {badge}
       </div>
       <div className="mt-3 flex items-end justify-between gap-3">
