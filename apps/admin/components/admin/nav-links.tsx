@@ -87,14 +87,20 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
   const childCount = item.children?.reduce((n, c) => n + (c.badgeKey ? (counts?.[c.badgeKey] ?? 0) : 0), 0) ?? 0;
   const badgeCount = (item.badgeKey ? (counts?.[item.badgeKey] ?? 0) : 0) + (expanded ? 0 : childCount);
 
+  const childHasFill = !!activeChild && expanded;
+
   const rowLink = (
     <Link
       href={storeHref(item.href)}
       onClick={onNavigate}
       aria-current={active && (!activeChild || !expanded) ? "page" : undefined}
       className={cn(
-        "flex min-h-8 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
-        active ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-muted hover:text-foreground",
+        "flex min-h-8 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
+        // ONE filled row at a time: with a child open and current, the child carries the fill and the
+        // parent only reads as the section you are in (weight + icon tone).
+        active && !childHasFill ? "bg-foreground/8 font-medium text-foreground"
+          : active ? "font-medium text-foreground hover:bg-foreground/5"
+          : "text-foreground/80 hover:bg-foreground/5 hover:text-foreground",
       )}
     >
       <item.icon className={cn("size-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")} aria-hidden />
@@ -120,13 +126,13 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
           onClick={() => setOpen(!expanded)}
           aria-label={expanded ? `Tutup ${item.label}` : `Buka ${item.label}`}
           aria-expanded={expanded}
-          className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:size-11 pointer-coarse:size-11"
+          className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:size-11 pointer-coarse:size-11"
         >
           <ChevronRight className={cn("size-4 transition-transform", expanded && "rotate-90")} />
         </button>
       </div>
       {expanded && (
-        <div className="mt-0.5 ml-4 flex flex-col gap-0.5 border-l pl-2.5">
+        <div className="mt-0.5 flex flex-col gap-0.5">
           {item.children.map((c) => {
             const cActive = c.href === activeChild;
             return (
@@ -136,8 +142,9 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
                 onClick={onNavigate}
                 aria-current={cActive ? "page" : undefined}
                 className={cn(
-                  "flex min-h-8 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
-                  cActive ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-muted hover:text-foreground",
+                  // pl-8 = the parent's padding + icon + gap, so a child's label starts under its parent's label
+                  "flex min-h-8 items-center justify-between gap-2 rounded-lg py-1.5 pr-2 pl-8 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
+                  cActive ? "bg-foreground/8 font-medium text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
                 )}
               >
                 {c.label}

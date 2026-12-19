@@ -88,6 +88,10 @@ function Meta({ r }: { r: Row }) {
 
 type ViewGroup = { key: GroupKey; rows: Row[]; hidden: number; start: number };
 
+/** Fired on `window` by a search trigger that lives outside this component (the sidebar field).
+ *  `detail` is the element to give focus back to when the palette closes. */
+export const OPEN_SEARCH_EVENT = "tokophi:open-search";
+
 export function CommandPalette({ index }: { index: SearchItem[] }) {
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
@@ -182,8 +186,13 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
         else openPalette();
       }
     };
+    const onAsk = (e: Event) => openPalette((e as CustomEvent<HTMLElement | null>).detail);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_SEARCH_EVENT, onAsk);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_SEARCH_EVENT, onAsk);
+    };
   }, [openPalette]);
 
   // Keep the active row in view; the first row also reveals its group header.
@@ -226,14 +235,15 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
 
   return (
     <>
-      {/* desktop: a faux search input that opens the palette */}
+      {/* tablet: a faux search input that opens the palette. From lg up the sidebar carries the
+          search field (sidebar-search.tsx), so this one steps aside. */}
       <button
         type="button"
         onClick={(e) => openPalette(e.currentTarget)}
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
         aria-label="Cari halaman, pesanan, produk, pelanggan"
-        className="ml-1 hidden h-9 max-w-sm flex-1 items-center gap-2 rounded-lg border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex"
+        className="ml-1 hidden h-9 max-w-sm flex-1 items-center gap-2 rounded-lg border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex lg:hidden"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1 text-left">Cari…</span>
