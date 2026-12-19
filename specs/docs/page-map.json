@@ -619,6 +619,7 @@
             "billing",
             "domain",
             "orders",
+            "plugin-nav",
             "search",
             "store",
             "topbar"
@@ -978,6 +979,21 @@
           "whatItIs": "'Pesanan' — orders list with status tabs; URL params validated before any enum cast."
         },
         {
+          "url": "/plugin/[id]",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/(admin)/plugin/[id]/page.tsx",
+          "clients": [],
+          "data": [],
+          "actions": [],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": false,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "One plugin's own page (PLUG-NAV-2, 2026-12-19): its Aktif switch, 'Hapus koneksi', and its connection + settings — Kelola CRM's credential, abandoned-cart switch and 7-day send summary; AutoLaris Payment Gateway's per-seller API key, channel sync and checkout channels. Linked from the sidebar as a child of Plugin only while the plugin is active. Unknown id = 404. `plugins:manage` = owner only."
+        },
+        {
           "url": "/plugin",
           "kind": "page",
           "methods": [],
@@ -993,7 +1009,7 @@
             "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/plugins/payment-hooks.test.ts"
           ],
-          "whatItIs": "'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — every compiled-in first-party plugin with this store's state; Aktifkan / Nonaktifkan / Hapus koneksi, Kelola CRM's credential + send history, and AutoLaris Payment Gateway's per-seller API key + channel toggles (SOM-4). Switches are owner-only (`plugins:manage`) in the actions. `/pengaturan?section=plugin` redirects here."
+          "whatItIs": "'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — the LIST only: every compiled-in first-party plugin with this store's state, its Aktif switch and a 'Pengaturan' link. Switching one on opens `/plugin/<id>`. Nothing is typed here (PLUG-NAV-2, 2026-12-19). `plugins:manage` = owner only."
         },
         {
           "url": "/produk/[id]",
@@ -4201,6 +4217,12 @@
         "module": "platform-finance.ts",
         "exports": [
           "getSubscriptionPpnEnabled"
+        ]
+      },
+      {
+        "module": "plugin-nav.ts",
+        "exports": [
+          "getPluginNav"
         ]
       },
       {

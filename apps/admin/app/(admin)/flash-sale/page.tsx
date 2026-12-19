@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function FlashSalePage() {
   const [sales, hub] = await Promise.all([getFlashSales(), getPromoHub()]);
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PromoHubCard initial={hub} />
       <FlashSaleClient sales={sales} />
     </div>

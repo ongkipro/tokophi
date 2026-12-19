@@ -52,7 +52,12 @@ export function AdminChrome({
       <div className="flex min-w-0 flex-1 flex-col bg-background lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg lg:border lg:border-border/60 lg:shadow-xs">
         {topbar}
         {banners}
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        {/* ONE content width for every page (owner 2026-12-19, same rule as the Volum template's main):
+            pages do not set their own page-level max-width, so the title and the content edge sit in
+            the same place whichever menu is open. Guard: lib/page-width.test.ts. */}
+        <main className="flex-1 p-4 sm:p-6">
+          <div className="mx-auto w-full max-w-7xl" data-page-container>{children}</div>
+        </main>
       </div>
       <Toaster position="top-center" richColors closeButton />
     </div>

@@ -21,7 +21,8 @@ export const autolarisPlugin: Plugin = {
   name: "AutoLaris Payment Gateway",
   description:
     "Terima pembayaran QRIS & Virtual Account langsung ke akun AutoLaris milik toko Anda sendiri tanpa biaya admin TokoΦ. Pengiriman & COD tetap lewat Mengantar.",
-  settingsHref: "/plugin",
+  navLabel: "AutoLaris",
+  settingsHref: "/plugin/autolaris",
   async uninstall() {
     // No plugin-owned tables; `uninstallPlugin` deletes the store's `store_plugins` row (key & settings).
   },

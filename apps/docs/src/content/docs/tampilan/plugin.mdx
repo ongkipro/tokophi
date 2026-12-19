@@ -2,8 +2,8 @@
 title: "Plugin: AutoLaris dan Kelola CRM"
 seoTitle: "Pasang Plugin AutoLaris dan Kelola CRM di Toko"
 description: "Aktifkan plugin bawaan di Toko Online → Plugin: AutoLaris untuk QRIS dan Virtual Account langsung ke akun Anda, serta Kelola CRM untuk pesanan."
-routes: ["/plugin", "/pesanan/[id]"]
-verified: 2026-12-09
+routes: ["/plugin", "/plugin/[id]", "/pesanan/[id]"]
+verified: 2026-12-19
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -13,6 +13,8 @@ import pluginScreen from "../../../assets/screens/seller-plugin-1440.webp";
 Halaman **Toko Online → Plugin** menyediakan integrasi bawaan yang bisa Anda aktifkan per toko tanpa memasang ekstensi pihak ketiga. Saat ini ada dua plugin resmi yang siap dipakai semua toko: **AutoLaris Payment Gateway** untuk menerima pembayaran online otomatis langsung ke akun AutoLaris milik toko Anda, dan **Kelola CRM** untuk mengirim data pesanan serta keranjang ditinggal ke tim penjualan di Kelola.
 
 <Shot src={pluginScreen} alt="Halaman Plugin di Dashboard Seller menampilkan kartu AutoLaris Payment Gateway dan Kelola CRM." caption="Menu Toko Online → Plugin menampilkan seluruh plugin bawaan yang bisa dinyalakan per toko." />
+
+Halaman **Plugin** menampilkan setiap plugin sebagai kartu dengan saklarnya. Begitu sebuah plugin dinyalakan, Anda dibawa ke halaman plugin itu sendiri untuk menghubungkannya, dan namanya muncul sebagai sub-menu di bawah **Plugin** (misalnya **Plugin → Kelola CRM**). Untuk kembali ke pengaturannya kapan saja, klik sub-menu itu atau tombol **Pengaturan** di daftar.
 
 ## Yang Anda perlukan
 
@@ -30,8 +32,8 @@ API key disimpan terenkripsi dan tidak ditampilkan ulang setelah disimpan. Jika 
 
 <Steps>
 
-1. Buka **Toko Online → Plugin**, lalu nyalakan saklar **Aktif** pada kartu **AutoLaris Payment Gateway**.
-2. Masuk ke dashboard **seller.autolaris.com**, salin **API Key H2H** toko Anda. Bila akun AutoLaris Anda memakai IP allowlist, daftarkan IP server TokoΦ yang tertera di kartu plugin.
+1. Buka **Toko Online → Plugin**, lalu nyalakan saklar **Aktif** pada **AutoLaris Payment Gateway**. Halaman **Plugin → AutoLaris** terbuka.
+2. Masuk ke dashboard **seller.autolaris.com**, salin **API Key H2H** toko Anda. Bila akun AutoLaris Anda memakai IP allowlist, daftarkan IP server TokoΦ yang tertera di halaman plugin.
 3. Tempel kunci tersebut pada kolom **API Key AutoLaris (akun milik toko Anda)**, lalu klik **Simpan & uji koneksi**.
 4. Klik **Uji & sinkronkan channel** untuk menarik daftar channel aktif beserta tarif biaya akun AutoLaris Anda.
 5. Pada daftar **Channel pembayaran di checkout**, nyalakan channel yang ingin Anda tawarkan kepada pembeli (misalnya QRIS atau Virtual Account bank tertentu).
@@ -47,7 +49,7 @@ Kelola CRM meneruskan data pesanan ke **Penjualan Kelola** secara otomatis sehin
 <Steps>
 
 1. Di dashboard Kelola, buka **Toko → Pengaturan → Toko & advertiser → hubungkan toko**, lalu salin **URL webhook pesanan** (domain `kelolatim.com`) dan **Secret**.
-2. Di Dashboard Seller TokoΦ, buka **Toko Online → Plugin** dan nyalakan saklar **Aktif** pada kartu **Kelola CRM**.
+2. Di Dashboard Seller TokoΦ, buka **Toko Online → Plugin** dan nyalakan saklar **Aktif** pada **Kelola CRM**. Halaman **Plugin → Kelola CRM** terbuka.
 3. Tempel **URL webhook pesanan** dan **Secret**, lalu klik **Simpan & tes koneksi**.
 4. Opsional: nyalakan **Kirim keranjang yang ditinggal** bila ingin mengirim kontak pembeli yang sudah mengisi nomor WhatsApp namun belum menyelesaikan checkout ke daftar **Data tertinggal** di Kelola.
 
@@ -57,7 +59,7 @@ Kelola CRM meneruskan data pesanan ke **Penjualan Kelola** secara otomatis sehin
 Saat Kelola CRM aktif, nama, nomor WhatsApp, dan alamat pembeli diteruskan ke Kelola sebagai pemroses data milik toko Anda. Pastikan kebijakan privasi toko mencantumkan hal tersebut bila diperlukan.
 :::
 
-Kartu Kelola menampilkan ringkasan pengiriman 7 hari terakhir (**Terkirim**, **Gagal, dicoba lagi**, **Ditolak Kelola**, **Dilewati (nonaktif)**). Pada detail pesanan, panel Kelola juga menyediakan tombol **Kirim ulang** bila ada pengiriman yang perlu diulang.
+Halaman **Plugin → Kelola CRM** menampilkan ringkasan pengiriman 7 hari terakhir (**Terkirim**, **Gagal, dicoba lagi**, **Ditolak Kelola**, **Dilewati (nonaktif)**). Pada detail pesanan, panel Kelola juga menyediakan tombol **Kirim ulang** bila ada pengiriman yang perlu diulang.
 
 ## Menonaktifkan atau menghapus koneksi plugin
 

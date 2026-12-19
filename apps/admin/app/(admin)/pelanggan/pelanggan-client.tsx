@@ -336,7 +336,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
   ];
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Pelanggan"
         desc="Kelola data pelanggan dan segmen mereka."

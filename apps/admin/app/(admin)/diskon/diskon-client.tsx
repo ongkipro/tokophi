@@ -289,7 +289,7 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
         </div>
   );
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader title="Diskon" desc="Kelola kode promo dan diskon otomatis.">
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/diskon/baru" />}>

@@ -150,7 +150,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
   const topBarTitle = isEdit ? title || "Tanpa judul" : "Tambah halaman";
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       {/* Top bar */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-1">

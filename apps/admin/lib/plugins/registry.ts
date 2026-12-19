@@ -92,7 +92,9 @@ export type Plugin = {
   id: string;
   name: string;
   description: string;
-  /** Seller page that configures the plugin once it is active. */
+  /** Short name for the sidebar row under "Plugin" (shown only while the plugin is active). */
+  navLabel: string;
+  /** Seller page that connects and configures the plugin: `/plugin/<id>`. */
   settingsHref: string;
   /** Statements run by "Hapus koneksi" (uninstall): delete THIS store's plugin rows. */
   uninstall: (q: Q, storeId: string) => Promise<void>;
@@ -151,6 +153,7 @@ export async function listPlugins(q: Q, storeId: string) {
       id: p.id,
       name: p.name,
       description: p.description,
+      navLabel: p.navLabel,
       settingsHref: p.settingsHref,
       installed: Boolean(r),
       enabled: Boolean(r?.enabled),

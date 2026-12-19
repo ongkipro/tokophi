@@ -181,7 +181,7 @@ export function MassalClient({ data, filters }: { data: BulkShippingResult; filt
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Pengiriman Massal" desc="Booking, ambil resi, dan cetak label thermal untuk banyak pesanan sekaligus." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

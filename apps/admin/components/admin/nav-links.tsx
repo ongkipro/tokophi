@@ -7,7 +7,7 @@ import { navGroupsFor, type NavItem, type NavChild, type NavBadgeKey } from "@/l
 import { num } from "@tokophi/lib/format";
 import { cn } from "@tokophi/ui/lib/utils";
 import { Badge } from "@tokophi/ui/badge";
-import { useBuyerAccountsEnabled, useStoreHref, useStoreSlug } from "@/components/admin/store-context";
+import { useBuyerAccountsEnabled, usePluginNav, useStoreHref, useStoreSlug } from "@/components/admin/store-context";
 
 
 /**
@@ -160,7 +160,7 @@ function Item({ item, onNavigate, counts }: { item: NavItem; onNavigate?: () => 
 export type NavCounts = Partial<Record<NavBadgeKey, number>>;
 
 export function NavLinks({ onNavigate, counts }: { onNavigate?: () => void; counts?: NavCounts }) {
-  const groups = navGroupsFor(useStoreSlug(), { buyerAccounts: useBuyerAccountsEnabled() });
+  const groups = navGroupsFor(useStoreSlug(), { buyerAccounts: useBuyerAccountsEnabled(), plugins: usePluginNav() });
   return (
     <nav aria-label="Navigasi Seller" className="flex flex-col gap-3 px-3">
       {groups.map((group, gi) => (

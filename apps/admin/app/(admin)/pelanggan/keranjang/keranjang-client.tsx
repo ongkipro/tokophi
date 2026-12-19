@@ -246,7 +246,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
   );
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Keranjang Ditinggal"
         desc="Checkout yang berhenti di tengah jalan. Yang meninggalkan nomor WhatsApp masih bisa diselamatkan."

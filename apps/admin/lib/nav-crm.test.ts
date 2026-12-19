@@ -29,3 +29,29 @@ describe("IA moves 2026-11-16 (owner: Plugin under Tema; Affiliate under Pelangg
     expect(item("/diskon")?.children?.map((c) => c.href)).not.toContain("/affiliate");
   });
 });
+
+describe("PLUG-NAV-2: an active plugin gets its own row and page (owner 2026-12-19)", () => {
+  const plugin = (groups: typeof NAV_GROUPS) => groups.flatMap((g) => g.items).find((i) => i.href === "/plugin");
+  it("leaves Plugin a plain row for a store with no active plugin", () => {
+    for (const opts of [undefined, {}, { plugins: [] }]) expect(plugin(navGroupsFor("batiknusantara", opts))?.children).toBeUndefined();
+    expect(navGroupsFor("batiknusantara", { buyerAccounts: true, plugins: [] })).toBe(NAV_GROUPS);
+  });
+  it("lists the active plugins under Plugin, after a row for the list itself", () => {
+    const rows = [{ label: "Kelola CRM", href: "/plugin/kelola" }];
+    expect(plugin(navGroupsFor("taniniaga", { plugins: rows }))?.children).toEqual([{ label: "Semua plugin", href: "/plugin" }, ...rows]);
+    expect(plugin(navGroupsFor("batiknusantara", { buyerAccounts: true, plugins: rows }))?.children).toHaveLength(2);
+    expect(plugin(NAV_GROUPS)?.children).toBeUndefined();
+  });
+  it("every compiled-in plugin is configured on /plugin/<its id>, the page the row opens", async () => {
+    const { readFileSync, readdirSync, existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const dir = join(__dirname, "plugins");
+    const ids = readdirSync(dir).filter((d) => existsSync(join(dir, d, "index.ts")));
+    expect(ids.length).toBeGreaterThan(1);
+    for (const id of ids) {
+      const src = readFileSync(join(dir, id, "index.ts"), "utf8");
+      expect(src, id).toMatch(new RegExp(`settingsHref:\\s*"/plugin/${id}"`));
+      expect(src, id).toMatch(/navLabel:\s*"[^"]+"/);
+    }
+  });
+});

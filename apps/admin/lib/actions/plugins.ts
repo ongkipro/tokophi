@@ -74,7 +74,7 @@ export async function setPluginActive(id: string, on: boolean): Promise<Result> 
   const p = findPlugin(id);
   if (!p) return { ok: false, message: "Plugin tidak dikenal." };
   await withTenant(storeId, (db) => (on ? activatePlugin(db, storeId, id) : deactivatePlugin(db, storeId, id)));
-  revalidatePath("/plugin");
+  revalidatePath("/plugin", "layout");
   return {
     ok: true,
     message: on
@@ -88,42 +88,42 @@ export async function removePluginData(id: string): Promise<Result> {
   const p = findPlugin(id);
   if (!p) return { ok: false, message: "Plugin tidak dikenal." };
   await withTenant(storeId, (db) => uninstallPlugin(db, storeId, id));
-  revalidatePath("/plugin");
+  revalidatePath("/plugin", "layout");
   return { ok: true, message: `Koneksi ${p.name} di toko ini dihapus.` };
 }
 
 export async function saveKelola(input: { url: string; secret: string }): Promise<Result> {
   const { storeId } = await requireCapability("plugins:manage");
   const r = await saveKelolaConnection(perStatement(storeId), storeId, input);
-  revalidatePath("/plugin");
+  revalidatePath("/plugin", "layout");
   return r.ok ? { ok: true, message: r.message } : { ok: false, message: r.error };
 }
 
 export async function setKelolaLeads(on: boolean): Promise<Result> {
   const { storeId } = await requireCapability("plugins:manage");
   await withTenant(storeId, (db) => setKelolaPushLeads(db, storeId, on));
-  revalidatePath("/plugin");
+  revalidatePath("/plugin", "layout");
   return { ok: true, message: on ? "Keranjang ditinggal akan dikirim ke Kelola." : "Keranjang ditinggal tidak dikirim lagi." };
 }
 
 export async function saveAutolaris(input: { apiKey: string }): Promise<Result> {
   const { storeId } = await requireCapability("plugins:manage");
   const r = await saveAutolarisConnection(perStatement(storeId), storeId, input);
-  revalidatePath("/plugin");
+  revalidatePath("/plugin", "layout");
   return r.ok ? { ok: true, message: r.message } : { ok: false, message: r.error };
 }
 
 export async function syncAutolaris(): Promise<Result> {
   const { storeId } = await requireCapability("plugins:manage");
   const r = await syncAutolarisChannels(perStatement(storeId), storeId);
-  revalidatePath("/plugin");
+  revalidatePath("/plugin", "layout");
   return r.ok ? { ok: true, message: r.message } : { ok: false, message: r.error };
 }
 
 export async function setAutolarisChannel(channelCode: string, on: boolean): Promise<Result> {
   const { storeId } = await requireCapability("plugins:manage");
   const r = await withTenant(storeId, (db) => setAutolarisChannelEnabled(db, storeId, channelCode, on));
-  revalidatePath("/plugin");
+  revalidatePath("/plugin", "layout");
   if (!r.ok) return { ok: false, message: r.error };
   return {
     ok: true,

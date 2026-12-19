@@ -128,7 +128,7 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
   }, [tab, query, reviews]);
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Ulasan"
         desc="Kelola ulasan produk dari pelanggan Anda."

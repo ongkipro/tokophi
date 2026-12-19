@@ -43,7 +43,7 @@ export default async function PenghasilanPage({
   const activeDays = rows.filter((r) => r.orders > 0).length;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Penghasilan" desc="Omzet dan hasil bersih dari pesanan yang sudah dibayar." />
 
       <PeriodTabs days={days} />

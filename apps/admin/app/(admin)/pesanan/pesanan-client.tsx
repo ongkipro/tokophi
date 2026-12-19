@@ -126,7 +126,7 @@ export function PesananClient({
   const rangeEnd = Math.min(page * pageSize, total);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <ConfirmDelete
         open={confirm !== null}
         onOpenChange={(open) => { if (!open) setConfirm(null); }}

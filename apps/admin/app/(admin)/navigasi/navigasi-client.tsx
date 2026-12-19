@@ -651,7 +651,7 @@ export function NavigasiClient({ menus: initialMenus }: { menus: NavMenu[] }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         title="Navigasi"
         desc="Atur menu yang tampil di header dan footer toko Anda."

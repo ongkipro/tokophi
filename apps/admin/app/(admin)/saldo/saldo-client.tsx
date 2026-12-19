@@ -261,7 +261,7 @@ export function SaldoClient({
     });
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Saldo (Riwayat)"
         desc="Riwayat saldo dan pencairan terdahulu. Pembayaran pesanan baru langsung masuk ke rekening atau akun penjual."

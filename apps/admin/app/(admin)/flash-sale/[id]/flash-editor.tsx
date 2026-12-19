@@ -131,7 +131,7 @@ export function FlashEditor({
     });
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <div className="mb-2">
         <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/flash-sale" />}>
           <ArrowLeft /> Flash Sale

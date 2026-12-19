@@ -134,7 +134,7 @@ export default async function CrmPage() {
   const maxCount = Math.max(1, ...funnel.map((f) => f.count));
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="CRM"
         desc="Kelola prospek dan follow-up pelanggan lewat WhatsApp."

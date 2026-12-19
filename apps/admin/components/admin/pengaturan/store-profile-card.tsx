@@ -95,7 +95,7 @@ export function StoreProfileCard() {
   };
 
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Store className="h-5 w-5" /> Profil Toko
