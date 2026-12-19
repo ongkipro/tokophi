@@ -80,6 +80,7 @@ function AutolarisKeySlot({
       )}
       {canEdit && (
         <form
+          method="post"
           className="mt-2 flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();

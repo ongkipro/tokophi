@@ -64,6 +64,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/tiket", min: "support", why: "Antrean dukungan: pekerjaan inti peran support." },
   { prefix: "/toko", min: "support", why: "Konteks satu toko untuk menjawab tiketnya — termasuk saldo toko itu sendiri." },
   { prefix: "/update-log", min: "support", why: "Catatan rilis — tidak ada data merchant di sini." },
+  { prefix: "/keamanan", min: "support", why: "Autentikasi 2 langkah akun operator itu sendiri — hanya baris miliknya, tanpa data merchant. Owner tanpa 2FA hanya bisa membuka halaman ini." },
   { prefix: "/", min: "admin", why: "Ringkasan uang platform: MRR, pendapatan diterima, saldo merchant, tagihan terbaru." },
   { prefix: "/paket", min: "admin", why: "Tagihan langganan dan status pembayaran seluruh merchant." },
   { prefix: "/pencairan", min: "admin", why: "Uang merchant: nomor rekening, nominal, dan persetujuan transfer." },

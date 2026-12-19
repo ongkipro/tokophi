@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from "@/lib/auth";
 import { OAUTH_SIGNUP_CODE_COOKIE, OAUTH_STATE_COOKIE, exchangeCode, googleConfig } from "@/lib/google";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
+import { PENDING_2FA_COOKIE, PENDING_2FA_MAX_AGE, signPending2FA } from "@/lib/second-factor-pending";
 import { ProvisionConflictError, ProvisionInputError, SignupCodeError, provisionStore, signupOpen } from "@/lib/provision";
 
 // Google OAuth callback: state check → code exchange → id_token verify (JWKS) → find-or-create the
@@ -62,6 +63,7 @@ export async function GET(req: NextRequest) {
           storeId: schema.storeUsers.storeId,
           role: schema.storeUsers.role,
           slug: schema.stores.slug,
+          totpEnabled: schema.users.totpEnabled,
         })
         .from(schema.users)
         .innerJoin(schema.storeUsers, eq(schema.storeUsers.userId, schema.users.id))
@@ -69,6 +71,16 @@ export async function GET(req: NextRequest) {
         .where(eq(schema.users.id, userId))
         .limit(1)
     : [];
+  if (row?.totpEnabled) {
+    // 🔴 2FA IS ON: Google proved the first factor only. No session here — a pending token that
+    // `completeSecondFactor` exchanges for one after a good code (`lib/second-factor-pending.ts`).
+    // Before 2026-12-20 this branch minted the session directly and 2FA did nothing for Google logins.
+    const res = redirectTo("/login?langkah=2fa");
+    res.cookies.set(PENDING_2FA_COOKIE, await signPending2FA({ userId: row.userId, storeId: row.storeId }), sessionCookieOptions(PENDING_2FA_MAX_AGE));
+    res.cookies.delete(OAUTH_STATE_COOKIE);
+    res.cookies.delete(OAUTH_SIGNUP_CODE_COOKIE);
+    return res;
+  }
   if (row) {
     session = { userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? profile.name };
     slug = row.slug;

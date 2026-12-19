@@ -269,6 +269,9 @@ services:
       MENGANTAR_ENV: ${MENGANTAR_ENV:-}
       MENGANTAR_PARTNER_ID: ${MENGANTAR_PARTNER_ID:-}
       MENGANTAR_PARTNER_SECRET: ${MENGANTAR_PARTNER_SECRET:-}
+      # Same key as admin: provider keys saved here and operators' 2FA secrets (0139) are sealed with
+      # it. Missing until 2026-12-20 — test/compose-provider-env.test.ts now requires it.
+      INTEGRATION_TOKEN_KEY: ${INTEGRATION_TOKEN_KEY:-}
     expose:
       - "3001"
     healthcheck:

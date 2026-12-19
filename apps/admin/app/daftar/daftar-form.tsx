@@ -248,7 +248,10 @@ export function DaftarForm({
         </p>
       </div>
 
-      <form onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4 lg:gap-3">
+      {/* 🔴 `action={action}` stays too: without it a tap before hydration submitted NATIVELY as a GET, with
+          the email and new PASSWORD in the URL (login form, found 2026-12-20). `submit` prevents the
+          default once hydrated and dispatches the same action itself. */}
+      <form action={action} onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4 lg:gap-3">
         {/* SOM-7a: Mengantar consent sentence renders unconditionally below for every new store. */}
         <input type="hidden" name="mengantarConsent" value="1" />
         {/* ── ① account ─────────────────────────────────────────────────────────────────────── */}

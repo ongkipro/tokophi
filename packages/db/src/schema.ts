@@ -413,8 +413,17 @@ export const users = pgTable("users", {
   // only records how the account was created / last linked.
   authProvider: text().notNull().default("password"),
   googleSub: text().unique(), // Google `sub` claim (stable id), set once the account is linked
-  totpSecret: text(), // base32 TOTP secret (2FA); set once enabled
+  // TOTP secret (2FA). Since 0139 SEALED with `@tokophi/lib/crypto` (`v1:…`, scope `totp:seller:<id>`);
+  // a legacy plaintext base32 value still opens and is re-sealed at its next sign-in. Read it only
+  // through `openTotpSecret` (`@tokophi/lib/second-factor`).
+  totpSecret: text(),
   totpEnabled: boolean().notNull().default(false),
+  // The newest 30-second step a code was ACCEPTED for (0139). A code whose step is not newer is a
+  // replay and is refused, by a compare-and-swap in `consumeSecondFactor`.
+  totpLastStep: bigint({ mode: "number" }),
+  // sha256 of each unused recovery code (0139). One is removed per use, in the same statement that
+  // checks it; regenerating replaces the whole set.
+  totpRecoveryHashes: text().array().notNull().default(sql`'{}'::text[]`),
   createdAt: createdAt(),
 });
 
@@ -2600,6 +2609,13 @@ export const platformAdmins = pgTable("platform_admins", {
   // NULL = never rotated → nothing to revoke.
   passwordChangedAt: ts(),
   role: text().notNull().default("owner"),
+  // Second factor for the CONTROL PLANE (0139) — the same four columns and the same rules as
+  // `users` (sealed secret, scope `totp:platform:<id>`; replay step; recovery hashes). An `owner`
+  // without it is sent to `/keamanan` by `platformRouteGate` and refused by `platformGate`.
+  totpSecret: text(),
+  totpEnabled: boolean().notNull().default(false),
+  totpLastStep: bigint({ mode: "number" }),
+  totpRecoveryHashes: text().array().notNull().default(sql`'{}'::text[]`),
   createdAt: createdAt(),
 });
 

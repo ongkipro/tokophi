@@ -2,7 +2,8 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, SESSION_MAX_AGE, findLogin, verifyPassword, signSession } from "@/lib/auth";
-import { verifyTotp } from "@tokophi/lib/totp";
+import { consumeSecondFactor } from "@tokophi/db/second-factor";
+import { PENDING_2FA_COOKIE, readPending2FA } from "@/lib/second-factor-pending";
 import { clearFailedLogins, failedLoginLocked, rateLimit, recordFailedLogin } from "@tokophi/lib/cache";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { db, schema } from "@tokophi/db";
@@ -102,16 +103,17 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   if (!row.storeId || !row.role) {
     return { error: "Akun ini tidak punya akses ke toko mana pun. Minta pemilik toko mengundangmu lagi." };
   }
-  // second factor: if enabled, require a valid TOTP before issuing the session
-  if (row.totpEnabled && row.totpSecret) {
+  // second factor: if enabled, require a valid code before issuing the session. `consumeSecondFactor`
+  // refuses a replayed TOTP (same step) and accepts a single-use recovery code (0139).
+  if (row.totpEnabled) {
     if (!code) return { need2fa: true };
     // A wrong CODE counts on the same streak as a wrong password, deliberately. It is still a failed
     // sign-in on this address, and if anything it is the louder one — whoever is typing has already
     // cleared the password. A missing code is not counted: that is the form asking for the second
     // factor, not an attempt at it.
-    if (!verifyTotp(row.totpSecret, code)) {
+    if (!(await consumeSecondFactor(db, "seller", row.userId, code)).ok) {
       await noteFailedLogin(email, row.storeId);
-      return { need2fa: true, error: "Kode 2FA salah." };
+      return { need2fa: true, error: "Kode 2FA salah atau sudah dipakai." };
     }
   }
   clearFailedLogins("seller", email);
@@ -127,6 +129,63 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   // imports up — the drift a hand-written options object always produces, and the reason the flags
   // are a module now.
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
+  redirect(row.slug ? `/store/${row.slug}` : "/");
+}
+
+export type SecondFactorState = { error?: string };
+
+/**
+ * The second half of "Masuk dengan Google" for an account with 2FA on. The callback did NOT mint a
+ * session; it left a five-minute pending token (`lib/second-factor-pending.ts`) naming the user and
+ * store it resolved. This turns that token plus a good code into the session — and nothing else does.
+ *
+ * Same brakes as the password form: the IP cap, the per-account failure streak (a wrong code counts
+ * on it), and membership re-read here rather than trusted from the token, so a seat revoked in the
+ * five minutes is refused.
+ */
+export async function completeSecondFactor(_prev: SecondFactorState, formData: FormData): Promise<SecondFactorState> {
+  const h = await headers();
+  const ip = h.get("cf-connecting-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!rateLimit(`login:admin:${ip}`, 15, 60_000).ok) {
+    return { error: "Terlalu banyak percobaan masuk. Coba lagi dalam 1 menit." };
+  }
+  const jar = await cookies();
+  const pending = await readPending2FA(jar.get(PENDING_2FA_COOKIE)?.value);
+  if (!pending) return { error: "Langkah verifikasi kedaluwarsa. Masuk dengan Google lagi." };
+
+  const [row] = await db
+    .select({
+      userId: schema.users.id,
+      email: schema.users.email,
+      name: schema.users.name,
+      totpEnabled: schema.users.totpEnabled,
+      storeId: schema.storeUsers.storeId,
+      role: schema.storeUsers.role,
+      slug: schema.stores.slug,
+    })
+    .from(schema.users)
+    .innerJoin(schema.storeUsers, eq(schema.storeUsers.userId, schema.users.id))
+    .innerJoin(schema.stores, eq(schema.stores.id, schema.storeUsers.storeId))
+    .where(and(eq(schema.users.id, pending.userId), eq(schema.storeUsers.storeId, pending.storeId)))
+    .limit(1);
+  if (!row) return { error: "Akun ini tidak punya akses ke toko itu lagi." };
+  if (failedLoginLocked("seller", row.email)) {
+    return { error: "Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit." };
+  }
+  // 2FA switched off in the meantime is not a reason to refuse a person who already passed Google;
+  // switched ON is the case this step exists for.
+  if (row.totpEnabled) {
+    const code = String(formData.get("code") ?? "").trim();
+    if (!(await consumeSecondFactor(db, "seller", row.userId, code)).ok) {
+      await noteFailedLogin(row.email, row.storeId);
+      return { error: "Kode 2FA salah atau sudah dipakai." };
+    }
+  }
+  clearFailedLogins("seller", row.email);
+  await noteAccepted(row.userId, row.storeId);
+  const token = await signSession({ userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? "" });
+  jar.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
+  jar.delete(PENDING_2FA_COOKIE);
   redirect(row.slug ? `/store/${row.slug}` : "/");
 }
 

@@ -1,18 +1,21 @@
 "use server";
 import { db, schema } from "@tokophi/db";
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { cookies } from "next/headers";
 import { getSession, verifyPassword, signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/auth";
 import { hashPassword } from "@tokophi/lib/password";
-import { generateTotpSecret, verifyTotp, otpauthURL } from "@tokophi/lib/totp";
+import { otpauthURL } from "@tokophi/lib/totp";
+import { beginEnrolment, confirmEnrolment, disableSecondFactor, regenerateRecoveryCodes, secondFactorStatus } from "@tokophi/db/second-factor";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 
-export async function getSecurity(): Promise<{ email: string; twoFactor: boolean } | null> {
+export async function getSecurity(): Promise<{ email: string; twoFactor: boolean; recoveryLeft: number } | null> {
   const session = await getSession();
   if (!session) return null;
-  const [u] = await db.select({ email: schema.users.email, totpEnabled: schema.users.totpEnabled }).from(schema.users).where(eq(schema.users.id, session.userId)).limit(1);
-  return u ? { email: u.email, twoFactor: u.totpEnabled } : null;
+  const [u] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, session.userId)).limit(1);
+  if (!u) return null;
+  const f = await secondFactorStatus(db, "seller", session.userId);
+  return { email: u.email, twoFactor: f.enabled, recoveryLeft: f.recoveryLeft };
 }
 
 export async function changePassword(current: string, next: string): Promise<{ ok: boolean; error?: string }> {
@@ -47,60 +50,33 @@ export async function changePassword(current: string, next: string): Promise<{ o
   return { ok: true };
 }
 
-// Generate a fresh TOTP secret + QR (stored but NOT enabled until a valid code is verified).
+// 2FA — the rules (sealed secret, replay step, recovery codes, race-safe writes) live in ONE place,
+// `@tokophi/db/second-factor`, shared with the Super Admin. These wrappers only add the session.
+// The gate is the SESSION, not a capability, on purpose: each acts on the caller's own row only.
+
 export async function setup2FA(): Promise<{ ok: boolean; qr?: string; secret?: string; error?: string }> {
   const session = await getSession();
   if (!session) return { ok: false, error: "Sesi berakhir." };
-  // Overwriting the secret of an ACTIVE 2FA also switched it off — a way around `disable2FA`'s code
-  // check for anyone holding the session. Re-enrolling must go through disable2FA (with a code) first.
-  // ONE conditional statement decides and writes: a read-then-write let a concurrent `enable2FA` land
-  // between the check and the overwrite, and this call then switched the fresh 2FA off again.
-  const secret = generateTotpSecret();
-  const wrote = await db
-    .update(schema.users)
-    .set({ totpSecret: secret, totpEnabled: false })
-    .where(and(eq(schema.users.id, session.userId), eq(schema.users.totpEnabled, false)))
-    .returning({ id: schema.users.id });
-  if (!wrote.length) return { ok: false, error: "2FA sudah aktif. Nonaktifkan dulu dengan kode dari aplikasi autentikator." };
-  const qr = await QRCode.toDataURL(otpauthURL(secret, session.email), { margin: 1, width: 200 });
-  return { ok: true, qr, secret };
+  const r = await beginEnrolment(db, "seller", session.userId);
+  if (!r.ok) return r;
+  const qr = await QRCode.toDataURL(otpauthURL(r.secret, session.email), { margin: 1, width: 200 });
+  return { ok: true, qr, secret: r.secret };
 }
 
-export async function enable2FA(code: string): Promise<{ ok: boolean; error?: string }> {
+export async function enable2FA(code: string): Promise<{ ok: boolean; recoveryCodes?: string[]; error?: string }> {
   const session = await getSession();
   if (!session) return { ok: false, error: "Sesi berakhir." };
-  const [u] = await db.select({ secret: schema.users.totpSecret }).from(schema.users).where(eq(schema.users.id, session.userId)).limit(1);
-  if (!u?.secret || !verifyTotp(u.secret, code)) return { ok: false, error: "Kode verifikasi salah." };
-  // Bound to the secret the code was checked against: if a concurrent setup2FA replaced it in between,
-  // enabling now would switch on a secret this user never proved they hold.
-  const on = await db
-    .update(schema.users)
-    .set({ totpEnabled: true })
-    .where(and(eq(schema.users.id, session.userId), eq(schema.users.totpSecret, u.secret)))
-    .returning({ id: schema.users.id });
-  if (!on.length) return { ok: false, error: "Kode verifikasi salah." };
-  return { ok: true };
+  return confirmEnrolment(db, "seller", session.userId, code);
 }
 
 export async function disable2FA(code: string): Promise<{ ok: boolean; error?: string }> {
   const session = await getSession();
   if (!session) return { ok: false, error: "Sesi berakhir." };
-  const [u] = await db.select({ secret: schema.users.totpSecret }).from(schema.users).where(eq(schema.users.id, session.userId)).limit(1);
-  if (u?.secret && !verifyTotp(u.secret, code)) return { ok: false, error: "Kode verifikasi salah." };
-  // Bound to what was checked: the verified secret, or — when there was none — still no secret and 2FA
-  // off. Otherwise a stale no-code call could land after a concurrent setup+enable and wipe the new 2FA.
-  const off = await db
-    .update(schema.users)
-    .set({ totpEnabled: false, totpSecret: null })
-    .where(
-      and(
-        eq(schema.users.id, session.userId),
-        u?.secret
-          ? eq(schema.users.totpSecret, u.secret)
-          : and(isNull(schema.users.totpSecret), eq(schema.users.totpEnabled, false)),
-      ),
-    )
-    .returning({ id: schema.users.id });
-  if (!off.length) return { ok: false, error: "Kode verifikasi salah." };
-  return { ok: true };
+  return disableSecondFactor(db, "seller", session.userId, code);
+}
+
+export async function regenerate2FARecovery(code: string): Promise<{ ok: boolean; recoveryCodes?: string[]; error?: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Sesi berakhir." };
+  return regenerateRecoveryCodes(db, "seller", session.userId, code);
 }

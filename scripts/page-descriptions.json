@@ -97,6 +97,7 @@
     "super-admin:/tiket/[id]": "One ticket thread (reply, close).",
     "super-admin:/toko": "'Toko' — all stores by lifecycle segment (trial / first invoice / regular / VIP) + review queue.",
     "super-admin:/toko/[id]": "Store detail: billing, users (add/reset — credential shown once), suspend with a reason, comp a month, 'Buka Dashboard Seller'.",
+    "super-admin:/keamanan": "'Keamanan' — the operator's own two-factor authentication (enrol, recovery codes, disable); an owner without 2FA is sent here and nowhere else.",
     "super-admin:/update-log": "'Update Log' — the product changelog shown to operators (`dev-logs.ts`), paged.",
     "super-admin:/login": "Operator login (front door, rank re-read from `platform_admins` on every request).",
     "super-admin:/api/auth/signout": "Deletes the operator cookie.",

@@ -27,7 +27,14 @@
  */
 import { sessionOutlivesPassword } from "@tokophi/lib/session-revocation";
 
-export type PlatformSession = { adminId: string; email: string; name: string; role: string };
+export type PlatformSession = {
+  adminId: string;
+  email: string;
+  name: string;
+  role: string;
+  /** Re-read from `platform_admins.totp_enabled` on every request (0139) — never carried in the JWT. */
+  twoFactor?: boolean;
+};
 
 /** The columns `getPlatformSession()` re-reads. `passwordChangedAt` arrived with migration 0088. */
 export type PlatformAdminRow = { role: string; passwordChangedAt: Date | null };

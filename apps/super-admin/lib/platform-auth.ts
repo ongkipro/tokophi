@@ -41,6 +41,7 @@ export async function findAdmin(email: string) {
       name: schema.platformAdmins.name,
       role: schema.platformAdmins.role,
       passwordHash: schema.platformAdmins.passwordHash,
+      totpEnabled: schema.platformAdmins.totpEnabled,
     })
     .from(schema.platformAdmins)
     .where(eq(schema.platformAdmins.email, email.toLowerCase().trim()))
@@ -56,7 +57,9 @@ export async function findAdmin(email: string) {
  * `now()`. Mirrors `signSession` in `apps/admin/lib/auth.ts`.
  */
 export async function signPlatformSession(s: PlatformSession, issuedAt?: Date): Promise<string> {
-  return new SignJWT({ ...s })
+  // The four identity claims only, picked by name: `twoFactor` (and anything a caller spread in) is
+  // re-read from the row on every request and must never be frozen into a seven-day token.
+  return new SignJWT({ adminId: s.adminId, email: s.email, name: s.name, role: s.role })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(issuedAt ? Math.floor(issuedAt.getTime() / 1000) : undefined)
     .setExpirationTime("7d")
@@ -97,11 +100,16 @@ export async function getPlatformSession(): Promise<PlatformSession | null> {
   if (!claims?.adminId) return null;
   try {
     const [row] = await db
-      .select({ role: schema.platformAdmins.role, passwordChangedAt: schema.platformAdmins.passwordChangedAt })
+      .select({
+        role: schema.platformAdmins.role,
+        passwordChangedAt: schema.platformAdmins.passwordChangedAt,
+        totpEnabled: schema.platformAdmins.totpEnabled,
+      })
       .from(schema.platformAdmins)
       .where(eq(schema.platformAdmins.id, claims.adminId))
       .limit(1);
-    return resolvePlatformSession(claims, iat, row ?? null);
+    const s = resolvePlatformSession(claims, iat, row ?? null);
+    return s && row ? { ...s, twoFactor: row.totpEnabled } : s;
   } catch (err) {
     // A database blip (or an `adminId` Postgres refuses to cast) must not hand back a stale rank on
     // the surface that reaches every tenant. Fail closed — the operator re-authenticates.
@@ -125,6 +133,7 @@ import { clearsRank, type PlatformRole } from "./platform-rank";
 // The route floors are pure data in their own module, for the same reason the ladder is: this file
 // pulls @tokophi/db at module scope, so anything living in it cannot be tested.
 import { landingForRole, minRoleForPath, reasonForPath } from "./route-roles";
+import { mustEnrolTwoFactor } from "./two-factor-policy";
 
 /** The refusal shape every super-admin action already speaks: `{ ok: false, error }`. */
 export type PlatformRefusal = { ok: false; error: string };
@@ -159,8 +168,13 @@ export async function platformGate(min: PlatformRole = "admin"): Promise<Platfor
   const s = await getPlatformSession();
   if (!s) return { ok: false, error: "Sesi berakhir atau akun tidak aktif lagi. Masuk lagi lalu ulangi." };
   if (!clearsRank(s.role, min)) return { ok: false, error: rankRefusal(min, s.role) };
+  if (mustEnrolTwoFactor(s)) return { ok: false, error: TWO_FACTOR_REFUSAL };
   return { ok: true, admin: s };
 }
+
+export const TWO_FACTOR_REFUSAL = "Aktifkan autentikasi 2 langkah dulu di halaman Keamanan — wajib untuk peran owner.";
+/** Where an operator who must enrol is sent; the one route the 2FA rule lets through. */
+export const SECURITY_PATH = "/keamanan";
 
 /**
  * The ONE sentence a rank refusal is spoken in — shared by the action gate above and the route gate
@@ -196,6 +210,9 @@ export type PlatformRouteGate =
 export async function platformRouteGate(path: string): Promise<PlatformRouteGate> {
   const s = await getPlatformSession();
   if (!s) redirect("/api/auth/signout");
+  // 🔴 An owner without 2FA reaches exactly one screen: the one that switches it on. `platformGate`
+  // refuses their ACTIONS with the same rule, so this redirect is UX, not the boundary.
+  if (mustEnrolTwoFactor(s) && path !== SECURITY_PATH) redirect(SECURITY_PATH);
   const need = minRoleForPath(path);
   if (!clearsRank(s.role, need)) {
     return {
