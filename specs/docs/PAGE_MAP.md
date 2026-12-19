@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 61 | 4 | 23 |
+| Seller (merchant panel) | 61 | 4 | 24 |
 | Super Admin (platform control plane) | 16 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-61 pages · 4 layouts · 23 API routes
+61 pages · 4 layouts · 24 API routes
 
 ### Pages
 
@@ -93,7 +93,7 @@
 | `/halaman` | 'Halaman' — static pages list. | page | `apps/admin/app/(admin)/halaman/page.tsx` | `halaman-client.tsx` | `pages` | `pages` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/keuangan` | 'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits). | page | `apps/admin/app/(admin)/keuangan/page.tsx` | — | `finance` | — | — | — | ✓ | — |
 | `/keuangan/penghasilan` | 'Penghasilan' — per-order earnings breakdown (fees, PPN, shipping delta). | page | `apps/admin/app/(admin)/keuangan/penghasilan/page.tsx` | `period-tabs.tsx` | `finance` `reconciliation` | — | — | — | ✓ | — |
-| `/` | layout | layout | `apps/admin/app/(admin)/layout.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` | `affiliates` `billing` `domain` `orders` `plugin-nav` `search` `store` `topbar` | — | `session` | — |  | — |
+| `/` | layout | layout | `apps/admin/app/(admin)/layout.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` | `affiliates` `billing` `domain` `notifications` `orders` `plugin-nav` `search` `store` `topbar` | — | `session` | — |  | — |
 | `/navigasi` | 'Navigasi' — storefront menus; Simpan = delete + re-insert the tree. | page | `apps/admin/app/(admin)/navigasi/page.tsx` | `navigasi-client.tsx` | `menus` | `menus` | — | — | ✓ | `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` |
 | `/obrolan` | 'Obrolan' — the storefront chat inbox (WhatsApp-style, per store). | page | `apps/admin/app/(admin)/obrolan/page.tsx` | `obrolan-client.tsx` | `chat` | `chat` | — | — | ✓ | — |
 | `/` | Dashboard Seller — today's sales, orders, KPIs and the 7/30-day chart, all derived live from `orders` (never `analytics_daily`). | page | `apps/admin/app/(admin)/page.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` | `activity` `analytics` `funnel` `orders` `products` `returns` `reviews` `store` `support` | `mengantar` `rekening` | `session` | — | ✓ | — |
@@ -136,6 +136,7 @@
 | URL | what it is | methods | file | gate | owner `db` | tests |
 |---|---|---|---|---|---|---|
 | `/api/admin/labels` | Renders 100×150 mm shipping labels (Code 128) for orders that already have a real AWB; prints the courier's sorting code above the barcode (always drawn for SPX/ID Express/J&T/J&T Cargo) and returns `missingSortingCode`. | POST | `apps/admin/app/api/admin/labels/route.ts` | `cap:orders:write` |  | — |
+| `/api/admin/notifications` | Seller notification feed (incoming orders + standing tasks), re-read by the bell every 45 s; 401 without a session | GET | `apps/admin/app/api/admin/notifications/route.ts` | `session` |  | `apps/admin/lib/data/notifications.test.ts` |
 | `/api/auth/google/callback` | Google sign-in callback → session cookie. | GET | `apps/admin/app/api/auth/google/callback/route.ts` | — | ✓ | `packages/lib/src/session-cookie.test.ts` |
 | `/api/auth/google/start` | Google sign-in start. | GET | `apps/admin/app/api/auth/google/start/route.ts` | — |  | — |
 | `/api/auth/signout` | Deletes the session cookie (a Server Component cannot). | GET | `apps/admin/app/api/auth/signout/route.ts` | — |  | — |
@@ -353,9 +354,10 @@
 | `manual-order.ts` | `getSellableVariants` |
 | `marketing.ts` | `getAdChannels` |
 | `menus.ts` | `getMenus` |
+| `notifications.ts` | `getNotificationFeed` |
 | `order-detail.ts` | `getOrderDetail` |
 | `order-payment.ts` | — |
-| `orders.ts` | `getDashboardOrderCounts` `getOrder` `getOrderList` `getOrderTotals` `getOrders` `getPerluDikirimCount` |
+| `orders.ts` | `ORDER_BOARD_PER_STATUS` `getDashboardOrderCounts` `getOrder` `getOrderBoard` `getOrderList` `getOrderTotals` `getOrders` `getPerluDikirimCount` |
 | `pages.ts` | `getPage` `getPages` |
 | `platform-finance.ts` | `getSubscriptionPpnEnabled` |
 | `plugin-nav.ts` | `getPluginNav` |

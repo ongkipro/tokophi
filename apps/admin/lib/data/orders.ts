@@ -484,3 +484,124 @@ export async function getPerluDikirimCount(): Promise<number> {
     return row?.n ?? 0;
   });
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI-BOARD — the Grup and Papan views of Pesanan (read-only).
+//
+// The same tab predicate and the same search/courier/method filters as `getOrderList`, split by
+// `orders.status`. Per status it returns the TRUE count and the TRUE sum of `total_idr` over every
+// matching order (window aggregates, computed before the cap) plus the newest `perStatus` rows, so a
+// column header never reports the size of the page it happens to show.
+//
+// The sum is `total_idr`, the amount in the table's Total column, so a group's figure is the sum of
+// the Total cells a seller would see by paging through that status.
+// ─────────────────────────────────────────────────────────────────────────────
+export type { OrderBoardRow, OrderBoardGroup, OrderBoardResult } from "@/components/admin/pesanan/order-list-types";
+import { ORDER_STATUS_KEYS, type OrderBoardResult, type OrderBoardRow } from "@/components/admin/pesanan/order-list-types";
+
+export const ORDER_BOARD_PER_STATUS = 20;
+
+export async function getOrderBoard(
+  params: Omit<OrderListParams, "page" | "pageSize"> & { perStatus?: number } = {},
+): Promise<OrderBoardResult> {
+  const tab: OrderTab = params.tab && TAB_WHERE[params.tab] !== undefined ? params.tab : "semua";
+  const perStatus = Math.min(50, Math.max(1, Math.trunc(params.perStatus ?? ORDER_BOARD_PER_STATUS)));
+  const tabWhere = TAB_WHERE[tab];
+
+  return withCurrentTenant(async (db, storeId) => {
+    // The explicit store filter sits on top of RLS, as in `getOrderTotals`: a sum that silently spans
+    // tenants on an owner-role connection is the failure this file must never have.
+    const conds = [sql`o.store_id = ${storeId}`, ...filterConds(params), ...(tabWhere ? [tabWhere] : [])];
+    const orderRows = (await db.execute(sql`
+      with f as (
+        select
+          o.id::text                                              as "id",
+          o.number                                                as "number",
+          coalesce(nullif(o.ship_recipient,''), c.name, '—')      as "buyer",
+          coalesce(o.city,'')                                     as "city",
+          o.total_idr::bigint                                     as "total",
+          o.status::text                                          as "status",
+          (o.financial_status = 'dibayar')                        as "paid",
+          o.courier                                               as "courier",
+          o.awb                                                   as "awb",
+          (o.problem_at is not null)                              as "problem",
+          o.problem_note                                          as "problemNote",
+          o.placed_at                                             as "placedAt",
+          (select payments.method::text from payments where payments.order_id = o.id
+           order by ${latestPaymentFirst()} limit 1)               as "paymentMethod",
+          count(*) over (partition by o.status)::int              as "statusCount",
+          (sum(o.total_idr) over (partition by o.status))::bigint as "statusTotal",
+          row_number() over (partition by o.status order by o.placed_at desc, o.id) as "rn"
+        from orders o
+        left join customers c on c.id = o.customer_id
+        ${whereOf(conds)}
+      )
+      select * from f where "rn" <= ${perStatus} order by "status", "rn"
+    `)) as unknown as {
+      id: string; number: string; buyer: string; city: string; total: string | number;
+      status: Order["status"]; paid: boolean; courier: string | null; awb: string | null;
+      problem: boolean; problemNote: string | null; placedAt: Date; paymentMethod: string | null;
+      statusCount: number; statusTotal: string | number;
+    }[];
+
+    const ids = orderRows.map((r) => r.id);
+    const lineRows = ids.length
+      ? ((await db.execute(sql`
+          select
+            li.order_id::text                                   as "orderId",
+            li.title                                            as "title",
+            li.qty::int                                         as "qty",
+            pv.title                                            as "variant",
+            p.emoji                                             as "emoji",
+            coalesce(
+              (select pm.url from product_media pm where pm.product_id = p.id order by pm.position limit 1),
+              case when p.handle is null then null else '/products/' || p.handle || '.webp' end
+            )                                                   as "image"
+          from order_line_items li
+          left join product_variants pv on pv.id = li.variant_id
+          left join products p on p.id = pv.product_id
+          where li.order_id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})
+          order by li.order_id, li.title
+        `)) as unknown as {
+          orderId: string; title: string; qty: number; variant: string | null; emoji: string | null; image: string | null;
+        }[])
+      : [];
+    const byOrder = new Map<string, typeof lineRows>();
+    for (const l of lineRows) {
+      const arr = byOrder.get(l.orderId) ?? [];
+      arr.push(l);
+      byOrder.set(l.orderId, arr);
+    }
+
+    const groups = ORDER_STATUS_KEYS.map((status) => {
+      const mine = orderRows.filter((r) => r.status === status);
+      return {
+        status,
+        count: Number(mine[0]?.statusCount ?? 0),
+        total: Number(mine[0]?.statusTotal ?? 0),
+        rows: mine.map((r): OrderBoardRow => {
+          const lines = byOrder.get(r.id) ?? [];
+          return {
+            id: "#" + r.number,
+            number: r.number,
+            buyer: r.buyer,
+            city: r.city,
+            total: Number(r.total),
+            paymentMethod: r.paymentMethod,
+            paid: Boolean(r.paid),
+            status: r.status,
+            courier: r.courier,
+            awb: r.awb,
+            problem: Boolean(r.problem),
+            problemNote: r.problemNote,
+            minutesAgo: Math.round((Date.now() - new Date(r.placedAt).getTime()) / 60_000),
+            lines: lines.slice(0, 2).map((l) => ({ title: l.title, variant: l.variant, qty: Number(l.qty), image: l.image, emoji: l.emoji })),
+            lineCount: lines.length,
+            totalQty: lines.reduce((s, l) => s + Number(l.qty), 0),
+          };
+        }),
+      };
+    });
+    return { groups, perStatus };
+  });
+}

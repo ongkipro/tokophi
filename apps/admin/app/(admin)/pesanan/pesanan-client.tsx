@@ -1,11 +1,14 @@
 "use client";
 
 import { useActionTransition } from "@/components/admin/use-action-transition";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Download, MoreHorizontal, Plus, PackageCheck, Eye, XCircle, CheckCircle2, AlertTriangle, Handshake } from "lucide-react";
+import {
+  Download, MoreHorizontal, Plus, Eye, XCircle, AlertTriangle, Handshake,
+  CircleCheck, Columns3, List, PackageCheck, RotateCcw, Rows3, Table2, Truck, Wallet, type LucideIcon,
+} from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
@@ -14,6 +17,9 @@ import { useCan } from "@/components/admin/permissions";
 import { ReturnSummary, type CourierReturnRow } from "@/components/admin/pesanan/return-summary";
 import { OrderFilters, type OrderFiltersValue } from "@/components/admin/pesanan/order-filters";
 import { OrderProductCell } from "@/components/admin/pesanan/order-product-cell";
+import { MOVE_DONE, OrderBoard, OrderGroups, OrderPanel } from "@/components/admin/pesanan/order-board";
+import { RowAction } from "@/components/admin/pesanan/order-row-action";
+import type { BoardMove } from "@/components/admin/pesanan/order-moves";
 import { setOrderStatus } from "@/lib/actions/orders";
 import { orderStatusRefusalMessage } from "@/lib/order-status-refusal";
 import { IDR, num, timeAgo } from "@tokophi/lib/format";
@@ -24,9 +30,15 @@ import { exportCsv } from "@/lib/csv";
 import {
   ORDER_TABS,
   PAYMENT_METHOD_LABEL,
+  TAB_STATUSES,
+  paymentMethodLabel,
+  paymentState,
+  type OrderBoardResult,
+  type OrderBoardRow,
   type OrderListResult,
   type OrderListRow,
   type OrderTab,
+  type OrderView,
 } from "@/components/admin/pesanan/order-list-types";
 
 import { Card } from "@tokophi/ui/card";
@@ -35,6 +47,7 @@ import { Badge } from "@tokophi/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
+import { ViewSwitch } from "@tokophi/ui/admin/view-switch";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ResponsiveTable, DataCard, DataRow } from "@tokophi/ui/admin/responsive-table";
 import {
@@ -53,14 +66,35 @@ import {
   PaginationPrevious,
 } from "@tokophi/ui/pagination";
 
+const TAB_ICON: Record<OrderTab, LucideIcon> = {
+  semua: List,
+  belum_bayar: Wallet,
+  perlu_dikirim: PackageCheck,
+  dikirim: Truck,
+  selesai: CircleCheck,
+  pengembalian: RotateCcw,
+};
+
+const VIEW_META: Record<OrderView, { label: string; icon: LucideIcon }> = {
+  tabel: { label: "Tabel", icon: Table2 },
+  grup: { label: "Grup", icon: Rows3 },
+  papan: { label: "Papan", icon: Columns3 },
+};
+
 export function PesananClient({
   list,
+  view,
+  board,
   tab,
   filters,
   returns,
   unattributedReturns,
 }: {
   list: OrderListResult;
+  /** `?view=`: the table (default), the same tab grouped by status, or a column per status. */
+  view: OrderView;
+  /** Rows per status for the Grup and Papan views; null on the table view, which does not read it. */
+  board: OrderBoardResult | null;
   tab: OrderTab;
   filters: OrderFiltersValue;
   returns: CourierReturnRow[];
@@ -104,7 +138,7 @@ export function PesananClient({
   // Report what the state machine DID. This row was rendered from a snapshot; the tracking poller or
   // the expiry cron can move the order to a terminal state in between, and the refusal is silent by
   // design (0 rows, no throw). A success toast over it is how a merchant learns the wrong thing.
-  function advance(o: OrderListRow, to: "diproses" | "dikirim" | "selesai" | "batal", label: string) {
+  function advance(o: OrderBoardRow, to: BoardMove, label: string) {
     startTransition(async () => {
       const res = await setOrderStatus(o.id, to);
       if (res.applied) toast.success(`${o.id} — ${label}`);
@@ -118,9 +152,44 @@ export function PesananClient({
   // payment and claws back the sale; selesai releases the money to Saldo (and books COD as collected).
   // Both ran on one click — "Selesaikan" even sits directly on the mobile card. They now ask first;
   // `diproses` stays one click because it is reversible in effect (nothing is paid out or undone).
-  const [confirm, setConfirm] = useState<{ o: OrderListRow; to: "batal" | "selesai" } | null>(null);
-  const request = (o: OrderListRow, to: "diproses" | "dikirim" | "selesai" | "batal", label: string) =>
-    to === "batal" || to === "selesai" ? setConfirm({ o, to }) : advance(o, to, label);
+  // `dikirim` asks too: from the board it is a hand edit with no courier booked (the order page calls
+  // the same move "Tandai dikirim (manual)"), and the seller should know no resi comes with it.
+  const [confirm, setConfirm] = useState<{ o: OrderBoardRow; to: "batal" | "selesai" | "dikirim" } | null>(null);
+  const request = (o: OrderBoardRow, to: BoardMove, label: string) =>
+    to === "diproses" ? advance(o, to, label) : setConfirm({ o, to });
+
+  // ── Grup / Papan ───────────────────────────────────────────────────────────────────────────────
+  // Only the statuses the active tab can hold; Grup also drops the empty ones (a column stays, so the
+  // board keeps its shape while cards move through it).
+  const boardGroups = (board?.groups ?? []).filter((g) => TAB_STATUSES[tab].includes(g.status));
+  const boardTotal = boardGroups.reduce((s, g) => s + g.count, 0);
+  const filtered = Boolean(filters.q || filters.courier || filters.method);
+
+  // The open item lives in the URL (`?buka=INV-…`) so a reload reopens it and Back closes it. It is
+  // written with the History API, which Next syncs into `useSearchParams` without a server round trip:
+  // opening a panel must not re-run the list queries.
+  const openNumber = view === "tabel" ? null : params.get("buka");
+  const openOrder = openNumber ? (boardGroups.flatMap((g) => g.rows).find((o) => o.number === openNumber) ?? null) : null;
+  const openedHere = useRef(false);
+  function openItem(o: OrderBoardRow) {
+    openedHere.current = true;
+    window.history.pushState(null, "", hrefFor({ buka: o.number }));
+  }
+  function closeItem() {
+    // Opened by a click here: Back is the inverse and leaves no duplicate entry. Opened by a link or a
+    // reload: there is nothing of ours to go back to, so the parameter is dropped in place.
+    if (openedHere.current) {
+      openedHere.current = false;
+      window.history.back();
+    } else {
+      window.history.replaceState(null, "", hrefFor({ buka: undefined }));
+    }
+  }
+  const viewOptions = (Object.keys(VIEW_META) as OrderView[]).map((key) => ({
+    key,
+    ...VIEW_META[key],
+    href: hrefFor({ view: key === "tabel" ? undefined : key, buka: undefined }),
+  }));
 
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd = Math.min(page * pageSize, total);
@@ -130,24 +199,31 @@ export function PesananClient({
       <ConfirmDelete
         open={confirm !== null}
         onOpenChange={(open) => { if (!open) setConfirm(null); }}
-        title={confirm?.to === "selesai" ? `Selesaikan ${confirm.o.id}?` : `Batalkan ${confirm?.o.id ?? "pesanan"}?`}
+        title={
+          confirm?.to === "selesai" ? `Selesaikan ${confirm.o.id}?`
+            : confirm?.to === "dikirim" ? `Tandai ${confirm.o.id} dikirim?`
+            : `Batalkan ${confirm?.o.id ?? "pesanan"}?`
+        }
         description={
           confirm?.to === "selesai"
             ? "Tandai selesai hanya kalau paket sudah diterima pembeli. Status ini tidak bisa dikembalikan (selain lewat retur)."
-            : cancelCopy(confirm?.o)
+            : confirm?.to === "dikirim"
+              ? "Status diubah tanpa booking kurir dan tanpa nomor resi. Untuk booking pengiriman, buka halaman pesanan dan gunakan Cek Ongkir."
+              : cancelCopy(confirm?.o)
         }
-        confirmLabel={confirm?.to === "selesai" ? "Ya, selesaikan" : "Ya, batalkan pesanan"}
-        onConfirm={() => confirm && advance(confirm.o, confirm.to, confirm.to === "selesai" ? "diselesaikan" : "dibatalkan")}
+        confirmLabel={confirm?.to === "selesai" ? "Ya, selesaikan" : confirm?.to === "dikirim" ? "Ya, tandai dikirim" : "Ya, batalkan pesanan"}
+        onConfirm={() => confirm && advance(confirm.o, confirm.to, MOVE_DONE[confirm.to])}
         pending={pending}
       />
       <PageHeader title="Pesanan Saya">
+        <ViewSwitch options={viewOptions} current={view} LinkComponent={Link} />
         {canWrite && (
           <Button nativeButton={false} className="gap-2" render={<Link href="/pesanan/baru" />}>
             <Plus className="size-4" aria-hidden /> Buat pesanan
           </Button>
         )}
-        <Button
-          variant="outline"
+        {view === "tabel" && <Button
+          variant="secondary"
           className="gap-2"
           onClick={() =>
             exportCsv(
@@ -171,19 +247,20 @@ export function PesananClient({
         >
           {/* exports what is on screen — the rest of the list lives on the server, and pretending
               otherwise would hand the merchant a file that does not match what they were looking at */}
-          <Download className="size-4" /> Ekspor halaman
-        </Button>
+          <Download className="size-4" aria-hidden /> Ekspor halaman
+        </Button>}
       </PageHeader>
 
       {/* Status tabs. Counts are count(*) group by, computed on the server against the SAME filters
           as the table below — so a badge can never promise rows the table does not have. */}
-      <Tabs value={tab} onValueChange={(v) => go({ tab: v === "semua" ? undefined : (v as string) })}>
+      <Tabs value={tab} onValueChange={(v) => go({ tab: v === "semua" ? undefined : (v as string), buka: undefined })}>
         {/* Was `h-9 flex-wrap`: the height was pinned to ONE row while six counted labels took three
             on a phone, so rows 2-3 rendered on top of the toolbar below. Scrolls now — see TabStrip. */}
         <TabStrip>
           <TabsList className="w-max">
             {ORDER_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value} className="gap-1.5 px-2.5">
+                <TabIcon tab={t.value} />
                 {t.label}
                 <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground group-data-[variant=default]/tabs-list:data-active:bg-primary/15 group-data-[variant=default]/tabs-list:data-active:text-primary">
                   {num(counts[t.value])}
@@ -194,7 +271,7 @@ export function PesananClient({
         </TabStrip>
       </Tabs>
 
-      <Card className="overflow-hidden p-0">
+      <Card className="gap-0 overflow-hidden p-0">
         <OrderFilters
           value={filters}
           couriers={couriers}
@@ -207,6 +284,7 @@ export function PesananClient({
           onReset={() => go({ field: undefined, q: undefined, kurir: undefined, bayar: undefined })}
         />
 
+        {view === "tabel" && <>
         <div data-pending={pending ? "" : undefined} className="transition-opacity data-pending:opacity-60">
           <ResponsiveTable
             table={
@@ -275,7 +353,7 @@ export function PesananClient({
                           <DropdownMenuTrigger
                             render={
                               <Button variant="ghost" size="icon-sm" aria-label={`Aksi ${o.id}`}>
-                                <MoreHorizontal className="size-4" />
+                                <MoreHorizontal className="size-4" aria-hidden />
                               </Button>
                             }
                           />
@@ -343,7 +421,7 @@ export function PesananClient({
         </div>
 
         {/* footer */}
-        <div className="flex flex-col gap-3 border-t p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
             Menampilkan{" "}
             <span className="font-medium tabular-nums text-foreground">
@@ -382,7 +460,21 @@ export function PesananClient({
             </PaginationContent>
           </Pagination>
         </div>
+        </>}
       </Card>
+
+      {view !== "tabel" && board && (
+        <div data-pending={pending ? "" : undefined} className="transition-opacity data-pending:opacity-60">
+          {boardTotal === 0 ? (
+            <Card><OrderEmptyState tab={tab} hasOrders={counts.semua > 0} filtered={filtered} /></Card>
+          ) : view === "grup" ? (
+            <OrderGroups groups={boardGroups.filter((g) => g.count > 0)} perStatus={board.perStatus} canWrite={canWrite} pending={pending} onOpen={openItem} onMove={request} tableHref={hrefFor({ view: undefined, buka: undefined })} />
+          ) : (
+            <OrderBoard groups={boardGroups} perStatus={board.perStatus} canWrite={canWrite} pending={pending} onOpen={openItem} onMove={request} tableHref={hrefFor({ view: undefined, buka: undefined })} />
+          )}
+          <OrderPanel order={openOrder} onClose={closeItem} canWrite={canWrite} pending={pending} onMove={request} />
+        </div>
+      )}
 
       {/* Retur — real numbers from the orders that actually shipped (lib/data/returns.ts).
           Shown on the tab where it is the question being asked. */}
@@ -391,8 +483,12 @@ export function PesananClient({
   );
 }
 
-const methodLabel = (o: OrderListRow) =>
-  o.paymentMethod ? (PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod) : "Tanpa pembayaran";
+const methodLabel = paymentMethodLabel;
+
+function TabIcon({ tab }: { tab: OrderTab }) {
+  const Icon = TAB_ICON[tab];
+  return <Icon aria-hidden className="size-4" />;
+}
 
 // Courier by its NAME ("Shopee Express (SPX)"), not the stored code ("spx"); resi under it.
 function ShippingCell({ o, align = "start" }: { o: OrderListRow; align?: "start" | "end" }) {
@@ -415,8 +511,9 @@ function ShippingCell({ o, align = "start" }: { o: OrderListRow; align?: "start"
 // A cancelled order that was never paid has nothing left to collect: a yellow "Belum dibayar" beside
 // "Batal" read as a task. Paid-then-cancelled keeps its badge (a refund question may follow).
 function PaymentBadge({ o }: { o: OrderListRow }) {
-  if (o.status === "batal" && !o.paid) return null;
-  return <Badge variant={o.paid ? "success" : "warning"}>{o.paid ? "Dibayar" : "Belum dibayar"}</Badge>;
+  const p = paymentState(o);
+  if (!p) return null;
+  return <Badge variant={p.paid ? "success" : "warning"}>{p.label}</Badge>;
 }
 
 // "Kurir melaporkan kendala" — the tracking poller's `problem` outcome, made visible.
@@ -458,69 +555,10 @@ function AffiliateBadge({ o }: { o: OrderListRow }) {
   );
 }
 
-// The primary action follows the order's next real step. `dikirim` has no button here on purpose:
-// booking a shipment (courier + resi) happens on the order detail page, where the address is.
-function RowAction({
-  o,
-  canWrite,
-  pending,
-  onAdvance,
-  className,
-}: {
-  o: OrderListRow;
-  canWrite: boolean;
-  pending: boolean;
-  onAdvance: (o: OrderListRow, to: "diproses" | "dikirim" | "selesai" | "batal", label: string) => void;
-  /** The card branch passes `h-11` to reach the 44px touch floor; the table leaves it unset. */
-  className?: string;
-}) {
-  if (!canWrite || o.status === "selesai" || o.status === "batal" || o.status === "retur") {
-    return (
-      <Button variant="outline" size="sm" className={className} nativeButton={false} render={<Link href={`/pesanan/${o.number}`} />}>
-        Lihat
-      </Button>
-    );
-  }
-  if (o.status === "baru") {
-    // O-10: an unpaid non-COD order cannot be advanced to `diproses` (mirrors setOrderStatus).
-    if (!o.paid && o.paymentMethod !== "cod") {
-      return (
-        <Button variant="outline" size="sm" className={className} nativeButton={false} render={<Link href={`/pesanan/${o.number}`} />}>
-          Lihat
-        </Button>
-      );
-    }
-    return (
-      <Button size="sm" className={cn("gap-1.5", className)} disabled={pending} onClick={() => onAdvance(o, "diproses", "diproses")}>
-        <PackageCheck className="size-4" /> Proses
-      </Button>
-    );
-  }
-  if (o.status === "diproses") {
-    return (
-      <Button size="sm" className={className} nativeButton={false} render={<Link href={`/pesanan/${o.number}`} />}>
-        Atur Pengiriman
-      </Button>
-    );
-  }
-  // dikirim → the parcel is out; the only thing left the merchant can assert is that it landed.
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      className={cn("gap-1.5", className)}
-      disabled={pending}
-      onClick={() => onAdvance(o, "selesai", "diselesaikan")}
-    >
-      <CheckCircle2 className="size-4" /> Selesaikan
-    </Button>
-  );
-}
-
 // What `applyOrderStatusChange(…, "batal")` does to THIS order, read off `lib/order-status.ts`:
 // restock, a still-unpaid bill fails, a payment already received (non-COD) becomes a refund row owed
 // to the buyer, and a booked shipment is NOT cancelled with it.
-function cancelCopy(o: OrderListRow | undefined): string {
+function cancelCopy(o: OrderBoardRow | undefined): string {
   if (!o) return "";
   const parts = ["Pesanan dibatalkan dan stok dikembalikan."];
   parts.push(o.paid && o.paymentMethod !== "cod" ? "Pembeli sudah membayar — dananya dicatat untuk dikembalikan ke pembeli." : "Tagihan yang belum dibayar ditutup.");

@@ -1,33 +1,58 @@
 ---
-// heldIdr includes both unfinished orders and commissions still in the hold window.
-import { Card, CardContent } from "@tokophi/ui/card";
+// A programme's (or every programme's) commission money as one widget: the three payout buckets as
+// tiles, then the split by ledger state. heldIdr covers BOTH unfinished orders and commissions still
+// in the hold window; `split` breaks it into those two states when the caller has read them.
+import { Widget } from "@tokophi/ui/admin/widget";
+import { DistributionBar, type Segment } from "@tokophi/ui/admin/distribution-bar";
 import { IDR } from "@tokophi/lib/format";
+import { COMMISSION_STATE_META as META } from "./status-meta";
 
 interface Props {
+  id: string;
   readyIdr: number;
   heldIdr: number;
   paidIdr: number;
   holdDays: number | null;
   label: string;
+  /** heldIdr by ledger state. Used only when the two parts add up to heldIdr (they are read by
+   *  separate queries); otherwise the bar shows the one honest "Belum siap dibayar" segment. */
+  split?: { belumSelesaiIdr: number; ditahanIdr: number };
+  /** Legend rows link to /komisi?state=…; only where that list covers the same set (all stores). */
+  linked?: boolean;
 }
-const { readyIdr, heldIdr, paidIdr, holdDays, label } = Astro.props;
+const { id, readyIdr, heldIdr, paidIdr, holdDays, label, split, linked = false } = Astro.props;
 const hold = holdDays === null ? "masa tahan sesuai aturan toko" : `masa tahan ${holdDays} hari`;
-const items = [
+const tiles = [
   { label: "Siap dibayar", value: readyIdr, description: "Menunggu transfer dari toko." },
   { label: "Belum siap dibayar", value: heldIdr, description: `Menunggu pesanan selesai atau ${hold} berakhir.` },
   { label: "Sudah dibayar", value: paidIdr, description: "Ditandai lunas oleh toko." },
 ];
+const href = (state: string) => (linked ? `/komisi?state=${state}` : undefined);
+const seg = (key: "belum_selesai" | "ditahan" | "siap" | "dibayar", value: number): Segment => ({ key, label: META[key].label, value, tone: META[key].tone, href: href(key) });
+const splitHolds = split && split.belumSelesaiIdr + split.ditahanIdr === heldIdr;
+const segments: Segment[] = [
+  ...(splitHolds
+    ? [seg("belum_selesai", split.belumSelesaiIdr), seg("ditahan", split.ditahanIdr)]
+    : [{ key: "belum_siap", label: "Belum siap dibayar", value: heldIdr, tone: META.ditahan.tone } satisfies Segment]),
+  seg("siap", readyIdr),
+  seg("dibayar", paidIdr),
+];
 ---
-<Card role="region" aria-label={label} className="py-0">
-  <CardContent className="px-0">
-    <dl class="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-      {items.map((item, i) => (
-        <div class="flex min-w-0 flex-col gap-1 p-4 sm:p-5">
+<Widget id={id} title={label}>
+  <div class="flex flex-col gap-5">
+    <dl class="grid gap-2 sm:grid-cols-3">
+      {tiles.map((item, i) => (
+        <div class="flex min-w-0 flex-col gap-1 rounded-lg bg-muted/50 p-4">
           <dt class="text-sm text-muted-foreground">{item.label}</dt>
           <dd class:list={["font-semibold tabular-nums wrap-anywhere", i === 0 ? "text-2xl" : "text-xl"]}>{IDR(item.value)}</dd>
           <dd class="text-sm text-muted-foreground">{item.description}</dd>
         </div>
       ))}
     </dl>
-  </CardContent>
-</Card>
+    <div class="flex flex-col gap-2">
+      <h3 class="text-sm font-medium text-muted-foreground">Rincian per status</h3>
+      <DistributionBar segments={segments} format={IDR} emptyLabel="Belum ada komisi yang tercatat." className="max-sm:[&_a]:min-h-11" />
+    </div>
+    <slot />
+  </div>
+</Widget>
