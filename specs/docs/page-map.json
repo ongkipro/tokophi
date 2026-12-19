@@ -618,6 +618,7 @@
             "affiliates",
             "billing",
             "domain",
+            "notifications",
             "orders",
             "plugin-nav",
             "search",
@@ -1423,6 +1424,29 @@
           "ownerDb": false,
           "tests": [],
           "whatItIs": "Renders 100×150 mm shipping labels (Code 128) for orders that already have a real AWB; prints the courier's sorting code above the barcode (always drawn for SPX/ID Express/J&T/J&T Cargo) and returns `missingSortingCode`."
+        },
+        {
+          "url": "/api/admin/notifications",
+          "kind": "api",
+          "methods": [
+            "GET"
+          ],
+          "file": "apps/admin/app/api/admin/notifications/route.ts",
+          "clients": [],
+          "data": [
+            "notifications"
+          ],
+          "actions": [],
+          "gate": [
+            "session"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [
+            "apps/admin/lib/data/notifications.test.ts"
+          ],
+          "whatItIs": "Seller notification feed (incoming orders + standing tasks), re-read by the bell every 45 s; 401 without a session"
         },
         {
           "url": "/api/auth/google/callback",
@@ -4211,6 +4235,12 @@
         "module": "menus.ts",
         "exports": [
           "getMenus"
+        ]
+      },
+      {
+        "module": "notifications.ts",
+        "exports": [
+          "getNotificationFeed"
         ]
       },
       {

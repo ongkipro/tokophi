@@ -1,5 +1,6 @@
 "use client"
 
+import { NotificationSettings } from "@/components/admin/pengaturan/notification-settings";
 import * as React from "react"
 import { redirect } from "next/navigation"
 import {
@@ -15,12 +16,7 @@ import {
 } from "lucide-react"
 
 import { PageHeader } from "@tokophi/ui/admin/page-header"
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@tokophi/ui/card"
+import { Card } from "@tokophi/ui/card"
 import { useBuyerAccountsEnabled, useStoreHref } from "@/components/admin/store-context"
 import { settingsSectionVisible } from "@/lib/nav"
 import { SenderAddressCard } from "@/components/admin/pengaturan/sender-address-card"
@@ -69,7 +65,7 @@ const SECTIONS: {
   {
     id: "notifikasi",
     label: "Notifikasi",
-    desc: "Stok & pengiriman",
+    desc: "Daftar & suara",
     icon: <Bell />,
   },
 ]
@@ -226,18 +222,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
           {section === "affiliate" && <AffiliateCard />}
 
           {/* NOTIFIKASI */}
-          {section === "notifikasi" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Notifikasi</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Lonceng di Seller menampilkan stok menipis dan pesanan yang perlu dikirim; belum ada pengaturan notifikasi email atau WhatsApp.
-                </p>
-              </CardContent>
-            </Card>
-          )}
+          {section === "notifikasi" && <NotificationSettings />}
         </div>
       </div>
     </div>
