@@ -13,7 +13,7 @@ import {
   recentRows, resultAnnouncement, searchAllOrdersRow, splitHighlight, tokenize, GROUP_CAP,
   type GroupKey, type QuickAction, type Recent, type Row, type SearchItem,
 } from "@/lib/search-model";
-import { useBuyerAccountsEnabled, useStoreHref, useStoreSlug } from "@/components/admin/store-context";
+import { useBuyerAccountsEnabled, usePluginNav, useStoreHref, useStoreSlug } from "@/components/admin/store-context";
 import { useRole } from "@/components/admin/permissions";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import type { OrderStatus } from "@/lib/types/domain";
@@ -103,7 +103,8 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
   const storeHref = useStoreHref();
   const slug = useStoreSlug();
   const buyerAccounts = useBuyerAccountsEnabled();
-  const navRows = React.useMemo(() => buildNavRows(navGroupsFor(slug, { buyerAccounts })), [slug, buyerAccounts]);
+  const pluginNav = usePluginNav();
+  const navRows = React.useMemo(() => buildNavRows(navGroupsFor(slug, { buyerAccounts, plugins: pluginNav })), [slug, buyerAccounts, pluginNav]);
   const role = useRole();
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);

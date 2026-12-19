@@ -11,6 +11,8 @@ import { getBilling } from "@/lib/data/billing";
 import { getTopbarData } from "@/lib/data/topbar";
 import { getPerluDikirimCount } from "@/lib/data/orders";
 import { getPendingAffiliateCount } from "@/lib/data/affiliates";
+import { getPluginNav } from "@/lib/data/plugin-nav";
+import { can } from "@/lib/rbac-policy";
 import { listMemberships } from "@/lib/store-selection";
 import { IDR } from "@tokophi/lib/format";
 import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
@@ -35,7 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Memberships feed the topbar's store switcher — EVERY live `store_users` row of this user, in
   // the selection-contract order (Task 5.9). An impersonated session lists only the granted store,
   // because the operator's membership row is the merchant's, not their own.
-  const [storeName, storeSlug, searchIndex, bill, topbar, perluDikirim, affiliateMenunggu, memberships] = session
+  const [storeName, storeSlug, searchIndex, bill, topbar, perluDikirim, affiliateMenunggu, memberships, pluginNav] = session
     ? await Promise.all([
         getStoreName(session.storeId),
         getStoreSlug(session.storeId),
@@ -45,8 +47,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         getPerluDikirimCount(),
         getPendingAffiliateCount(),
         listMemberships(session.userId),
+        // Plugin rows only for the role that can open them (owner). A failed read costs the rows, never the panel.
+        can(session.role, "plugins:manage") ? getPluginNav().catch(() => []) : Promise.resolve([]),
       ])
-    : [null, null, [], null, null, 0, 0, []];
+    : [null, null, [], null, null, 0, 0, [], []];
   const navCounts = { perluDikirim: perluDikirim ?? 0, affiliateMenunggu: affiliateMenunggu ?? 0 };
   // The store's public storefront origin for "Kunjungi storefront" (same helper as the Domain card).
   const storefrontHost = storeSlug ? systemDomainFor(storeSlug) : "";
@@ -104,7 +108,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   );
   return (
     <PermissionsProvider role={session?.role}>
-      <StoreProvider name={storeName ?? "Toko"} slug={storeSlug ?? ""} host={storefrontHost} buyerAccounts={buyerAccountEnabled()}>
+      <StoreProvider name={storeName ?? "Toko"} slug={storeSlug ?? ""} host={storefrontHost} buyerAccounts={buyerAccountEnabled()} pluginNav={pluginNav}>
         <AdminChrome
           sidebar={<Sidebar navCounts={navCounts} />}
           topbar={

@@ -104,6 +104,7 @@ describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & fail
       id: "noop-pay",
       name: "No-op Test Payment",
       description: "Test plugin",
+      navLabel: "Uji",
       settingsHref: "/plugin",
       uninstall: async () => {},
       paymentMethods: async ({ storeId }) => {
@@ -179,6 +180,7 @@ describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & fail
       id: "noop-pay",
       name: "Throwing Methods",
       description: "Throws in paymentMethods",
+      navLabel: "Uji",
       settingsHref: "/plugin",
       uninstall: async () => {},
       paymentMethods: async () => {
@@ -191,6 +193,7 @@ describe.skipIf(!testDbUrl)("plugin payment hooks — dormant=zero-effect & fail
       id: "noop-pay",
       name: "Throwing Start",
       description: "Throws in startPayment/retryPayment/handleCallback",
+      navLabel: "Uji",
       settingsHref: "/plugin",
       uninstall: async () => {},
       paymentMethods: async () => [{ pluginId: "noop-pay", code: "TEST_VA", label: "Test VA", kind: "va" }],

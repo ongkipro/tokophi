@@ -144,7 +144,7 @@ export function RekeningCard() {
                 Setiap pesanan menyimpan salinan rekening saat pesanan dibuat, sehingga mengubah rekening di sini{" "}
                 <span className="font-medium text-foreground">tidak mengubah</span> instruksi pada pesanan maupun riwayat pencairan sebelumnya.{" "}
                 Ingin membuka pembayaran QRIS &amp; Virtual Account otomatis? Aktifkan{" "}
-                <Link href="/plugin" className="font-medium text-foreground underline underline-offset-4">
+                <Link href="/plugin/autolaris" className="font-medium text-foreground underline underline-offset-4">
                   AutoLaris Payment Gateway di Plugin
                 </Link>
                 .

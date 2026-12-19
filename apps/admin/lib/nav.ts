@@ -177,16 +177,27 @@ export const settingsSectionVisible = (id: string, buyerAccounts: boolean): bool
   buyerAccounts || !BUYER_ACCOUNT_SETTINGS_SECTIONS.has(id);
 
 /** `NAV_GROUPS` as one store sees it — the sidebar, the phone drawer and the Ctrl/Cmd+K palette all read this. */
-export function navGroupsFor(slug: string | null | undefined, opts: { buyerAccounts?: boolean } = {}): NavGroup[] {
+export function navGroupsFor(slug: string | null | undefined, opts: { buyerAccounts?: boolean; plugins?: readonly NavChild[] } = {}): NavGroup[] {
   const crm = crmEnabled(slug);
   const buyer = opts.buyerAccounts === true;
-  if (crm && buyer) return NAV_GROUPS;
+  const plugins = opts.plugins ?? [];
+  if (crm && buyer && !plugins.length) return NAV_GROUPS;
   return NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items
       .filter((item) => crm || item.href !== "/crm")
       .map((item) =>
         buyer || !item.children ? item : { ...item, children: item.children.filter((c) => !BUYER_ACCOUNT_NAV_HREFS.has(c.href)) },
-      ),
+      )
+      .map((item) => (item.href === PLUGIN_HREF && plugins.length ? { ...item, children: [PLUGIN_LIST_ROW, ...plugins] } : item)),
   }));
 }
+
+/**
+ * PLUG-NAV-2: an ACTIVE plugin adds one row under "Plugin" that opens its own settings page
+ * (`/plugin/<id>`), so `/plugin` stays a list of switches. The rows come from the server
+ * (`lib/data/plugin-nav.ts`) and are empty for a store with no active plugin, which then keeps the
+ * plain row. The first child repeats the parent, the same pattern as Promo and Keuangan.
+ */
+const PLUGIN_HREF = "/plugin";
+const PLUGIN_LIST_ROW: NavChild = { label: "Semua plugin", href: PLUGIN_HREF };

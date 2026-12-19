@@ -2264,7 +2264,7 @@ export function OrderDetail({
           ) : (
             <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
               Belum ada channel pembayaran otomatis yang aktif di toko ini. Aktifkan{" "}
-              <Link href="/plugin" className="font-medium text-foreground underline underline-offset-4">
+              <Link href="/plugin/autolaris" className="font-medium text-foreground underline underline-offset-4">
                 AutoLaris Payment Gateway
               </Link>{" "}
               terlebih dahulu untuk menerbitkan tagihan QRIS / Virtual Account.

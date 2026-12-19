@@ -1,8 +1,10 @@
 "use client";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Loader2, PauseCircle, ShieldAlert } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, PauseCircle, Settings2, ShieldAlert } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Badge } from "@tokophi/ui/badge";
@@ -11,6 +13,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { Switch } from "@tokophi/ui/switch";
 import { useCan } from "@/components/admin/permissions";
+import { useStoreHref } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import { AutolarisPluginCard } from "@/components/admin/plugin/autolaris-plugin-card";
@@ -34,8 +37,15 @@ import {
 const fmt = (d: Date | string | null) =>
   d ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(d)) : "—";
 
-export function PluginCard() {
+/**
+ * `view="list"` (`/plugin`): every plugin with its switch, nothing to type. Switching one on opens its
+ * own page. `view="<id>"` (`/plugin/<id>`): that plugin's switch plus its connection and settings.
+ * The split is PLUG-NAV-2 (owner 2026-12-19): configuration no longer stacks up under the list.
+ */
+export function PluginCard({ view = "list" }: { view?: string }) {
   const canManage = useCan("plugins:manage");
+  const router = useRouter();
+  const storeHref = useStoreHref();
   const [card, setCard] = React.useState<PluginCardState | null>(null);
   const [loadError, setLoadError] = React.useState(false);
   const [busy, startBusy] = useActionTransition();
@@ -70,6 +80,8 @@ export function PluginCard() {
       else toast.error(r.message, { duration: 10000 });
       if (r.ok) after?.();
       load();
+      // The sidebar rows of active plugins are rendered by the server layout.
+      router.refresh();
     });
 
   if (loadError) {
@@ -96,14 +108,21 @@ export function PluginCard() {
   const kelolaMeta = card.plugins.find((p) => p.id === "kelola");
   const autolarisMeta = card.plugins.find((p) => p.id === "autolaris");
   const removeTarget = confirmRemoveId ? card.plugins.find((p) => p.id === confirmRemoveId) : null;
+  const isList = view === "list";
+  const rows = isList ? card.plugins : card.plugins.filter((p) => p.id === view);
 
   return (
     <div className="space-y-4">
+      {!isList && (
+        <Button nativeButton={false} variant="ghost" size="sm" className="-ml-2 gap-1.5 max-md:min-h-11" render={<Link href={storeHref("/plugin")} />}>
+          <ArrowLeft className="size-4" aria-hidden /> Semua plugin
+        </Button>
+      )}
       <Card>
         {/* No header here: the page title and its description (plugin/page.tsx) already say what
             this list is. A card titled "Plugin" under a page titled "Plugin" said it twice. */}
         <CardContent className="space-y-3">
-          {card.plugins.map((p) => {
+          {rows.map((p) => {
             const switchId = `plugin-${p.id}-aktif`;
             return (
               <div key={p.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
@@ -116,7 +135,8 @@ export function PluginCard() {
                       <Badge variant="secondary">Nonaktif</Badge>
                     )}
                   </div>
-                  <p className="text-sm text-muted-foreground">{p.description}</p>
+                  {/* On the plugin's own page the header already carries this sentence. */}
+                  {isList && <p className="text-sm text-muted-foreground">{p.description}</p>}
                   {!p.enabled && p.installed && p.disabledAt && (
                     <p className="text-xs text-muted-foreground">Dinonaktifkan {fmt(p.disabledAt)}.</p>
                   )}
@@ -130,13 +150,19 @@ export function PluginCard() {
                       aria-label={`${p.name} aktif`}
                       checked={p.enabled}
                       disabled={busy}
-                      onCheckedChange={(on) => run(() => setPluginActive(p.id, on))}
+                      // Switched on from the list: go straight to the plugin's own page, where it is connected.
+                      onCheckedChange={(on) => run(() => setPluginActive(p.id, on), () => { if (on && isList) router.push(storeHref(p.settingsHref)); })}
                     />
                     <span aria-hidden className="w-16 text-sm font-medium">
                       {p.enabled ? "Aktif" : "Nonaktif"}
                     </span>
                   </div>
-                  {p.installed && (
+                  {isList && p.installed && (
+                    <Button nativeButton={false} size="sm" variant="outline" className="gap-1.5 max-md:min-h-11" render={<Link href={storeHref(p.settingsHref)} />}>
+                      <Settings2 className="size-4" aria-hidden /> Pengaturan
+                    </Button>
+                  )}
+                  {!isList && p.installed && (
                     <Button
                       size="sm"
                       variant="ghost"
@@ -154,7 +180,11 @@ export function PluginCard() {
         </CardContent>
       </Card>
 
-      {kelolaMeta?.installed && !kelolaMeta.enabled && (
+      {!isList && rows[0] && !rows[0].installed && (
+        <p className="text-sm text-muted-foreground">Nyalakan saklar di atas untuk mulai menghubungkan plugin ini.</p>
+      )}
+
+      {view === "kelola" && kelolaMeta?.installed && !kelolaMeta.enabled && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -184,10 +214,10 @@ export function PluginCard() {
         </Card>
       )}
 
-      {kelolaMeta?.enabled && (
+      {view === "kelola" && kelolaMeta?.enabled && (
         <Card>
           <CardHeader>
-            <CardTitle>Kelola CRM</CardTitle>
+            <CardTitle>Koneksi</CardTitle>
             <CardDescription>
               Setiap pesanan COD dikirim ke Penjualan Kelola begitu dibuat; pesanan prabayar dikirim setelah lunas (paling
               lambat sekitar 15 menit). Status pesanan tetap diatur di TokoΦ.
@@ -300,7 +330,7 @@ export function PluginCard() {
         </Card>
       )}
 
-      <AutolarisPluginCard meta={autolarisMeta} state={card.autolaris} busy={busy} run={run} />
+      {view === "autolaris" && <AutolarisPluginCard meta={autolarisMeta} state={card.autolaris} busy={busy} run={run} />}
 
       <ConfirmDelete
         open={confirmRemoveId !== null}

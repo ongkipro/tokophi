@@ -10,25 +10,33 @@ const StoreHostContext = createContext<string>("");
 // TokoΦ Account (ADR 0016) ON/OFF, decided on the SERVER by the admin layout (`buyerAccountEnabled()`);
 // default false = dormant, so a component rendered outside the provider never shows the buyer surfaces.
 const BuyerAccountsContext = createContext<boolean>(false);
+// Sidebar rows of this store's ACTIVE plugins (PLUG-NAV-2), read on the server by the admin layout.
+type PluginNavRow = { label: string; href: string };
+const NO_PLUGIN_NAV: readonly PluginNavRow[] = [];
+const PluginNavContext = createContext<readonly PluginNavRow[]>(NO_PLUGIN_NAV);
 
 export function StoreProvider({
   name,
   slug = "",
   host = "",
   buyerAccounts = false,
+  pluginNav = NO_PLUGIN_NAV,
   children,
 }: {
   name: string;
   slug?: string;
   host?: string;
   buyerAccounts?: boolean;
+  pluginNav?: readonly PluginNavRow[];
   children: React.ReactNode;
 }) {
   return (
     <StoreNameContext.Provider value={name}>
       <StoreSlugContext.Provider value={slug}>
         <StoreHostContext.Provider value={host}>
-          <BuyerAccountsContext.Provider value={buyerAccounts}>{children}</BuyerAccountsContext.Provider>
+          <BuyerAccountsContext.Provider value={buyerAccounts}>
+            <PluginNavContext.Provider value={pluginNav}>{children}</PluginNavContext.Provider>
+          </BuyerAccountsContext.Provider>
         </StoreHostContext.Provider>
       </StoreSlugContext.Provider>
     </StoreNameContext.Provider>
@@ -37,6 +45,10 @@ export function StoreProvider({
 
 export function useBuyerAccountsEnabled(): boolean {
   return useContext(BuyerAccountsContext);
+}
+
+export function usePluginNav(): readonly PluginNavRow[] {
+  return useContext(PluginNavContext);
 }
 
 export function useStoreName(): string {
