@@ -47,6 +47,7 @@ import { attachAffiliateCommission } from "@/lib/affiliate-attribution";
 import type { Db } from "@/lib/ledger-credit";
 import { ORDER_TTL_MS, hashPayToken, mintPayToken } from "@/lib/pay-retry";
 import { qrImageDataUrl } from "@/lib/pay-instruction";
+import { internalOrderContext } from "@/lib/internal-order";
 
 // Public (no-auth) storefront checkout → creates a REAL order (customer + order + line items),
 // then an AutoLaris payment linked to it (unless COD). Runs as owner + explicit store_id (the
@@ -234,7 +235,11 @@ export async function POST(req: Request) {
 }
 
 async function handle(req: Request) {
-  const limited = rateLimited(req, "order", 10, 60_000, CORS);
+  // ORDER-MANUAL: a Seller recording an order by hand enters through `lib/internal-order.ts` (object
+  // identity, not a header, so no HTTP request can claim it). It is already past `requireCapability`,
+  // so the shopper rate limit below is not its floor. Everything that decides MONEY runs unchanged.
+  const internal = internalOrderContext(req);
+  const limited = internal ? null : rateLimited(req, "order", 10, 60_000, CORS);
   if (limited) return limited;
   let body: {
     storeSlug?: string;
@@ -333,6 +338,8 @@ async function handle(req: Request) {
     )
     .limit(1);
   if (!store) return storeUnavailable();
+  // The Seller action names its SESSION's store. A slug that resolves anywhere else is refused.
+  if (internal && internal.storeId !== store.id) return storeUnavailable();
   let pluginOffer: PaymentMethodOffer | null = null;
   if (!isCod && !isTransfer) {
     const offers = await listPluginPaymentMethods(store.id);
@@ -1010,7 +1017,11 @@ async function handle(req: Request) {
           customerId: cid,
           status: "baru",
           financialStatus: "pending",
-          channel: adChannel(body.trackingCookies),
+          // A hand-recorded order came through no ad and no storefront visit: `other`, never a guess.
+          channel: internal ? "other" : adChannel(body.trackingCookies),
+          // 0138: the DURABLE fact. The cron backfill and "Tandai lunas" both reach `enqueuePurchase`
+          // long after this request is gone, and `purchaseFacts` refuses a `seller` row.
+          source: internal ? "seller" : "storefront",
           subtotalIdr: subtotal,
           shippingIdr: shippingCost,
           taxIdr: tax.taxIdr,
@@ -1363,7 +1374,9 @@ async function handle(req: Request) {
     contentIds: string[];
     browserPurchase: boolean;
   } | null = null;
-  try {
+  // ORDER-MANUAL: no conversion for a hand-recorded order. The only client context here would be the
+  // SELLER's IP and user agent, and sending those as the buyer's match keys mis-attributes the sale.
+  if (!internal) try {
     // Both paths enqueue HERE, because this request is the only place the shopper's user agent, IP and
     // ad-platform cookies exist — a prepaid row is just created on hold and released by the callback.
     const client = clientContextFromRequest(

@@ -141,6 +141,9 @@ export async function GET(req: NextRequest) {
          -- cover it: a cancelled COD order keeps status pending.
          and o.status not in ('batal', 'retur')
          and o.financial_status not in ('refund', 'refund_sebagian')
+         -- 0138: an order the seller recorded by hand is not a website conversion. purchaseFacts()
+         -- refuses it anyway; excluding it here keeps it from filling the 20-row window every tick.
+         and o.source <> 'seller'
          and not exists (select 1 from tracking_event_deliveries d where d.order_id = o.id)
          and exists (
                select 1 from store_tracking_channels c

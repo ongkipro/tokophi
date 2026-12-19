@@ -32,7 +32,7 @@ export default defineConfig({
         { label: "Produk", collapsed: true, items: ["produk", "produk/impor-csv", "produk/varian", "produk/foto", "produk/kategori", "produk/inventori", "produk/pembelian"] },
         { label: "Tampilan & Plugin", collapsed: true, items: ["tampilan", "tampilan/susun-halaman", "tampilan/plugin", "tampilan/menu-navigasi", "tampilan/halaman-statis", "tampilan/artikel-blog", "tampilan/domain-sendiri"] },
         { label: "Promo & Pemasaran", collapsed: true, items: ["promo", "promo/voucher-dan-flash-sale", "promo/pelanggan-dan-keranjang", "promo/pelacakan-dan-feed"] },
-        { label: "Pesanan", collapsed: true, items: ["pesanan", "pesanan/tab-dan-status", "pesanan/booking-pengiriman", "pesanan/cetak-label", "pesanan/retur", "pesanan/pesanan-cod"] },
+        { label: "Pesanan", collapsed: true, items: ["pesanan", "pesanan/tab-dan-status", "pesanan/buat-pesanan", "pesanan/booking-pengiriman", "pesanan/cetak-label", "pesanan/retur", "pesanan/pesanan-cod"] },
         { label: "Uang & Biaya", collapsed: true, items: ["uang", "uang/penghasilan", "uang/biaya-pembeli", "uang/langganan-dan-faktur", "uang/saldo-dan-penarikan"] },
         { label: "Program Afiliasi", collapsed: true, items: ["afiliasi", "afiliasi/kelola-program", "afiliasi/panduan-afiliator"] },
         { label: "Akun Pembeli", collapsed: true, items: ["akun-pembeli", "akun-pembeli/cara-pakai", "akun-pembeli/pengaturan-seller"] },

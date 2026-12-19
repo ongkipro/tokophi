@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 60 | 4 | 23 |
+| Seller (merchant panel) | 61 | 4 | 23 |
 | Super Admin (platform control plane) | 16 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-60 pages · 4 layouts · 23 API routes
+61 pages · 4 layouts · 23 API routes
 
 ### Pages
 
@@ -106,6 +106,7 @@
 | `/pemasaran` | 'Pemasaran' — ad channels (Meta/Google/TikTok) connection, catalog id scheme, conversion queue health; 'dari pesanan toko Anda', never 'menurut Meta'. | page | `apps/admin/app/(admin)/pemasaran/page.tsx` | `feed-card.tsx` `pemasaran-client.tsx` | `feed` `marketing` `tracking` | `tracking` | `session` | — | ✓ | — |
 | `/pengaturan` | 'Pengaturan' — store profile, pickup address ('Alamat': kecamatan + kelurahan → the courier's ids), shipping ('Pengiriman'/'Jasa Kirim' per service, COD opt-in), 'Layanan Pembeli' (return window + complaint-resolution days a buyer reads in the Akun TokoΦ, ADR 0016), domains, users/roles. Payment channels are NOT here (platform decision). | page | `apps/admin/app/(admin)/pengaturan/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/actions/users.test.ts` `apps/admin/lib/bank-readiness.test.ts` `apps/admin/lib/mengantar-readiness.test.ts` |
 | `/pesanan/[id]` | Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service without exceeding buyer-charged shipping (SOM-6a: no ledger debit), label, tracking. | page | `apps/admin/app/(admin)/pesanan/[id]/page.tsx` | `order-detail.tsx` | `order-detail` `orders` | `mengantar` `orders` `payments` `plugins` `shipping` `transfer-payment` | `tenant` | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` |
+| `/pesanan/baru` | 'Buat pesanan' — the Seller records a WhatsApp or counter order; written by the same handler as a storefront order (server price, re-quoted ongkir, stock lock), channel `other`, no conversion event. | page | `apps/admin/app/(admin)/pesanan/baru/page.tsx` | `manual-order-client.tsx` | `manual-order` | `manual-order` | — | — | ✓ | — |
 | `/pesanan/massal` | 'Pesanan massal' — bulk booking with the service the shopper paid for, bulk labels, 'sudah/belum dicetak'. | page | `apps/admin/app/(admin)/pesanan/massal/page.tsx` | `massal-client.tsx` | `bulk-shipping` | `bulk-shipping` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/pesanan` | 'Pesanan' — orders list with status tabs; URL params validated before any enum cast. | page | `apps/admin/app/(admin)/pesanan/page.tsx` | `pesanan-client.tsx` | `orders` `returns` | `orders` | — | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/data/action-queue.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` `test/pagination-keyboard.test.ts` |
 | `/plugin/[id]` | One plugin's own page (PLUG-NAV-2, 2026-12-19): its Aktif switch, 'Hapus koneksi', and its connection + settings — Kelola CRM's credential, abandoned-cart switch and 7-day send summary; AutoLaris Payment Gateway's per-seller API key, channel sync and checkout channels. Linked from the sidebar as a child of Plugin only while the plugin is active. Unknown id = 404. `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/[id]/page.tsx` | — | — | — | — | — |  | — |
@@ -143,13 +144,13 @@
 | `/api/cron/order-expiry` | Expires unpaid prepaid orders after their window. | GET | `apps/admin/app/api/cron/order-expiry/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` |
 | `/api/cron/payment-advice` | Every 15 min asks the PSP's advice endpoint for each pending TokoΦ subscription invoice — observe only, settles nothing (buyer orders excluded, SOM-5). | GET | `apps/admin/app/api/cron/payment-advice/route.ts` | `cron` | ✓ | `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` |
 | `/api/cron/plugins` | Every 15 min: retries + leads for each store's active first-party plugins (Kelola CRM push/leads, AutoLaris observe-only Advice sweep); idle until a merchant connects one. | GET | `apps/admin/app/api/cron/plugins/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` |
-| `/api/cron/tracking-events` | Every 60 s delivers queued conversions (Meta CAPI / GA4 / TikTok) with retries + dead-letter. | GET | `apps/admin/app/api/cron/tracking-events/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` |
+| `/api/cron/tracking-events` | Every 60 s delivers queued conversions (Meta CAPI / GA4 / TikTok) with retries + dead-letter. | GET | `apps/admin/app/api/cron/tracking-events/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` `apps/admin/lib/manual-order.test.ts` |
 | `/api/cron/tracking` | Every 15 min pulls Mengantar tracking for booked orders and retries queued Mengantar seller account registrations: fills real `orders.awb`, advances status forward-only, and reconciles cancellations. | GET | `apps/admin/app/api/cron/tracking/route.ts` | `cron` |  | `apps/admin/lib/cron-auth.test.ts` |
 | `/api/csp-report` | CSP Report-Only receiver (session-gated): logs one query-stripped line per browser report, writes nothing. | POST | `apps/admin/app/api/csp-report/route.ts` | — |  | — |
 | `/api/health/env` | Reports which integrations are configured (header-gated), used by the deploy probe. | GET | `apps/admin/app/api/health/env/route.ts` | `cron` |  | `apps/admin/lib/cron-auth.test.ts` `apps/admin/lib/env-census.test.ts` |
 | `/api/public/mengantar/webhook` | Mengantar partner webhook (0137): verified status deliveries for every seller TokoΦ registered trigger a tracking pull of that order. Dormant (404) without the env's Webhook Secret. | POST | `apps/admin/app/api/public/mengantar/webhook/route.ts` | `public-body` |  | — |
 | `/api/public/ongkir` | Storefront quote: area search + live Mengantar rates from the seller's pickup area over the seller's catalogue weight; effective COD flag per rate. | OPTIONS POST | `apps/admin/app/api/public/ongkir/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/app/api/public/ongkir/route.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` |
-| `/api/public/order` | THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment. | OPTIONS POST | `apps/admin/app/api/public/order/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/lib/commerce-lifecycle.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` `apps/admin/lib/inventory-location.test.ts` `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/plugins/order-hook-position.test.ts` `apps/admin/lib/plugins/payment-hook-position.test.ts` `apps/admin/lib/public-guard.test.ts` `apps/storefront/src/lib/order-forms-affiliate-ref.test.ts` `packages/lib/src/provider-label.test.ts` |
+| `/api/public/order` | THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment. | OPTIONS POST | `apps/admin/app/api/public/order/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/lib/commerce-lifecycle.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` `apps/admin/lib/inventory-location.test.ts` `apps/admin/lib/manual-order.test.ts` `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/plugins/order-hook-position.test.ts` `apps/admin/lib/plugins/payment-hook-position.test.ts` `apps/admin/lib/public-guard.test.ts` `apps/storefront/src/lib/order-forms-affiliate-ref.test.ts` `packages/lib/src/provider-label.test.ts` |
 | `/api/public/pay/callback/[plugin]/[handle]` | Per-store payment plugin callback (SOM-4) — resolves one store by opaque handle, authenticates with that store's sealed callback secret (`?cb=` per-payment HMAC or `x-callback-token`), and atomically settles buyer `payments` + `orders` with zero ledger writes. | POST | `apps/admin/app/api/public/pay/callback/[plugin]/[handle]/route.ts` | `rate-limit` | ✓ | — |
 | `/api/public/pay/callback` | PSP subscription payment callback (SOM-5) — signed per-invoice `?cb=`, settles TokoΦ `invoices` (`kind='subscription'`) only; never mutates buyer `payments`. | POST | `apps/admin/app/api/public/pay/callback/route.ts` | `callback-auth` `public-body` `rate-limit` | ✓ | `apps/admin/app/api/public/pay/callback/route.retry.test.ts` `apps/admin/lib/fee-truth.test.ts` `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/plugins/autolaris/wire.test.ts` |
 | `/api/public/pay/retry` | "Bayar ulang" (PAY-RETRY) — a NEW plugin payment bill for the SAME order once the last one expired or failed; one-order token, row-locked, never two live bills; refuses transfer & platform channels. | OPTIONS POST | `apps/admin/app/api/public/pay/retry/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/pay-retry.test.ts` |
@@ -349,6 +350,7 @@
 | `inventory.ts` | `getInventoryReceiptFacts` `inventoryReceiptFactsForStore` |
 | `landing.ts` | `getLandingEditor` `listLandings` `newLandingEditor` |
 | `ledger.ts` | `getBalance` `getExportRows` `getInvoiceDetail` `getLedgerCounts` `getMovements` `getPayoutContext` `getPayouts` `getPendingFunds` |
+| `manual-order.ts` | `getSellableVariants` |
 | `marketing.ts` | `getAdChannels` |
 | `menus.ts` | `getMenus` |
 | `order-detail.ts` | `getOrderDetail` |
@@ -391,6 +393,7 @@
 | `inventory.ts` | `updateStock` |
 | `landing.ts` | `deleteLanding` `saveLanding` |
 | `ledger.ts` | `fetchExportRows` `fetchInvoiceDetail` `requestPayout` `saveBankAccount` |
+| `manual-order.ts` | `createManualOrder` `quoteManualOrder` `searchManualOrderAreas` |
 | `media.ts` | `deleteMedia` `deleteProductImage` `getMedia` `getMediaPage` `uploadMedia` `uploadProductImage` |
 | `mengantar.ts` | `connectMengantar` `getMengantarCard` `getMengantarDashboardNotice` `getShippingViaMengantar` `payMengantarShipping` `rotateMengantarKey` `saveMengantarEmailAndConnect` |
 | `menus.ts` | `createMenu` `saveMenu` |

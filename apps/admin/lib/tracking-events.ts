@@ -112,11 +112,16 @@ export async function purchaseFacts(storeId: string, orderId: string): Promise<P
       placedAt: schema.orders.placedAt,
       phone: schema.orders.shipPhone,
       customerId: schema.orders.customerId,
+      source: schema.orders.source,
     })
     .from(schema.orders)
     .where(and(eq(schema.orders.id, orderId), eq(schema.orders.storeId, storeId)))
     .limit(1);
   if (!order) return null;
+  // 🔴 0138 / ORDER-MANUAL: an order the SELLER recorded by hand is not a website conversion. This is
+  // the ONE sink: the creating request, the cron backfill and `releasePurchase` ("Tandai lunas") all
+  // build their event from here, so refusing here is what makes the rule hold on every path.
+  if (order.source === "seller") return null;
 
   // Which catalog id this store publishes (ADR 0013). It MUST be read here rather than assumed: the
   // conversion's `content_ids` and the feed's `<g:id>` are the same string or they match nothing.
