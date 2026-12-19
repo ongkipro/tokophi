@@ -373,6 +373,10 @@ reachable from the merchant admin only.
 
 ### 5.1 Mengantar path (ADR 0018 + ADR 0019, live since 2026-11-12 for the demo store)
 
+> **History (pre-SOM-9).** This subsection describes the two-provider period. Since ADR 0023 (2026-12-01) every
+> store is on Mengantar for prepaid AND COD, and the bullets below about KiriminAja, `codRequote` and "Mengantar
+> never carries COD" no longer hold. The live flow, including the partner webhook (0137), is the first diagram of §5.
+
 The diagram above is the KiriminAja path. Since migration `0116` a second provider exists; since `0117`
 (ADR 0019) it is chosen PER STORE (`stores.shipping_provider`, set by Super Admin or a signup code; default
 KiriminAja), under the platform master switch `shipping_provider_config.active_provider`. Which one serves an

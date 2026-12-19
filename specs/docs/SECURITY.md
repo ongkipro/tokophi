@@ -49,9 +49,11 @@ nothing under `apps/storefront`, `apps/landing` or any client component imports 
   key: every call takes the `cfg` that `openStoreMengantar` (`packages/db/src/mengantar-account.ts`)
   decrypted for that store, and an existing shipment reopens only the account that booked it
   (`mg_env` + `mg_seller_id`; another env or seller is refused, never handed the current key).
-- **Decision (D16):** there is **no inbound Mengantar route.** The webhook route was removed (per-seller
-  webhook secrets could only be set by the seller); tracking is polling from the `cron-tracking` sidecar.
-  The public routes under `app/api/public/**` are still the only unauthenticated write surface.
+- **Decision (D16, superseded by 0137 on 2026-12-13):** the per-SELLER webhook route stayed removed
+  (per-seller webhook secrets could only be set by the seller), but since 0137 there IS one inbound Mengantar
+  route: the PARTNER webhook `/api/public/mengantar/webhook` (one URL + one Webhook Secret per env, owner-set),
+  a signed pull trigger only — see "Observed (0137)" below. Polling from the `cron-tracking` sidecar stays the
+  reconciliation path. The public routes under `app/api/public/**` are still the only unauthenticated write surface.
 - **`/api/public/pay/retry` ("Bayar ulang", PAY-RETRY, 2026-11-13) — the fifth shopper route.** It
   creates a payment instruction for an EXISTING prepaid order, so it is authorised by a **one-order
   secret**, never by the order number (printed on labels, quoted in chats): 256 random bits minted by
