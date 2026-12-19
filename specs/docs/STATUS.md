@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-19 17:20 UTC — UI-BOARD lanes all merged** (P2 #617, P3 #616, P6 #615) plus F7 part 1 (this PR: unowned Seller / Super Admin screens on tone, `Alert` tone variants without border, `ListPagination` without top rule, `/favicon.ico` → `/icon.svg` on app. and rich.). `npm run test:db`: 335 files, 2,970 tests passed. Migrations unchanged (139).
+>
 > **2026-12-19 15:00 UTC — `origin/main` = `5e3226a9`, NOT deployed (production is still `17a44aff`).** Merged since: UI-BOARD F0 (#608), Seller notification list with order vs task sounds (#609, per-device settings, derived feed, no migration), lanes P5 Affiliate (#610), P1 Seller dashboard + Pesanan Tabel/Grup/Papan with status moves through `setOrderStatus` (#611), P4 Super Admin (#612), library gaps (#613). Lanes P2 Seller catalogue, P3 Seller money and P6 Akun in progress. Migrations unchanged (139, `0000`–`0138`). vitest 2,438 passed.
 >
 > **2026-12-19 11:52 UTC — Production = `17a44aff`** (PR #607: 50/50 sign-in shells, field hints, one drawn logo). **UI-BOARD F0 (repo, not deployed):** `Card` has no outline by default, table rows have no rule, shells sit on `bg-canvas`, shared board patterns live in `@tokophi/ui/admin/*`; plan `specs/docs/tasks/2026-12-19-ui-board-plan.md`.
