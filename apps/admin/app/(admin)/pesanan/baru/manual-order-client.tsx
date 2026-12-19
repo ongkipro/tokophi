@@ -51,6 +51,10 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
   const [rateError, setRateError] = React.useState("");
   const [picked, setPicked] = React.useState("");
   const [error, setError] = React.useState<{ message: string; field?: string } | null>(null);
+  // Set once the order exists: the button must not fire again while the detail page is loading.
+  const [done, setDone] = React.useState(false);
+  // A quote answers ONE cart. If the cart changed while it was in flight, its answer is dropped.
+  const quoteSeq = React.useRef(0);
 
   const matches = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -64,6 +68,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
   // A quote belongs to one cart, one destination and one payment method. Changing any of them
   // makes the listed prices stale, so they are dropped and must be asked for again.
   const dropQuote = () => {
+    quoteSeq.current += 1;
     setRates(null);
     setPicked("");
     setRateError("");
@@ -84,12 +89,14 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
 
   const askRates = () => {
     if (!area) return;
+    const seq = (quoteSeq.current += 1);
     startTransition(async () => {
       const r = await quoteManualOrder({
         destId: area.id,
         items: lines.map((l) => ({ handle: l.handle, variant: l.variant, qty: l.qty })),
         cod: payment === "cod",
       });
+      if (seq !== quoteSeq.current) return;
       if (!r.ok) {
         setRates(null);
         setRateError(r.error);
@@ -104,7 +111,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
   const rate = rates?.find((r) => rateKey(r) === picked) ?? null;
   const usable = (r: ManualOrderRate) => payment !== "cod" || r.cod;
-  const ready = canWrite && lines.length > 0 && !!area && !!rate && usable(rate) && name.trim() && phone.trim() && alamat.trim() && /^\d{5}$/.test(kodepos);
+  const ready = canWrite && !done && lines.length > 0 && !!area && !!rate && usable(rate) && name.trim() && phone.trim() && alamat.trim() && /^\d{5}$/.test(kodepos);
 
   const submit = () => {
     if (!area || !rate) return;
@@ -123,6 +130,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
         toast.error(r.error);
         return;
       }
+      setDone(true);
       toast.success(`Pesanan ${r.orderNumber} dibuat, total ${IDR(r.total)}.`);
       router.push(`/pesanan/${r.orderNumber}`);
     });
@@ -217,11 +225,11 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="mo-nama">Nama</Label>
-                <Input id="mo-nama" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={error?.field === "name" || undefined} />
+                <Input id="mo-nama" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={error?.field === "nama" || undefined} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="mo-wa">No. WhatsApp</Label>
-                <Input id="mo-wa" type="tel" inputMode="tel" autoComplete="off" placeholder="08xxxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={error?.field === "phone" || undefined} />
+                <Input id="mo-wa" type="tel" inputMode="tel" autoComplete="off" placeholder="08xxxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={error?.field === "whatsapp" || undefined} />
               </div>
               <div className="grid gap-2 sm:col-span-2">
                 <Label htmlFor="mo-email">Email (opsional)</Label>

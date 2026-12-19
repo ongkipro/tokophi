@@ -956,6 +956,9 @@ export const orders = pgTable("orders", {
   returnReason: text(),
   financialStatus: financialStatus().notNull().default("pending"),
   channel: orderChannel().notNull().default("organic"),
+  // 0138: who ENTERED the order. `seller` = recorded by hand in the Seller panel; never a conversion.
+  // A CHECK constraint (not an enum) holds the two values: 'storefront' | 'seller'.
+  source: text().notNull().default("storefront"),
   subtotalIdr: money().notNull().default(0),
   discountIdr: money().notNull().default(0),
   shippingIdr: money().notNull().default(0),

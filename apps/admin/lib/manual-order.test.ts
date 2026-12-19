@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { textWithoutComments } from "../../../test/source-code";
 import type * as ShippingQuote from "@/lib/shipping-quote";
 import type * as TrackingEvents from "@/lib/tracking-events";
 
@@ -32,6 +34,18 @@ vi.mock("@/lib/data/areas", () => ({
   resolveDestinationKelurahan: vi.fn(async () => null),
 }));
 vi.mock("@/lib/cod", () => ({ getCodPolicy: vi.fn(async () => ({ reason: () => null })) }));
+// One store offers a payment-plugin method, so only the guard in `placeManualOrder` stands between
+// a "QRIS" manual order and the handler creating a prepaid one.
+const plugin = vi.hoisted(() => ({ stores: new Set<string>() }));
+vi.mock("@/lib/plugins/registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/plugins/registry")>();
+  return {
+    ...actual,
+    listPluginPaymentMethods: vi.fn(async (storeId: string) =>
+      plugin.stores.has(storeId) ? [{ pluginId: "test-pay", code: "QRIS", label: "QRIS (test)", kind: "qris" as const }] : [],
+    ),
+  };
+});
 vi.mock("@/lib/tracking-events", async (importOriginal) => {
   const actual = await importOriginal<typeof TrackingEvents>();
   return { ...actual, enqueuePurchase: h.enqueue };
@@ -46,6 +60,7 @@ let client: Sql;
 let placeManualOrder: typeof import("./manual-order").placeManualOrder;
 let markInternalOrder: typeof import("./internal-order").markInternalOrder;
 let POST: (req: Request) => Promise<Response>;
+let purchaseFacts: typeof TrackingEvents.purchaseFacts;
 const stores: Record<string, { id: string; slug: string }> = {};
 
 async function addStore(key: string) {
@@ -92,8 +107,8 @@ const rawRequest = (slug: string, extra: Record<string, unknown> = {}, headers: 
   });
 
 const state = async (storeId: string) => {
-  const orders = await client<{ number: string; channel: string; total_idr: string; subtotal_idr: string; shipping_idr: string }[]>`
-    select number, channel::text, total_idr, subtotal_idr, shipping_idr from orders where store_id = ${storeId} order by placed_at, id`;
+  const orders = await client<{ id: string; number: string; channel: string; source: string; total_idr: string; subtotal_idr: string; shipping_idr: string }[]>`
+    select id, number, channel::text, source, total_idr, subtotal_idr, shipping_idr from orders where store_id = ${storeId} order by placed_at, id`;
   const [stock] = await client<{ available: number }[]>`
     select il.available from inventory_levels il join product_variants v on v.id = il.variant_id where v.store_id = ${storeId}`;
   const payments = await client<{ method: string; status: string }[]>`
@@ -108,7 +123,10 @@ suite("manual order (ORDER-MANUAL) — the Seller's door into the one order hand
     ({ placeManualOrder } = await import("./manual-order"));
     ({ markInternalOrder } = await import("./internal-order"));
     ({ POST } = await import("../app/api/public/order/route"));
+    // The REAL sink (the mock above only replaces `enqueuePurchase`).
+    ({ purchaseFacts } = await vi.importActual<typeof TrackingEvents>("@/lib/tracking-events"));
     for (const k of ["cod", "pub", "forge", "cross", "other", "stock", "plugin", "transfer"]) await addStore(k);
+    plugin.stores.add(stores.plugin.id);
     await client`insert into store_settings (store_id, bank_name, bank_account, bank_holder) values (${stores.transfer.id}, 'BCA', '1234567890', 'PT Uji')`;
     await client`insert into store_payment_methods (store_id, method, enabled) values (${stores.transfer.id}, 'transfer', true)`;
   });
@@ -124,26 +142,39 @@ suite("manual order (ORDER-MANUAL) — the Seller's door into the one order hand
     expect(s.orders).toHaveLength(1);
     // Price and ongkir are the server's. The total also carries the handler's own COD fee, so it is
     // reconciled against the row the handler wrote, not against a figure restated here.
-    expect(s.orders[0]).toMatchObject({ channel: "other", subtotal_idr: "100000", shipping_idr: "15000" });
+    expect(s.orders[0]).toMatchObject({ channel: "other", source: "seller", subtotal_idr: "100000", shipping_idr: "15000" });
     expect(r.ok && r.total).toBe(Number(s.orders[0].total_idr));
     expect(Number(s.orders[0].total_idr)).toBeGreaterThanOrEqual(115_000);
     expect(r.ok && r.orderNumber).toBe(s.orders[0].number);
     expect(s.available).toBe(2);
     expect(s.payments).toEqual([{ method: "cod", status: "menunggu" }]);
     expect(h.enqueue).not.toHaveBeenCalled();
+    // The durable half: the cron backfill and "Tandai lunas" build their event from `purchaseFacts`
+    // long after the request is gone. For a seller order it must answer "no conversion".
+    expect(await purchaseFacts(stores.cod.id, s.orders[0].id)).toBeNull();
+  });
+
+  it("the tracking cron's backfill query excludes a seller order (0138)", () => {
+    // A claim about raw SQL inside a template string, so comments are stripped but strings are kept.
+    const sqlText = textWithoutComments(readFileSync(new globalThis.URL("../app/api/cron/tracking-events/route.ts", import.meta.url), "utf8"));
+    const backfill = sqlText.slice(sqlText.indexOf("select o.id::text as id, o.store_id::text as store_id"));
+    expect(backfill.slice(0, backfill.indexOf("limit 20"))).toMatch(/and\s+o\.source\s*<>\s*'seller'/);
   });
 
   it("control: the same order arriving over HTTP is a public one (channel organic, conversion enqueued)", async () => {
     const res = await POST(rawRequest(stores.pub.slug));
     expect(res.status).toBe(200);
-    expect((await state(stores.pub.id)).orders[0].channel).toBe("organic");
+    const s = await state(stores.pub.id);
+    expect(s.orders[0]).toMatchObject({ channel: "organic", source: "storefront" });
     expect(h.enqueue).toHaveBeenCalledTimes(1);
+    // …and the same sink DOES build an event for it, so the null above is the rule, not a dead function.
+    expect(await purchaseFacts(stores.pub.id, s.orders[0].id)).toMatchObject({ eventId: `purchase:${s.orders[0].number}` });
   });
 
   it("no header or body field can claim the inside door", async () => {
     const res = await POST(rawRequest(stores.forge.slug, { internal: true, source: "seller", storeId: stores.forge.id }, { "x-internal-order": "1", "x-tokophi-internal": "seller" }));
     expect(res.status).toBe(200);
-    expect((await state(stores.forge.id)).orders[0].channel).toBe("organic");
+    expect((await state(stores.forge.id)).orders[0]).toMatchObject({ channel: "organic", source: "storefront" });
     expect(h.enqueue).toHaveBeenCalledTimes(1);
   });
 
@@ -161,8 +192,8 @@ suite("manual order (ORDER-MANUAL) — the Seller's door into the one order hand
 
   it("more than the stock: refused with the handler's own message, nothing written", async () => {
     const r = await placeManualOrder(stores.stock.id, input({ items: [{ handle, variant: "Default", qty: 4 }] }));
-    expect(r.ok).toBe(false);
-    expect(!r.ok && r.error.length).toBeGreaterThan(5);
+    expect(r).toMatchObject({ ok: false, field: "items" });
+    expect(!r.ok && r.error).toMatch(/stok/i);
     const s = await state(stores.stock.id);
     expect(s.orders).toHaveLength(0);
     expect(s.available).toBe(3);
@@ -178,13 +209,17 @@ suite("manual order (ORDER-MANUAL) — the Seller's door into the one order hand
     const r = await placeManualOrder(stores.transfer.id, input({ payment: "transfer" }));
     expect(r).toMatchObject({ ok: true, total: 115_000 });
     const s = await state(stores.transfer.id);
-    expect(s.orders[0].channel).toBe("other");
+    expect(s.orders[0]).toMatchObject({ channel: "other", source: "seller" });
+    expect(await purchaseFacts(stores.transfer.id, s.orders[0].id)).toBeNull();
     expect(s.payments).toEqual([{ method: "transfer", status: "menunggu" }]);
     expect(s.available).toBe(2);
     expect(h.enqueue).not.toHaveBeenCalled();
   });
 
   it("an unknown store id writes nothing", async () => {
-    expect(await placeManualOrder(randomUUID(), input())).toMatchObject({ ok: false });
+    const before = await client<{ n: number }[]>`select count(*)::int as n from orders`;
+    expect(await placeManualOrder(randomUUID(), input())).toEqual({ ok: false, error: "Toko tidak ditemukan." });
+    const after = await client<{ n: number }[]>`select count(*)::int as n from orders`;
+    expect(after[0].n).toBe(before[0].n);
   });
 });

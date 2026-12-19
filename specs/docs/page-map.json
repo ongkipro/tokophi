@@ -1602,7 +1602,8 @@
           "dynamic": true,
           "ownerDb": true,
           "tests": [
-            "apps/admin/lib/cron-auth.test.ts"
+            "apps/admin/lib/cron-auth.test.ts",
+            "apps/admin/lib/manual-order.test.ts"
           ],
           "whatItIs": "Every 60 s delivers queued conversions (Meta CAPI / GA4 / TikTok) with retries + dead-letter."
         },

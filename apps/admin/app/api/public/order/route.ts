@@ -1019,6 +1019,9 @@ async function handle(req: Request) {
           financialStatus: "pending",
           // A hand-recorded order came through no ad and no storefront visit: `other`, never a guess.
           channel: internal ? "other" : adChannel(body.trackingCookies),
+          // 0138: the DURABLE fact. The cron backfill and "Tandai lunas" both reach `enqueuePurchase`
+          // long after this request is gone, and `purchaseFacts` refuses a `seller` row.
+          source: internal ? "seller" : "storefront",
           subtotalIdr: subtotal,
           shippingIdr: shippingCost,
           taxIdr: tax.taxIdr,

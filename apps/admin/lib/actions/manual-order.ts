@@ -3,6 +3,7 @@ import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { resolveArea, type Area } from "@/lib/data/areas";
+import { getSellableVariants } from "@/lib/data/manual-order";
 import { MAX_CART_ITEMS } from "@/lib/public-guard";
 import { quoteShipping, shippingConfigured } from "@/lib/shipping-quote";
 import { requireCapability } from "@/lib/rbac";
@@ -25,8 +26,8 @@ export type ManualOrderRate = { code: string; type: string; name: string; cost: 
 /** Kecamatan search for the destination. Gated: it can reach the shipping provider. */
 export async function searchManualOrderAreas(q: string): Promise<Area[]> {
   await requireCapability("orders:write");
-  const term = q.trim();
-  return term.length < 3 ? [] : resolveArea(term);
+  const term = String(q ?? "").trim();
+  return term.length < 3 || term.length > 80 ? [] : resolveArea(term);
 }
 
 /** The services and prices for this cart and destination, from the one quote producer. Display
@@ -42,12 +43,18 @@ export async function quoteManualOrder(input: {
   if (!(await shippingConfigured())) return { ok: false, error: "Pengiriman belum dikonfigurasi." };
   // `stores` has no store_id: the WHERE on the session's id is the rule.
   const [store] = await db.select({ city: schema.stores.city }).from(schema.stores).where(eq(schema.stores.id, storeId));
+  const items = input.items.map((i) => ({ handle: String(i.handle), variant: String(i.variant), qty: Math.max(1, Math.trunc(Number(i.qty)) || 1) }));
+  // The COD amount the provider prices against is the goods value. The handler sends its own
+  // server-priced subtotal; this preview sends the list-price one, never a client figure.
+  const priced = await getSellableVariants();
+  const itemValue = items.reduce((sum, i) => sum + (priced.find((v) => v.handle === i.handle && v.variant === i.variant)?.price ?? 0) * i.qty, 0);
   const q = await quoteShipping({
     storeId,
     storeCity: store?.city ?? null,
     destinationId: input.destId,
-    items: input.items.map((i) => ({ handle: i.handle, variant: i.variant, qty: i.qty })),
-    cod: input.cod,
+    items,
+    itemValue,
+    cod: input.cod === true,
   });
   if (!q.ok) return { ok: false, error: q.error };
   return {
