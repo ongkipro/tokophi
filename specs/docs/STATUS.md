@@ -2,7 +2,7 @@
 
 > **2026-12-19 22:52 UTC — Production = `79004e8d`** (PR #622, AUTH-2FA): Seller + Super Admin 2FA — no replay, single-use recovery codes, sealed TOTP secret, Seller Google sign-in asks for the code, owner operators must enrol at the next Super Admin visit. **140 migrations `0000`–`0139`** in repo and production. `INTEGRATION_TOKEN_KEY` now reaches super-admin. Probe exit 0. Independent security review still owed (owner: "nanti").
 >
-> **2026-12-20 01:56 UTC — Pemasaran split per ad platform on `feat/pemasaran-config` (not yet deployed):** `/pemasaran` cards + `/pemasaran/[platform]` Kelola pages. `npm run test:db` 340 files, 3,024 tests passed.
+> **2026-12-20 02:40 UTC — Production = `a11b7c15`** (PR #626, MKT-PLATFORM-1220): Pemasaran split per ad platform — `/pemasaran` cards + `/pemasaran/[platform]` Kelola pages. Coolify deployment `4gpatyd9q1totwkdyp9tcshd` finished; probe exit 0 (disk 35%).
 >
 > **2026-12-20 01:33 UTC — Production = `23c89653`** (PR #624, AUTH-2FA review fixes; deployment `nak1lusxkzom7vfi4hi5xtw7`). All 7 app containers healthy, probe exit 0.
 >

@@ -8,6 +8,10 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 02:40 UTC] — DEPLOY a11b7c15 (PR #626, MKT-PLATFORM-1220) · Main Session
+- CI 7/7 after one fix commit (docs `routes` must use the page-map pattern `/pemasaran/[platform]`; screenshot ALT shortened under the 125-char check). Coolify deployment `4gpatyd9q1totwkdyp9tcshd` finished.
+- Verified: all app containers healthy; `ops/tokophi-probe.sh` exit 0 (disk 35%); `app.tokophi.com/login` 200; `/store/batiknusantara/pemasaran/meta` unauthenticated → 307 `/login`; Panduan `promo/pelacakan-dan-feed` 200 and serves the new "Menghubungkan platform iklan" section.
+
 ### [2026-12-20 01:56 UTC] — MKT-PLATFORM-1220: Pemasaran split per ad platform (branch `feat/pemasaran-config`) · Main Session
 - Owner: "Sekalian sempurnakan …/pemasaran — pisah antara tiktok google conv gtm meta ads dll, secara config, menu di dalam halamannya rapikan, yang tidak perlu tidak usah (advanced matching default, CAPI dll), memudahkan seller". Owner picked card + Kelola pages and deferred GTM (new task MKT-GTM).
 - Files: `apps/admin/app/(admin)/pemasaran/{page.tsx,pemasaran-client.tsx,platforms.ts,platforms.test.ts}`, new `pemasaran/[platform]/{page.tsx,platform-settings.tsx}`, `apps/admin/lib/data/tracking.ts` (`TrackingStatus` gains `ads`, `ga4`), `scripts/page-descriptions.json`, `specs/docs/{PAGE_MAP.md,page-map.json,TASKS.md,STATUS.md}`, Panduan `apps/docs/src/content/docs/promo/pelacakan-dan-feed.mdx`, `referensi/{kamus,peran-tim}.md`, `apps/docs/src/assets/screens/seller-pemasaran-1440.webp`.
