@@ -7,6 +7,7 @@ import { withTenant } from "@/lib/tenant";
 import { decryptSecret, encryptSecret, encryptionAvailable, secretScope } from "@/lib/crypto";
 import { probeGa4, probeMeta, probeTiktok } from "@/lib/capi";
 import { rateLimit } from "@tokophi/lib/cache";
+import { normalizeGtmId } from "@/lib/gtm";
 
 export type TrackingChannelKey = "meta" | "google" | "tiktok";
 
@@ -121,6 +122,57 @@ export async function setTrackingChannel(input: TrackingInput): Promise<{ ok: bo
 
   if (res.ok) revalidatePath("/pemasaran");
   return res;
+}
+
+/**
+ * Set or clear the seller's Google Tag Manager container (0140, MKT-GTM). `""` clears it.
+ *
+ * OWNER-only (`integrations:script`), separate from `setTrackingChannel` on purpose: a pixel id runs only
+ * its vendor's code, while a container runs whatever its GTM account publishes on the checkout page.
+ * Lives on the `google` row; a store with no row yet gets one with the browser tag OFF, so setting GTM
+ * never switches GA4 on.
+ */
+export async function setGoogleTagManager(raw: string): Promise<{ ok: boolean; error?: string; gtm?: string }> {
+  const { storeId } = await requireCapability("integrations:script");
+  // A non-string must not coerce to "" — that would be a silent "remove the container".
+  const id = typeof raw === "string" ? normalizeGtmId(raw) : null;
+  if (id === null) return { ok: false, error: "ID container Google Tag Manager harus berbentuk GTM-XXXXXXX." };
+  const value = id || null;
+  const stored = await withTenant(storeId, async (db) => {
+    const where = and(eq(schema.storeTrackingChannels.storeId, storeId), eq(schema.storeTrackingChannels.channel, "google"));
+    // Make sure the row EXISTS, then lock it: two saves at once must not both read the same "before"
+    // (the second would overwrite the first and log nothing). Without the insert, a store with no google
+    // row yet has nothing to lock. A new row starts with the browser tag OFF (column default).
+    await db
+      .insert(schema.storeTrackingChannels)
+      .values({ storeId, channel: "google" })
+      .onConflictDoNothing({ target: [schema.storeTrackingChannels.storeId, schema.storeTrackingChannels.channel] });
+    const [before] = await db
+      .select({ gtm: schema.storeTrackingChannels.gtmContainerId })
+      .from(schema.storeTrackingChannels)
+      .where(where)
+      .limit(1)
+      .for("update");
+    const [after] = await db
+      .update(schema.storeTrackingChannels)
+      .set({ gtmContainerId: value, updatedAt: new Date() })
+      .where(where)
+      .returning({ gtm: schema.storeTrackingChannels.gtmContainerId });
+    // Audit what the row now HOLDS (re-read via returning), never the request. The id is public, so it
+    // may be named — it is the first thing anyone asks when an unknown script appears on the shop.
+    const was = before?.gtm ?? null;
+    const now = after?.gtm ?? null;
+    if (was !== now) {
+      await db.insert(schema.platformActivity).values({
+        kind: "admin",
+        storeId,
+        text: now ? `Google Tag Manager ${was ? "diganti" : "dipasang"}: ${now}` : `Google Tag Manager dilepas (${was})`,
+      });
+    }
+    return now ?? "";
+  });
+  revalidatePath("/pemasaran");
+  return { ok: true, gtm: stored };
 }
 
 /**

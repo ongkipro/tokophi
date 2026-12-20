@@ -24,14 +24,16 @@
 //     is recoverable, double-counting a merchant's ROAS is not.
 // Advanced matching (opt-in per channel): on Purchase, hash the order's email/phone (SHA-256) and pass
 // them to the pixel. NOTHING here may throw into the page — a tracking failure must never break checkout.
-import { storeTrackingPixels } from "../data/tracking";
+import { storeTracking } from "../data/tracking";
 
 const { store } = Astro.locals;
-let pixels: Awaited<ReturnType<typeof storeTrackingPixels>> = [];
+let pixels: Awaited<ReturnType<typeof storeTracking>>["pixels"] = [];
+let gtm: string | null = null;
 try {
-  pixels = await storeTrackingPixels(store.id);
+  ({ pixels, gtm } = await storeTracking(store.id));
 } catch {
   pixels = []; // a broken read must never break the storefront
+  gtm = null;
 }
 const meta = pixels.find((p) => p.channel === "meta") ?? null;
 const google = pixels.find((p) => p.channel === "google") ?? null;
@@ -65,6 +67,14 @@ const tiktok = pixels.find((p) => p.channel === "tiktok") ?? null;
 // instead of it — a merchant running both is the normal case, and one field could only ever
 // serve one of them. `AW-123456789` is the account; the `/label` half identifies the action and
 // is only used on the conversion call below.
+
+// ── NOTE-3b ─────────────────────────────────────────────────────────────────────
+// The seller's own GTM container (0140, MKT-GTM). Google's snippet is `dataLayer.push({'gtm.start':…,
+// event:'gtm.js'})` + an async gtm.js; the push stays synchronous and only the download goes through
+// `later()`, like every vendor here. It shares `dataLayer` with gtag, which is the documented
+// coexistence. TokoΦ pushes no ecommerce events for it on purpose: GA4/Ads/Meta/TikTok purchases are
+// already sent natively, and the Kelola page tells the seller not to repeat them in the container.
+// lazy: container only; an `ecommerce` dataLayer feed is the upgrade if sellers need GTM triggers on it.
 
 // ── NOTE-4 ──────────────────────────────────────────────────────────────────────
 // ---- helpers ----
@@ -266,8 +276,8 @@ const tiktok = pixels.find((p) => p.channel === "tiktok") ?? null;
   })();
 </script>
 
-{pixels.length > 0 && (
-  <script is:inline define:vars={{ META: meta, GOOGLE: google, TIKTOK: tiktok }}>
+{(pixels.length > 0 || gtm) && (
+  <script is:inline define:vars={{ META: meta, GOOGLE: google, TIKTOK: tiktok, GTM: gtm }}>
     (function () {
       // see NOTE-1 in the frontmatter above
       function safe(fn) { try { fn(); } catch (e) {} }
@@ -350,6 +360,14 @@ const tiktok = pixels.find((p) => p.channel === "tiktok") ?? null;
         if (GOOGLE.adsSendTo) window.gtag("config", String(GOOGLE.adsSendTo).split("/")[0]);
         // `dataLayer` already holds js/config//every event; gtag.js drains it in order on arrival.
         later(function () { inject("https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GOOGLE.pixelId)); });
+      }
+      });
+      safe(function () {
+      if (GTM) {
+        // see NOTE-3b in the frontmatter above
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+        later(function () { inject("https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(GTM)); });
       }
       });
       safe(function () {

@@ -58,6 +58,9 @@ const CENSUS: Record<Capability, Holder> = {
   // First-party plugins (ADR 0021): activating one ships every order's shopper PII to a third party.
   // NOT folded into integrations:write — `advertiser` holds that one.
   "plugins:manage": "owner-only",
+  // A seller GTM container (0140): arbitrary script on the shop's origin, checkout included — same class
+  // as landing:html. NOT folded into integrations:write — `advertiser` holds that one.
+  "integrations:script": "owner-only",
 };
 
 const ROLES: Role[] = ["owner", "admin", "staff", "gudang"];
@@ -87,6 +90,11 @@ describe("the admin capability census", () => {
     // The ROLES sweep above stops at gudang; the reason this capability exists separately from
     // integrations:write is precisely the advertiser role, so check every role in the matrix.
     const holders = (Object.keys(ROLE_CAPS) as Role[]).filter((r) => can(r, "plugins:manage"));
+    expect(holders).toEqual(["owner"]);
+  });
+
+  it("integrations:script reaches the owner and NO other role — advertiser and cs included", () => {
+    const holders = (Object.keys(ROLE_CAPS) as Role[]).filter((r) => can(r, "integrations:script"));
     expect(holders).toEqual(["owner"]);
   });
 

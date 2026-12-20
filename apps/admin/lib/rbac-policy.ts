@@ -39,7 +39,12 @@ export type Capability =
   // First-party plugins (ADR 0021, KEL-001) — activating one and pasting its credential. Owner-only
   // and DELIBERATELY NOT `integrations:write`: that one is held by `advertiser` (pixels), while a
   // plugin like Kelola ships every order's shopper name, WhatsApp and address to a third party.
-  | "plugins:manage";
+  | "plugins:manage"
+  // A seller's own Google Tag Manager container (0140, MKT-GTM). The container runs WHATEVER its GTM
+  // account publishes, on the shop's origin, on the checkout page — the same class of power as
+  // `landing:html`, held by whoever controls that GTM account. Owner-only and DELIBERATELY NOT
+  // `integrations:write`, which `advertiser` holds for pixel ids (ids that run only the vendor's code).
+  | "integrations:script";
 
 // ⚠️ ADDING A CAPABILITY HERE GRANTS IT TO `admin` BY DEFAULT — see the `admin` row below, which is
 // built by SUBTRACTION. `apps/admin/lib/rbac-census.test.ts` holds a `Record<Capability, …>` naming
@@ -65,6 +70,7 @@ export const ALL_CAPABILITIES: Capability[] = [
   "integrations:write",
   "landing:html",
   "plugins:manage",
+  "integrations:script",
 ];
 
 // Who can do what.
@@ -79,7 +85,12 @@ export const ROLE_CAPS: Record<Role, readonly Capability[]> = {
   owner: ALL_CAPABILITIES,
   // A tracking/Meta connection stores tenant secrets + is a store-level setting → owner-only, like settings.
   admin: ALL_CAPABILITIES.filter(
-    (c) => c !== "settings:write" && c !== "integrations:write" && c !== "landing:html" && c !== "plugins:manage",
+    (c) =>
+      c !== "settings:write" &&
+      c !== "integrations:write" &&
+      c !== "landing:html" &&
+      c !== "plugins:manage" &&
+      c !== "integrations:script",
   ),
   staff: [
     "products:write",

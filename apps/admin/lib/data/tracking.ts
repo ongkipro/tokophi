@@ -20,6 +20,8 @@ export type TrackingConfig = {
   testEventCode: string;
   /** Google Ads conversion destination, `AW-123456789/AbC-D_efGh`. Empty = Google Ads not wired. */
   adsSendTo: string;
+  /** Seller Google Tag Manager container, `GTM-XXXX` (google row only, 0140). Empty = none. */
+  gtmContainerId: string;
 };
 
 const KEYS: TrackingChannelKey[] = ["meta", "google", "tiktok"];
@@ -28,7 +30,7 @@ const KEYS: TrackingChannelKey[] = ["meta", "google", "tiktok"];
 export const emptyTrackingConfig = (): TrackingConfig[] => KEYS.map(empty);
 
 function empty(channel: TrackingChannelKey): TrackingConfig {
-  return { channel, enabled: false, pixelId: "", capiEnabled: false, capiConfigured: false, testEventCode: "", adsSendTo: "" };
+  return { channel, enabled: false, pixelId: "", capiEnabled: false, capiConfigured: false, testEventCode: "", adsSendTo: "", gtmContainerId: "" };
 }
 
 /**
@@ -88,6 +90,7 @@ export async function getTrackingConfig(): Promise<TrackingConfig[]> {
         cipher: schema.storeTrackingChannels.capiTokenCiphertext,
         testEventCode: schema.storeTrackingChannels.testEventCode,
         adsSendTo: schema.storeTrackingChannels.adsSendTo,
+        gtmContainerId: schema.storeTrackingChannels.gtmContainerId,
       })
       .from(schema.storeTrackingChannels);
     const byKey = new Map(rows.map((r) => [r.channel, r]));
@@ -106,6 +109,7 @@ export async function getTrackingConfig(): Promise<TrackingConfig[]> {
         capiConfigured: !!r.cipher && decryptSecret(r.cipher, secretScope(storeId, k)) !== null,
         testEventCode: r.testEventCode ?? "",
         adsSendTo: r.adsSendTo ?? "",
+        gtmContainerId: r.gtmContainerId ?? "",
       };
     });
   });
@@ -223,6 +227,6 @@ export async function getTrackingHealth(): Promise<Record<TrackingChannelKey, Tr
 }
 
 // NOTE: the storefront's copy of "which pixels are public" lives in
-// `apps/storefront/src/data/tracking.ts` (`storeTrackingPixels`) — it runs in the Astro app, on the
+// `apps/storefront/src/data/tracking.ts` (`storeTracking`) — it runs in the Astro app, on the
 // owner connection, with an explicit store_id. An unused duplicate used to sit here; two definitions of
 // the same rule is exactly the drift the shared `retailerId()` helper exists to prevent.
