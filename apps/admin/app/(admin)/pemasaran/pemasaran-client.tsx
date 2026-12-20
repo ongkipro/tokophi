@@ -44,19 +44,19 @@ function PlatformTile({ card, status }: { card: PlatformCard; status: TrackingSt
   const state = cardState(card, status);
   const connected = state.tone !== "neutral";
   return (
-    <div data-platform-card={card.id} className="flex h-full flex-col gap-4 rounded-lg bg-card p-5">
-      <div className="flex items-start gap-3">
+    <div data-platform-card={card.id} className="flex h-full flex-col gap-3 rounded-lg bg-card p-5">
+      {/* Mark beside the name only, the blurb full width: four cards share a 1280 px row, and an
+          indented text column wrapped "Google Analytics 4" onto two lines. */}
+      <div className="flex items-center gap-3">
         <Mark name={card.name} />
-        <div className="min-w-0 space-y-1.5">
-          <div className="font-medium">{card.name}</div>
-          <p className="text-sm text-muted-foreground">{card.blurb}</p>
-          {/* Status sits with the name, so every card's action lands on the same line at the bottom. */}
-          <StatusCell tone={state.tone} weight={state.tone === "neutral" ? "soft" : undefined}>
-            {state.label}
-          </StatusCell>
-        </div>
+        <div className="min-w-0 font-medium leading-snug">{card.name}</div>
       </div>
-      <div className="mt-auto">
+      <p className="text-sm text-muted-foreground">{card.blurb}</p>
+      {/* Status and action share the bottom row, so every card lines up whatever its blurb's length. */}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+        <StatusCell tone={state.tone} weight={state.tone === "neutral" ? "soft" : undefined}>
+          {state.label}
+        </StatusCell>
         <Button
           nativeButton={false}
           size="sm"
@@ -156,7 +156,8 @@ export function PemasaranClient({ channels, feed, status }: { channels: AdChanne
               channels.map((c) => {
                 const card = PLATFORM_CARDS.find((p) => p.channel === c.key && p.id !== "google-ads")!;
                 return {
-                  Saluran: c.name,
+                  // Same label as the table: the `google` channel's sales cover GA4 and Google Ads alike.
+                  Saluran: c.key === "google" ? "Google" : c.name,
                   // The SAME words the cards show — `cardState` is the one definition.
                   Status: cardState(card, status).label,
                   ...(c.key === ("google" as TrackingChannelKey) ? { "Google Ads": cardState(PLATFORM_CARDS[2], status).label } : {}),
@@ -175,7 +176,7 @@ export function PemasaranClient({ channels, feed, status }: { channels: AdChanne
       <div className="space-y-6">
         <section aria-labelledby="platform-iklan" className="space-y-3">
           <h2 id="platform-iklan" className="text-sm font-medium text-muted-foreground">Platform iklan</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
             {PLATFORM_CARDS.map((c) => (
               <PlatformTile key={c.id} card={c} status={status} />
             ))}

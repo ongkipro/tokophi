@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-20 05:25 UTC — MKT-AUDIT-1220 (branch `feat/pemasaran-audit`, not deployed yet):** Google Measurement Protocol now needs a GA4 `G-` id on save and at the queue (an Ads-only `AW-` tag no longer produces false "terkirim" rows); Pemasaran cards re-laid out; privacy page discloses seller GTM. `test:db` 344 files / 3,040 tests.
+>
 > **2026-12-19 22:52 UTC — Production = `79004e8d`** (PR #622, AUTH-2FA): Seller + Super Admin 2FA — no replay, single-use recovery codes, sealed TOTP secret, Seller Google sign-in asks for the code, owner operators must enrol at the next Super Admin visit. **140 migrations `0000`–`0139`** in repo and production. `INTEGRATION_TOKEN_KEY` now reaches super-admin. Probe exit 0. Independent security review still owed (owner: "nanti").
 >
 > **2026-12-20 03:32 UTC — Production = `80cc3cca`** (PR #628, MKT-GTM): seller Google Tag Manager on the Google Kelola page, owner-only `integrations:script`, deferred gtm.js on the storefront. Production migrations **141** (`0140_tracking_gtm` applied, column present, 0 stores using it yet). Coolify deployment `chmp52lttg0spob77jfff1yn` finished; probe exit 0.

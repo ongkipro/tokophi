@@ -269,6 +269,10 @@ export async function enqueuePurchase(
         // …and a pixel/dataset id to send it TO. Without one the row is enqueued only to dead-letter at
         // the first attempt — noise in the merchant's health panel that describes nothing they did.
         sql`nullif(btrim(${schema.storeTrackingChannels.pixelId}), '') is not null`,
+        // The google server path is GA4 Measurement Protocol, which accepts ANY id with a 204: an
+        // Ads-only `AW-` tag would be marked delivered while recording nothing. The SAME pattern as `isGa4Id`
+        // (lib/gtm.ts) — keep the two in step.
+        sql`(${schema.storeTrackingChannels.channel} <> 'google' or btrim(${schema.storeTrackingChannels.pixelId}) ~* '^G-[A-Z0-9]{4,20}$')`,
       ),
     );
   if (channels.length === 0) return facts; // browser pixel may still be on — the caller needs the ids
