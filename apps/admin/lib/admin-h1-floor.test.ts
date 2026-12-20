@@ -143,7 +143,11 @@ function reachesH1(roots: string[]): boolean {
   return false;
 }
 
-const pages = routePages(ROUTE_ROOT);
+// A page whose whole body is a `redirect()` renders nothing, so it has no heading to carry (e.g.
+// `/saldo` → `/keuangan` since 2026-12-20). Recognised by its CODE: a redirect call and no JSX at all.
+const isRedirectOnly = (text: string) => /\bredirect\s*\(/.test(text) && !/<\s*[A-Za-z]/.test(text);
+const redirectOnly = (page: string) => isRedirectOnly(textOfFile(page));
+const pages = routePages(ROUTE_ROOT).filter((p) => !redirectOnly(p));
 const routeOf = (p: string) => "/" + relative(ROUTE_ROOT, dirname(p)).replace(/\\/g, "/");
 
 describe("every Seller route has an <h1>", () => {
@@ -151,6 +155,13 @@ describe("every Seller route has an <h1>", () => {
   // `inventory-location.test.ts` insists a sweep must prove it swept something.
   it("finds the admin routes at all", () => {
     expect(pages.length).toBeGreaterThan(40);
+  });
+
+  it("exempts only redirect-only pages (mutation proof: a redirect page that renders JSX is not exempt)", () => {
+    expect(routePages(ROUTE_ROOT).filter(redirectOnly).map(routeOf)).toEqual(["/saldo"]);
+    const withJsx = 'import { redirect } from "next/navigation"; export default function P() { if (x) redirect("/a"); return <div />; }';
+    expect(isRedirectOnly(withJsx)).toBe(false);
+    expect(isRedirectOnly(withJsx.replace("return <div />;", ""))).toBe(true);
   });
 
   // The ceiling is here rather than on one test because WHICH route runs first is the runner's

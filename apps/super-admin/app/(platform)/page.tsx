@@ -8,8 +8,6 @@ import {
   Clock,
   TriangleAlert,
   UserPlus,
-  Banknote,
-  Undo2,
   LifeBuoy,
   DatabaseBackup,
   LayoutList,
@@ -31,7 +29,6 @@ import {
   getInvoices,
   getActivity,
   getRevenueSeries,
-  getPlatformFloat,
   getRiskQueue,
   getConversion,
   getFinanceStats,
@@ -85,7 +82,7 @@ export default async function PlatformDashboard() {
   const gate = await platformRouteGate("/");
   if (!gate.ok) redirect(gate.landing);
 
-  const [platform, stores, subStats, statusDistribution, invoices, activity, revenue, float, risk, conv, fin, platformFinance, pending, openTickets, backup] =
+  const [platform, stores, subStats, statusDistribution, invoices, activity, revenue, risk, conv, fin, platformFinance, pending, openTickets, backup] =
     await Promise.all([
       getPlatform(),
       getStores(),
@@ -94,7 +91,6 @@ export default async function PlatformDashboard() {
       getInvoices(),
       getActivity(),
       getRevenueSeries(),
-      getPlatformFloat(),
       getRiskQueue(),
       getConversion(),
       getFinanceStats(),
@@ -110,13 +106,6 @@ export default async function PlatformDashboard() {
     { label: "MRR", value: IDR(platform.mrr, { compact: true }), helper: `${num(subStats.active)} toko berbayar · ${num(subStats.comped)} digratiskan · ARPU ${IDR(platform.arpu, { compact: true })}${subStats.demo ? " · demo dikecualikan" : ""}` },
     { label: "ARR (proyeksi)", value: IDR(platform.mrr * 12, { compact: true }), helper: "MRR × 12" },
     { label: "Diterima (total)", value: IDR(fin.revenuePaid, { compact: true }), helper: `${num(fin.invoicesPaid)} tagihan lunas` },
-    {
-      label: "Saldo merchant",
-      value: IDR(float.available + float.pending, { compact: true }),
-      helper: `uang milik ${num(float.storesWithBalance)} toko — bukan pendapatan kami`,
-      // No blue figure: the caption already says "bukan pendapatan kami", and meaning carried by
-      // colour alone is read by nobody who cannot see it (UI-UNIFY 4a).
-    },
     { label: "Toko aktif", value: `${num(platform.activeStores)} / ${num(platform.totalStores)}`, helper: `${num(platform.trialStores)} trial · ${num(platform.suspendedStores)} ditangguhkan` },
     { label: "Pendaftar baru (30h)", value: num(platform.newSignups30d), helper: "30 hari terakhir" },
   ];
@@ -127,14 +116,12 @@ export default async function PlatformDashboard() {
   const worklist = risk.slice(0, 6);
 
   // THE OPERATOR'S QUEUE, one row of counts (2026-11-16). Each of these lived on its own screen —
-  // payouts on /pencairan, tickets only as a sidebar badge, backups nowhere at all — so "is anything
+  // tickets only as a sidebar badge, backups nowhere at all — so "is anything
   // waiting on us?" took five clicks. Zero renders calm ("beres"), never as an alarm.
   const ago = (m: number | null) => (m === null ? "belum pernah" : timeAgo(m));
   const backupWord: Record<BackupState, string> = { ok: "OK", stale: "Bermasalah", unknown: "—" };
   const QUEUE: { key: string; label: string; value: string; sub: string; href?: string; alert: boolean; tone?: "danger"; icon: LucideIcon }[] = [
     { key: "signup", label: "Pendaftaran", value: num(pending.length), sub: pending.length ? "menunggu persetujuan" : "beres", href: "/toko", alert: pending.length > 0, icon: UserPlus },
-    { key: "payout", label: "Pencairan", value: num(float.payoutPendingCount), sub: float.payoutPendingCount ? `${IDR(float.payoutObligation, { compact: true })} wajib ditransfer` : "beres", href: "/pencairan", alert: float.payoutPendingCount > 0, icon: Banknote },
-    { key: "refund", label: "Refund pembeli", value: num(float.refundPendingCount), sub: float.refundPendingCount ? `${IDR(float.refundObligation, { compact: true })} belum kembali` : "beres", href: "/pencairan", alert: float.refundPendingCount > 0, icon: Undo2 },
     { key: "ticket", label: "Tiket terbuka", value: num(openTickets), sub: openTickets ? "menunggu balasan" : "beres", href: "/tiket", alert: openTickets > 0, icon: LifeBuoy },
     {
       key: "backup",
@@ -157,7 +144,7 @@ export default async function PlatformDashboard() {
 
       {/* KPIs */}
       {/* Two rows of three (UI-UNIFY 4a): our money first (MRR · ARR · Diterima), then operations
-          (Saldo merchant · Toko aktif · Pendaftar baru). At six-up each long caption wrapped to 3-4
+          (Toko aktif · Pendaftar baru — "Saldo merchant" went with Saldo on 2026-12-20). At six-up each long caption wrapped to 3-4
           lines in a 180px tile; the shared KpiTile is the same tile Seller's dashboard uses. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {KPIS.map((k) => (
@@ -190,7 +177,7 @@ export default async function PlatformDashboard() {
           </Link>
         }
       >
-        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
           {QUEUE.map((q) => {
             const danger = q.tone === "danger";
             const Glyph = q.alert ? TriangleAlert : Check;
@@ -342,56 +329,9 @@ export default async function PlatformDashboard() {
         </Widget>
       </div>
 
-      {/* SALDO MERCHANT (float) + store status */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Widget
-          id="uang-merchant"
-          className="lg:col-span-2"
-          title="Uang Merchant yang Kami Pegang"
-          note={
-            <>
-              Kewajiban platform, bukan pendapatan. Sumber: <code className="font-mono text-xs">ledger_entries</code> + <code className="font-mono text-xs">payouts</code>.
-            </>
-          }
-          action={
-            <Link href="/pencairan" className={cn(WIDGET_LINK, "max-md:min-w-11 max-md:justify-center")}>
-              <span className="max-md:sr-only">Antrean pencairan</span> <ArrowUpRight aria-hidden className="size-3.5 max-md:size-4" />
-            </Link>
-          }
-          bodyClassName="grid gap-3 sm:grid-cols-3"
-        >
-          <div className={cn(TILE, "bg-muted/50 p-4")}>
-            <div className="text-xs text-muted-foreground">Tersedia (bisa ditarik)</div>
-            <div className="text-xl font-bold tabular-nums">{IDR(float.available)}</div>
-            <p className="text-xs text-muted-foreground">Merchant boleh menariknya kapan saja.</p>
-          </div>
-          <div className={cn(TILE, "bg-muted/50 p-4")}>
-            <div className="text-xs text-muted-foreground">Dalam proses (belum settle)</div>
-            <div className="text-xl font-bold tabular-nums">{IDR(float.pending)}</div>
-            <p className="text-xs text-muted-foreground">Cair saat pesanan selesai.</p>
-          </div>
-          <div className={cn(TILE, tileTone(float.payoutPendingCount > 0), "p-4")}>
-            <div className="text-xs text-muted-foreground">Wajib ditransfer</div>
-            <div className={cn("flex items-center gap-1.5 text-xl font-bold tabular-nums", figureTone(float.payoutPendingCount > 0))}>
-              {IDR(float.payoutObligation)}
-              {float.payoutPendingCount > 0 && <TriangleAlert aria-hidden className="size-4 shrink-0" />}
-            </div>
-            <p className="text-xs text-muted-foreground">{num(float.payoutPendingCount)} permintaan pencairan menunggu kami.</p>
-          </div>
-          {/* Task 8.31 — the BUYERS' side of the counter: prepaid orders cancelled after payment.
-              Kept apart from the payout tile, which is money owed to MERCHANTS out of the ledger. */}
-          <div className={cn(TILE, tileTone(float.refundPendingCount > 0, true), "p-4 sm:col-span-3")}>
-            <div className="text-xs text-muted-foreground">Refund ke pembeli</div>
-            <div className={cn("flex items-center gap-1.5 text-xl font-bold tabular-nums", figureTone(float.refundPendingCount > 0, true))}>
-              {IDR(float.refundObligation)}
-              {float.refundPendingCount > 0 && <TriangleAlert aria-hidden className="size-4 shrink-0" />}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {num(float.refundPendingCount)} pesanan prabayar dibatalkan setelah dibayar — uang pembeli yang masih kami pegang. Sumber: <code className="font-mono text-xs">refunds</code>.
-            </p>
-          </div>
-        </Widget>
-
+      {/* Store status. (The "Uang Merchant yang Kami Pegang" widget went with Saldo on 2026-12-20:
+          TokoΦ holds no seller money since SOM-6a, so there is no float to show.) */}
+      <div className="grid grid-cols-1 gap-4">
         {/* The legend rows are NOT links to a filtered Toko list: that list keeps its filters in
             client state, and its status filter has four values where this has seven slices. The one
             honest destination is the list grouped by status, so the widget's action goes there. */}

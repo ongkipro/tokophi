@@ -127,9 +127,67 @@ export async function getBankTransferDashboardNotice(): Promise<BankTransferNoti
   });
 }
 
-// ⚠️ Do NOT re-export saveBankAccount from here. A "use server" module may only export async
-// functions it DECLARES: `export { x } from "..."` makes Turbopack reject the whole file
-// ("Only async functions are allowed to be exported in a 'use server' file"), and the module then
-// has NO exports at all — every import from it fails. `tsc` does not know this rule and passes
-// happily; only the runtime catches it. The write stays single-sourced in lib/actions/ledger.ts;
-// callers import it from there directly.
+// The ONE writer of the bank details (moved here from lib/actions/ledger.ts when Saldo was removed,
+// 2026-12-20). Declared here, never re-exported: a "use server" module may only export async
+// functions it DECLARES — `export { x } from "…"` makes Turbopack reject the whole file at runtime
+// while `tsc` passes.
+/** The Seller's own bank account — where a buyer's bank transfer lands (and the Transfer method's destination). */
+export async function saveBankAccount(input: {
+  bankName: string;
+  bankAccount: string;
+  bankHolder: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  // `allowSuspended`: this moves no money. Blocking it only stopped a suspended merchant from FIXING
+  // where their own money would go — while the read actions a few lines up deliberately stay open,
+  // with the comment "a suspended merchant is entitled to look at their own money … that is precisely
+  // when they need it".
+  const { storeId } = await requireCapability("settings:write", { allowSuspended: true });
+  const bankName = input.bankName.trim();
+  const bankAccount = input.bankAccount.trim();
+  const bankHolder = input.bankHolder.trim();
+  if (!bankName || !bankAccount || !bankHolder) {
+    return { ok: false, error: "Nama bank, nomor rekening, dan nama pemilik wajib diisi." };
+  }
+
+  await withTenant(storeId, async (db) => {
+    const [prev] = await db
+      .select({
+        bankName: schema.storeSettings.bankName,
+        bankAccount: schema.storeSettings.bankAccount,
+        bankHolder: schema.storeSettings.bankHolder,
+      })
+      .from(schema.storeSettings)
+      .where(eq(schema.storeSettings.storeId, storeId))
+      .limit(1);
+    const wasComplete = Boolean(
+      prev?.bankName?.trim() && prev?.bankAccount?.trim() && prev?.bankHolder?.trim(),
+    );
+
+    await db
+      .insert(schema.storeSettings)
+      .values({ storeId, bankName, bankAccount, bankHolder })
+      .onConflictDoUpdate({
+        target: schema.storeSettings.storeId,
+        set: { bankName, bankAccount, bankHolder },
+      });
+
+    // SOM-1a (ADR 0023): completing a bank account enables bank transfer by default; editing an
+    // already-complete account preserves any explicit seller toggle on `store_payment_methods`.
+    if (!wasComplete) {
+      await db
+        .insert(schema.storePaymentMethods)
+        .values({ storeId, method: "transfer", enabled: true })
+        .onConflictDoUpdate({
+          target: [schema.storePaymentMethods.storeId, schema.storePaymentMethods.method],
+          set: { enabled: true },
+        });
+    } else {
+      await db
+        .insert(schema.storePaymentMethods)
+        .values({ storeId, method: "transfer", enabled: true })
+        .onConflictDoNothing();
+    }
+  });
+  revalidatePath("/pengaturan");
+  return { ok: true };
+}

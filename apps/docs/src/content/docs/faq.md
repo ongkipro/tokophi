@@ -73,9 +73,9 @@ Isi nama bank, nomor rekening, dan nama pemilik di **Pengaturan → Rekening**, 
 
 Aktifkan plugin **AutoLaris Payment Gateway** di [Toko Online → Plugin](/tampilan/plugin/) memakai API Key H2H dari akun AutoLaris milik toko Anda sendiri. TokoΦ tidak memungut biaya admin tambahan (`Rp0`), dan dana masuk langsung ke akun AutoLaris Anda.
 
-### Kenapa halaman Saldo sekarang hanya Riwayat?
+### Di mana menu Saldo?
 
-Sejak 1 Desember 2026, TokoΦ tidak lagi menahan dana hasil penjualan maupun membuka penarikan saldo baru. Transfer Bank masuk langsung ke rekening Anda, QRIS/VA masuk ke akun AutoLaris Anda, dan COD cair ke saldo Mengantar toko Anda. Menu **Riwayat → Saldo (Riwayat)** dipertahankan baca-saja untuk arsip transaksi lama.
+Sejak 1 Desember 2026, TokoΦ tidak lagi menahan dana hasil penjualan maupun membuka penarikan saldo baru. Transfer Bank masuk langsung ke rekening Anda, QRIS/VA masuk ke akun AutoLaris Anda, dan COD cair ke saldo Mengantar toko Anda. Karena tidak ada saldo yang dipegang TokoΦ, menu Saldo sudah dihapus; lihat [Ke mana uang penjualan masuk](/uang/saldo-dan-penarikan/).
 
 ### Di mana saya menarik dana COD?
 

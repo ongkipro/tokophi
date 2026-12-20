@@ -123,7 +123,7 @@ export async function getPlatformSession(): Promise<PlatformSession | null> {
  * was ever reading it.
  *
  *   support — reads, works the ticket queue. Cannot touch money, credentials, or a merchant's shop.
- *   admin   — the day-to-day operator: payouts, store lifecycle, platform settings.
+ *   admin   — the day-to-day operator: store lifecycle, billing, platform settings.
  *   owner   — everything, including impersonating a merchant and resetting their password.
  */
 // The ladder itself lives in `platform-rank.ts` — a pure module with no DB import, so the rule that
