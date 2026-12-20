@@ -1,7 +1,7 @@
 // Small, server-safe display helpers shared across platform pages.
 import {
   UserPlus, ArrowUpRight, CreditCard, TrendingDown, LifeBuoy, ShieldCheck,
-  CircleCheck, CircleX, CircleOff, Clock3, Hourglass, Ban, Loader, MessageSquareReply, MessageSquareWarning, Receipt, Repeat, Crown, HeartPulse, TriangleAlert, CircleAlert, Moon, PackageX,
+  CircleCheck, CircleX, CircleOff, Clock3, Hourglass, Ban, Loader, MessageSquareReply, MessageSquareWarning, Receipt, Repeat, Crown, HeartPulse, TriangleAlert, CircleAlert, Moon, PackageX, Flame, ArrowUp, ArrowDown, Minus,
   type LucideIcon,
 } from "lucide-react";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
@@ -86,6 +86,18 @@ export const TICKET_META: Record<string, Meta> = {
 export function TicketStatusBadge({ status, className }: { status: string; className?: string }) {
   const m = TICKET_META[status];
   return m ? <StatusCell tone={m.tone} icon={m.icon} className={className}>{m.label}</StatusCell> : <StatusCell tone="neutral" className={className}>{status}</StatusCell>;
+}
+
+// Ticket priority (0142): glyph + word, so "Mendesak" never rests on red alone.
+export const PRIORITY_META: Record<string, Meta> = {
+  mendesak: { label: "Mendesak", tone: "bad", icon: Flame },
+  tinggi: { label: "Tinggi", tone: "warn", icon: ArrowUp },
+  normal: { label: "Normal", tone: "neutral", icon: Minus },
+  rendah: { label: "Rendah", tone: "neutral", icon: ArrowDown },
+};
+export function TicketPriorityBadge({ priority, className }: { priority: string; className?: string }) {
+  const m = PRIORITY_META[priority] ?? PRIORITY_META.normal;
+  return <StatusCell tone={m.tone} icon={m.icon} className={className}>{m.label}</StatusCell>;
 }
 
 // A switch that is on or off (a signup code, a channel).
