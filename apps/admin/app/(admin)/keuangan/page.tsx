@@ -12,13 +12,12 @@ import { BILLING_TONE } from "@/components/admin/keuangan/board-status";
 import { TileLink } from "@/components/admin/keuangan/tile-link";
 
 // Keuangan — the summary. It answers ONE question the other finance screens do not: "is my money
-// healthy?" It is deliberately NOT a copy of /saldo:
+// healthy?" TokoΦ holds no money (SOM-6a): every rupiah lands in the Seller's own bank account,
+// payment-plugin VA or Mengantar saldo, so there is no balance here — Saldo was removed 2026-12-20.
 //   Keuangan     → is my money healthy?          (here)
 //   Penghasilan  → what did I earn, and why is it not cash yet?
-//   Saldo Saya   → what can I withdraw right now?  (its own tabs live inside it)
 //   Tagihan      → what do I pay TokoΦ?
-// The first version of this menu pointed every row at a /saldo tab — four doors onto one room, the
-// same mistake "Perlu Dikirim" was removed for. Pages must complete each other, not repeat.
+// Pages must complete each other, not repeat.
 //
 // Every figure is a real query (lib/data/finance.ts). Nothing is a placeholder: a finance screen that
 // invents a number is worse than one that does not exist, because the merchant will believe it.
@@ -119,34 +118,6 @@ export default async function KeuanganPage() {
           </Widget>
         )}
       </div>
-
-      {/* SOM-6a: the old platform balance, frozen 1 Des 2026. One quiet widget, never a headline. Each
-          figure opens the /saldo tab that lists exactly its rows; `retur` has no list of its own, so it
-          is shown and not linked. */}
-      <Widget id="saldo-riwayat" title="Riwayat saldo platform" note="Sebelum 1 Des 2026 · hanya catatan">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <HistoryFigure label="Saldo tersedia" value={IDR(f.balance.available)} href="/saldo?tab=mutasi" />
-          <HistoryFigure label="Belum dilepas" value={IDR(f.balance.pending)} href="/saldo?tab=proses" />
-          <HistoryFigure label="Sudah ditarik" value={IDR(f.balance.withdrawn)} href="/saldo?tab=penarikan" />
-          <HistoryFigure label="Ditarik kembali (retur)" value={IDR(f.balance.returned)} />
-        </div>
-      </Widget>
     </div>
-  );
-}
-
-function HistoryFigure({ label, value, href }: { label: string; value: string; href?: string }) {
-  const body = (
-    <>
-      <span className="block text-sm text-muted-foreground">{label}</span>
-      <span className="mt-1 block text-lg font-semibold tabular-nums">{value}</span>
-    </>
-  );
-  return href ? (
-    <Link href={href} className="block min-w-0 rounded-lg bg-muted/50 px-3 py-2.5 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-      {body}
-    </Link>
-  ) : (
-    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">{body}</div>
   );
 }

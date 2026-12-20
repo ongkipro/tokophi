@@ -126,8 +126,8 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 
 ## S
 
-<h3 id="saldo-tersedia" class="tp-term">Saldo (Riwayat)</h3>
-<p>Arsip baca-saja dari transaksi platform lama sebelum 1 Desember 2026 di <strong>Riwayat → Saldo (Riwayat)</strong>. Penjualan baru langsung masuk ke rekening bank, akun AutoLaris, atau saldo Mengantar toko Anda.</p>
+<h3 id="saldo-tersedia" class="tp-term">Saldo</h3>
+<p>TokoΦ tidak memegang saldo toko. Uang penjualan langsung masuk ke rekening bank, akun AutoLaris, atau saldo Mengantar toko Anda; menu Saldo di Dashboard Seller sudah dihapus. Lihat <a href="/uang/saldo-dan-penarikan/">Ke mana uang penjualan masuk</a>.</p>
 <h3 id="selesai" class="tp-term">Selesai</h3>
 <p>Status pesanan setelah paket diterima pembeli. Diperbarui otomatis dari kurir atau lewat tombol <strong>Tandai selesai</strong>.</p>
 <h3 id="sku" class="tp-term">SKU</h3>

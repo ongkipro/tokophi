@@ -125,7 +125,6 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/data/topbar-balance.test.ts",
             "apps/admin/lib/mobile-touch-css.test.ts"
           ],
           "whatItIs": "'Analitik' — sales, funnel, devices, products; every figure from `orders`/`analytics_events`, '—' when there is no source."
@@ -581,7 +580,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/admin-h1-floor.test.ts"
+          ],
           "whatItIs": "'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits)."
         },
         {
@@ -622,8 +623,7 @@
             "orders",
             "plugin-nav",
             "search",
-            "store",
-            "topbar"
+            "store"
           ],
           "actions": [],
           "gate": [
@@ -1359,23 +1359,17 @@
           "kind": "page",
           "methods": [],
           "file": "apps/admin/app/(admin)/saldo/page.tsx",
-          "clients": [
-            "saldo-client.tsx"
-          ],
-          "data": [
-            "ledger"
-          ],
-          "actions": [
-            "ledger"
-          ],
+          "clients": [],
+          "data": [],
+          "actions": [],
           "gate": [],
           "clientGates": [],
-          "dynamic": true,
+          "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/seller-entity-links.test.ts"
+            "apps/admin/lib/admin-h1-floor.test.ts"
           ],
-          "whatItIs": "'Saldo (Riwayat)' (SOM-6a) — read-only historical ledger/payout view under Riwayat; new withdrawals are closed and buyer payments go directly to sellers."
+          "whatItIs": "Saldo removed 2026-12-20 (TokoΦ holds no seller money) — this route only redirects to /keuangan."
         },
         {
           "url": "/tema/[id]",
@@ -2252,32 +2246,6 @@
           "whatItIs": "'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only."
         },
         {
-          "url": "/pencairan",
-          "kind": "page",
-          "methods": [],
-          "file": "apps/super-admin/app/(platform)/pencairan/page.tsx",
-          "clients": [
-            "pencairan-client.tsx",
-            "refund-queue.tsx"
-          ],
-          "data": [
-            "data"
-          ],
-          "actions": [
-            "actions"
-          ],
-          "gate": [
-            "route:/pencairan"
-          ],
-          "clientGates": [],
-          "dynamic": true,
-          "ownerDb": false,
-          "tests": [
-            "apps/super-admin/lib/route-roles.test.ts"
-          ],
-          "whatItIs": "'Pencairan' (Riwayat, SOM-6a) — read-only payout policy & historical payout/refund queue; new payout requests and refunds are closed while terminal CAS settlement (`diproses → selesai/gagal`) stays open for existing rows."
-        },
-        {
           "url": "/pengaturan",
           "kind": "page",
           "methods": [],
@@ -2393,7 +2361,6 @@
           "methods": [],
           "file": "apps/super-admin/app/(platform)/toko/[id]/page.tsx",
           "clients": [
-            "saldo-section.tsx",
             "store-detail.tsx"
           ],
           "data": [
@@ -4262,19 +4229,6 @@
         ]
       },
       {
-        "module": "ledger.ts",
-        "exports": [
-          "getBalance",
-          "getExportRows",
-          "getInvoiceDetail",
-          "getLedgerCounts",
-          "getMovements",
-          "getPayoutContext",
-          "getPayouts",
-          "getPendingFunds"
-        ]
-      },
-      {
         "module": "manual-order.ts",
         "exports": [
           "getSellableVariants"
@@ -4435,12 +4389,6 @@
         ]
       },
       {
-        "module": "topbar.ts",
-        "exports": [
-          "getTopbarData"
-        ]
-      },
-      {
         "module": "tracking.ts",
         "exports": [
           "emptyEngineSummary",
@@ -4583,15 +4531,6 @@
         "exports": [
           "deleteLanding",
           "saveLanding"
-        ]
-      },
-      {
-        "module": "ledger.ts",
-        "exports": [
-          "fetchExportRows",
-          "fetchInvoiceDetail",
-          "requestPayout",
-          "saveBankAccount"
         ]
       },
       {
@@ -4746,6 +4685,7 @@
         "exports": [
           "getBankAccount",
           "getBankTransferDashboardNotice",
+          "saveBankAccount",
           "setManualTransferEnabled"
         ]
       },
@@ -4906,14 +4846,8 @@
           "impersonateStore",
           "invitePlatformAdmin",
           "liftSuspension",
-          "markPayoutPaid",
-          "markRefundPaid",
           "markTicketSeenAdmin",
-          "processPayout",
-          "processRefund",
           "reconcileMengantarBooking",
-          "rejectPayout",
-          "rejectRefund",
           "removeStoreUser",
           "replyTicketAdmin",
           "resetOwnerPassword",
@@ -4928,7 +4862,6 @@
           "saveMengantarShareRule",
           "saveMengantarWebhookSecret",
           "savePaymentChannels",
-          "savePayoutPolicy",
           "savePlatformCod",
           "saveProviderCredentials",
           "sendPaymentReminder",
@@ -4987,8 +4920,6 @@
       {
         "module": "data.ts",
         "exports": [
-          "MOVEMENTS_PER_PAGE",
-          "PAYOUT_POLICY_DEFAULT",
           "getActivity",
           "getActivityLog",
           "getConversion",
@@ -5000,34 +4931,24 @@
           "getOpenTicketCount",
           "getPaymentChannels",
           "getPaymentGateways",
-          "getPayoutPolicy",
-          "getPayoutSummary",
-          "getPayouts",
           "getPendingApprovals",
           "getPlatform",
           "getPlatformAdmins",
           "getPlatformCod",
           "getPlatformFinance",
-          "getPlatformFloat",
           "getProviderStatus",
-          "getRefundSummary",
-          "getRefunds",
           "getRevenueSeries",
           "getRiskQueue",
           "getServerMetrics",
           "getStatusDistribution",
           "getStoreActivity",
-          "getStoreBalance",
           "getStoreBilling",
           "getStoreBillingIfUncomped",
           "getStoreById",
           "getStoreComp",
           "getStoreInvoices",
-          "getStoreMoneySignals",
-          "getStoreMovements",
           "getStoreMrr",
           "getStoreOptions",
-          "getStorePayouts",
           "getStoreUsers",
           "getStores",
           "getSubscriptionStats",
@@ -5107,12 +5028,6 @@
         ]
       },
       {
-        "module": "payout-transition.ts",
-        "exports": [
-          "markPayoutPaidInTxn"
-        ]
-      },
-      {
         "module": "platform-auth.ts",
         "exports": [
           "PLATFORM_COOKIE",
@@ -5148,14 +5063,6 @@
           "keyError",
           "saveCredentials",
           "testStoredKey"
-        ]
-      },
-      {
-        "module": "refund-transition.ts",
-        "exports": [
-          "markRefundPaidInTxn",
-          "processRefundInTxn",
-          "rejectRefundInTxn"
         ]
       },
       {

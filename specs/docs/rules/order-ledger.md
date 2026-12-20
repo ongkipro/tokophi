@@ -33,9 +33,9 @@
   `orders.financial_status` only, zero `ledger_entries` writes) and writes zero `refunds` rows on
   `batal`/`retur`; `requestPayoutInTenant` and `savePayoutPolicy` return closed errors;
   `createShipment` writes `sellerDebitIdr: 0` with zero `ledger_entries` debits. Historic rows in
-  `ledger_entries`, `payouts`, and `refunds` stay intact and readable under Seller `/saldo` and
-  Super Admin `/pencairan` (**Riwayat**), and terminal CAS transitions (`payout-transition.ts`,
-  `refund-transition.ts`) remain wired only to settle pre-existing open rows. Guarded by
+  `ledger_entries`, `payouts`, and `refunds` stay intact in the database. Since 2026-12-20
+  (SALDO-REMOVAL) no screen reads them: Seller `/saldo` redirects to `/keuangan`, Super Admin
+  `/pencairan` and the CAS transition modules were deleted (no open rows existed). Guarded by
   `apps/admin/lib/som-ledger-readonly.test.ts`.
 - **Historic double-credit indexes remain intact** (`ledger_one_sale_per_payment`, `ledger_one_sale_per_order`,
   `ledger_one_retur_per_order`). Historic balances remain DERIVED (`Σ amount_idr` by status); there

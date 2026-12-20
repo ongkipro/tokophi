@@ -4,9 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Menu, Sun, Moon, ChevronDown, Check, ExternalLink, LogOut, User, CreditCard, ShieldCheck, Wallet, Store } from "lucide-react";
+import { Menu, Sun, Moon, ChevronDown, Check, ExternalLink, LogOut, User, CreditCard, ShieldCheck, Store } from "lucide-react";
 import type { SearchItem } from "@/lib/data/search";
-import type { TopbarData } from "@/lib/data/topbar";
 import type { SubscriptionBadge } from "@/lib/subscription-badge";
 import { IDR, initials } from "@tokophi/lib/format";
 import { Button } from "@tokophi/ui/button";
@@ -36,13 +35,6 @@ import { ROLE_LABEL, type Role } from "@/lib/rbac-policy";
  */
 const HIT = "relative after:absolute after:-inset-1";
 
-/**
- * Riwayat saldo — the FROZEN ledger (SOM-6a, ADR 0023). Since 2026-12-01 no new order credits it:
- * Transfer Bank goes straight to the seller's bank, COD to their own Mengantar wallet, and payouts are
- * closed. So this chip is history, not money the seller can take: it says "Riwayat saldo", shows the
- * one historic figure, never "Dalam proses" (that pending money can no longer settle), and renders
- * only for a store that has ledger rows at all (the layout passes `balance` only then).
- */
 const SUB_DOT: Record<SubscriptionBadge["tone"], string> = {
   success: "bg-success", warning: "bg-warning", destructive: "bg-destructive", primary: "bg-primary",
 };
@@ -67,39 +59,11 @@ function SubscriptionChip({ sub }: { sub: SubscriptionBadge }) {
   );
 }
 
-function SaldoChip({ balance }: { balance: TopbarData["balance"] }) {
-  return (
-    // Was `hidden … sm:flex` — so below 640px a seller could not see their own money at all, on the
-    // device they actually run the shop from. Shows at every width now. The topbar cannot fit both this
-    // and the store name on a 360px phone, so the NAME gives way (see the store switcher): a seller
-    // knows which shop is theirs, and the name is still one tap away in this bar's dropdown and in the
-    // sidebar — the balance was nowhere.
-    <Button
-      variant="ghost"
-      nativeButton={false}
-      render={<Link href="/saldo" />}
-      className={`${HIT} flex shrink-0 gap-1.5 px-2 font-medium tabular-nums sm:gap-2`}
-      aria-label={`Riwayat saldo ${IDR(balance.available)} — buka riwayat saldo`}
-      title={`Riwayat saldo (sebelum 1 Des 2026): ${IDR(balance.available)}. Penjualan baru langsung masuk ke rekening atau akun Mengantar Anda.`}
-    >
-      <Wallet className="size-4 text-muted-foreground" />
-      {/* Below 360px the AMOUNT gives way, never the access: a real balance ("Rp214 jt", seeded
-          batiknusantara) is ~70px this bar does not have at 320px — it was the single overflow the
-          responsive audit flagged on all 24 seller routes. The chip stays (wallet icon → /saldo)
-          and the aria-label always carries the full amount, so nothing is hidden from a screen
-          reader or out of reach — the number itself is one tap away. NEVER truncate money instead:
-          a clipped "Rp214…" reads as a different balance. */}
-      <span className="text-sm max-[359px]:hidden">{IDR(balance.available, { compact: true })}</span>
-    </Button>
-  );
-}
-
 export function Topbar({
   user,
   storeName,
   storefrontHost,
   searchIndex = [],
-  balance,
   subscription,
   feed,
   navCounts,
@@ -111,7 +75,6 @@ export function Topbar({
   /** `<slug>.tokophi.id` — the store's public storefront origin (from the layout). */
   storefrontHost?: string;
   searchIndex?: SearchItem[];
-  balance?: TopbarData["balance"];
   /** The subscription chip (label, days left, tone), computed by the layout from the bill. */
   subscription?: SubscriptionBadge | null;
   /** The notification feed, read once by the layout; the bell re-reads it on a timer. */
@@ -190,11 +153,10 @@ export function Topbar({
               <span className="flex size-5 shrink-0 items-center justify-center rounded bg-primary/15 text-xs font-bold text-primary">
                 {store.name.slice(0, 2).toUpperCase()}
               </span>
-              {/* The name is the only thing in this row big enough to give up. It is `hidden` below
-                  `sm` because the balance chip now shows there instead (SaldoChip above) and the two
-                  cannot both fit a 360px phone: px-4 + Menu + switcher + Saldo + the right cluster.
-                  Money beats a name the seller already knows — and the name is still right here in this
-                  dropdown, and in the sidebar. The 2-letter badge keeps the store identifiable.
+              {/* The name is the only thing in this row big enough to give up: hidden below `sm`, where
+                  px-4 + Menu + switcher + the right cluster fill a 360px phone. It is still in this
+                  dropdown and in the sidebar, and the 2-letter badge keeps the store identifiable.
+                  (The Saldo chip that used to compete for this room was removed on 2026-12-20.)
                   `min-w-0` lets it truncate before it pushes, instead of pushing. */}
               <span className="hidden max-w-[140px] truncate sm:inline">{store.name}</span>
               {/* The chevron is decoration on a 320px phone — the 2-letter badge is already an
@@ -252,7 +214,6 @@ export function Topbar({
 
       <div className="ml-auto flex items-center gap-1">
         {subscription && <SubscriptionChip sub={subscription} />}
-        {balance?.hasHistory && <SaldoChip balance={balance} />}
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
         <ThemeToggle className="hidden sm:inline-flex" />
         {feed && currentStoreId && <NotificationCenter initial={feed} storeId={currentStoreId} />}

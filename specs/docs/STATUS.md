@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-20 17:05 UTC — SALDO-REMOVAL (branch `feat/saldo-cleanup`, not deployed yet):** TokoΦ holds no seller money (owner: "bukan kita yang mengelola saldo namun seller"), so the Saldo concept is gone from the UI. Seller: no Saldo menu, no topbar saldo chip, no "Riwayat saldo platform" on Keuangan; `/saldo` redirects to `/keuangan`. Super Admin: `/pencairan`, the per-store Saldo & Transaksi section, the "Saldo merchant" KPI, the payout/refund queue tiles and both platform-float widgets are deleted, along with every payout/refund action and transition module. Tables `ledger_entries` / `payouts` / `refunds` stay as history (no migration). Suite 348 files / 3,054 tests.
+>
 > **2026-12-20 16:30 UTC — SUPPORT-CENTER phase 1 (branch `feat/support-center`, not deployed yet):** Seller Bantuan ↔ Super Admin `/tiket` as one inbox across stores — categories, priority, assignee, unread per side, internal notes the Seller never sees (filtered in code; RLS cannot hide them). Migration `0142_support_center`. Attachments, SLA timers and canned replies are not built.
 >
 > **2026-12-20 15:40 UTC — DATE-RANGE-PICKER DEPLOYED (`319eada4`, PR #634, Coolify `qxmw7bdjcxsmowcckuwvtxjy`, finished 16:30 UTC; `ops/tokophi-probe.sh` exit 0):** one Ads-Manager-style date filter (`@tokophi/ui/admin/date-range-picker`) on Dashboard, Analitik, Saldo, Penghasilan, Bantuan and the Affiliate export; suite 349 files / 3,071 tests.
