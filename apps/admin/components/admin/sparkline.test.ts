@@ -37,7 +37,7 @@ describe("sparklinePath", () => {
   it("is reachable: on the 1st of a month, /analitik's 'Bulan Ini' resolves to ONE day", () => {
     // `analitik-client.tsx` builds its spark from `getSeries(days, range, hours).points`.
     const day = (date: string, sales: number): DayPoint =>
-      ({ date, ts: Date.parse(date), sales, orders: 1, visitors: 10 });
+      ({ date, ts: Date.parse(date), sales, orders: 1, uncollected: 0, visitors: 10 });
     const days = [day("2026-07-30", 100), day("2026-07-31", 100), day("2026-08-01", 250)];
     const spark = getSeries(days, "month").points.map((p) => p.sales);
     expect(spark).toHaveLength(1);

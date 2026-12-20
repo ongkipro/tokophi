@@ -451,6 +451,8 @@ async function handle(req: Request) {
     qty: number;
     handle: string;
     productId: string;
+    /** 0143: the variant's modal price at order time (HPP snapshot); null = no cost recorded. */
+    unitCost: number | null;
   }[] = [];
   // Flash sale (PROMO P3): productId → promo price for sales live RIGHT NOW. Applied below per line,
   // ONLY when it undercuts the variant's base price — the storefront advertised it, so the order must
@@ -490,6 +492,8 @@ async function handle(req: Request) {
         id: schema.productVariants.id,
         title: schema.productVariants.title,
         price: schema.productVariants.priceIdr,
+        // 0143: read from the SAME row that prices the line — the HPP snapshot is never a client value.
+        cost: schema.productVariants.costIdr,
         position: schema.productVariants.position,
       })
       .from(schema.productVariants)
@@ -587,6 +591,7 @@ async function handle(req: Request) {
       qty,
       handle: i.handle!,
       productId: prod.id, // per-product affiliate rate (F-A9)
+      unitCost: match.cost ?? null,
     });
   }
   // ── REFUSE A CART WHOSE PRICE MOVED ──────────────────────────────────────────────────────────
@@ -1110,6 +1115,7 @@ async function handle(req: Request) {
           qty: r.qty,
           priceIdr: r.price,
           totalIdr: r.price * r.qty,
+          unitCostIdr: r.unitCost,
         });
       }
 

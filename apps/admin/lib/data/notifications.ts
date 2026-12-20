@@ -5,6 +5,7 @@ import type { Notif, NotifFeed } from "@/lib/notif-feed";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import { getPendingAffiliateCount } from "./affiliates";
 import { getDashboardOrderCounts } from "./orders";
+import { unreadTicketCount } from "./support";
 
 // The Seller notification feed (2026-12-19). DERIVED, not stored: every row is read live from the
 // tables that own the fact, so the feed cannot disagree with the screens it links to.
@@ -48,8 +49,10 @@ export async function getNotificationFeed(): Promise<NotifFeed> {
         ) low
       `)) as unknown as { n: number }[];
       const [review] = (await db.execute(sql`select count(*)::int as "n" from reviews where status = 'menunggu'`)) as unknown as { n: number }[];
-      const [ticket] = (await db.execute(sql`select count(*)::int as "n" from support_tickets where status = 'answered'`)) as unknown as { n: number }[];
-      return { orders, stock: stock?.n ?? 0, review: review?.n ?? 0, ticket: ticket?.n ?? 0 };
+      // Unread platform replies (internal notes excluded) — not `status = 'answered'`, which stayed lit
+      // after the Seller had read the reply and would light for an internal note (0142).
+      const ticket = await unreadTicketCount(db);
+      return { orders, stock: stock?.n ?? 0, review: review?.n ?? 0, ticket };
     }),
   ]);
 
@@ -70,6 +73,6 @@ export async function getNotificationFeed(): Promise<NotifFeed> {
   task("stock", own.stock, `${num(own.stock)} produk stoknya menipis`, `Sisa ${LOW_STOCK_THRESHOLD} unit atau kurang`, "/produk/inventori");
   task("affiliate", affiliateWaiting, `${num(affiliateWaiting)} pendaftar affiliate menunggu`, "Terima atau tolak", "/affiliate");
   task("review", own.review, `${num(own.review)} ulasan perlu ditinjau`, "Menunggu moderasi", "/pelanggan/ulasan");
-  task("ticket", own.ticket, `${num(own.ticket)} tiket bantuan sudah dibalas`, "Baca balasan dari tim TokoΦ", "/bantuan");
+  task("ticket", own.ticket, `${num(own.ticket)} balasan tiket belum dibaca`, "Dari tim TokoΦ Support", "/bantuan");
   return { items };
 }

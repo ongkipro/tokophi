@@ -49,3 +49,8 @@ Attachments, canned replies, SLA timers, email notifications, help-article defle
 - Migration verified (`verify-migrations`, `verify-rls` green); journal, local and production counts equal after deploy.
 - DB tests: internal note invisible to the Seller (thread, list preview, notification count); unread flips per side; rank gates on assign; Seller reply reopens.
 - Browser proof at 390 and 1440 on both surfaces, console clean.
+
+## Shipped — phase 1 (2026-12-20)
+- Built as designed above; evidence in `BUILD-LOG.md` → "[2026-12-20 16:30 UTC] — SUPPORT-CENTER phase 1".
+- Done-when status: migration + `verify-migrations` ✓; `verify-rls` structural ✓; DB tests for the internal note (thread, list, bell, timeline) and per-side unread ✓; assign rank rule ✓ (pure `mayAssign` test); "Seller reply reopens" is covered by code review and the shared UPDATE, **not** by a dedicated test; browser proof 390/1440 on both surfaces ✓, console clean. Production counts are checked at deploy.
+- Not built: attachments (owner: "nanti saja"), SLA/first-response timers, canned replies, email notice on reply.

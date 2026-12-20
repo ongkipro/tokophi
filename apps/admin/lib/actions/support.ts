@@ -2,7 +2,9 @@
 import { schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { MESSAGE_MAX, SUBJECT_MAX, defaultPriority, isTicketCategory } from "@tokophi/lib/support";
 import { requireCapability } from "@/lib/rbac";
+import { getSession } from "@/lib/auth";
 import { withTenant } from "@/lib/tenant";
 
 // Merchant-side support writes. Gated by RBAC (`support:write`) and executed under the
@@ -14,13 +16,21 @@ import { withTenant } from "@/lib/tenant";
 // that is usually how it asks us to fix the very billing problem that suspended it.
 const SUPPORT = { allowSuspended: true } as const;
 
-export async function createTicket(subject: string, body: string): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const { storeId } = await requireCapability("support:write", SUPPORT);
+export async function createTicket(subject: string, body: string, category: string): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const { storeId, userId } = await requireCapability("support:write", SUPPORT);
   const s = subject.trim(), b = body.trim();
   if (!s || !b) return { ok: false, error: "Subjek & pesan wajib diisi." };
+  if (!isTicketCategory(category)) return { ok: false, error: "Pilih kategori masalahnya." };
+  if (s.length > SUBJECT_MAX) return { ok: false, error: `Subjek maksimal ${SUBJECT_MAX} karakter.` };
+  if (b.length > MESSAGE_MAX) return { ok: false, error: `Pesan maksimal ${MESSAGE_MAX} karakter.` };
+  const now = new Date();
   const id = await withTenant(storeId, async (db) => {
-    const [t] = await db.insert(schema.supportTickets).values({ storeId, subject: s, status: "open" }).returning();
-    await db.insert(schema.supportMessages).values({ ticketId: t.id, storeId, sender: "merchant", body: b });
+    const [t] = await db
+      .insert(schema.supportTickets)
+      // The Seller has read their own first message: `merchantSeenAt` starts now.
+      .values({ storeId, subject: s, status: "open", category, priority: defaultPriority(category), openedBy: userId, merchantSeenAt: now })
+      .returning({ id: schema.supportTickets.id });
+    await db.insert(schema.supportMessages).values({ ticketId: t.id, storeId, sender: "merchant", body: b, authorUserId: userId });
     return t.id;
   });
   revalidatePath("/bantuan");
@@ -28,15 +38,21 @@ export async function createTicket(subject: string, body: string): Promise<{ ok:
 }
 
 export async function replyTicket(ticketId: string, body: string): Promise<{ ok: boolean; error?: string }> {
-  const { storeId } = await requireCapability("support:write", SUPPORT);
+  const { storeId, userId } = await requireCapability("support:write", SUPPORT);
   const b = body.trim();
   if (!b) return { ok: false, error: "Pesan kosong." };
+  if (b.length > MESSAGE_MAX) return { ok: false, error: `Pesan maksimal ${MESSAGE_MAX} karakter.` };
   const ok = await withTenant(storeId, async (db) => {
     // RLS scopes this select to the session's store → a foreign ticket id yields no row.
     const [t] = await db.select({ id: schema.supportTickets.id }).from(schema.supportTickets).where(eq(schema.supportTickets.id, ticketId)).limit(1);
     if (!t) return false;
-    await db.insert(schema.supportMessages).values({ ticketId, storeId, sender: "merchant", body: b });
-    await db.update(schema.supportTickets).set({ status: "open", lastMessageAt: new Date() }).where(eq(schema.supportTickets.id, ticketId));
+    const now = new Date();
+    await db.insert(schema.supportMessages).values({ ticketId, storeId, sender: "merchant", body: b, authorUserId: userId });
+    // A Seller writing on a closed ticket reopens it: the conversation is live again.
+    await db
+      .update(schema.supportTickets)
+      .set({ status: "open", closedAt: null, lastMessageAt: now, merchantSeenAt: now })
+      .where(eq(schema.supportTickets.id, ticketId));
     return true;
   });
   if (!ok) return { ok: false, error: "Tiket tidak ditemukan." };
@@ -54,11 +70,25 @@ export async function closeTicket(ticketId: string): Promise<{ ok: boolean; erro
   const rows = await withTenant(storeId, (db) =>
     db
       .update(schema.supportTickets)
-      .set({ status: "closed" })
+      .set({ status: "closed", closedAt: new Date() })
       .where(eq(schema.supportTickets.id, ticketId))
       .returning({ id: schema.supportTickets.id }),
   );
   if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
   revalidatePath("/bantuan"); revalidatePath(`/bantuan/${ticketId}`);
   return { ok: true };
+}
+
+/** The Seller opened the thread: their side is read up to now. It changes nothing but the unread flag.
+ *  ⚠️ An operator looking in under impersonation is NOT the Seller reading it — stamping would hide a
+ *  reply the merchant never saw (and log an audit line per page view). It returns before the gate. */
+export async function markTicketSeen(ticketId: string): Promise<{ ok: boolean }> {
+  const session = await getSession();
+  if (!session || session.imp) return { ok: false };
+  const { storeId } = await requireCapability("support:write", SUPPORT);
+  const rows = await withTenant(storeId, (db) =>
+    db.update(schema.supportTickets).set({ merchantSeenAt: new Date() }).where(eq(schema.supportTickets.id, ticketId)).returning({ id: schema.supportTickets.id }),
+  );
+  if (rows.length) revalidatePath("/bantuan");
+  return { ok: rows.length > 0 };
 }

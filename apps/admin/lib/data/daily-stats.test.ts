@@ -38,7 +38,7 @@ const series = (endDate: string, n: number, per: (i: number) => Partial<DayPoint
   const end = Date.parse(`${endDate}T00:00:00Z`);
   return Array.from({ length: n }, (_, i) => {
     const date = new Date(end - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10);
-    return { date, ts: Date.parse(date), sales: 0, orders: 0, visitors: 0, ...per(i) };
+    return { date, ts: Date.parse(date), sales: 0, orders: 0, uncollected: 0, visitors: 0, ...per(i) };
   });
 };
 

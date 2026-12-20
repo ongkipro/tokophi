@@ -197,7 +197,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
           )}
 
           {/* REKENING — where a payout is SENT. Same single writer as Saldo → Rekening
-              (lib/actions/ledger saveBankAccount), so the two screens cannot drift apart about
+              (lib/actions/rekening saveBankAccount), so the two screens cannot drift apart about
               where a merchant's money goes. */}
           {section === "rekening" && (
             <div>

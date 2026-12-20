@@ -6,8 +6,8 @@ import { sql } from "drizzle-orm";
  * platform `refunds` rows from order paths. Buyer payments travel straight to the seller (direct
  * bank transfer, per-store payment plugin, or Mengantar COD).
  *
- * Historic `ledger_entries`, `payouts`, and `refunds` rows remain intact and readable on `/saldo`
- * and `/pencairan` (mode riwayat), and `npm run verify-ledger -w @tokophi/db` remains runnable on
+ * Historic `ledger_entries`, `payouts`, and `refunds` rows remain intact in the database (read-only history; the /saldo screens were removed 2026-12-20)
+ (Super Admin's /pencairan went at the same time), and `npm run verify-ledger -w @tokophi/db` remains runnable on
  * history. The retired writer helpers stay exported as read-only no-ops until SOM-6b deletes them.
  */
 export type Db = typeof rootDb;

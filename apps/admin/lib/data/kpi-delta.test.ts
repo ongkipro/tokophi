@@ -16,7 +16,7 @@ import type { FunnelDay } from "@/lib/data/funnel";
 // behind an em dash would be the same lie pointing the other way. The boundary is the DENOMINATOR.
 
 const day = (date: string, sales: number, orders = 0, visitors = 0): DayPoint => ({
-  date, ts: Date.parse(`${date}T00:00:00Z`), sales, orders, visitors,
+  date, ts: Date.parse(`${date}T00:00:00Z`), sales, orders, uncollected: 0, visitors,
 });
 
 /** 60 DENSE days ending 2026-03-01, every one of them empty — a brand-new store, like the seed's. */

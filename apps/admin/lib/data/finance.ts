@@ -1,7 +1,6 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
-import { getBalance, type Balance } from "@/lib/data/ledger";
 import { getBilling } from "@/lib/data/billing";
 import type { ChannelSlice } from "@/lib/data/dashboard";
 import type { BillingState } from "@tokophi/lib/billing";
@@ -12,14 +11,9 @@ import type { DaySpan } from "@tokophi/lib/date-range";
 // SHAPE OF THE MENU, and why these are separate pages rather than tabs:
 //   Keuangan     — "is my money healthy?"       (this file's summary)
 //   Penghasilan  — "what did I earn, and why is it not cash yet?"  (this file's periods)
-//   Saldo Saya   — "what can I withdraw right now?"   (/saldo — its OWN tabs live inside it)
 //   Tagihan      — "what do I pay TokoΦ?"             (/akun/langganan)
-// Shopee and Tokopedia both split Penghasilan from Saldo, and the split is real, not cosmetic:
-// earnings include money the platform is still holding; a balance is only what you can take today.
-//
-// `getBalance()` is REUSED, never re-derived. It is the one place the ledger is summed, and a second
-// copy of that arithmetic is a second version of the truth about someone's money — the same failure
-// composePickupAddress had when it existed twice, except this one is denominated in rupiah.
+// There is no "Saldo": since SOM-6a TokoΦ holds no seller money, and the frozen ledger's screens were
+// removed on 2026-12-20 (the tables stay, read-only history).
 //
 // Every number below is a real query. Nothing here is a placeholder: a finance screen that invents a
 // figure is worse than a finance screen that does not exist, because the merchant will believe it.
@@ -36,7 +30,6 @@ const bounds = (w: Window) =>
     : { from: sql`${w.from}::date`, to: sql`${w.to}::date` };
 
 export type FinanceSummary = {
-  balance: Balance;
   billing: BillingState | null;
   /** GROSS Hak Seller in the window over COLLECTED orders only (`financial_status = 'dibayar'`): goods,
    *  added PPN and — on Mengantar orders — the buyer-paid ongkir + COD fee, all of which land with the
@@ -103,13 +96,13 @@ const PREV_WIN = (days: number) => sql`
 // Seller earnings come from the central order_seller_entitlements view. New orders use the immutable
 // allocation and accepted shipping debits; legacy rows retain their historical expression.
 export async function getFinanceSummary(days: Period = 30): Promise<FinanceSummary> {
-  const [balance, billing, agg] = await Promise.all([getBalance(), getBilling(), withCurrentTenant((db) => financeSummaryRows(db, days))]);
-  return { balance, billing, ...agg };
+  const [billing, agg] = await Promise.all([getBilling(), withCurrentTenant((db) => financeSummaryRows(db, days))]);
+  return { billing, ...agg };
 }
 
 /** The summary query on an already-scoped connection — the seam `finance-collected.test.ts` drives
  *  against real Postgres under `tokophi_app`, exactly like `dailyStatsRows`. */
-export async function financeSummaryRows(db: Tx, days: Period): Promise<Omit<FinanceSummary, "balance" | "billing">> {
+export async function financeSummaryRows(db: Tx, days: Period): Promise<Omit<FinanceSummary, "billing">> {
   const [row] = (await db.execute(sql`
     select
       coalesce(sum(e.seller_entitlement_idr) filter (where ${WIN(days)} and ${COLLECTED}), 0)::bigint as "revenue",

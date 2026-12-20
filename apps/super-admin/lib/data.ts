@@ -353,52 +353,6 @@ export async function getCourierCostAbsorbed(conn: Pick<typeof db, "execute"> = 
   };
 }
 
-export type PlatformFloat = {
-  available: number; // withdrawable by merchants right now
-  pending: number; // not yet settled
-  payoutObligation: number; // payouts menunggu + diproses — transfers we still owe
-  payoutPendingCount: number;
-  // BUYERS' money we hold for cancelled prepaid orders (`refunds` menunggu + diproses, Task 8.31).
-  // A separate figure from the payout obligation on purpose: that one is owed to MERCHANTS out of
-  // their ledger balance; this one never entered any ledger — it is the buyer's, and the only record
-  // that we owe it is this table. Summing the two would hide which side of the counter is waiting.
-  refundObligation: number;
-  refundPendingCount: number;
-  storesWithBalance: number;
-};
-export async function getPlatformFloat(): Promise<PlatformFloat> {
-  const [led] = (await db.execute(sql`
-    select
-      coalesce(sum(amount_idr) filter (where status = 'available'), 0)::bigint as "available",
-      coalesce(sum(amount_idr) filter (where status = 'pending'), 0)::bigint   as "pending",
-      count(distinct store_id)::int                                            as "stores"
-    from ledger_entries
-    where store_id not in (select id from stores where is_demo) -- 8.27: demo money is not float
-  `)) as unknown as { available: string; pending: string; stores: number }[];
-  const [po] = (await db.execute(sql`
-    select
-      coalesce(sum(amount_idr) filter (where status in ('menunggu','diproses')), 0)::bigint as "owed",
-      count(*) filter (where status in ('menunggu','diproses'))::int                        as "cnt"
-    from payouts
-    where store_id not in (select id from stores where is_demo)
-  `)) as unknown as { owed: string; cnt: number }[];
-  const [rf] = (await db.execute(sql`
-    select
-      coalesce(sum(amount_idr) filter (where status in ('menunggu','diproses')), 0)::bigint as "owed",
-      count(*) filter (where status in ('menunggu','diproses'))::int                        as "cnt"
-    from refunds
-  `)) as unknown as { owed: string; cnt: number }[];
-  return {
-    available: Number(led?.available ?? 0),
-    pending: Number(led?.pending ?? 0),
-    payoutObligation: Number(po?.owed ?? 0),
-    payoutPendingCount: Number(po?.cnt ?? 0),
-    refundObligation: Number(rf?.owed ?? 0),
-    refundPendingCount: Number(rf?.cnt ?? 0),
-    storesWithBalance: Number(led?.stores ?? 0),
-  };
-}
-
 /**
  * Subscription revenue we actually COLLECTED, by month — real invoices, real payment dates.
  *
@@ -1115,200 +1069,134 @@ export async function getStoreActivity(storeId: string): Promise<PActivity[]> {
 }
 
 // ---- support tickets (platform view: all stores) ----
-export type PTicket = { id: string; subject: string; status: string; storeName: string; lastMessageAt: Date; minutesAgo: number };
-export async function getAllTickets(): Promise<PTicket[]> {
+//
+// ONE inbox over every store (SUPPORT-CENTER, 0142). Cross-tenant on purpose: super-admin runs on the
+// owner connection. Filters arrive from the URL and go into the SQL `where`, so a filtered tab is a
+// thing an operator can bookmark and hand over.
+//
+// Unread for the PLATFORM = a merchant message after `platform_seen_at`. Internal notes are written by
+// the platform, so they never make a ticket unread here either. Outer columns spelled `support_tickets.…`:
+// Drizzle may render an interpolated column unqualified, which inside the subquery binds to `m.*`.
+const PLATFORM_UNREAD = sql<boolean>`exists (
+  select 1 from support_messages m
+   where m.ticket_id = support_tickets.id
+     and m.sender = 'merchant'
+     and m.created_at > coalesce(support_tickets.platform_seen_at, '-infinity'::timestamptz)
+)`;
+
+export type TicketStatusKey = "open" | "answered" | "closed";
+export type TicketFilters = {
+  status?: TicketStatusKey;
+  q?: string;
+  category?: string;
+  priority?: string;
+  /** "saya" (the viewing operator) · "kosong" (unassigned) · an operator id */
+  assignee?: string;
+  /** WIB days the ticket was OPENED, both ends inclusive */
+  from?: string;
+  to?: string;
+};
+export type PTicket = {
+  id: string; subject: string; status: string; category: string; priority: string;
+  storeId: string; storeName: string; assigneeId: string | null; assigneeName: string | null;
+  unread: boolean; lastMessageAt: Date; createdAt: Date; minutesAgo: number;
+};
+export type TicketInbox = { rows: PTicket[]; counts: Record<TicketStatusKey | "semua", number>; capped: boolean };
+
+const INBOX_LIMIT = 300;
+
+export async function getTicketInbox(f: TicketFilters, viewerId: string): Promise<TicketInbox> {
+  const t = schema.supportTickets;
+  const opened = sql`(${t.createdAt} at time zone 'Asia/Jakarta')::date`;
+  const where: SQL[] = [];
+  if (f.q) where.push(sql`(${t.subject} ilike ${likeContains(f.q)} or ${schema.stores.name} ilike ${likeContains(f.q)} or ${schema.stores.slug} ilike ${likeContains(f.q)})`);
+  if (f.category) where.push(eq(t.category, f.category));
+  if (f.priority) where.push(eq(t.priority, f.priority));
+  if (f.assignee === "saya") where.push(eq(t.assigneeId, viewerId));
+  else if (f.assignee === "kosong") where.push(sql`${t.assigneeId} is null`);
+  else if (f.assignee) where.push(eq(t.assigneeId, f.assignee));
+  if (f.from) where.push(sql`${opened} >= ${f.from}::date`);
+  if (f.to) where.push(sql`${opened} <= ${f.to}::date`);
+  const base = where.length ? and(...where) : undefined;
+
+  // Tab counts honour every filter except the status itself — they answer "how many in each tab".
+  const countRows = await db
+    .select({ status: t.status, n: sql<number>`count(*)::int` })
+    .from(t)
+    .innerJoin(schema.stores, eq(schema.stores.id, t.storeId))
+    .where(base)
+    .groupBy(t.status);
+  const counts = { semua: 0, open: 0, answered: 0, closed: 0 } as TicketInbox["counts"];
+  for (const r of countRows) { counts[r.status as TicketStatusKey] = Number(r.n); counts.semua += Number(r.n); }
+
   const rows = await db
-    .select({ id: schema.supportTickets.id, subject: schema.supportTickets.subject, status: schema.supportTickets.status, storeName: schema.stores.name, lastMessageAt: schema.supportTickets.lastMessageAt })
-    .from(schema.supportTickets)
-    .innerJoin(schema.stores, eq(schema.stores.id, schema.supportTickets.storeId))
-    .orderBy(desc(schema.supportTickets.lastMessageAt));
-  return rows.map((r) => ({ ...r, minutesAgo: minutesBetween(r.lastMessageAt) }));
+    .select({
+      id: t.id, subject: t.subject, status: t.status, category: t.category, priority: t.priority,
+      storeId: t.storeId, storeName: schema.stores.name, assigneeId: t.assigneeId, assigneeName: sql<string | null>`coalesce(${schema.platformAdmins.name}, ${schema.platformAdmins.email})`,
+      unread: PLATFORM_UNREAD, lastMessageAt: t.lastMessageAt, createdAt: t.createdAt,
+    })
+    .from(t)
+    .innerJoin(schema.stores, eq(schema.stores.id, t.storeId))
+    .leftJoin(schema.platformAdmins, eq(schema.platformAdmins.id, t.assigneeId))
+    .where(f.status ? and(base, eq(t.status, f.status)) : base)
+    // Unread first, then the most urgent, then the newest activity.
+    .orderBy(desc(PLATFORM_UNREAD), sql`case ${t.priority} when 'mendesak' then 0 when 'tinggi' then 1 when 'normal' then 2 else 3 end`, desc(t.lastMessageAt))
+    .limit(INBOX_LIMIT + 1);
+  return {
+    rows: rows.slice(0, INBOX_LIMIT).map((r) => ({ ...r, unread: Boolean(r.unread), minutesAgo: minutesBetween(r.lastMessageAt) })),
+    counts,
+    capped: rows.length > INBOX_LIMIT,
+  };
 }
 
-export type PTicketDetail = { id: string; subject: string; status: string; storeName: string; storeId: string; messages: { id: string; sender: string; body: string; createdAt: Date }[] };
+export type PTicketMessage = { id: string; sender: string; body: string; internal: boolean; authorName: string | null; createdAt: Date };
+export type PTicketDetail = {
+  id: string; subject: string; status: string; category: string; priority: string;
+  storeId: string; storeName: string; storeSlug: string; assigneeId: string | null;
+  createdAt: Date; closedAt: Date | null;
+  billing: BillingState | null;
+  /** Other tickets of the same store that are not closed — context for the reply. */
+  otherOpen: { id: string; subject: string; status: string }[];
+  messages: PTicketMessage[];
+};
 export async function getTicketAdmin(id: string): Promise<PTicketDetail | null> {
-  const [t] = await db
-    .select({ id: schema.supportTickets.id, subject: schema.supportTickets.subject, status: schema.supportTickets.status, storeId: schema.supportTickets.storeId, storeName: schema.stores.name })
-    .from(schema.supportTickets)
-    .innerJoin(schema.stores, eq(schema.stores.id, schema.supportTickets.storeId))
-    .where(eq(schema.supportTickets.id, id))
+  const t = schema.supportTickets;
+  const [row] = await db
+    .select({
+      id: t.id, subject: t.subject, status: t.status, category: t.category, priority: t.priority,
+      storeId: t.storeId, storeName: schema.stores.name, storeSlug: schema.stores.slug, assigneeId: t.assigneeId,
+      createdAt: t.createdAt, closedAt: t.closedAt,
+    })
+    .from(t)
+    .innerJoin(schema.stores, eq(schema.stores.id, t.storeId))
+    .where(eq(t.id, id))
     .limit(1);
-  if (!t) return null;
-  const messages = await db
-    .select({ id: schema.supportMessages.id, sender: schema.supportMessages.sender, body: schema.supportMessages.body, createdAt: schema.supportMessages.createdAt })
-    .from(schema.supportMessages).where(eq(schema.supportMessages.ticketId, id)).orderBy(asc(schema.supportMessages.createdAt));
-  return { id: t.id, subject: t.subject, status: t.status, storeName: t.storeName, storeId: t.storeId, messages };
+  if (!row) return null;
+  const [messages, billing, otherOpen] = await Promise.all([
+    db
+      .select({
+        id: schema.supportMessages.id, sender: schema.supportMessages.sender, body: schema.supportMessages.body,
+        internal: schema.supportMessages.internal, createdAt: schema.supportMessages.createdAt,
+        authorName: sql<string | null>`coalesce(${schema.platformAdmins.name}, ${schema.platformAdmins.email})`,
+      })
+      .from(schema.supportMessages)
+      .leftJoin(schema.platformAdmins, eq(schema.platformAdmins.id, schema.supportMessages.authorAdminId))
+      .where(eq(schema.supportMessages.ticketId, id))
+      .orderBy(asc(schema.supportMessages.createdAt)),
+    getStoreBilling(row.storeId),
+    db
+      .select({ id: t.id, subject: t.subject, status: t.status })
+      .from(t)
+      .where(and(eq(t.storeId, row.storeId), sql`${t.id} <> ${id}`, sql`${t.status} <> 'closed'`))
+      .orderBy(desc(t.lastMessageAt))
+      .limit(5),
+  ]);
+  return { ...row, billing, otherOpen, messages };
 }
+/** Tickets waiting on the platform: not closed and the merchant spoke last (status `open`). */
 export async function getOpenTicketCount(): Promise<number> {
   const [row] = await db.select({ c: sql<number>`count(*)` }).from(schema.supportTickets).where(eq(schema.supportTickets.status, "open"));
   return Number(row?.c ?? 0);
-}
-
-// ---- pencairan (payouts — platform side) ----
-//
-// A merchant requests a payout from /saldo; nobody but us can approve it. This is the operator's
-// queue. Cross-tenant on purpose: super-admin runs on the owner connection (the deliberate RLS
-// exception), so it sees every store's requests in one list.
-export type PayoutStatus = "menunggu" | "diproses" | "selesai" | "gagal";
-export type PayoutRow = {
-  id: string;
-  storeId: string;
-  storeName: string;
-  amount: number;
-  status: PayoutStatus;
-  bankName: string | null;
-  bankAccount: string | null;
-  bankHolder: string | null;
-  note: string | null;
-  requestedAt: Date;
-  paidAt: Date | null;
-  minutesAgo: number;
-};
-
-// Sorted the way an operator actually works the queue: everything still OPEN first (menunggu, then
-// diproses), newest first inside each bucket; settled rows (selesai/gagal) sink to the bottom.
-const PAYOUT_RANK = sql<number>`case ${schema.payouts.status}
-  when 'menunggu' then 0 when 'diproses' then 1 when 'selesai' then 2 else 3 end`;
-
-export async function getPayouts(): Promise<PayoutRow[]> {
-  const rows = await db
-    .select({
-      id: schema.payouts.id,
-      storeId: schema.payouts.storeId,
-      storeName: schema.stores.name,
-      amount: schema.payouts.amountIdr,
-      status: schema.payouts.status,
-      bankName: schema.payouts.bankName,
-      bankAccount: schema.payouts.bankAccount,
-      bankHolder: schema.payouts.bankHolder,
-      note: schema.payouts.note,
-      requestedAt: schema.payouts.requestedAt,
-      paidAt: schema.payouts.paidAt,
-    })
-    .from(schema.payouts)
-    .innerJoin(schema.stores, eq(schema.stores.id, schema.payouts.storeId))
-    .orderBy(asc(PAYOUT_RANK), desc(schema.payouts.requestedAt));
-  // requestedAt is real-clock (a merchant just clicked), so "N menit lalu" is measured from NOW —
-  // not from the seed's TODAY anchor, which would read as negative for anything requested today.
-  const now = Date.now();
-  return rows.map((r) => ({
-    ...r,
-    minutesAgo: Math.max(0, Math.round((now - r.requestedAt.getTime()) / 60_000)),
-  }));
-}
-
-export type PayoutSummary = {
-  pendingCount: number; // menunggu — waiting for an operator to pick it up
-  pendingAmount: number;
-  processingCount: number; // diproses — transfer initiated
-  processingAmount: number;
-  paidCount: number; // selesai — money left
-  paidAmount: number;
-};
-export async function getPayoutSummary(): Promise<PayoutSummary> {
-  const rows = await db
-    .select({ status: schema.payouts.status, amount: schema.payouts.amountIdr })
-    .from(schema.payouts);
-  const s: PayoutSummary = { pendingCount: 0, pendingAmount: 0, processingCount: 0, processingAmount: 0, paidCount: 0, paidAmount: 0 };
-  for (const r of rows) {
-    if (r.status === "menunggu") { s.pendingCount++; s.pendingAmount += r.amount; }
-    else if (r.status === "diproses") { s.processingCount++; s.processingAmount += r.amount; }
-    else if (r.status === "selesai") { s.paidCount++; s.paidAmount += r.amount; }
-  }
-  return s;
-}
-
-// ── Refunds — the buyer's money on a cancelled prepaid order (Task 8.31) ───────────────────────────
-// Written ONLY by `applyOrderStatusChange` (apps/admin/lib/order-status.ts) when an order carrying a
-// `berhasil` non-COD payment moves to batal/retur; settled by hand from /pencairan. Same operator
-// queue shape as payouts: open first, newest first inside each bucket, settled rows sink.
-export type RefundStatus = "menunggu" | "diproses" | "selesai" | "gagal";
-export type RefundRow = {
-  id: string;
-  storeId: string;
-  storeName: string;
-  orderId: string;
-  orderNumber: string;
-  buyerName: string | null;
-  buyerPhone: string | null;
-  method: string; // payments.method — which rail the money came in on (where it goes back)
-  amount: number;
-  status: RefundStatus;
-  reason: string | null; // why the obligation exists (cancellation / return reason)
-  note: string | null; // transfer reference on selesai, refusal reason on gagal
-  requestedAt: Date;
-  paidAt: Date | null;
-  minutesAgo: number;
-};
-
-const REFUND_RANK = sql<number>`case ${schema.refunds.status}
-  when 'menunggu' then 0 when 'diproses' then 1 when 'selesai' then 2 else 3 end`;
-
-export async function getRefunds(): Promise<RefundRow[]> {
-  const rows = await db
-    .select({
-      id: schema.refunds.id,
-      storeId: schema.refunds.storeId,
-      storeName: schema.stores.name,
-      orderId: schema.refunds.orderId,
-      orderNumber: schema.orders.number,
-      // The order's SNAPSHOT (0042) — who this money goes back to, as they were at purchase.
-      buyerName: schema.orders.shipRecipient,
-      buyerPhone: schema.orders.shipPhone,
-      method: schema.payments.method,
-      amount: schema.refunds.amountIdr,
-      status: schema.refunds.status,
-      reason: schema.refunds.reason,
-      note: schema.refunds.note,
-      requestedAt: schema.refunds.requestedAt,
-      paidAt: schema.refunds.paidAt,
-    })
-    .from(schema.refunds)
-    .innerJoin(schema.stores, eq(schema.stores.id, schema.refunds.storeId))
-    .innerJoin(schema.orders, eq(schema.orders.id, schema.refunds.orderId))
-    .innerJoin(schema.payments, eq(schema.payments.id, schema.refunds.paymentId))
-    .orderBy(asc(REFUND_RANK), desc(schema.refunds.requestedAt));
-  const now = Date.now();
-  return rows.map((r) => ({
-    ...r,
-    minutesAgo: Math.max(0, Math.round((now - r.requestedAt.getTime()) / 60_000)),
-  }));
-}
-
-export type RefundSummary = {
-  pendingCount: number;
-  pendingAmount: number;
-  processingCount: number;
-  processingAmount: number;
-  paidCount: number;
-  paidAmount: number;
-};
-export async function getRefundSummary(): Promise<RefundSummary> {
-  const rows = await db.select({ status: schema.refunds.status, amount: schema.refunds.amountIdr }).from(schema.refunds);
-  const s: RefundSummary = { pendingCount: 0, pendingAmount: 0, processingCount: 0, processingAmount: 0, paidCount: 0, paidAmount: 0 };
-  for (const r of rows) {
-    if (r.status === "menunggu") { s.pendingCount++; s.pendingAmount += r.amount; }
-    else if (r.status === "diproses") { s.processingCount++; s.processingAmount += r.amount; }
-    else if (r.status === "selesai") { s.paidCount++; s.paidAmount += r.amount; }
-  }
-  return s;
-}
-
-// platform_payout is a single-row table that may not have been seeded — fall back to the schema
-// defaults rather than showing the operator an empty policy card.
-// `platform_payout.auto_approve` is intentionally NOT here: nothing writes it (savePayoutPolicy takes
-// only releaseOn + minPayoutIdr) and nothing renders it, so surfacing it was a dead read. Column kept
-// (dropping is a destructive migration); this type just stops pretending it's live.
-export type PayoutPolicy = { releaseOn: "selesai" | "dikirim"; minPayoutIdr: number };
-export const PAYOUT_POLICY_DEFAULT: PayoutPolicy = { releaseOn: "selesai", minPayoutIdr: 50_000 };
-
-export async function getPayoutPolicy(): Promise<PayoutPolicy> {
-  const [row] = await db.select().from(schema.platformPayout).limit(1);
-  if (!row) return PAYOUT_POLICY_DEFAULT;
-  return {
-    releaseOn: row.releaseOn === "dikirim" ? "dikirim" : "selesai",
-    minPayoutIdr: row.minPayoutIdr,
-  };
 }
 
 // The store's comped/VIP state + reason (for the detail control card).
@@ -1326,236 +1214,4 @@ export async function getStoreComp(storeId: string): Promise<{ comped: boolean; 
     .where(eq(schema.stores.id, storeId))
     .limit(1);
   return { comped: s?.comped ?? false, reason: s?.reason ?? null };
-}
-
-// ---- saldo & transaksi (per store — the platform's window into ONE merchant's money) ----
-//
-// The merchant reads the same book from /saldo (apps/admin/lib/data/ledger.ts) through RLS; we read
-// it cross-tenant on the owner connection with an explicit `store_id = $id`. The FORMULAS are
-// deliberately identical, character for character — the platform and the merchant must never
-// disagree about the merchant's money, and the only way to guarantee that is to derive both sides
-// from the same ledger with the same arithmetic instead of storing a balance anywhere.
-//
-//   tersedia (available) = Σ amount WHERE status = 'available'
-//   dalam proses (pending) = Σ amount WHERE status = 'pending'
-//   sudah dicairkan       = −Σ amount WHERE kind = 'payout'
-//   ditarik oleh retur    = −Σ amount WHERE kind = 'retur'
-export type StoreBalance = {
-  available: number;
-  pending: number;
-  withdrawn: number;
-  returned: number;
-};
-
-export async function getStoreBalance(storeId: string): Promise<StoreBalance> {
-  const rows = (await db.execute(sql`
-    select
-      coalesce(sum(amount_idr) filter (where status = 'available'), 0)::bigint as "available",
-      coalesce(sum(amount_idr) filter (where status = 'pending'), 0)::bigint   as "pending",
-      coalesce(-sum(amount_idr) filter (where kind = 'payout'), 0)::bigint     as "withdrawn",
-      coalesce(-sum(amount_idr) filter (where kind = 'retur'), 0)::bigint      as "returned"
-    from ledger_entries
-    where store_id = ${storeId}
-  `)) as unknown as Record<keyof StoreBalance, string | number>[];
-  const r = rows[0];
-  return {
-    available: Number(r?.available ?? 0),
-    pending: Number(r?.pending ?? 0),
-    withdrawn: Number(r?.withdrawn ?? 0),
-    returned: Number(r?.returned ?? 0),
-  };
-}
-
-// Ledger movements for one store, newest first. A busy store has thousands of rows, so this is
-// paginated in SQL (limit/offset) — never "fetch all and slice in the browser".
-export type StoreMovement = {
-  id: string;
-  kind: string; // sale | retur | payout | adjustment
-  status: string; // pending | available
-  amount: number; // SIGNED
-  note: string | null;
-  createdAt: Date;
-  orderId: string | null;
-  orderNumber: string | null;
-};
-export const MOVEMENTS_PER_PAGE = 25;
-
-export async function getStoreMovements(
-  storeId: string,
-  page = 1,
-  perPage = MOVEMENTS_PER_PAGE,
-): Promise<{ rows: StoreMovement[]; total: number; page: number; pages: number; perPage: number }> {
-  const [countRow] = (await db.execute(sql`
-    select count(*)::int as "total" from ledger_entries where store_id = ${storeId}
-  `)) as unknown as { total: number }[];
-  const total = Number(countRow?.total ?? 0);
-  const pages = Math.max(1, Math.ceil(total / perPage));
-  const p = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
-  const rows = (await db.execute(sql`
-    select l.id, l.kind::text as "kind", l.status::text as "status", l.amount_idr as "amount",
-           l.note, l.created_at as "createdAt", l.order_id as "orderId", o.number as "orderNumber"
-    from ledger_entries l
-    left join orders o on o.id = l.order_id
-    where l.store_id = ${storeId}
-    order by l.created_at desc, l.id desc
-    limit ${perPage} offset ${(p - 1) * perPage}
-  `)) as unknown as StoreMovement[];
-  return {
-    rows: rows.map((r) => ({ ...r, amount: Number(r.amount), createdAt: new Date(r.createdAt) })),
-    total,
-    page: p,
-    pages,
-    perPage,
-  };
-}
-
-// This store's withdrawal history. (The cross-store queue lives in /pencairan — this is the
-// per-store slice, so an operator looking at one merchant does not have to go filter that list.)
-export type StorePayout = {
-  id: string;
-  amount: number;
-  status: PayoutStatus;
-  bankName: string | null;
-  bankAccount: string | null;
-  bankHolder: string | null;
-  note: string | null;
-  requestedAt: Date;
-  paidAt: Date | null;
-};
-
-export async function getStorePayouts(storeId: string): Promise<StorePayout[]> {
-  return db
-    .select({
-      id: schema.payouts.id,
-      amount: schema.payouts.amountIdr,
-      status: schema.payouts.status,
-      bankName: schema.payouts.bankName,
-      bankAccount: schema.payouts.bankAccount,
-      bankHolder: schema.payouts.bankHolder,
-      note: schema.payouts.note,
-      requestedAt: schema.payouts.requestedAt,
-      paidAt: schema.payouts.paidAt,
-    })
-    .from(schema.payouts)
-    .where(eq(schema.payouts.storeId, storeId))
-    .orderBy(desc(schema.payouts.requestedAt));
-}
-
-/**
- * Monitoring signals — the point of showing a merchant's money to the PLATFORM.
- *
- * Every field below is computed from real rows. There is no "risk score": a weighted number nobody
- * can trace back to a fact is worse than no number, because an operator will act on it. What an
- * operator gets instead is four things they can check, each with the query behind it:
- *
- *  1. `neverWithdrawn` + `idleDays` — a store sitting on a withdrawable balance it has never taken.
- *     Either the merchant is stuck (bank details, min-payout, they cannot find the button) or the
- *     account is dormant and the platform is holding money it will eventually be asked for. Both
- *     are worth a call. Derived from payouts(status='selesai') = 0 while available ≥ min payout.
- *  2. `returRate` vs `platformReturRate` — retur ÷ (dikirim + selesai + retur) over the last 90
- *     days, next to the SAME ratio across all stores. A rate is meaningless alone; a rate against
- *     the platform baseline is a comparison an operator can act on.
- *  3. `returLast30` vs `returPrev30` — money clawed back by returns in the last 30 days against the
- *     30 before it. This is the spike detector, and it is stated as two amounts, not a verdict.
- *  4. `failedPayouts` — rejected withdrawals. Each one was refused by a human for a reason (wrong
- *     account holder, failed verification); a store collecting them deserves a look.
- *
- * Also carried: `cancelRate` (batal ÷ all orders, 90d) — the seed has no returns yet, and a
- * merchant cancelling a tenth of their own orders is the same class of problem.
- */
-export type StoreMoneySignals = {
-  neverWithdrawn: boolean;
-  idleDays: number | null; // age of the OLDEST available (unwithdrawn) sale entry
-  lastPaidAt: Date | null;
-  openPayouts: number; // menunggu + diproses — money already deducted, awaiting us
-  failedPayouts: number;
-  returOrders: number;
-  shippedOrders: number; // dikirim + selesai + retur — the denominator that can actually be returned
-  cancelledOrders: number;
-  totalOrders: number;
-  returRate: number; // 0..1, last 90d
-  cancelRate: number; // 0..1, last 90d
-  platformReturRate: number; // same window, all stores — the baseline
-  returLast30: number; // IDR clawed back (positive)
-  returPrev30: number;
-  returCountLast30: number;
-  minPayout: number;
-};
-
-export async function getStoreMoneySignals(storeId: string): Promise<StoreMoneySignals> {
-  // Windows run back from the REAL clock (as does every other relative figure in this file), and are
-  // passed as ISO text with an explicit cast — the raw-SQL driver binds parameters as text.
-  const now = Date.now();
-  const since90 = new Date(now - 90 * 86_400_000).toISOString();
-  const since30 = new Date(now - 30 * 86_400_000).toISOString();
-  const since60 = new Date(now - 60 * 86_400_000).toISOString();
-
-  const [payoutRow] = (await db.execute(sql`
-    select
-      count(*) filter (where status = 'selesai')::int                as "done",
-      count(*) filter (where status = 'gagal')::int                  as "failed",
-      count(*) filter (where status in ('menunggu','diproses'))::int as "open",
-      max(paid_at) filter (where status = 'selesai')                 as "lastPaidAt"
-    from payouts where store_id = ${storeId}
-  `)) as unknown as { done: number; failed: number; open: number; lastPaidAt: string | null }[];
-
-  // The oldest still-available sale entry: how long this store's money has been sitting withdrawable.
-  const [idleRow] = (await db.execute(sql`
-    select min(created_at) as "oldest"
-    from ledger_entries
-    where store_id = ${storeId} and status = 'available' and kind = 'sale'
-  `)) as unknown as { oldest: string | null }[];
-
-  const [orderRow] = (await db.execute(sql`
-    select
-      count(*) filter (where status = 'retur')::int                            as "retur",
-      count(*) filter (where status = 'batal')::int                            as "batal",
-      count(*) filter (where status in ('dikirim','selesai','retur'))::int     as "shipped",
-      count(*)::int                                                            as "total"
-    from orders
-    where store_id = ${storeId} and placed_at >= ${since90}::timestamptz
-  `)) as unknown as { retur: number; batal: number; shipped: number; total: number }[];
-
-  const [baselineRow] = (await db.execute(sql`
-    select
-      count(*) filter (where status = 'retur')::int                        as "retur",
-      count(*) filter (where status in ('dikirim','selesai','retur'))::int as "shipped"
-    from orders
-    where placed_at >= ${since90}::timestamptz
-  `)) as unknown as { retur: number; shipped: number }[];
-
-  const [returRow] = (await db.execute(sql`
-    select
-      coalesce(-sum(amount_idr) filter (where created_at >= ${since30}::timestamptz), 0)::bigint                              as "last30",
-      coalesce(-sum(amount_idr) filter (where created_at >= ${since60}::timestamptz and created_at < ${since30}::timestamptz), 0)::bigint  as "prev30",
-      count(*) filter (where created_at >= ${since30}::timestamptz)::int                                                      as "countLast30"
-    from ledger_entries
-    where store_id = ${storeId} and kind = 'retur'
-  `)) as unknown as { last30: string; prev30: string; countLast30: number }[];
-
-  const policy = await getPayoutPolicy();
-  const balance = await getStoreBalance(storeId);
-  const done = Number(payoutRow?.done ?? 0);
-  const oldest = idleRow?.oldest ? new Date(idleRow.oldest) : null;
-  const shipped = Number(orderRow?.shipped ?? 0);
-  const baseShipped = Number(baselineRow?.shipped ?? 0);
-
-  return {
-    neverWithdrawn: done === 0 && balance.available >= policy.minPayoutIdr,
-    idleDays: oldest ? Math.max(0, daysBetween(oldest)) : null,
-    lastPaidAt: payoutRow?.lastPaidAt ? new Date(payoutRow.lastPaidAt) : null,
-    openPayouts: Number(payoutRow?.open ?? 0),
-    failedPayouts: Number(payoutRow?.failed ?? 0),
-    returOrders: Number(orderRow?.retur ?? 0),
-    shippedOrders: shipped,
-    cancelledOrders: Number(orderRow?.batal ?? 0),
-    totalOrders: Number(orderRow?.total ?? 0),
-    returRate: shipped > 0 ? Number(orderRow?.retur ?? 0) / shipped : 0,
-    cancelRate: Number(orderRow?.total ?? 0) > 0 ? Number(orderRow?.batal ?? 0) / Number(orderRow.total) : 0,
-    platformReturRate: baseShipped > 0 ? Number(baselineRow?.retur ?? 0) / baseShipped : 0,
-    returLast30: Number(returRow?.last30 ?? 0),
-    returPrev30: Number(returRow?.prev30 ?? 0),
-    returCountLast30: Number(returRow?.countLast30 ?? 0),
-    minPayout: policy.minPayoutIdr,
-  };
 }

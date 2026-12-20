@@ -9,7 +9,6 @@ import { PermissionsProvider } from "@/components/admin/permissions";
 import { StoreProvider } from "@/components/admin/store-context";
 import { getBilling } from "@/lib/data/billing";
 import { subscriptionBadge } from "@/lib/subscription-badge";
-import { getTopbarData } from "@/lib/data/topbar";
 import { getNotificationFeed } from "@/lib/data/notifications";
 import { getPerluDikirimCount } from "@/lib/data/orders";
 import { getPendingAffiliateCount } from "@/lib/data/affiliates";
@@ -39,13 +38,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Memberships feed the topbar's store switcher — EVERY live `store_users` row of this user, in
   // the selection-contract order (Task 5.9). An impersonated session lists only the granted store,
   // because the operator's membership row is the merchant's, not their own.
-  const [storeName, storeSlug, searchIndex, bill, topbar, perluDikirim, affiliateMenunggu, memberships, pluginNav, notifFeed] = session
+  const [storeName, storeSlug, searchIndex, bill, perluDikirim, affiliateMenunggu, memberships, pluginNav, notifFeed] = session
     ? await Promise.all([
         getStoreName(session.storeId),
         getStoreSlug(session.storeId),
         getSearchIndex(),
         getBilling(),
-        getTopbarData(),
         getPerluDikirimCount(),
         getPendingAffiliateCount(),
         listMemberships(session.userId),
@@ -54,7 +52,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         // A failed feed read costs the bell its rows, never the panel.
         getNotificationFeed().catch(() => ({ items: [] })),
       ])
-    : [null, null, [], null, null, 0, 0, [], [], { items: [] }];
+    : [null, null, [], null, 0, 0, [], [], { items: [] }];
   const navCounts = { perluDikirim: perluDikirim ?? 0, affiliateMenunggu: affiliateMenunggu ?? 0 };
   // The store's public storefront origin for "Kunjungi storefront" (same helper as the Domain card).
   const storefrontHost = storeSlug ? systemDomainFor(storeSlug) : "";
@@ -121,7 +119,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               storeName={storeName ?? undefined}
               storefrontHost={storefrontHost}
               searchIndex={searchIndex}
-              balance={topbar?.balance}
               subscription={subscriptionBadge(bill)}
               feed={notifFeed}
               navCounts={navCounts}

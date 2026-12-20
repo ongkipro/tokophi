@@ -4,8 +4,8 @@ import { createSubscriptionInvoice } from "@tokophi/db/subscription-invoice";
 import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { platformGate } from "./platform-auth";
-import { markPayoutPaidInTxn, type PayoutConflict } from "./payout-transition";
-import { processRefundInTxn, markRefundPaidInTxn, rejectRefundInTxn, type RefundConflict } from "./refund-transition";
+import { mayAssign } from "./ticket-assign";
+import { MESSAGE_MAX, categoryLabel, isTicketCategory, isTicketPriority, priorityLabel, type TicketCategory, type TicketPriority } from "@tokophi/lib/support";
 import { GRANT_TTL_SECONDS, grantExpiresAt, grantTokenHash, mintGrantToken } from "@tokophi/lib/impersonation";
 import { tempPassword, hashPassword } from "@tokophi/lib/password";
 import { alTestConnection, alProbeChannels, compareChannelFees, type FeeComparisonRow } from "@tokophi/lib/autolaris";
@@ -906,32 +906,48 @@ export async function sendPaymentReminder(storeId: string): Promise<{ ok: boolea
 // `support` on purpose, not the default `admin`: `/tiket` is the support rank's own floor
 // (`route-roles.ts`: "pekerjaan inti peran support"), and a screen whose only two actions refuse the
 // one rank it exists for is a dead screen — reply and close both answered "perlu peran admin".
-export async function replyTicketAdmin(ticketId: string, body: string): Promise<{ ok: boolean; error?: string }> {
+//
+// SUPPORT-CENTER (0142): an INTERNAL note is a platform-only message. It does not change the ticket's
+// status or `last_message_at` (the Seller's list would otherwise move and show "diperbarui" for a
+// message they can never read), and every Seller read filters it out.
+export async function replyTicketAdmin(ticketId: string, body: string, opts?: { internal?: boolean }): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate("support");
   if (!gate.ok) return gate;
   const b = body?.trim();
   if (!b) return { ok: false, error: "Pesan kosong." };
+  if (b.length > MESSAGE_MAX) return { ok: false, error: `Pesan maksimal ${MESSAGE_MAX} karakter.` };
+  const internal = opts?.internal === true;
   // support_messages.store_id is denormalized (migration 0035) so RLS can key on it —
   // the platform runs on the owner connection (RLS bypassed) but must still fill it.
   const [t] = await db.select({ storeId: schema.supportTickets.storeId }).from(schema.supportTickets).where(eq(schema.supportTickets.id, ticketId)).limit(1);
   if (!t) return { ok: false, error: "Tiket tidak ditemukan." };
-  await db.insert(schema.supportMessages).values({ ticketId, storeId: t.storeId, sender: "platform", body: b });
-  await db.update(schema.supportTickets).set({ status: "answered", lastMessageAt: new Date() }).where(eq(schema.supportTickets.id, ticketId));
+  const now = new Date();
+  await db.insert(schema.supportMessages).values({ ticketId, storeId: t.storeId, sender: "platform", body: b, internal, authorAdminId: gate.admin.adminId });
+  if (internal) {
+    await db.update(schema.supportTickets).set({ platformSeenAt: now }).where(eq(schema.supportTickets.id, ticketId));
+  } else {
+    // A reply also takes an unowned ticket: whoever answers it is now handling it.
+    await db
+      .update(schema.supportTickets)
+      .set({ status: "answered", closedAt: null, lastMessageAt: now, platformSeenAt: now, assigneeId: sql`coalesce(${schema.supportTickets.assigneeId}, ${gate.admin.adminId}::uuid)` })
+      .where(eq(schema.supportTickets.id, ticketId));
+  }
   // O-02: who answered a merchant, on the merchant's own history. The body is NOT copied into the
   // audit line (it is in `support_messages`); the line says that a reply happened and by whom.
-  await logStore(gate.admin, t.storeId, `Tiket bantuan dibalas (${b.length} karakter)`);
+  await logStore(gate.admin, t.storeId, internal ? `Catatan internal tiket ditambahkan (${b.length} karakter)` : `Tiket bantuan dibalas (${b.length} karakter)`);
   revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
   return { ok: true };
 }
 export async function setTicketStatus(ticketId: string, status: "open" | "answered" | "closed"): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate("support");
   if (!gate.ok) return gate;
+  if (status !== "open" && status !== "answered" && status !== "closed") return { ok: false, error: "Status tidak dikenal." };
   // Report what the UPDATE matched. A ticket id that no longer exists wrote nothing and still
   // answered `ok`, which the screen renders as "Tiket ditutup." The caller already reads `refused()`;
   // it was only ever handed a success.
   const rows = await db
     .update(schema.supportTickets)
-    .set({ status })
+    .set({ status, closedAt: status === "closed" ? new Date() : null })
     .where(eq(schema.supportTickets.id, ticketId))
     .returning({ id: schema.supportTickets.id, storeId: schema.supportTickets.storeId, subject: schema.supportTickets.subject });
   if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
@@ -939,6 +955,65 @@ export async function setTicketStatus(ticketId: string, status: "open" | "answer
   await logStore(gate.admin, rows[0].storeId, `Tiket “${rows[0].subject}” ${TICKET_STATUS[status]}`);
   revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
   return { ok: true };
+}
+
+/** Platform triage: priority and/or category. The Seller picked the category; an operator may correct it. */
+export async function setTicketTriage(ticketId: string, patch: { priority?: string; category?: string }): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate("support");
+  if (!gate.ok) return gate;
+  const set: { priority?: TicketPriority; category?: TicketCategory } = {};
+  if (patch.priority !== undefined) { if (!isTicketPriority(patch.priority)) return { ok: false, error: "Prioritas tidak dikenal." }; set.priority = patch.priority; }
+  if (patch.category !== undefined) { if (!isTicketCategory(patch.category)) return { ok: false, error: "Kategori tidak dikenal." }; set.category = patch.category; }
+  if (!set.priority && !set.category) return { ok: false, error: "Tidak ada yang diubah." };
+  const rows = await db
+    .update(schema.supportTickets)
+    .set(set)
+    .where(eq(schema.supportTickets.id, ticketId))
+    .returning({ storeId: schema.supportTickets.storeId, subject: schema.supportTickets.subject, priority: schema.supportTickets.priority, category: schema.supportTickets.category });
+  if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
+  const r = rows[0];
+  const what = [set.priority && `prioritas ${priorityLabel(r.priority)}`, set.category && `kategori ${categoryLabel(r.category)}`].filter(Boolean).join(", ");
+  await logStore(gate.admin, r.storeId, `Tiket “${r.subject}”: ${what}`);
+  revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
+  return { ok: true };
+}
+
+/**
+ * Who handles the ticket. `support` may take it or let go of it (own name only); handing it to SOMEONE
+ * ELSE is `admin`+ — moving a colleague's queue is a lead's call. `adminId: null` = unassign.
+ */
+export async function assignTicket(ticketId: string, adminId: string | null): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate("support");
+  if (!gate.ok) return gate;
+  const [cur] = await db.select({ assigneeId: schema.supportTickets.assigneeId }).from(schema.supportTickets).where(eq(schema.supportTickets.id, ticketId)).limit(1);
+  if (!cur) return { ok: false, error: "Tiket tidak ditemukan." };
+  if (!mayAssign(gate.admin.role, gate.admin.adminId, cur.assigneeId, adminId)) return { ok: false, error: "Memindahkan tiket milik petugas lain perlu peran admin." };
+  let name: string | null = null;
+  if (adminId !== null) {
+    if (!isUuid(adminId)) return { ok: false, error: "Petugas tidak dikenal." };
+    const [a] = await db.select({ name: schema.platformAdmins.name, email: schema.platformAdmins.email }).from(schema.platformAdmins).where(eq(schema.platformAdmins.id, adminId)).limit(1);
+    if (!a) return { ok: false, error: "Petugas tidak dikenal." };
+    name = a.name ?? a.email;
+  }
+  const rows = await db
+    .update(schema.supportTickets)
+    .set({ assigneeId: adminId })
+    .where(eq(schema.supportTickets.id, ticketId))
+    .returning({ storeId: schema.supportTickets.storeId, subject: schema.supportTickets.subject });
+  if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
+  await logStore(gate.admin, rows[0].storeId, `Tiket “${rows[0].subject}” ${name ? `ditugaskan ke ${name}` : "dilepas dari petugas"}`);
+  revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
+  return { ok: true };
+}
+
+/** An operator opened the thread: the platform side is read up to now. Changes only the unread flag,
+ *  so it is not audit-logged (a line per page view would bury the real actions). */
+export async function markTicketSeenAdmin(ticketId: string): Promise<{ ok: boolean }> {
+  const gate = await platformGate("support");
+  if (!gate.ok || !isUuid(ticketId)) return { ok: false };
+  const rows = await db.update(schema.supportTickets).set({ platformSeenAt: new Date() }).where(eq(schema.supportTickets.id, ticketId)).returning({ id: schema.supportTickets.id });
+  if (rows.length) revalidatePath("/tiket");
+  return { ok: rows.length > 0 };
 }
 
 // ============================================================================
@@ -1211,197 +1286,6 @@ export async function addStoreUser(storeId: string, input: { name: string; email
   return { ok: true, password: minted, outcome: minted ? "created" : "linked" };
 }
 
-// ============================================================================
-// Pencairan (payouts) — the platform side of the merchant's "Tarik saldo"
-// ============================================================================
-//
-// A merchant requests a payout from /saldo: that writes a `payouts` row (menunggu) AND a NEGATIVE
-// `payout` ledger entry, so the money leaves their available pool immediately — it is spoken for.
-// Nobody but an operator can move it from there. These four actions are that operator.
-//
-// THE RULE THAT GOVERNS ALL OF THIS: the book is append-only. Money is never edited in place. A
-// payout that must be undone is undone with a NEW opposing entry, never by deleting or mutating the
-// entry that took the money out — that entry is the record that we took it, and it stays.
-
-const rupiah = (n: number) => "Rp" + n.toLocaleString("id-ID");
-
-/** Menunggu → Diproses: the operator picked it up / initiated the bank transfer. */
-export async function processPayout(payoutId: string): Promise<{ ok: boolean; error?: string }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  const r = await db.transaction(async (tx) => {
-    const [p] = await tx.select().from(schema.payouts).where(eq(schema.payouts.id, payoutId)).for("update").limit(1);
-    if (!p) return { ok: false as const, error: "Pencairan tidak ditemukan." };
-    if (p.status !== "menunggu") return { ok: false as const, error: "Hanya pencairan berstatus Menunggu yang bisa diproses." };
-    await tx.update(schema.payouts).set({ status: "diproses" }).where(eq(schema.payouts.id, payoutId));
-    return { ok: true as const, storeId: p.storeId, amount: p.amountIdr };
-  });
-  if (!r.ok) return r;
-  await logStore(gate.admin, r.storeId, `Pencairan ${rupiah(r.amount)} diproses (transfer bank dimulai)`);
-  revalidatePath("/pencairan");
-  revalidatePath(`/toko/${r.storeId}`);
-  return { ok: true };
-}
-
-/**
- * Diproses → Selesai: the money left the platform's bank account.
- *
- * Nothing is posted to the ledger here — and that is correct. The merchant's balance was already
- * debited when they REQUESTED the payout; paying it out settles an obligation we had already
- * recorded. Crediting or debiting again here would double-count.
- *
- * 🔴 THE SOURCE STATE IS ENFORCED IN THE UPDATE'S OWN WHERE, NOT BY A READ ABOVE IT (Task 5.10 /
- * F-M15). This used to read the row, refuse `selesai` and `gagal`, and update whatever was left —
- * so `menunggu → selesai` passed: a payout **no operator had started transferring** was stamped
- * LUNAS, the merchant was told on `/saldo` that their money had been sent, and `processPayout`
- * could never run again because the status was no longer `menunggu`. The decision now lives in
- * `markPayoutPaidInTxn` (`payout-transition.ts`), where it can be driven against real Postgres for
- * every source status; this function stays what it should be — the gate, the audit line and the
- * revalidate. Do NOT re-add a status check or a status write here: two writers is two rules.
- */
-export async function markPayoutPaid(payoutId: string, ref?: string): Promise<{ ok: boolean; error?: string; conflict?: PayoutConflict }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  // Optional bank-transfer reference — trimmed, empty = none (NULL keeps the column untouched).
-  const reference = ref?.trim() || null;
-  const r = await db.transaction(async (tx) => markPayoutPaidInTxn(tx, payoutId, reference));
-  // A refusal wrote nothing, so there is nothing to log and nothing to revalidate. `conflict` rides
-  // along because "already lunas" and "never processed" are different facts to a caller; the toast
-  // still prints `error`.
-  if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(gate.admin, 
-    r.storeId,
-    `Pencairan ${rupiah(r.amount)} ditandai LUNAS — dana sudah ditransfer${reference ? ` (ref: ${reference})` : ""}`,
-  );
-  revalidatePath("/pencairan");
-  revalidatePath(`/toko/${r.storeId}`);
-  return { ok: true };
-}
-
-/**
- * → Gagal (tolak): the request is refused and THE MONEY MUST COME BACK.
- *
- * The negative `payout` entry that removed it from the available pool is still there, and it stays
- * there — it is a true record of what happened. The correction is a NEW, opposing `adjustment`
- * entry (positive, immediately `available`, carrying the same payout_id) posted beside it. Replay
- * the book and the two cancel out to zero: the merchant is exactly where they started.
- *
- * The reversal is computed from what the LEDGER actually holds for this payout — not from
- * payouts.amount_idr — so it is exact by construction and cannot over- or under-refund if the two
- * ever disagree. A payout already reversed nets to 0 and posts nothing.
- *
- * The payout row is SELECT … FOR UPDATE: two operators clicking Tolak at once would otherwise each
- * post a reversal and hand the merchant their money twice.
- */
-export async function rejectPayout(payoutId: string, reason: string): Promise<{ ok: boolean; error?: string; restored?: number }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  const why = reason?.trim();
-  if (!why) return { ok: false, error: "Alasan penolakan wajib diisi." };
-
-  const r = await db.transaction(async (tx) => {
-    const [p] = await tx.select().from(schema.payouts).where(eq(schema.payouts.id, payoutId)).for("update").limit(1);
-    if (!p) return { ok: false as const, error: "Pencairan tidak ditemukan." };
-    if (p.status === "selesai") return { ok: false as const, error: "Dana sudah ditransfer — pencairan lunas tidak bisa ditolak." };
-    if (p.status === "gagal") return { ok: false as const, error: "Pencairan sudah ditolak." };
-
-    // The net of every ledger entry tied to this payout (normally the single negative `payout` row).
-    const rows = (await tx.execute(sql`
-      select coalesce(sum(amount_idr), 0)::bigint as net from ledger_entries where payout_id = ${payoutId}
-    `)) as unknown as { net: string | number }[];
-    const net = Number(rows[0]?.net ?? 0);
-
-    let restored = 0;
-    if (net < 0) {
-      restored = -net; // exactly what was taken out
-      await tx.insert(schema.ledgerEntries).values({
-        storeId: p.storeId,
-        payoutId,
-        kind: "adjustment",
-        status: "available", // straight back into the available pool — the merchant can use it now
-        amountIdr: restored,
-        note: `Pembatalan penarikan: ${why}`,
-        availableAt: new Date(),
-      });
-    }
-
-    await tx.update(schema.payouts).set({ status: "gagal", note: why }).where(eq(schema.payouts.id, payoutId));
-    return { ok: true as const, storeId: p.storeId, amount: p.amountIdr, restored };
-  });
-  if (!r.ok) return r;
-  await logStore(gate.admin, r.storeId, `Pencairan ${rupiah(r.amount)} DITOLAK — “${why}” · saldo ${rupiah(r.restored)} dikembalikan ke merchant`);
-  revalidatePath("/pencairan");
-  revalidatePath(`/toko/${r.storeId}`);
-  return { ok: true, restored: r.restored };
-}
-
-// ── REFUNDS — the BUYER's money on a cancelled prepaid order (Task 8.31) ─────────────────────────
-// Three actions, one shape each: the gate, ONE compare-and-swap in `refund-transition.ts`, the audit
-// line, the revalidate. No status is read or written here (two writers is two rules — the payout
-// lesson, F-M15), and NOTHING touches the ledger on any path: this money never entered the seller's
-// book, so there is nothing to post when it leaves ours.
-
-/** Menunggu → Diproses: an operator has started the transfer back to the buyer. */
-export async function processRefund(refundId: string): Promise<{ ok: boolean; error?: string; conflict?: RefundConflict }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  const r = await db.transaction(async (tx) => processRefundInTxn(tx, refundId));
-  if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(gate.admin, r.storeId, `Refund ${rupiah(r.amount)} ke pembeli diproses (transfer dimulai)`);
-  revalidatePath("/pencairan");
-  revalidatePath("/");
-  revalidatePath(`/toko/${r.storeId}`);
-  return { ok: true };
-}
-
-/** Diproses → Selesai: the money reached the buyer. `ref` is the transfer reference, kept on `note`. */
-export async function markRefundPaid(refundId: string, ref?: string): Promise<{ ok: boolean; error?: string; conflict?: RefundConflict }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  const reference = ref?.trim() || null;
-  const r = await db.transaction(async (tx) => markRefundPaidInTxn(tx, refundId, reference));
-  if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(gate.admin, 
-    r.storeId,
-    `Refund ${rupiah(r.amount)} ke pembeli SELESAI — dana sudah dikembalikan${reference ? ` (ref: ${reference})` : ""}`,
-  );
-  revalidatePath("/pencairan");
-  revalidatePath("/");
-  revalidatePath(`/toko/${r.storeId}`);
-  return { ok: true };
-}
-
-/**
- * → Gagal: the refund is refused, with a reason. Unlike a rejected PAYOUT nothing is restored
- * anywhere — there is no ledger row to reverse — so the reason is the whole record of why a buyer
- * who paid was not paid back. It is required for that reason, and the seller's order detail shows it.
- */
-export async function rejectRefund(refundId: string, reason: string): Promise<{ ok: boolean; error?: string; conflict?: RefundConflict }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  const why = reason?.trim();
-  if (!why) return { ok: false, error: "Alasan penolakan wajib diisi." };
-  const r = await db.transaction(async (tx) => rejectRefundInTxn(tx, refundId, why));
-  if (!r.ok) return { ok: false, error: r.error, conflict: r.conflict };
-  await logStore(gate.admin, r.storeId, `Refund ${rupiah(r.amount)} ke pembeli DITOLAK — “${why}”`);
-  revalidatePath("/pencairan");
-  revalidatePath("/");
-  revalidatePath(`/toko/${r.storeId}`);
-  return { ok: true };
-}
-
-/**
- * Payout policy (`platform_payout`, single row).
- *
- * `release_on` decides WHEN a sale's money becomes withdrawable:
- *   - 'selesai'  — the order completed. Safe, and the default.
- *   - 'dikirim'  — the parcel shipped. DANGEROUS: a parcel can only be RETURNED after it shipped,
- *                  so the merchant can withdraw money for goods that come back. Worse, on COD the
- *                  cash does not exist yet at despatch — the courier collects at the door and
- *                  settles days later, so the platform would be paying out of its own pocket.
- * Kept as a setting rather than a constant so it can be loosened without a deploy — but it defaults
- * to the safe end on purpose, and the UI says so out loud.
- */
 // Global subscription-PPN toggle (owner ruling 2026-08-24): OFF at launch so every tenant pays the
 // flat DPP; flipping it ON makes the NEXT invoice of every store — new or existing — bill base+PPN 11%.
 // It never rewrites an issued invoice: the three creators (billing cron, merchant pay flow, manual
@@ -1422,12 +1306,4 @@ export async function setSubscriptionPpn(enabled: boolean): Promise<{ ok: boolea
   );
   revalidatePath("/pengaturan");
   return { ok: true };
-}
-
-export async function savePayoutPolicy(input: { releaseOn: "selesai" | "dikirim"; minPayoutIdr: number }): Promise<{ ok: boolean; error?: string }> {
-  const gate = await platformGate();
-  if (!gate.ok) return gate;
-  void input;
-  // SOM-6a (ADR 0023): payout policy edits are closed in read-only history mode.
-  return { ok: false, error: "Kebijakan pencairan sudah ditutup (mode riwayat)." };
 }

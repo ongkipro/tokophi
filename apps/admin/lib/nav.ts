@@ -38,20 +38,14 @@ export const NAV_GROUPS: NavGroup[] = [
       // restraint: money is a thing you glance at, not a place you navigate to). That reasoning is
       // sound — for Shopify's market. It is wrong for this one: Shopee, Tokopedia and TikTok Shop
       // Seller all put **Keuangan** in the sidebar, so an Indonesian seller looks for it there and
-      // finds nothing. The topbar chip stays — the two do different jobs: the chip is the glance,
-      // this is the work (withdraw, check what is still held).
+      // finds nothing. (There is no Saldo: TokoΦ holds no seller money since SOM-6a, and the frozen
+      // ledger's screens were removed on 2026-12-20.)
       //
       // Every row points at a view that EXISTS — the nav rule that killed "Pengiriman Massal" and
-      // "Serah Terima" until they were built. Each row answers a DIFFERENT question; the first cut
-      // pointed four of them at /saldo's own tabs, which is four doors onto one room and exactly what
-      // "Perlu Dikirim" was deleted for. A sub-menu is not a tab bar with more clicks.
+      // "Serah Terima" until they were built. Each row answers a DIFFERENT question. A sub-menu is not a
+      // tab bar with more clicks.
       //   Keuangan    → is my money healthy?
-      //   Penghasilan → what did I earn, and why is it not cash yet?  (Shopee/Tokopedia split this
-      //                 from Saldo for a real reason: earnings include money still being held, and
-      //                 our `pending` is held against orders that have not reached `selesai` — the
-      //                 same order-completion mechanic, not a payment-settlement lag.)
-      //   Saldo Saya  → what can I withdraw right now?  (Mutasi/Proses/Penarikan/Rekening are its OWN
-      //                 tabs and they STAY there — that genuinely is one room.)
+      //   Penghasilan → what did I earn, and why is it not cash yet?
       //
       // ⚠️ **Tagihan & Langganan is deliberately NOT here** (removed 2026-07-17, user's call).
       // Keuangan is money the shop EARNED from shoppers; Langganan is money the merchant PAYS US.
@@ -64,6 +58,7 @@ export const NAV_GROUPS: NavGroup[] = [
         children: [
           { label: "Ringkasan", href: "/keuangan" },
           { label: "Penghasilan", href: "/keuangan/penghasilan" },
+          { label: "Laporan", href: "/keuangan/laporan" },
         ],
       },
       {
@@ -134,13 +129,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Blog", href: "/blog", icon: Newspaper },
       { label: "Files", href: "/files", icon: FolderOpen },
       { label: "Navigasi", href: "/navigasi", icon: ListTree },
-    ],
-  },
-  {
-    label: "Riwayat",
-    items: [
-      // SOM-6a (ADR 0023): platform ledger is read-only history; buyer payments go straight to sellers.
-      { label: "Saldo (Riwayat)", href: "/saldo", icon: Wallet },
     ],
   },
   {

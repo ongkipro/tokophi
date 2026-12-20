@@ -1,22 +1,16 @@
 ---
-title: "Riwayat saldo (sebelum 1 Des 2026)"
-seoTitle: "Riwayat Saldo Platform Lama dan Pengaturan Rekening"
-description: "Sejak 1 Des 2026, dana penjualan langsung masuk ke rekening toko, AutoLaris, atau Mengantar Anda. Pelajari arsip baca-saja Saldo (Riwayat) di sini."
+title: "Ke mana uang penjualan masuk"
+seoTitle: "Aliran Uang Penjualan Toko dan Pengaturan Rekening"
+description: "TokoΦ tidak menahan uang penjualan: Transfer Bank masuk ke rekening toko, QRIS/VA ke akun AutoLaris, COD ke saldo Mengantar. Atur rekening di sini."
 routes: ["/saldo", "/pengaturan"]
-verified: 2026-12-09
+verified: 2026-12-20
 ---
 
 import { Steps } from "@astrojs/starlight/components";
-import Shot from "../../../components/Shot.astro";
-import saldoRiwayat from "../../../assets/screens/seller-saldo-riwayat-1440.webp";
 
-Sejak **1 Desember 2026**, TokoΦ tidak lagi menahan dana hasil penjualan pembeli maupun membuka pengajuan penarikan saldo baru. Seluruh uang penjualan toko Anda mengalir langsung ke kanal milik Anda sendiri, sementara halaman **Riwayat → Saldo (Riwayat)** disimpan dalam **mode baca-saja** untuk toko yang memiliki catatan transaksi platform sebelum tanggal tersebut.
+TokoΦ **tidak menahan uang penjualan dan tidak mengelola saldo toko**. Setiap rupiah yang dibayar pembeli masuk langsung ke kanal milik toko Anda sendiri, jadi tidak ada saldo yang perlu ditarik dari TokoΦ. Menu Saldo sudah dihapus dari Dashboard Seller; tautan lama ke halaman itu kini membuka **Keuangan**.
 
-<Shot src={saldoRiwayat} alt="Halaman Riwayat → Saldo (Riwayat) di Dashboard Seller dalam mode riwayat baca-saja." caption="Halaman Riwayat → Saldo (Riwayat) menampilkan arsip mutasi dan pencairan lama dalam mode baca-saja." />
-
-## Aliran uang penjualan saat ini
-
-Anda tidak perlu lagi menarik saldo dari TokoΦ untuk penjualan baru:
+## Aliran uang penjualan
 
 | Metode pembayaran | Ke mana uang masuk | Cara mengelola dana |
 |---|---|---|
@@ -24,31 +18,22 @@ Anda tidak perlu lagi menarik saldo dari TokoΦ untuk penjualan baru:
 | **QRIS, VA, E-Wallet, Retail** (plugin AutoLaris) | Langsung ke akun AutoLaris milik toko Anda | Kelola dan cairkan langsung dari dashboard **seller.autolaris.com** |
 | **COD (Bayar di Tempat)** | Langsung ke saldo akun **Mengantar** toko Anda | Kelola saldo ongkir dan pencairan COD langsung dari aplikasi/dashboard **Mengantar** |
 
+Untuk membaca angka penjualan, potongan, dan perkiraan hasil bersih, buka [Ringkasan keuangan dan penghasilan](/uang/penghasilan/).
+
 ## Mengatur rekening penerima Transfer Bank
 
-Meski penarikan saldo platform sudah ditutup, data rekening toko tetap dipakai agar pembeli bisa membayar lewat **Transfer Bank** di checkout.
+Data rekening toko dipakai agar pembeli bisa membayar lewat **Transfer Bank** di checkout.
 
 <Steps>
 
-1. Buka **Pengaturan → Rekening** (atau tab **Rekening** di halaman **Riwayat → Saldo (Riwayat)** — keduanya menyimpan data yang sama).
+1. Buka **Pengaturan → Rekening**.
 2. Isi **Nama bank**, **Nomor rekening**, dan **Nama pemilik rekening**.
 3. Nyalakan saklar **Terima Transfer Bank di checkout**, lalu klik **Simpan rekening**.
 
 </Steps>
 
-## Membaca dan mengekspor arsip transaksi lama
-
-Buka **Riwayat → Saldo (Riwayat)** (chip saldo di bilah atas hanya muncul bagi toko yang memang memiliki catatan mutasi lama; toko baru tidak melihat chip tersebut). Empat tab yang tersedia:
-
-- **Mutasi**: seluruh catatan masuk/keluar historis sebelum 1 Desember 2026.
-- **Dana dalam proses**: catatan pesanan historis lama yang dulu pernah ditahan.
-- **Penarikan**: riwayat pencairan lama beserta status dan nomor referensi transfernya.
-- **Rekening**: pintasan pengaturan rekening toko (sama dengan **Pengaturan → Rekening**).
-
-Untuk mengunduh arsip ke pembukuan, pilih tab **Mutasi** atau **Penarikan**, atur **Periode**, lalu klik **Ekspor CSV**.
-
 ## Kalau ada masalah
 
-- **Saya tidak menemukan tombol Tarik saldo.** Penarikan saldo baru memang sudah ditutup sejak 1 Desember 2026 karena dana penjualan kini langsung masuk ke rekening bank, akun AutoLaris, atau akun Mengantar toko Anda.
-- **Masih ada pertanyaan terkait transaksi atau pencairan lama sebelum 1 Des 2026.** Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) dan sertakan nomor pesanan atau tanggal penarikannya.
+- **Saya mencari menu Saldo atau tombol Tarik saldo.** Keduanya sudah dihapus karena uang penjualan tidak pernah singgah di TokoΦ. Cek mutasi rekening bank, akun AutoLaris, atau akun Mengantar toko Anda.
+- **Ada pertanyaan tentang transaksi atau pencairan lama sebelum 1 Des 2026.** Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) dan sertakan nomor pesanan atau tanggal penarikannya. Catatannya tetap tersimpan di sistem kami.
 - **Peran selain Pemilik tidak bisa menyimpan rekening.** Hanya **Pemilik** toko yang memiliki izin mengubah data rekening. Lihat [Peran tim](/referensi/peran-tim/).

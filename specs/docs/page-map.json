@@ -125,7 +125,6 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/data/topbar-balance.test.ts",
             "apps/admin/lib/mobile-touch-css.test.ts"
           ],
           "whatItIs": "'Analitik' — sales, funnel, devices, products; every figure from `orders`/`analytics_events`, '—' when there is no source."
@@ -568,6 +567,47 @@
           "whatItIs": "'Halaman' — static pages list."
         },
         {
+          "url": "/keuangan/laporan/export",
+          "kind": "api",
+          "methods": [
+            "GET"
+          ],
+          "file": "apps/admin/app/(admin)/keuangan/laporan/export/route.ts",
+          "clients": [],
+          "data": [
+            "finance-report"
+          ],
+          "actions": [],
+          "gate": [
+            "session"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "CSV export of Laporan Transaksi for the picked WIB span — every order, all pages."
+        },
+        {
+          "url": "/keuangan/laporan",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/(admin)/keuangan/laporan/page.tsx",
+          "clients": [
+            "period-picker.tsx"
+          ],
+          "data": [
+            "finance-report",
+            "finance-report-model"
+          ],
+          "actions": [],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "'Laporan Transaksi' — one row per order: buyer paid, Hak Seller, third-party deductions (est.), affiliate commission, HPP, margin; totals over paid orders (FIN-REPORT-1220)."
+        },
+        {
           "url": "/keuangan",
           "kind": "page",
           "methods": [],
@@ -581,7 +621,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/admin-h1-floor.test.ts"
+          ],
           "whatItIs": "'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits)."
         },
         {
@@ -622,8 +664,7 @@
             "orders",
             "plugin-nav",
             "search",
-            "store",
-            "topbar"
+            "store"
           ],
           "actions": [],
           "gate": [
@@ -1359,23 +1400,17 @@
           "kind": "page",
           "methods": [],
           "file": "apps/admin/app/(admin)/saldo/page.tsx",
-          "clients": [
-            "saldo-client.tsx"
-          ],
-          "data": [
-            "ledger"
-          ],
-          "actions": [
-            "ledger"
-          ],
+          "clients": [],
+          "data": [],
+          "actions": [],
           "gate": [],
           "clientGates": [],
-          "dynamic": true,
+          "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/seller-entity-links.test.ts"
+            "apps/admin/lib/admin-h1-floor.test.ts"
           ],
-          "whatItIs": "'Saldo (Riwayat)' (SOM-6a) — read-only historical ledger/payout view under Riwayat; new withdrawals are closed and buyer payments go directly to sellers."
+          "whatItIs": "Saldo removed 2026-12-20 (TokoΦ holds no seller money) — this route only redirects to /keuangan."
         },
         {
           "url": "/tema/[id]",
@@ -2252,32 +2287,6 @@
           "whatItIs": "'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only."
         },
         {
-          "url": "/pencairan",
-          "kind": "page",
-          "methods": [],
-          "file": "apps/super-admin/app/(platform)/pencairan/page.tsx",
-          "clients": [
-            "pencairan-client.tsx",
-            "refund-queue.tsx"
-          ],
-          "data": [
-            "data"
-          ],
-          "actions": [
-            "actions"
-          ],
-          "gate": [
-            "route:/pencairan"
-          ],
-          "clientGates": [],
-          "dynamic": true,
-          "ownerDb": false,
-          "tests": [
-            "apps/super-admin/lib/route-roles.test.ts"
-          ],
-          "whatItIs": "'Pencairan' (Riwayat, SOM-6a) — read-only payout policy & historical payout/refund queue; new payout requests and refunds are closed while terminal CAS settlement (`diproses → selesai/gagal`) stays open for existing rows."
-        },
-        {
           "url": "/pengaturan",
           "kind": "page",
           "methods": [],
@@ -2393,7 +2402,6 @@
           "methods": [],
           "file": "apps/super-admin/app/(platform)/toko/[id]/page.tsx",
           "clients": [
-            "saldo-section.tsx",
             "store-detail.tsx"
           ],
           "data": [
@@ -4221,6 +4229,29 @@
         ]
       },
       {
+        "module": "finance-report-model.ts",
+        "exports": [
+          "ARM_LABEL",
+          "DANA_LABEL",
+          "DESTINATION_LABEL",
+          "METHOD_LABEL",
+          "armOf",
+          "danaOf",
+          "destinationOf",
+          "summarize",
+          "toReportRow"
+        ]
+      },
+      {
+        "module": "finance-report.ts",
+        "exports": [
+          "REPORT_PAGE_SIZE",
+          "financeReportRows",
+          "getFinanceReport",
+          "getFinanceReportAll"
+        ]
+      },
+      {
         "module": "finance.ts",
         "exports": [
           "earningsRows",
@@ -4259,19 +4290,6 @@
           "getLandingEditor",
           "listLandings",
           "newLandingEditor"
-        ]
-      },
-      {
-        "module": "ledger.ts",
-        "exports": [
-          "getBalance",
-          "getExportRows",
-          "getInvoiceDetail",
-          "getLedgerCounts",
-          "getMovements",
-          "getPayoutContext",
-          "getPayouts",
-          "getPendingFunds"
         ]
       },
       {
@@ -4411,8 +4429,12 @@
       {
         "module": "support.ts",
         "exports": [
+          "SELLER_VISIBLE",
           "getMyTickets",
-          "getTicket"
+          "getTicket",
+          "ticketDetail",
+          "ticketRows",
+          "unreadTicketCount"
         ]
       },
       {
@@ -4428,12 +4450,6 @@
           "getStoreTheme",
           "getTemplate",
           "listTemplates"
-        ]
-      },
-      {
-        "module": "topbar.ts",
-        "exports": [
-          "getTopbarData"
         ]
       },
       {
@@ -4579,15 +4595,6 @@
         "exports": [
           "deleteLanding",
           "saveLanding"
-        ]
-      },
-      {
-        "module": "ledger.ts",
-        "exports": [
-          "fetchExportRows",
-          "fetchInvoiceDetail",
-          "requestPayout",
-          "saveBankAccount"
         ]
       },
       {
@@ -4742,6 +4749,7 @@
         "exports": [
           "getBankAccount",
           "getBankTransferDashboardNotice",
+          "saveBankAccount",
           "setManualTransferEnabled"
         ]
       },
@@ -4823,6 +4831,7 @@
         "exports": [
           "closeTicket",
           "createTicket",
+          "markTicketSeen",
           "replyTicket"
         ]
       },
@@ -4892,6 +4901,7 @@
         "exports": [
           "addStoreUser",
           "approveStore",
+          "assignTicket",
           "compStore",
           "createManualInvoice",
           "createSignupCode",
@@ -4900,13 +4910,8 @@
           "impersonateStore",
           "invitePlatformAdmin",
           "liftSuspension",
-          "markPayoutPaid",
-          "markRefundPaid",
-          "processPayout",
-          "processRefund",
+          "markTicketSeenAdmin",
           "reconcileMengantarBooking",
-          "rejectPayout",
-          "rejectRefund",
           "removeStoreUser",
           "replyTicketAdmin",
           "resetOwnerPassword",
@@ -4921,7 +4926,6 @@
           "saveMengantarShareRule",
           "saveMengantarWebhookSecret",
           "savePaymentChannels",
-          "savePayoutPolicy",
           "savePlatformCod",
           "saveProviderCredentials",
           "sendPaymentReminder",
@@ -4931,6 +4935,7 @@
           "setStoreUserRole",
           "setSubscriptionPpn",
           "setTicketStatus",
+          "setTicketTriage",
           "suspendStore",
           "syncPaymentChannels",
           "testAutolarisConnection",
@@ -4979,11 +4984,8 @@
       {
         "module": "data.ts",
         "exports": [
-          "MOVEMENTS_PER_PAGE",
-          "PAYOUT_POLICY_DEFAULT",
           "getActivity",
           "getActivityLog",
-          "getAllTickets",
           "getConversion",
           "getCourierCostAbsorbed",
           "getCouriers",
@@ -4993,39 +4995,30 @@
           "getOpenTicketCount",
           "getPaymentChannels",
           "getPaymentGateways",
-          "getPayoutPolicy",
-          "getPayoutSummary",
-          "getPayouts",
           "getPendingApprovals",
           "getPlatform",
           "getPlatformAdmins",
           "getPlatformCod",
           "getPlatformFinance",
-          "getPlatformFloat",
           "getProviderStatus",
-          "getRefundSummary",
-          "getRefunds",
           "getRevenueSeries",
           "getRiskQueue",
           "getServerMetrics",
           "getStatusDistribution",
           "getStoreActivity",
-          "getStoreBalance",
           "getStoreBilling",
           "getStoreBillingIfUncomped",
           "getStoreById",
           "getStoreComp",
           "getStoreInvoices",
-          "getStoreMoneySignals",
-          "getStoreMovements",
           "getStoreMrr",
           "getStoreOptions",
-          "getStorePayouts",
           "getStoreUsers",
           "getStores",
           "getSubscriptionStats",
           "getSystemStatus",
-          "getTicketAdmin"
+          "getTicketAdmin",
+          "getTicketInbox"
         ]
       },
       {
@@ -5099,12 +5092,6 @@
         ]
       },
       {
-        "module": "payout-transition.ts",
-        "exports": [
-          "markPayoutPaidInTxn"
-        ]
-      },
-      {
         "module": "platform-auth.ts",
         "exports": [
           "PLATFORM_COOKIE",
@@ -5140,14 +5127,6 @@
           "keyError",
           "saveCredentials",
           "testStoredKey"
-        ]
-      },
-      {
-        "module": "refund-transition.ts",
-        "exports": [
-          "markRefundPaidInTxn",
-          "processRefundInTxn",
-          "rejectRefundInTxn"
         ]
       },
       {
@@ -5191,6 +5170,12 @@
         "exports": [
           "periodBackedBy",
           "subscriptionKpiBucket"
+        ]
+      },
+      {
+        "module": "ticket-assign.ts",
+        "exports": [
+          "mayAssign"
         ]
       },
       {

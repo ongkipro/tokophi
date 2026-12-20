@@ -61,9 +61,12 @@ const idr = (value: number | null | undefined): number => {
 /**
  * Canonical immutable order-money calculation.
  *
- * `subtotalIdr` is the catalog goods total before discounts. Inclusive sales tax is removed from
- * seller proceeds; exclusive sales tax is added to buyer payable. Shipping and every platform fee
- * stay outside seller-withdrawable proceeds.
+ * `subtotalIdr` is the catalog goods total before discounts. Inclusive sales tax STAYS INSIDE
+ * `goodsProceedsIdr` (= subtotal − goods discount; it is only recorded apart as `includedSalesTaxIdr`);
+ * exclusive sales tax is added to the buyer payable and to `sellerEntitlementIdr` — both modes land the
+ * Seller on the same all-in goods figure (FINANCE.md §2). `sellerEntitlementIdr` here is the PRE-SOM
+ * split; since 0116/0135 the view `order_seller_entitlements` also passes Mengantar ongkir + COD fee to
+ * the Seller.
  */
 export function calculateOrderFinance(input: OrderFinanceInput): OrderFinance {
   const subtotalIdr = idr(input.subtotalIdr);

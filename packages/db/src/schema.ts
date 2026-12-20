@@ -1176,6 +1176,10 @@ export const orderLineItems = pgTable("order_line_items", {
   qty: integer().notNull().default(1),
   priceIdr: money().notNull().default(0),
   totalIdr: money().notNull().default(0),
+  // 0143: the variant's modal price (HPP per unit) FROZEN at order time, copied from
+  // `product_variants.cost_idr` by /api/public/order in the order txn. NULL = the line predates 0143 or
+  // the variant had no cost — never backfilled, never Rp0 (Laporan Transaksi labels the fallback "estimasi").
+  unitCostIdr: money(),
 }, (t) => [
   index("order_line_items_order_idx").on(t.orderId),
     index("order_line_items_variant_idx").on(t.variantId),
@@ -2774,8 +2778,19 @@ export const supportTickets = pgTable("support_tickets", {
   status: ticketStatus().notNull().default("open"), // open = awaiting platform · answered = platform replied · closed
   lastMessageAt: createdAt(),
   createdAt: createdAt(),
+  // 0142 (SUPPORT-CENTER) — triage + read state. category/priority are text + CHECK (see the migration).
+  category: text().notNull().default("lainnya"),
+  priority: text().notNull().default("normal"),
+  assigneeId: uuid().references(() => platformAdmins.id, { onDelete: "set null" }),
+  openedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+  merchantSeenAt: ts(),
+  platformSeenAt: ts(),
+  closedAt: ts(),
 }, (t) => [
   index("support_tickets_store_idx").on(t.storeId),
+  index("support_tickets_status_last_idx").on(t.status, t.lastMessageAt.desc()),
+  index("support_tickets_assignee_idx").on(t.assigneeId),
+  index("support_tickets_opened_by_idx").on(t.openedBy),
 ]);
 export const supportMessages = pgTable("support_messages", {
   id: pk(),
@@ -2789,9 +2804,15 @@ export const supportMessages = pgTable("support_messages", {
   sender: text().notNull(), // "merchant" | "platform"
   body: text().notNull(),
   createdAt: createdAt(),
+  // 0142 — 🔴 a platform-only note: every Seller read filters `internal = false`.
+  internal: boolean().notNull().default(false),
+  authorAdminId: uuid().references(() => platformAdmins.id, { onDelete: "set null" }),
+  authorUserId: uuid().references(() => users.id, { onDelete: "set null" }),
 }, (t) => [
   index("support_messages_store_idx").on(t.storeId),
   index("support_messages_ticket_idx").on(t.ticketId),
+  index("support_messages_author_admin_idx").on(t.authorAdminId),
+  index("support_messages_author_user_idx").on(t.authorUserId),
 ]);
 
 // ---------- shopper ⇄ merchant chat, "Obrolan" (migration 0043 — specs/docs/CHAT_SPEC.md) ----------
