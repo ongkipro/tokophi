@@ -83,6 +83,7 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     email: row.email,
     name: row.name ?? "",
     role: row.role,
+    ...(row.totpEnabled ? { mfa: true as const } : {}),
   });
   (await cookies()).set(PLATFORM_COOKIE, token, sessionCookieOptions(PLATFORM_MAX_AGE));
   redirect("/");

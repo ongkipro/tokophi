@@ -57,9 +57,10 @@ export async function findAdmin(email: string) {
  * `now()`. Mirrors `signSession` in `apps/admin/lib/auth.ts`.
  */
 export async function signPlatformSession(s: PlatformSession, issuedAt?: Date): Promise<string> {
-  // The four identity claims only, picked by name: `twoFactor` (and anything a caller spread in) is
-  // re-read from the row on every request and must never be frozen into a seven-day token.
-  return new SignJWT({ adminId: s.adminId, email: s.email, name: s.name, role: s.role })
+  // The identity claims only, picked by name: `twoFactor` (and anything a caller spread in) is
+  // re-read from the row on every request and must never be frozen into a seven-day token. `mfa` is
+  // a fact about THIS sign-in, so it is the one claim that belongs in the token.
+  return new SignJWT({ adminId: s.adminId, email: s.email, name: s.name, role: s.role, ...(s.mfa === true ? { mfa: true } : {}) })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(issuedAt ? Math.floor(issuedAt.getTime() / 1000) : undefined)
     .setExpirationTime("7d")
@@ -108,8 +109,7 @@ export async function getPlatformSession(): Promise<PlatformSession | null> {
       .from(schema.platformAdmins)
       .where(eq(schema.platformAdmins.id, claims.adminId))
       .limit(1);
-    const s = resolvePlatformSession(claims, iat, row ?? null);
-    return s && row ? { ...s, twoFactor: row.totpEnabled } : s;
+    return resolvePlatformSession(claims, iat, row ?? null);
   } catch (err) {
     // A database blip (or an `adminId` Postgres refuses to cast) must not hand back a stale rank on
     // the surface that reaches every tenant. Fail closed — the operator re-authenticates.

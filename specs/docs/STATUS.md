@@ -2,6 +2,8 @@
 
 > **2026-12-19 22:52 UTC — Production = `79004e8d`** (PR #622, AUTH-2FA): Seller + Super Admin 2FA — no replay, single-use recovery codes, sealed TOTP secret, Seller Google sign-in asks for the code, owner operators must enrol at the next Super Admin visit. **140 migrations `0000`–`0139`** in repo and production. `INTEGRATION_TOKEN_KEY` now reaches super-admin. Probe exit 0. Independent security review still owed (owner: "nanti").
 >
+> **2026-12-20 00:55 UTC — AUTH-2FA independent review done; fixes on `fix/auth-2fa-review` (not yet deployed):** sessions now carry the second factor they proved (`mfa`), enrolment ends password-only sessions, plaintext TOTP secrets refused, settings code attempts capped and row-locked, Google signup on a 2FA account without a store refused. `npm run test:db` 340 files, 3,023 tests passed. Migrations unchanged (140, `0000`–`0139`).
+>
 > **2026-12-19 22:45 UTC — Mengantar docs re-read (SHIP-MENGANTAR-DOCS-SYNC-1220, docs-only, merged after #622):** Partner docs still 2.2.0 (unchanged), Public docs 2.4.0 (Ticket API, `customProducts[].sku`, `productOrders`) — none of it is used by TokoΦ, so no behaviour or contract changed; docs aligned (`SECURITY.md` D16, `FLOWS.md` §5.1). No migration. `npm run test:db` 335 files / 2,971 tests.
 >
 > **2026-12-20 04:20 UTC — Production = `4cf80276`** (PR #620: UI-BOARD F7 part 2 review pass; front doors on phones re-conceived as direction A "brand band + sheet" on Seller, Affiliate, Akun and Super Admin). `npm run test:db` 335 files, 2,971 tests passed; probe exit 0 after Docker cleanup (disk 23%); all 7 app containers healthy.

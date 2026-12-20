@@ -34,7 +34,14 @@ walk(join(ROOT, "apps"));
 // pattern tolerates whitespace, and an arrow `=>` inside an attribute does not end the tag.
 const carriesPassword = (src: string) => /type\s*=\s*["']password["']|name\s*=\s*["']password["']|<\s*PasswordInput\b/.test(src);
 const formsWithoutPost = (src: string): string[] =>
-  [...src.matchAll(/<\s*form\b(?:=>|[^>])*>/g)].map((m) => m[0]).filter((tag) => !/\baction\s*=/.test(tag) && !/method\s*=\s*["']post["']/i.test(tag));
+  [...src.matchAll(/<\s*form\b(?:=>|[^>])*>/g)]
+    .map((m) => m[0])
+    // Only a Server Action (`action={fn}`, which React renders as a POST before hydration) or an explicit
+    // `method="post"` counts. A plain URL `action="/x"` still submits as GET (review 2026-12-20).
+    .filter((tag) => !/\baction\s*=\s*\{\s*(?!["'`])/.test(tag) && !/method\s*=\s*["']post["']/i.test(tag))
+    // The one named exception: a search box that says so twice (`role="search"` + `method="get"`) —
+    // the Super Admin shell's store search, whose file also holds the password dialog's inputs.
+    .filter((tag) => !(/role\s*=\s*["']search["']/.test(tag) && /method\s*=\s*["']get["']/i.test(tag)));
 
 describe("password forms always POST", () => {
   it("scans the app tree", () => {
@@ -53,5 +60,10 @@ describe("password forms always POST", () => {
     expect(formsWithoutPost("< form onSubmit = { submit } onInput = { ( ) => setX ( null ) } noValidate >")).toHaveLength(1);
     expect(formsWithoutPost('<form action={action} onSubmit={submit}>')).toHaveLength(0);
     expect(formsWithoutPost('<form method="post" class="x">')).toHaveLength(0);
+    expect(formsWithoutPost('<form action="/api/login" onSubmit={submit}>')).toHaveLength(1);
+    expect(formsWithoutPost("< form action = { action } >")).toHaveLength(0);
+    expect(formsWithoutPost('<form action={"/api/login"}>')).toHaveLength(1);
+    expect(formsWithoutPost('<form action="/toko" method="get" role="search">')).toHaveLength(0);
+    expect(formsWithoutPost('<form action="/toko" method="get">')).toHaveLength(1);
   });
 });

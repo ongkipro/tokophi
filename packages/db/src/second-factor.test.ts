@@ -12,6 +12,7 @@ import {
   disableSecondFactor,
   regenerateRecoveryCodes,
   secondFactorStatus,
+  SETTINGS_ATTEMPTS,
   type FactorDb,
 } from "./second-factor";
 
@@ -132,15 +133,27 @@ suite("second factor (0139)", () => {
       }));
   }
 
-  it("a legacy plaintext secret still works and is sealed on its first use", () =>
+  it("a plaintext secret neither signs in nor confirms an enrolment (review 2026-12-20)", () =>
     inTx(async (tx) => {
       const id = await seller(tx);
       const secret = generateTotpSecret();
       await tx.update(schema.users).set({ totpSecret: secret, totpEnabled: true }).where(eq(schema.users.id, id));
-      expect((await consumeSecondFactor(tx, "seller", id, totpAt(secret, T0), T0)).ok).toBe(true);
-      const [row] = await tx.select({ s: schema.users.totpSecret }).from(schema.users).where(eq(schema.users.id, id));
-      expect(isSealed(row.s)).toBe(true);
-      expect(openTotpSecret(row.s, totpScope("seller", id))).toBe(secret);
+      expect((await consumeSecondFactor(tx, "seller", id, totpAt(secret, T0), T0)).ok).toBe(false);
+      const p = await seller(tx);
+      await tx.update(schema.users).set({ totpSecret: secret, totpEnabled: false }).where(eq(schema.users.id, p));
+      expect((await confirmEnrolment(tx, "seller", p, totpAt(secret, T0), T0)).ok).toBe(false);
+    }));
+
+  it("disable and regenerate stop after five code attempts per account", () =>
+    inTx(async (tx) => {
+      const id = await seller(tx);
+      await enrol(tx, "seller", id);
+      // `enrol` spent one attempt on its confirming code — the counter covers every code-checking setting.
+      for (let i = 1; i < SETTINGS_ATTEMPTS; i++) {
+        expect((await disableSecondFactor(tx, "seller", id, "000000", T0 + 60_000)).error).toBe("Kode verifikasi salah.");
+      }
+      expect((await disableSecondFactor(tx, "seller", id, "000000", T0 + 60_000)).error).toMatch(/Terlalu banyak/);
+      expect((await regenerateRecoveryCodes(tx, "seller", id, "000000", T0 + 60_000)).ok).toBe(false);
     }));
 
   it("a secret sealed for one account does not open on another", () =>

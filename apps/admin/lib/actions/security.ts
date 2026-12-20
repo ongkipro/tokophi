@@ -3,7 +3,7 @@ import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { cookies } from "next/headers";
-import { getSession, verifyPassword, signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/auth";
+import { getSession, verifyPassword, signSession, SESSION_COOKIE, SESSION_MAX_AGE, type Session } from "@/lib/auth";
 import { hashPassword } from "@tokophi/lib/password";
 import { otpauthURL } from "@tokophi/lib/totp";
 import { beginEnrolment, confirmEnrolment, disableSecondFactor, regenerateRecoveryCodes, secondFactorStatus } from "@tokophi/db/second-factor";
@@ -43,7 +43,7 @@ export async function changePassword(current: string, next: string): Promise<{ o
   // stamped a second ahead verifies normally; `maxTokenAge` is not set anywhere.)
   const stamp = rotated?.changedAt ?? new Date();
   const token = await signSession(
-    { userId: session.userId, storeId: session.storeId, role: session.role, email: session.email, name: session.name },
+    { userId: session.userId, storeId: session.storeId, role: session.role, email: session.email, name: session.name, ...(session.mfa ? { mfa: true as const } : {}) },
     new Date(stamp.getTime() + 1000),
   );
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
@@ -53,10 +53,22 @@ export async function changePassword(current: string, next: string): Promise<{ o
 // 2FA — the rules (sealed secret, replay step, recovery codes, race-safe writes) live in ONE place,
 // `@tokophi/db/second-factor`, shared with the Super Admin. These wrappers only add the session.
 // The gate is the SESSION, not a capability, on purpose: each acts on the caller's own row only.
+// 🔴 Never under impersonation: an operator could otherwise bind THEIR authenticator to the Seller's
+// account, and the Seller would be locked out the moment the 30-minute session ended (review 2026-12-20).
+
+const IMPERSONATED = "Pengaturan 2FA hanya bisa diubah oleh pemilik akun sendiri, bukan dari mode Super Admin.";
+
+/** The caller's own, non-impersonated session — or the refusal sentence. */
+async function ownSession(): Promise<Session | string> {
+  const session = await getSession();
+  if (!session) return "Sesi berakhir.";
+  if (session.imp) return IMPERSONATED;
+  return session;
+}
 
 export async function setup2FA(): Promise<{ ok: boolean; qr?: string; secret?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Sesi berakhir." };
+  const session = await ownSession();
+  if (typeof session === "string") return { ok: false, error: session };
   const r = await beginEnrolment(db, "seller", session.userId);
   if (!r.ok) return r;
   const qr = await QRCode.toDataURL(otpauthURL(r.secret, session.email), { margin: 1, width: 200 });
@@ -64,19 +76,29 @@ export async function setup2FA(): Promise<{ ok: boolean; qr?: string; secret?: s
 }
 
 export async function enable2FA(code: string): Promise<{ ok: boolean; recoveryCodes?: string[]; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Sesi berakhir." };
-  return confirmEnrolment(db, "seller", session.userId, code);
+  const session = await ownSession();
+  if (typeof session === "string") return { ok: false, error: session };
+  const r = await confirmEnrolment(db, "seller", session.userId, code);
+  if (r.ok) {
+    // Enrolling ends every session that did not prove the factor (`getSession`) — including this tab,
+    // unless it is handed one that did: the code above just proved it.
+    // `iat` is KEPT from the session that made this request: a password reset that landed while it ran
+    // must still revoke the replacement (`sessionOutlivesPassword`) — a fresh `iat` would outlive it.
+    const { imp: _imp, iat, ...base } = session;
+    const token = await signSession({ ...base, mfa: true }, iat ? new Date(iat * 1000) : undefined);
+    (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
+  }
+  return r;
 }
 
 export async function disable2FA(code: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Sesi berakhir." };
-  return disableSecondFactor(db, "seller", session.userId, code);
+  const own = await ownSession();
+  if (typeof own === "string") return { ok: false, error: own };
+  return disableSecondFactor(db, "seller", own.userId, code);
 }
 
 export async function regenerate2FARecovery(code: string): Promise<{ ok: boolean; recoveryCodes?: string[]; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Sesi berakhir." };
-  return regenerateRecoveryCodes(db, "seller", session.userId, code);
+  const own = await ownSession();
+  if (typeof own === "string") return { ok: false, error: own };
+  return regenerateRecoveryCodes(db, "seller", own.userId, code);
 }

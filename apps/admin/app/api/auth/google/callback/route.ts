@@ -45,6 +45,12 @@ export async function GET(req: NextRequest) {
     ? [null]
     : await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, profile.email)).limit(1);
   const userId = bySub?.id ?? byEmail?.id ?? null;
+  // 2FA is a fact about the ACCOUNT, read on its own — not through the membership join below, which
+  // finds nothing for an account whose seats were all revoked. That gap let "Daftar dengan Google"
+  // provision a new store onto a 2FA account and mint its session with no code (review 2026-12-20).
+  const [account] = userId
+    ? await db.select({ totpEnabled: schema.users.totpEnabled }).from(schema.users).where(eq(schema.users.id, userId)).limit(1)
+    : [];
 
   if (userId && !bySub) {
     // existing (password) account with the same email → link Google, keep passwordHash intact
@@ -84,6 +90,10 @@ export async function GET(req: NextRequest) {
   if (row) {
     session = { userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? profile.name };
     slug = row.slug;
+  } else if (account?.totpEnabled) {
+    // A 2FA account with no store: there is no store to bind a pending step to, and creating one is
+    // exactly the session we refuse to mint on Google alone.
+    return redirectTo(mode === "daftar" ? "/daftar?error=akun_2fa" : "/login?error=google_belum_daftar");
   } else if (mode === "daftar") {
     // Signup is closed → land on /daftar with a clear message instead of the 500 that provisionStore's
     // SignupClosedError would otherwise produce. Signing in with Google to an EXISTING store (the

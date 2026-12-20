@@ -118,8 +118,20 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 > - **Recovery codes.** Ten single-use codes (50 bits each), shown once; only their sha256 is stored
 >   (`totp_recovery_hashes`) and one is removed in the same statement that checks it.
 > - **Secret sealed at rest** with the integration cipher (§7), AAD scope `totp:<surface>:<id>`, so a
->   blob copied onto another account does not open. Legacy plaintext secrets are re-sealed at their
->   next successful use; enrolment refuses when `INTEGRATION_TOKEN_KEY` is missing.
+>   blob copied onto another account does not open. A plaintext secret is REFUSED (it neither signs in
+>   nor confirms an enrolment; production held zero enabled plaintext rows when this changed, measured
+>   2026-12-20). Enrolment refuses when `INTEGRATION_TOKEN_KEY` is missing.
+> - **A session must carry the proof, not only the account** (review 2026-12-20). A sign-in that
+>   verified a code writes `mfa: true` into the signed session; `sessionHoldsSecondFactor`
+>   (`@tokophi/lib/second-factor`) makes `getSession` / `resolvePlatformSession` refuse any session
+>   without it once the account has 2FA on. Enrolling therefore ENDS every session opened with the
+>   password alone, and the enrolling tab is re-issued one with `mfa`. Impersonated Seller sessions are
+>   exempt (their proof is the operator's single-use grant) and cannot change 2FA settings at all.
+> - **Settings that check a code** (confirm, disable, regenerate) run under a per-account cap of 5 per
+>   15 minutes, and disable/regenerate verify and write inside one transaction holding the row
+>   `FOR UPDATE`, so the factor that is proved is the factor that is changed.
+> - **Constant-time TOTP match** across the whole ±1 window; query errors in the 2FA module are logged
+>   as operation + Postgres code only (drizzle errors carry bound parameters).
 > - **Google sign-in no longer skips it.** The Seller's Google callback minted the session directly,
 >   so 2FA did nothing for anyone holding the account's Google login (exposure depends on Google
 >   sign-in being configured for that environment; not re-checked for production). It now issues a 5-minute pending token signed with a key DERIVED from
@@ -129,6 +141,8 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 >   `platformRouteGate` sends such an owner to `/keamanan` and `platformGate` refuses every action, so
 >   the redirect is UX and the gate is the boundary. `admin`/`support` may enrol and are then held to it.
 > - Wrong codes count on the same failure streak as wrong passwords on both doors (`failed-login.test.ts`).
+> - **"Daftar dengan Google" cannot open a store on a 2FA account** that lost its memberships — the
+>   callback reads `users.totp_enabled` on its own, not through the membership join, and refuses.
 >
 > **Gap.** First enrolment is a trust-on-first-use moment: whoever holds an owner's password before the
 > owner enrols can enrol their own authenticator. Enrol each owner right after this ships.

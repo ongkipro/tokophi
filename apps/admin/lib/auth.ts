@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { authSecretBytes } from "@tokophi/lib/secret";
 import { hashPassword, verifyPassword } from "@tokophi/lib/password";
 import { sessionOutlivesPassword } from "@tokophi/lib/session-revocation";
+import { sessionHoldsSecondFactor } from "@tokophi/lib/second-factor";
 
 // Lazy (throws in prod if AUTH_SECRET is unset, never at build) — see @tokophi/lib/secret.
 const secret = () => authSecretBytes();
@@ -37,6 +38,13 @@ export type Session = {
   email: string;
   name: string;
   imp?: ImpersonationContext;
+  /**
+   * Present only on a session whose sign-in VERIFIED a second factor (or that just enrolled one). An
+   * account with 2FA on accepts no session without it — see `sessionHoldsSecondFactor`.
+   */
+  mfa?: true;
+  /** The verified token's `iat` (seconds), carried through `getSession` from the claims. */
+  iat?: number;
 };
 
 // Re-exported, not re-implemented. There were FIVE byte-identical copies of this four-line function
@@ -122,7 +130,7 @@ export async function getSession(): Promise<Session | null> {
   if (!claims?.userId || !claims?.storeId) return null;
   try {
     const [membership] = await db
-      .select({ role: schema.storeUsers.role, passwordChangedAt: schema.users.passwordChangedAt })
+      .select({ role: schema.storeUsers.role, passwordChangedAt: schema.users.passwordChangedAt, totpEnabled: schema.users.totpEnabled })
       .from(schema.storeUsers)
       .innerJoin(schema.users, eq(schema.users.id, schema.storeUsers.userId))
       .where(and(eq(schema.storeUsers.userId, claims.userId), eq(schema.storeUsers.storeId, claims.storeId)))
@@ -134,6 +142,9 @@ export async function getSession(): Promise<Session | null> {
     // the merchant changing their own password is the ONE lever that ends an operator's live
     // impersonation of them, and that is the incident-response behaviour you would want.
     if (!sessionOutlivesPassword(iat, membership.passwordChangedAt)) return null;
+    // 2FA was switched on after this session was minted without it → the session is over. This is
+    // what makes enrolling end a session someone opened with a stolen password (review 2026-12-20).
+    if (!sessionHoldsSecondFactor(claims, membership.totpEnabled)) return null;
     // `...claims` carries `imp` through when there is one — the operator identity is part of the
     // signed payload, so it survives every re-check without a second lookup, and `role` is still
     // overwritten from the row. An impersonated session is a merchant session in every respect that
