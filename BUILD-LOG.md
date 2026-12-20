@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 07:20 UTC] — DEPLOY 9e02327a (MKT-AUDIT-1220, PR #630) · Main Session
+- Merged PR #630 after CI green (tests + astro check + typecheck, all 7 builds); Coolify deployment `ytecs31he6mnpx28vmawqiua` finished on `9e02327a`.
+- Verified: all app and cron containers up and healthy/starting after restart; `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0 (10 OK, disk 46%); `https://tokophi.com/privasi/` serves the GTM disclosure and the December 2026 date; `/fitur/` references `seller-pemasaran-1600.webp` (200, image/webp, 32,556 B); `app.tokophi.com/pemasaran` → 307 (login gate); admin log 0 `error` lines in the first 3 min.
+- No migration in this deploy (count unchanged, 141).
+- Next (owner, 2026-12-20): spec `TRACK-ENGINE` — one conversion engine for Meta/Google/TikTok; COD stays Purchase at order creation (owner: "cod masuk = records purchase").
+
 ### [2026-12-20 05:25 UTC] — MKT-AUDIT-1220: audit + finish of the Pemasaran/GTM work (branch `feat/pemasaran-audit`) · Main Session
 - Owner: "Kerjakan yang belum, analisa yang sudah dan kemudian audit jg sempurnakan".
 - Files: `apps/admin/lib/gtm.ts` (`isGa4Id`), `apps/admin/lib/actions/tracking.ts` (refuse MP on a non-`G-` google id), `apps/admin/lib/tracking-events.ts` (sink filter), `apps/admin/app/(admin)/pemasaran/{pemasaran-client.tsx,[platform]/platform-settings.tsx}`, new `apps/admin/lib/tracking-ga4-server.test.ts`, `apps/landing/{public/screens/seller-pemasaran*.webp,src/lib/screens.ts,src/pages/fitur.astro,src/pages/privasi.astro}`, `apps/docs/src/{assets/screens/seller-pemasaran-1440.webp,content/docs/promo/pelacakan-dan-feed.mdx}`.
