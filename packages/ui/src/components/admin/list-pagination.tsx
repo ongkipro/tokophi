@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { Fragment, type KeyboardEvent } from "react";
 import {
   Pagination,
   PaginationContent,
@@ -76,13 +76,21 @@ export function ListPagination(props: ListPaginationProps) {
                 {...(safePage > 1 ? linkProps(safePage - 1) : {})}
               />
             </PaginationItem>
+            {/* The ellipsis is its OWN <li>: inside the number's <li> the flex span is a block and the
+                number wrapped below it ("…" over "5", seen on Laporan 2026-12-21). */}
             {pages.map((item, index) => (
-              <PaginationItem key={item}>
-                {index > 0 && pages[index - 1] !== item - 1 && <PaginationEllipsis />}
-                <PaginationLink isActive={item === safePage} {...linkProps(item)}>
-                  {item}
-                </PaginationLink>
-              </PaginationItem>
+              <Fragment key={item}>
+                {index > 0 && pages[index - 1] !== item - 1 && (
+                  <PaginationItem>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                )}
+                <PaginationItem>
+                  <PaginationLink isActive={item === safePage} {...linkProps(item)}>
+                    {item}
+                  </PaginationLink>
+                </PaginationItem>
+              </Fragment>
             ))}
             <PaginationItem>
               <PaginationNext

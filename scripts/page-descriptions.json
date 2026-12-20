@@ -27,6 +27,8 @@
     "admin:/halaman/[id]": "Static page editor.",
     "admin:/keuangan": "'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits).",
     "admin:/keuangan/penghasilan": "'Penghasilan' — per-order earnings breakdown (fees, PPN, shipping delta).",
+    "admin:/keuangan/laporan": "'Laporan Transaksi' — one row per order: buyer paid, Hak Seller, third-party deductions (est.), affiliate commission, HPP, margin; totals over paid orders (FIN-REPORT-1220).",
+    "admin:/keuangan/laporan/export": "CSV export of Laporan Transaksi for the picked WIB span — every order, all pages.",
     "admin:/navigasi": "'Navigasi' — storefront menus; Simpan = delete + re-insert the tree.",
     "admin:/obrolan": "'Obrolan' — the storefront chat inbox (WhatsApp-style, per store).",
     "admin:/pelanggan": "'Pelanggan' — customers list; guests (`registered_at IS NULL`) are the normal case.",

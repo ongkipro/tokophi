@@ -1176,6 +1176,10 @@ export const orderLineItems = pgTable("order_line_items", {
   qty: integer().notNull().default(1),
   priceIdr: money().notNull().default(0),
   totalIdr: money().notNull().default(0),
+  // 0143: the variant's modal price (HPP per unit) FROZEN at order time, copied from
+  // `product_variants.cost_idr` by /api/public/order in the order txn. NULL = the line predates 0143 or
+  // the variant had no cost — never backfilled, never Rp0 (Laporan Transaksi labels the fallback "estimasi").
+  unitCostIdr: money(),
 }, (t) => [
   index("order_line_items_order_idx").on(t.orderId),
     index("order_line_items_variant_idx").on(t.variantId),

@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 62 | 4 | 24 |
+| Seller (merchant panel) | 63 | 4 | 25 |
 | Super Admin (platform control plane) | 16 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-62 pages · 4 layouts · 24 API routes
+63 pages · 4 layouts · 25 API routes
 
 ### Pages
 
@@ -91,6 +91,7 @@
 | `/halaman/[id]` | Static page editor. | page | `apps/admin/app/(admin)/halaman/[id]/page.tsx` | `page-editor.tsx` | `pages` | `pages` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/halaman/baru` | New static page. | page | `apps/admin/app/(admin)/halaman/baru/page.tsx` | — | — | — | — | — |  | — |
 | `/halaman` | 'Halaman' — static pages list. | page | `apps/admin/app/(admin)/halaman/page.tsx` | `halaman-client.tsx` | `pages` | `pages` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/keuangan/laporan` | 'Laporan Transaksi' — one row per order: buyer paid, Hak Seller, third-party deductions (est.), affiliate commission, HPP, margin; totals over paid orders (FIN-REPORT-1220). | page | `apps/admin/app/(admin)/keuangan/laporan/page.tsx` | `period-picker.tsx` | `finance-report` `finance-report-model` | — | — | — | ✓ | — |
 | `/keuangan` | 'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits). | page | `apps/admin/app/(admin)/keuangan/page.tsx` | — | `finance` | — | — | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` |
 | `/keuangan/penghasilan` | 'Penghasilan' — per-order earnings breakdown (fees, PPN, shipping delta). | page | `apps/admin/app/(admin)/keuangan/penghasilan/page.tsx` | `period-tabs.tsx` | `finance` `reconciliation` | — | — | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/(admin)/layout.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` | `affiliates` `billing` `domain` `notifications` `orders` `plugin-nav` `search` `store` | — | `session` | — |  | — |
@@ -136,6 +137,7 @@
 
 | URL | what it is | methods | file | gate | owner `db` | tests |
 |---|---|---|---|---|---|---|
+| `/keuangan/laporan/export` | CSV export of Laporan Transaksi for the picked WIB span — every order, all pages. | GET | `apps/admin/app/(admin)/keuangan/laporan/export/route.ts` | `session` |  | — |
 | `/api/admin/labels` | Renders 100×150 mm shipping labels (Code 128) for orders that already have a real AWB; prints the courier's sorting code above the barcode (always drawn for SPX/ID Express/J&T/J&T Cargo) and returns `missingSortingCode`. | POST | `apps/admin/app/api/admin/labels/route.ts` | `cap:orders:write` |  | — |
 | `/api/admin/notifications` | Seller notification feed (incoming orders + standing tasks), re-read by the bell every 45 s; 401 without a session | GET | `apps/admin/app/api/admin/notifications/route.ts` | `session` |  | `apps/admin/lib/data/notifications.test.ts` |
 | `/api/auth/google/callback` | Google sign-in callback → session cookie. | GET | `apps/admin/app/api/auth/google/callback/route.ts` | — | ✓ | `apps/admin/lib/google-second-factor.test.ts` `packages/lib/src/session-cookie.test.ts` |
@@ -346,6 +348,8 @@
 | `discounts.ts` | `discountSavingsFor` `getDiscount` `getDiscountSavings` `getDiscounts` |
 | `domain.ts` | `BASE_DOMAIN` `CNAME_TARGET` `LOCKED_STATUSES` `PLATFORM_ZONES` `domainKind` `domainRecords` `getStoreDomains` `isLockedStatus` `systemDomainFor` |
 | `feed.ts` | `getFeedStatus` |
+| `finance-report-model.ts` | `ARM_LABEL` `DANA_LABEL` `DESTINATION_LABEL` `METHOD_LABEL` `armOf` `danaOf` `destinationOf` `summarize` `toReportRow` |
+| `finance-report.ts` | `REPORT_PAGE_SIZE` `financeReportRows` `getFinanceReport` `getFinanceReportAll` |
 | `finance.ts` | `earningsRows` `financeSummaryRows` `getChannelMix` `getEarnings` `getFinanceSummary` |
 | `flash.ts` | `getFlashSale` `getFlashSales` `getStoreProductsForFlash` |
 | `funnel.ts` | `FUNNEL_STEPS` `getDeviceDaily` `getFunnelDaily` |

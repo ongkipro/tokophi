@@ -166,7 +166,14 @@ export function DashboardClient({
         <Widget
           id="grafik-penjualan"
           title={`Grafik Penjualan · ${rangeLabel(range)}`}
-          note={<span className="tabular-nums">{IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}</span>}
+          note={
+            <span className="tabular-nums">
+              {IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}
+              {/* Penjualan counts every order placed; Keuangan counts paid money only. The gap, named, so
+                  the two screens reconcile instead of contradicting each other (FIN-REPORT-1220). */}
+              {s.uncollectedSales > 0 && <> · Termasuk belum dibayar/retur: {IDR(s.uncollectedSales)}</>}
+            </span>
+          }
           action={
             <div className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
               <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[var(--chart-1)]" /> Periode ini</span>

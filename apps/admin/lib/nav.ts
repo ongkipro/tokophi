@@ -58,6 +58,7 @@ export const NAV_GROUPS: NavGroup[] = [
         children: [
           { label: "Ringkasan", href: "/keuangan" },
           { label: "Penghasilan", href: "/keuangan/penghasilan" },
+          { label: "Laporan", href: "/keuangan/laporan" },
         ],
       },
       {

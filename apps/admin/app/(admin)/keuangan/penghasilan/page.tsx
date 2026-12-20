@@ -5,7 +5,8 @@ import { Widget } from "@tokophi/ui/admin/widget";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { getEarnings, getChannelMix } from "@/lib/data/finance";
-import { addDays, isIsoDay, matchPreset, presetLabel, presetSpan, spanLength, formatSpan, wibDay, type DaySpan } from "@tokophi/lib/date-range";
+import { matchPreset, presetLabel, formatSpan, wibDay } from "@tokophi/lib/date-range";
+import { pickSpan } from "@/lib/day-span";
 import { getReconciliationMismatches } from "@/lib/data/reconciliation";
 import { IDR, num } from "@tokophi/lib/format";
 import { PeriodTabs } from "./period-tabs";
@@ -19,19 +20,6 @@ import { ChannelChart } from "@/components/admin/channel-chart";
 // A seller asking "I sold 47 orders, where is my money?" is asking THIS page — and the
 // answer ("held until the order reaches selesai") is the whole reason the page exists.
 export const dynamic = "force-dynamic";
-
-/** Longest span one request may draw (one row per day): a year and a day covers any "this year". */
-const MAX_DAYS = 366;
-
-/** `?dari=&sampai=` (WIB days) → the span; the older `?hari=7|30|90` links keep working; else 30 hari. */
-function pickSpan(sp: { dari?: string; sampai?: string; hari?: string }, today: string): DaySpan {
-  if (isIsoDay(sp.dari) && isIsoDay(sp.sampai) && sp.dari <= sp.sampai && sp.sampai <= today) {
-    // Longer than the cap → the LAST `MAX_DAYS` of it, never a silent fall back to 30 hari.
-    return spanLength({ from: sp.dari, to: sp.sampai }) <= MAX_DAYS ? { from: sp.dari, to: sp.sampai } : { from: addDays(sp.sampai, -(MAX_DAYS - 1)), to: sp.sampai };
-  }
-  const legacy = ({ "7": "7d", "30": "30d", "90": "90d" } as const)[sp.hari as "7" | "30" | "90"];
-  return presetSpan(legacy ?? "30d", today);
-}
 
 export default async function PenghasilanPage({
   searchParams,

@@ -30,6 +30,9 @@ export type DayPoint = {
   ts: number;
   sales: number;
   orders: number;
+  /** Part of `sales` not yet collected (unpaid, COD still at the courier) or returned — what Keuangan
+   *  excludes. `sales − uncollected` = Keuangan's collected omzet for the same days. */
+  uncollected: number;
   visitors: number;
 };
 

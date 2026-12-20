@@ -567,6 +567,47 @@
           "whatItIs": "'Halaman' — static pages list."
         },
         {
+          "url": "/keuangan/laporan/export",
+          "kind": "api",
+          "methods": [
+            "GET"
+          ],
+          "file": "apps/admin/app/(admin)/keuangan/laporan/export/route.ts",
+          "clients": [],
+          "data": [
+            "finance-report"
+          ],
+          "actions": [],
+          "gate": [
+            "session"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "CSV export of Laporan Transaksi for the picked WIB span — every order, all pages."
+        },
+        {
+          "url": "/keuangan/laporan",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/(admin)/keuangan/laporan/page.tsx",
+          "clients": [
+            "period-picker.tsx"
+          ],
+          "data": [
+            "finance-report",
+            "finance-report-model"
+          ],
+          "actions": [],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "'Laporan Transaksi' — one row per order: buyer paid, Hak Seller, third-party deductions (est.), affiliate commission, HPP, margin; totals over paid orders (FIN-REPORT-1220)."
+        },
+        {
           "url": "/keuangan",
           "kind": "page",
           "methods": [],
@@ -4185,6 +4226,29 @@
         "module": "feed.ts",
         "exports": [
           "getFeedStatus"
+        ]
+      },
+      {
+        "module": "finance-report-model.ts",
+        "exports": [
+          "ARM_LABEL",
+          "DANA_LABEL",
+          "DESTINATION_LABEL",
+          "METHOD_LABEL",
+          "armOf",
+          "danaOf",
+          "destinationOf",
+          "summarize",
+          "toReportRow"
+        ]
+      },
+      {
+        "module": "finance-report.ts",
+        "exports": [
+          "REPORT_PAGE_SIZE",
+          "financeReportRows",
+          "getFinanceReport",
+          "getFinanceReportAll"
         ]
       },
       {
