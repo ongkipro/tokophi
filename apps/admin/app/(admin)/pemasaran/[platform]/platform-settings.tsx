@@ -18,7 +18,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import { useStoreHref } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import type { TrackingChannelKey, TrackingConfig, TrackingHealth } from "@/lib/data/tracking";
-import { setTrackingChannel, setGoogleTagManager, retryTrackingDeliveries, testTrackingConnection, clearTrackingToken } from "@/lib/actions/tracking";
+import { setTrackingChannel, setGoogleTagManager, setGoogleAdsServer, testGoogleAdsServer, retryTrackingDeliveries, testTrackingConnection, clearTrackingToken } from "@/lib/actions/tracking";
 import { isGa4Id, normalizeGtmId } from "@/lib/gtm";
 import { PLATFORM_PAGES } from "../platforms";
 
@@ -30,14 +30,14 @@ import { PLATFORM_PAGES } from "../platforms";
 // any more (owner 2026-12-20: "yang tidak perlu tidak usah … advanced matching buat default aja"):
 // hashed email/phone ride every event on both the browser and server paths.
 
-function Health({ health, channel, canWrite }: { health: TrackingHealth; channel: TrackingChannelKey; canWrite: boolean }) {
+function Health({ health, channel, canWrite, ads }: { health: TrackingHealth; channel: TrackingChannelKey; canWrite: boolean; ads?: boolean }) {
   const router = useRouter();
   const [retrying, startRetry] = useActionTransition();
   const total = health.succeeded + health.queued + health.failed + health.deadLetter;
   if (total === 0) return null;
   const retry = () =>
     startRetry(async () => {
-      const r = await retryTrackingDeliveries(channel);
+      const r = await retryTrackingDeliveries(channel, { ads: !!ads });
       if (r.ok) { toast.success(`${r.requeued ?? 0} konversi dimasukkan ke antrean lagi.`); router.refresh(); }
       else toast.error(r.error ?? "Gagal mengantre ulang.");
     });
@@ -64,7 +64,19 @@ function Health({ health, channel, canWrite }: { health: TrackingHealth; channel
   );
 }
 
-export function PlatformSettings({ platform, cfg, health }: { platform: TrackingChannelKey; cfg: TrackingConfig | null; health: TrackingHealth | null }) {
+type AdsServer = { email: string | null; health: TrackingHealth | null };
+
+export function PlatformSettings({
+  platform,
+  cfg,
+  health,
+  adsServer,
+}: {
+  platform: TrackingChannelKey;
+  cfg: TrackingConfig | null;
+  health: TrackingHealth | null;
+  adsServer?: AdsServer;
+}) {
   const page = PLATFORM_PAGES[platform];
   const storeHref = useStoreHref();
   const back = (
@@ -90,12 +102,12 @@ export function PlatformSettings({ platform, cfg, health }: { platform: Tracking
   return (
     <div className="max-w-3xl">
       {back}
-      <SettingsForm platform={platform} cfg={cfg} health={health} />
+      <SettingsForm platform={platform} cfg={cfg} health={health} adsServer={adsServer} />
     </div>
   );
 }
 
-function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey; cfg: TrackingConfig; health: TrackingHealth | null }) {
+function SettingsForm({ platform, cfg, health, adsServer }: { platform: TrackingChannelKey; cfg: TrackingConfig; health: TrackingHealth | null; adsServer?: AdsServer }) {
   const page = PLATFORM_PAGES[platform];
   const canWrite = useCan("integrations:write");
   // A GTM container runs arbitrary script on the shop — owner-only (`integrations:script`), so an
@@ -229,6 +241,7 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
               <Label htmlFor="ads-send-to">Tujuan konversi</Label>
               <Input id="ads-send-to" value={adsSendTo} onChange={(e) => setAdsSendTo(e.target.value.trim())} placeholder="AW-123456789/AbC-D_efGh" disabled={!canWrite} />
               <p className="text-xs text-muted-foreground">Kalau Anda hanya memakai Google Ads, kosongkan Measurement ID di atas.</p>
+              {adsServer && <AdsServerSection cfg={cfg} adsServer={adsServer} canWrite={canWrite} />}
             </CardContent>
           </Card>
         )}
@@ -346,5 +359,83 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
         )}
       </div>
     </>
+  );
+}
+
+// Google Ads from the server (TRACK-ENGINE T1): TokoΦ sends each purchase to Google Ads through the Data
+// Manager API too, with the SAME transaction id as the tag, so Google keeps one. Saved ON ITS OWN, like
+// GTM: these two ids are not part of the tag form, and a stale tag form must not clear them.
+function AdsServerSection({ cfg, adsServer, canWrite }: { cfg: TrackingConfig; adsServer: AdsServer; canWrite: boolean }) {
+  const router = useRouter();
+  const [customerId, setCustomerId] = React.useState(cfg.adsCustomerId);
+  const [actionId, setActionId] = React.useState(cfg.adsConversionActionId);
+  const [saving, start] = useActionTransition();
+  const [testing, startTest] = useActionTransition();
+  const stored = !!cfg.adsCustomerId && !!cfg.adsConversionActionId;
+  const dirty = customerId !== cfg.adsCustomerId || actionId !== cfg.adsConversionActionId;
+
+  const save = () =>
+    start(async () => {
+      const r = await setGoogleAdsServer({ customerId, conversionActionId: actionId });
+      if (!r.ok) { toast.error(r.error ?? "Gagal menyimpan."); return; }
+      toast.success(customerId || actionId ? "Kiriman server Google Ads disimpan." : "Kiriman server Google Ads dimatikan.");
+      router.refresh();
+    });
+  const test = () =>
+    startTest(async () => {
+      const r = await testGoogleAdsServer();
+      if (r.ok) toast.success(r.message);
+      else toast.error(r.message);
+    });
+
+  return (
+    <div id="google-ads-server" className="mt-4 space-y-3 rounded-lg bg-muted/50 p-4">
+      <div>
+        <div className="text-sm font-medium">Kirim juga lewat server</div>
+        <p className="text-xs text-muted-foreground">
+          Pembelian tetap sampai ke Google Ads walau tag di browser pembeli diblokir. Google menghitungnya sekali,
+          karena nomor pesanannya sama dengan yang dikirim tag.
+        </p>
+      </div>
+      {!adsServer.email ? (
+        <p className="text-xs text-muted-foreground">Belum tersedia di toko ini. Kami akan memberi tahu begitu bisa dipakai.</p>
+      ) : (
+        <>
+          <ol className="list-decimal space-y-2 pl-4 text-xs text-muted-foreground">
+            <li>
+              Di Google Ads, buka Admin → Akses dan keamanan, lalu tambahkan email ini sebagai pengguna dengan akses
+              Standar:
+              <code className="mt-1 block break-all rounded bg-background px-2 py-1 font-mono text-[0.8rem] text-foreground">{adsServer.email}</code>
+            </li>
+            <li>ID pelanggan ada di kanan atas Google Ads (10 angka, misalnya 123-456-7890).</li>
+            <li>
+              ID tindakan konversi: buka konversi pembelian di Tujuan → Konversi. Angkanya ada di alamat halaman, setelah
+              <span className="font-mono"> ctId=</span>.
+            </li>
+          </ol>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="ads-customer-id">ID pelanggan</Label>
+              <Input id="ads-customer-id" inputMode="numeric" value={customerId} onChange={(e) => setCustomerId(e.target.value.trim())} placeholder="123-456-7890" disabled={!canWrite || saving} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ads-action-id">ID tindakan konversi</Label>
+              <Input id="ads-action-id" inputMode="numeric" value={actionId} onChange={(e) => setActionId(e.target.value.trim())} placeholder="1234567890" disabled={!canWrite || saving} />
+            </div>
+          </div>
+          {canWrite && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" className="max-md:min-h-11" onClick={save} disabled={saving || !dirty}>
+                {saving && <Loader2 className="size-4 animate-spin" />} {customerId || actionId || !stored ? "Simpan kiriman server" : "Matikan kiriman server"}
+              </Button>
+              <Button variant="ghost" className="max-md:min-h-11" onClick={test} disabled={testing || !stored || dirty}>
+                {testing && <Loader2 className="size-4 animate-spin" />} Uji koneksi
+              </Button>
+            </div>
+          )}
+          {adsServer.health && <Health health={adsServer.health} channel="google" canWrite={canWrite} ads />}
+        </>
+      )}
+    </div>
   );
 }

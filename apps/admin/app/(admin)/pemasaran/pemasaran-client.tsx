@@ -6,9 +6,11 @@ import { Download, Settings2, Plug } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import type { StatusTone } from "@tokophi/ui/admin/status-tones";
 import { IDR, num } from "@tokophi/lib/format";
 import type { AdChannelStatus } from "@/lib/data/marketing";
-import type { TrackingChannelKey, TrackingStatus } from "@/lib/data/tracking";
+import type { EngineSummary, TrackingChannelKey, TrackingStatus } from "@/lib/data/tracking";
+import { ENGINE_KEYS, ENGINE_ORDER, sharePct, type EngineKey } from "@/lib/engine-keys";
 import { useStoreHref } from "@/components/admin/store-context";
 import { exportCsv } from "@/lib/csv";
 
@@ -144,7 +146,119 @@ function SalesByChannel({ channels, status }: { channels: AdChannelStatus[]; sta
   );
 }
 
-export function PemasaranClient({ channels, feed, status }: { channels: AdChannelStatus[]; feed: FeedStatus; status: TrackingStatus }) {
+// Same four as the platform cards above. Google Ads is its own column: it is its own delivery (T1).
+const ENGINE_META: Record<EngineKey, { name: string; href: string; server: (s: TrackingStatus) => boolean }> = {
+  meta: { name: "Meta", href: "/pemasaran/meta", server: (s) => s.meta.server },
+  google: { name: "Google Analytics 4", href: "/pemasaran/google", server: (s) => s.google.server },
+  "google-ads": { name: "Google Ads", href: "/pemasaran/google#google-ads", server: (s) => s.google.adsServer },
+  tiktok: { name: "TikTok", href: "/pemasaran/tiktok", server: (s) => s.tiktok.server },
+};
+
+/** One platform's verdict. Failures outrank everything: a single dead letter is the thing to fix. */
+function engineState(ch: EngineSummary["channels"][EngineKey], serverOn: boolean): { tone: StatusTone; label: string } {
+  if (ch.failed > 0) return { tone: "bad", label: `${num(ch.failed)} gagal` };
+  if (!serverOn && ch.queuedTotal === 0) return { tone: "neutral", label: "Jalur server mati" };
+  if (ch.pending > 0) return { tone: "progress", label: "Sedang dikirim" };
+  if (ch.succeeded > 0) return { tone: "good", label: "Berjalan" };
+  if (ch.held > 0) return { tone: "warn", label: "Menunggu bayar" };
+  return { tone: "neutral", label: "Belum ada kiriman" };
+}
+
+function pctLabel(v: number | null) {
+  return v === null ? "—" : `${v}%`;
+}
+
+// TRACK-ENGINE T2: Meta, Google and TikTok side by side — what reached each platform from the store's
+// own website orders, and how often each delivery carried that platform's match keys. Delivery
+// diagnostics, so the page renders this only for `integrations:write`.
+function EngineHealth({ engine, status }: { engine: EngineSummary; status: TrackingStatus }) {
+  const storeHref = useStoreHref();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Kesehatan konversi</CardTitle>
+        <p className="text-xs text-muted-foreground">
+          7 hari terakhir: {num(engine.webOrders)} pesanan web toko Anda, dan berapa yang terkirim lewat server ke setiap
+          platform.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-6 md:grid-cols-2 md:gap-8 2xl:grid-cols-4">
+          {ENGINE_ORDER.map((key) => {
+            const meta = ENGINE_META[key];
+            const ch = engine.channels[key];
+            const serverOn = meta.server(status);
+            const state = engineState(ch, serverOn);
+            // Server path off and nothing queued: a column of zeros and dashes says less than one line.
+            const off = !serverOn && ch.queuedTotal === 0;
+            return (
+              <section key={key} data-engine-channel={key} aria-labelledby={`engine-${key}`} className="min-w-0 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 id={`engine-${key}`} className="font-medium">{meta.name}</h3>
+                  <StatusCell tone={state.tone} weight={state.tone === "neutral" ? "soft" : undefined}>
+                    {state.label}
+                  </StatusCell>
+                </div>
+                {off ? (
+                  <p className="text-sm text-muted-foreground">
+                    Belum ada yang dikirim lewat server. Aktifkan di halaman Kelola agar pembelian tetap tercatat walau
+                    pixel diblokir.
+                  </p>
+                ) : (
+                  <>
+                    <div>
+                      <div className="text-2xl font-semibold tabular-nums">
+                        {num(ch.succeeded)}
+                        <span className="text-sm font-normal text-muted-foreground"> / {num(engine.webOrders)}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">terkirim dari pesanan web</div>
+                    </div>
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                      <dt className="text-muted-foreground">Gagal</dt>
+                      <dd className="text-right tabular-nums">{num(ch.failed)}</dd>
+                      <dt className="text-muted-foreground">Menunggu bayar</dt>
+                      <dd className="text-right tabular-nums">{num(ch.held)}</dd>
+                    </dl>
+                    <div>
+                      <div className="mb-1 text-xs font-medium text-muted-foreground">Data pencocokan per kiriman</div>
+                      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                        {ENGINE_KEYS[key].map((k) => (
+                          <div key={k.key} className="contents">
+                            <dt className="text-muted-foreground">{k.label}</dt>
+                            <dd className="text-right tabular-nums">{pctLabel(sharePct(ch.keys[k.key] ?? 0, ch.queuedTotal))}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </>
+                )}
+                <Button nativeButton={false} size="sm" variant="outline" className="max-md:min-h-11" render={<Link href={storeHref(meta.href)} />} aria-label={`Kelola ${meta.name}`}>
+                  <Settings2 className="size-4" aria-hidden /> Kelola
+                </Button>
+              </section>
+            );
+          })}
+        </div>
+        <p className="mt-5 text-xs text-muted-foreground">
+          Data pencocokan: berapa persen kiriman membawa data itu. Makin lengkap, makin mudah platform mencocokkan
+          pembelian dengan iklannya. Angka dari pesanan toko Anda, bukan dari laporan platform.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function PemasaranClient({
+  channels,
+  feed,
+  status,
+  engine,
+}: {
+  channels: AdChannelStatus[];
+  feed: FeedStatus;
+  status: TrackingStatus;
+  engine: EngineSummary | null;
+}) {
   return (
     <>
       <PageHeader title="Pemasaran" desc="Hubungkan platform iklan dan lihat penjualan dari setiap saluran.">
@@ -182,6 +296,8 @@ export function PemasaranClient({ channels, feed, status }: { channels: AdChanne
             ))}
           </div>
         </section>
+
+        {engine && <EngineHealth engine={engine} status={status} />}
 
         <FeedCard feed={feed} />
 

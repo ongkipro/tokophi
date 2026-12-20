@@ -28,7 +28,12 @@ export const PLATFORM_CARDS: PlatformCard[] = [
 /** The words for one card's state. Shared by the cards and the CSV so they cannot drift apart. */
 export function cardState(card: PlatformCard, status: TrackingStatus): { label: string; tone: "good" | "warn" | "neutral" } {
   const st = status[card.channel];
-  if (card.id === "google-ads") return st?.ads ? { label: "Aktif", tone: "good" } : { label: "Belum terhubung", tone: "neutral" };
+  if (card.id === "google-ads") {
+    if (st?.ads && st?.adsServer) return { label: "Tag + server aktif", tone: "good" };
+    if (st?.ads) return { label: "Aktif", tone: "good" };
+    if (st?.adsServer) return { label: "Hanya sisi server", tone: "warn" };
+    return { label: "Belum terhubung", tone: "neutral" };
+  }
   // The `google` row's tag can be Google Ads alone (`AW-…`); the GA4 card is connected only by a `G-…` id.
   if (card.id === "ga4" && !st?.ga4) return { label: "Belum terhubung", tone: "neutral" };
   if (st?.browser && st?.server) return { label: "Pixel + server aktif", tone: "good" };

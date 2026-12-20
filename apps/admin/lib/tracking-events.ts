@@ -2,6 +2,8 @@ import "server-only";
 import { db, schema } from "@tokophi/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { purchaseEventId, retailerId, type CatalogIdScheme } from "@tokophi/lib/tracking-ids";
+import { adsCredentials } from "./google-ads-server";
+import { ADS_EVENT } from "./engine-keys";
 
 // Server-side Purchase enqueue (ADR 0012 §14.4, §23) — the ONE place a conversion becomes a job.
 //
@@ -228,6 +230,10 @@ export async function purchaseFacts(storeId: string, orderId: string): Promise<P
  *
  * NON-FATAL by contract: callers wrap it in try/catch. A marketing table must never fail an order.
  */
+/** The Google Ads server row's id (TRACK-ENGINE T1); its event name is `ADS_EVENT` (lib/engine-keys.ts). */
+export { ADS_EVENT };
+export const adsEventId = (eventId: string) => `${eventId}:ads`;
+
 /** Rows created on hold sit here until `releasePurchase` moves them; ~100 years out, i.e. never. */
 const HOLD_UNTIL = new Date("2126-01-01T00:00:00Z");
 
@@ -248,8 +254,15 @@ export async function enqueuePurchase(
         eq(schema.storeTrackingChannels.storeId, storeId),
         // Either half is enough to need the ids: a browser-only store still needs `content_ids` and the
         // shared `event_id` echoed back to it.
-        sql`(${schema.storeTrackingChannels.enabled} or ${schema.storeTrackingChannels.capiEnabled})`,
-        sql`nullif(btrim(${schema.storeTrackingChannels.pixelId}), '') is not null`,
+        sql`(
+          ((${schema.storeTrackingChannels.enabled} or ${schema.storeTrackingChannels.capiEnabled})
+            and nullif(btrim(${schema.storeTrackingChannels.pixelId}), '') is not null)
+          ${adsCredentials()
+            ? sql`or (${schema.storeTrackingChannels.channel} = 'google'
+                and nullif(btrim(${schema.storeTrackingChannels.adsCustomerId}), '') is not null
+                and nullif(btrim(${schema.storeTrackingChannels.adsConversionActionId}), '') is not null)`
+            : sql``}
+        )`,
       ),
     );
   if (configured.length === 0) return null;
@@ -275,16 +288,39 @@ export async function enqueuePurchase(
         sql`(${schema.storeTrackingChannels.channel} <> 'google' or btrim(${schema.storeTrackingChannels.pixelId}) ~* '^G-[A-Z0-9]{4,20}$')`,
       ),
     );
-  if (channels.length === 0) return facts; // browser pixel may still be on — the caller needs the ids
+  // Google Ads from the server (TRACK-ENGINE T1, migration 0141): a SECOND google row, independent of
+  // the GA4 one — its own event name and an `:ads` suffix on the id keep `unique(store, channel,
+  // event_id)` honest. Only when TokoΦ's service account is configured on this deployment
+  // (`GOOGLE_ADS_DM_CREDENTIALS`) and the Seller entered both Ads ids; otherwise nothing is queued, so
+  // a dormant feature never shows up as failures in the health panel.
+  const ads = adsCredentials()
+    ? await db
+        .select({ channel: schema.storeTrackingChannels.channel })
+        .from(schema.storeTrackingChannels)
+        .where(
+          and(
+            eq(schema.storeTrackingChannels.storeId, storeId),
+            eq(schema.storeTrackingChannels.channel, "google"),
+            sql`nullif(btrim(${schema.storeTrackingChannels.adsCustomerId}), '') is not null`,
+            sql`nullif(btrim(${schema.storeTrackingChannels.adsConversionActionId}), '') is not null`,
+          ),
+        )
+    : [];
+
+  const targets = [
+    ...channels.map((c) => ({ channel: c.channel, eventName: "Purchase", eventId: facts.eventId })),
+    ...ads.map(() => ({ channel: "google" as const, eventName: ADS_EVENT, eventId: adsEventId(facts.eventId) })),
+  ];
+  if (targets.length === 0) return facts; // browser pixel may still be on — the caller needs the ids
 
   await db
     .insert(schema.trackingEventDeliveries)
     .values(
-      channels.map((c) => ({
+      targets.map((c) => ({
         storeId,
         channel: c.channel,
-        eventName: "Purchase",
-        eventId: facts.eventId,
+        eventName: c.eventName,
+        eventId: c.eventId,
         orderId,
         // A PREPAID order is queued HERE, at checkout, because this is the only moment the shopper's
         // browser context exists — but held until the gateway callback confirms the money

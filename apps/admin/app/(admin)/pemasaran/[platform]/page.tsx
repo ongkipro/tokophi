@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { can } from "@/lib/rbac-policy";
 import { getTrackingConfig, getTrackingHealth } from "@/lib/data/tracking";
+import { adsServiceAccountEmail } from "@/lib/google-ads-server";
 import { isPlatformSlug } from "../platforms";
 import { PlatformSettings } from "./platform-settings";
 
@@ -18,8 +19,23 @@ export default async function PemasaranPlatformPage({ params }: { params: Promis
   const session = await getSession();
   const mayRead = !!session && can(session.role, "integrations:write");
   if (!mayRead) return <PlatformSettings platform={platform} cfg={null} health={null} />;
-  const [configs, health] = await Promise.all([getTrackingConfig(), getTrackingHealth()]);
+  const isGoogle = platform === "google";
+  const [configs, health, adsHealth] = await Promise.all([
+    getTrackingConfig(),
+    getTrackingHealth(),
+    // Google Ads server deliveries (T1) share the `google` channel; counted on their own panel.
+    isGoogle ? getTrackingHealth({ ads: true }) : Promise.resolve(null),
+  ]);
   const cfg = configs.find((c) => c.channel === platform);
   if (!cfg) notFound();
-  return <PlatformSettings platform={platform} cfg={cfg} health={health[platform] ?? null} />;
+  return (
+    <PlatformSettings
+      platform={platform}
+      cfg={cfg}
+      health={health[platform] ?? null}
+      // The service account's EMAIL is what a Seller adds to their Ads account — an address, not a key.
+      // null = the feature is not set up on this deployment, and the section says so.
+      adsServer={isGoogle ? { email: adsServiceAccountEmail(), health: adsHealth?.google ?? null } : undefined}
+    />
+  );
 }

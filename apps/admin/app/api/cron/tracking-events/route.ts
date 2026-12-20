@@ -4,7 +4,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { decryptSecret, secretScope } from "@/lib/crypto";
 import { sanitize, sendGa4Purchase, sendMetaPurchase, sendTiktokPurchase, type ServerEvent } from "@/lib/capi";
 import { systemDomainFor } from "@/lib/data/domain";
-import { enqueuePurchase } from "@/lib/tracking-events";
+import { ADS_EVENT, enqueuePurchase } from "@/lib/tracking-events";
+import { adsCredentials, sendGoogleAdsPurchase } from "@/lib/google-ads-server";
 import { cronIntervalSec, recordCronRun } from "../record-run";
 import { cronAuthorized } from "@/lib/cron-auth";
 
@@ -79,7 +80,7 @@ type Payload = {
   numItems?: number;
   orderNumber?: string;
   occurredAt?: string;
-  client?: { userAgent?: string; ip?: string; fbp?: string; fbc?: string; gaClientId?: string; ttp?: string; ttclid?: string; sourceUrl?: string };
+  client?: { userAgent?: string; ip?: string; fbp?: string; fbc?: string; gaClientId?: string; ttp?: string; ttclid?: string; gclid?: string; gbraid?: string; sourceUrl?: string };
 };
 
 export async function GET(req: NextRequest) {
@@ -147,9 +148,12 @@ export async function GET(req: NextRequest) {
          and not exists (select 1 from tracking_event_deliveries d where d.order_id = o.id)
          and exists (
                select 1 from store_tracking_channels c
-                where c.store_id = o.store_id and c.capi_enabled
-                  and c.capi_token_ciphertext is not null
-                  and nullif(btrim(c.pixel_id), '') is not null)
+                where c.store_id = o.store_id
+                  and ((c.capi_enabled
+                        and c.capi_token_ciphertext is not null
+                        and nullif(btrim(c.pixel_id), '') is not null)
+                       -- Google Ads server (T1) is a destination of its own; only while it is live here.
+                       ${adsCredentials() ? sql`or (c.channel = 'google' and nullif(btrim(c.ads_customer_id), '') is not null and nullif(btrim(c.ads_conversion_action_id), '') is not null)` : sql``}))
          and (o.financial_status = 'dibayar'
               or exists (select 1 from payments p where p.order_id = o.id and p.method = 'cod'))
        order by o.placed_at desc
@@ -278,19 +282,38 @@ export async function GET(req: NextRequest) {
     return value;
   }
 
+  // Google Ads server rows (TRACK-ENGINE T1) read their own two ids, not the GA4 token: the access is
+  // TokoΦ's service account, granted on the Seller's Ads account. Cached per tick like `config`.
+  const adsCache = new Map<string, { customerId: string; actionId: string } | null>();
+  async function adsConfig(storeId: string) {
+    if (adsCache.has(storeId)) return adsCache.get(storeId)!;
+    const [row] = await db
+      .select({ customerId: schema.storeTrackingChannels.adsCustomerId, actionId: schema.storeTrackingChannels.adsConversionActionId })
+      .from(schema.storeTrackingChannels)
+      .where(and(eq(schema.storeTrackingChannels.storeId, storeId), eq(schema.storeTrackingChannels.channel, "google")))
+      .limit(1);
+    const value = row?.customerId?.trim() && row?.actionId?.trim() ? { customerId: row.customerId.trim(), actionId: row.actionId.trim() } : null;
+    adsCache.set(storeId, value);
+    return value;
+  }
+
   for (const row of claimed) {
     // Already incremented BY the claim — `RETURNING` gives the post-update row. Adding one here would
     // double-count every attempt and halve the retry budget.
     const attempt = row.attemptCount;
+    const isAds = row.eventName === ADS_EVENT;
     try {
-      const cfg = await config(row.storeId, row.channel as "meta" | "google" | "tiktok");
-      if (!cfg || !cfg.pixelId || !cfg.token) {
+      const cfg = isAds ? null : await config(row.storeId, row.channel as "meta" | "google" | "tiktok");
+      const ads = isAds ? await adsConfig(row.storeId) : null;
+      if (isAds ? !ads : !cfg || !cfg.pixelId || !cfg.token) {
         // Configuration gone or unreadable: switched off, token cleared, or `INTEGRATION_TOKEN_KEY`
         // rotated without the token being re-entered. Retried on a slow clock rather than dead-lettered
         // at once — the cause is usually a window a human is in the middle of closing (a redeploy, a
         // paste of the new token), and a conversion that heals itself beats one that needs a button.
         // It still terminates: MAX_ATTEMPTS applies, and the message says what to do.
-        const message = "Pelacakan sisi server nonaktif atau token tidak terbaca — simpan ulang token di Pemasaran → Pelacakan.";
+        const message = isAds
+          ? "ID Google Ads untuk kiriman server dihapus — isi lagi di Pemasaran → Google."
+          : "Pelacakan sisi server nonaktif atau token tidak terbaca — simpan ulang token di Pemasaran → Pelacakan.";
         if (attempt >= MAX_ATTEMPTS) {
           await finish(row.id, attempt, { status: "dead_letter", code: "not_configured", message });
           dead++;
@@ -350,14 +373,15 @@ export async function GET(req: NextRequest) {
         client: p.client,
       };
 
-      const res =
-        row.channel === "meta"
-          ? await sendMetaPurchase({ pixelId: cfg.pixelId, accessToken: cfg.token, testEventCode: cfg.testEventCode, event })
+      const res = isAds
+        ? await sendGoogleAdsPurchase({ customerId: ads!.customerId, conversionActionId: ads!.actionId, event })
+        : row.channel === "meta"
+          ? await sendMetaPurchase({ pixelId: cfg!.pixelId!, accessToken: cfg!.token!, testEventCode: cfg!.testEventCode, event })
           : row.channel === "tiktok"
-            ? await sendTiktokPurchase({ pixelId: cfg.pixelId, accessToken: cfg.token, event, testEventCode: cfg.testEventCode })
+            ? await sendTiktokPurchase({ pixelId: cfg!.pixelId!, accessToken: cfg!.token!, event, testEventCode: cfg!.testEventCode })
             : await sendGa4Purchase({
-                measurementId: cfg.pixelId,
-                apiSecret: cfg.token,
+                measurementId: cfg!.pixelId!,
+                apiSecret: cfg!.token!,
                 // GA4's client id is the `_ga` cookie's `GA1.1.<id>.<ts>` → the `<id>.<ts>` part. With
                 // it, the purchase joins the session the shopper actually browsed in; without it GA4
                 // mints a brand-new user per order and the traffic source lands on "(not set)". The

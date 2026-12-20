@@ -42,10 +42,25 @@ Halaman **Pemasaran** menampilkan satu kartu untuk tiap platform: **Meta Ads**, 
    - **Meta Ads**: **Pixel ID** dari Meta Events Manager.
    - **Google**: **Measurement ID** GA4 (`G-...`) di bagian **Google Analytics 4**, dan/atau **Tujuan konversi** (`AW-123456789/label`) di bagian **Google Ads**. Kalau Anda hanya memakai Google Ads, kosongkan Measurement ID.
    - **TikTok Ads**: **Pixel ID** dari TikTok Ads Manager.
-3. Opsional, nyalakan **Pelacakan server** (Conversions API, Measurement Protocol, atau Events API) lalu tempel token akses atau API secret-nya. Pesanan prabayar (VA/QRIS) hanya terhitung lewat jalur server ini. Di Google, jalur server ini milik GA4, jadi butuh Measurement ID `G-...`; kalau Anda hanya memakai Google Ads, jalur server tidak tersedia.
+3. Opsional, nyalakan **Pelacakan server** (Conversions API, Measurement Protocol, atau Events API) lalu tempel token akses atau API secret-nya. Pesanan prabayar (VA/QRIS) hanya terhitung lewat jalur server ini. Di Google, jalur server ini milik GA4, jadi butuh Measurement ID `G-...`. Google Ads punya jalur server sendiri, lihat bagian di bawah.
 4. Klik **Simpan**. Platform yang baru pertama kali diisi langsung aktif di toko; token disimpan terenkripsi dan tidak ditampilkan ulang. Setelah tersimpan, klik **Uji koneksi** untuk mengecek token.
 
 </Steps>
+
+### Google Ads lewat server (opsional)
+
+Di kartu **Google Ads** pada halaman **Kelola** Google ada bagian **Kirim juga lewat server**. Bila aktif, setiap pembelian juga dikirim dari server TokoΦ ke Google Ads, jadi tetap tercatat walau tag di browser pembeli diblokir. Google menghitungnya sekali, karena nomor pesanannya sama dengan yang dikirim tag.
+
+<Steps>
+
+1. Di Google Ads, buka **Admin → Akses dan keamanan**, lalu tambahkan email service account yang tertulis di bagian itu sebagai pengguna dengan akses **Standar**.
+2. Isi **ID pelanggan**: 10 angka di kanan atas Google Ads, misalnya `123-456-7890`.
+3. Isi **ID tindakan konversi**: buka konversi pembelian Anda di **Tujuan → Konversi**. Angkanya ada di alamat halaman, setelah `ctId=`.
+4. Klik **Simpan kiriman server**, lalu **Uji koneksi**. Uji koneksi tidak mencatat konversi apa pun di akun Anda.
+
+</Steps>
+
+Untuk mematikannya, kosongkan kedua kolom lalu klik **Matikan kiriman server**. Bila bagian ini menulis *Belum tersedia di toko ini*, fitur ini belum dibuka untuk toko Anda.
 
 ### Google Tag Manager (opsional)
 
@@ -58,6 +73,16 @@ Di halaman **Kelola** Google ada bagian **Google Tag Manager** untuk memasang co
 Advanced matching selalu aktif otomatis: email dan nomor telepon pembeli dikirim dalam bentuk hash bersama setiap event, tanpa pengaturan apa pun. Pilihan yang jarang dipakai, yaitu **Kode uji** (Meta dan TikTok) dan **Hapus token**, ada di bagian **Lanjutan** di halaman Kelola.
 
 Peristiwa konversi penting seperti *PageView*, *ViewContent*, *AddToCart*, *InitiateCheckout*, dan *Purchase* dikirim dengan deduplikasi *event ID* agar sinyal browser dan server tidak terhitung ganda.
+
+## Membaca Kesehatan konversi
+
+Bagian **Kesehatan konversi** di halaman **Pemasaran** (hanya untuk **Pemilik** dan **Advertiser**) merangkum 7 hari terakhir untuk **Meta**, **Google Analytics 4**, **Google Ads**, dan **TikTok** sekaligus:
+
+- **Terkirim dari pesanan web**: berapa pembelian yang sudah sampai ke platform lewat server, dibanding jumlah pesanan web toko Anda.
+- **Gagal** dan **Menunggu bayar**: kiriman yang ditolak platform, dan pesanan prabayar yang belum dibayar.
+- **Data pencocokan per kiriman**: berapa persen kiriman membawa cookie platform, klik iklan, email, dan nomor HP. Makin lengkap, makin mudah platform mencocokkan pembelian dengan iklannya.
+
+Kalau ada yang gagal, buka **Kelola** platform itu untuk melihat kendalanya dan klik **Coba kirim ulang**.
 
 ## Membaca Penjualan per saluran
 
