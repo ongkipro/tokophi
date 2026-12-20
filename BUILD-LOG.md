@@ -8,6 +8,10 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 16:32 UTC] — DEPLOY 319eada4 (DATE-RANGE-PICKER, PR #634) · Main Session
+- Merged PR #634 (CI green), Coolify deployment `qxmw7bdjcxsmowcckuwvtxjy` → `finished` (~35 min build).
+- Verification: `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0 (landing, app login, rich, toko, batiknusantara.tokophi.id, ongkir search + rates, disk 57%). The ops SSH user has no docker socket, so the bundle/DB spot-check was not run from it.
+
 ### [2026-12-20 16:30 UTC] — SUPPORT-CENTER phase 1 · Main Session
 - **Migration `0142_support_center`** (hand-written, idempotent): `support_tickets` + `category`/`priority` (text + CHECK), `assignee_id` → `platform_admins`, `opened_by` → `users`, `merchant_seen_at`, `platform_seen_at`, `closed_at`, index `(status, last_message_at desc)` + four FK indexes; `support_messages` + `internal`, `author_admin_id`, `author_user_id`. Backfill marks existing threads read on both sides.
 - **Shared:** `packages/lib/src/support.ts` (categories, priorities, `defaultPriority`, length caps).
