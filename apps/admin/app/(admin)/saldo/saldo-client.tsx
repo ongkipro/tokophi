@@ -173,7 +173,10 @@ export function SaldoClient({
   movements,
   pending,
   payouts,
+  today,
 }: {
+  /** The merchant's (WIB) today, from the server — the date picker's presets count back from it. */
+  today: string;
   balance: Balance;
   counts: LedgerCounts;
   ctx: PayoutContext;
@@ -318,7 +321,7 @@ export function SaldoClient({
             <Card>
               <CardContent className="space-y-3 p-0">
                 <div className="px-4 pt-4">
-                  <SaldoFilters tab="mutasi" filters={filters} total={movements.total} />
+                  <SaldoFilters tab="mutasi" today={today} filters={filters} total={movements.total} />
                 </div>
                 {movements.total === 0 ? (
                   counts.movements === 0 ? (
@@ -450,7 +453,7 @@ export function SaldoClient({
             <Card>
               <CardContent className="space-y-3 p-0">
                 <div className="px-4 pt-4">
-                  <SaldoFilters tab="proses" filters={filters} total={pending.total} />
+                  <SaldoFilters tab="proses" today={today} filters={filters} total={pending.total} />
                 </div>
                 {pending.total === 0 ? (
                   counts.pending === 0 ? (
@@ -529,7 +532,7 @@ export function SaldoClient({
             <Card>
               <CardContent className="space-y-3 p-0">
                 <div className="px-4 pt-4">
-                  <SaldoFilters tab="penarikan" filters={filters} total={payouts.total} />
+                  <SaldoFilters tab="penarikan" today={today} filters={filters} total={payouts.total} />
                 </div>
                 {payouts.total === 0 ? (
                   counts.payouts === 0 ? (

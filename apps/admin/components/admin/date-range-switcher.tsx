@@ -1,38 +1,38 @@
 "use client";
-import { Calendar, ChevronDown, Check } from "lucide-react";
-import { Button } from "@tokophi/ui/button";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@tokophi/ui/dropdown-menu";
-import { RANGE_OPTIONS, rangeLabel, type RangeKey } from "@/lib/data/dashboard";
+import { DateRangePicker, type PickedRange } from "@tokophi/ui/admin/date-range-picker";
+import { customRange, parseCustom, rangeSpan, seriesWindow, type RangeKey } from "@/lib/data/dashboard";
+import { RANGE_OPTIONS, formatSpan, presetSpan, type PresetKey } from "@tokophi/lib/date-range";
 
-export function DateRangeSwitcher({ value, onChange }: { value: RangeKey; onChange: (k: RangeKey) => void }) {
+// 90 days is left out here: its comparison period lies outside the 120 loaded days, so every
+// delta would read "—". Saldo and Bantuan offer it.
+const PRESETS = RANGE_OPTIONS.map((r) => r.key).filter((k) => k !== "90d");
+import type { DayPoint } from "@/lib/types/domain";
+
+/**
+ * Dashboard / Analitik range control. The series (`getDailyStats`, dense, ending TODAY) is the
+ * selectable window: its last day is today and its first is as far back as a figure exists, so
+ * the calendar cannot offer a day the numbers do not cover.
+ */
+export function DateRangeSwitcher({ value, onChange, days }: { value: RangeKey; onChange: (k: RangeKey) => void; days: DayPoint[] }) {
+  const win = seriesWindow(days);
+  if (!win) return null;
+  const today = win.max;
+  const custom = parseCustom(value);
+  const picked: PickedRange = custom
+    ? { preset: null, span: custom }
+    : { preset: value as PresetKey, span: rangeSpan(days, value) ?? presetSpan(value as PresetKey, today) };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="outline" className="gap-2">
-            <Calendar className="size-4 text-muted-foreground" />
-            <span className="font-medium">{rangeLabel(value)}</span>
-            <ChevronDown className="size-4 text-muted-foreground" />
-          </Button>
-        }
-      />
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Rentang Laporan</DropdownMenuLabel>
-        {RANGE_OPTIONS.map((r) => (
-          <DropdownMenuItem key={r.key} onClick={() => onChange(r.key)} className="justify-between">
-            {r.label}
-            {r.key === value && <Check className="size-4 text-primary" />}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled className="justify-between">
-          Rentang khusus…
-          <span className="text-xs text-muted-foreground">segera</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <DateRangePicker
+      value={picked}
+      today={today}
+      presets={PRESETS}
+      min={win.min}
+      max={win.max}
+      note={`data sejak ${formatSpan(win.min, win.min)}`}
+      onApply={(v) => {
+        if (v.preset === "all") return;
+        onChange(v.preset ?? customRange(v.span.from, v.span.to));
+      }}
+    />
   );
 }

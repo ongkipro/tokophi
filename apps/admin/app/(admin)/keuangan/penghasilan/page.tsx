@@ -4,7 +4,8 @@ import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Widget } from "@tokophi/ui/admin/widget";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
-import { getEarnings, getChannelMix, type Period } from "@/lib/data/finance";
+import { getEarnings, getChannelMix } from "@/lib/data/finance";
+import { addDays, isIsoDay, matchPreset, presetLabel, presetSpan, spanLength, formatSpan, wibDay, type DaySpan } from "@tokophi/lib/date-range";
 import { getReconciliationMismatches } from "@/lib/data/reconciliation";
 import { IDR, num } from "@tokophi/lib/format";
 import { PeriodTabs } from "./period-tabs";
@@ -19,20 +20,33 @@ import { ChannelChart } from "@/components/admin/channel-chart";
 // answer ("held until the order reaches selesai") is the whole reason the page exists.
 export const dynamic = "force-dynamic";
 
-const PERIODS: Period[] = [7, 30, 90];
+/** Longest span one request may draw (one row per day): a year and a day covers any "this year". */
+const MAX_DAYS = 366;
+
+/** `?dari=&sampai=` (WIB days) → the span; the older `?hari=7|30|90` links keep working; else 30 hari. */
+function pickSpan(sp: { dari?: string; sampai?: string; hari?: string }, today: string): DaySpan {
+  if (isIsoDay(sp.dari) && isIsoDay(sp.sampai) && sp.dari <= sp.sampai && sp.sampai <= today) {
+    // Longer than the cap → the LAST `MAX_DAYS` of it, never a silent fall back to 30 hari.
+    return spanLength({ from: sp.dari, to: sp.sampai }) <= MAX_DAYS ? { from: sp.dari, to: sp.sampai } : { from: addDays(sp.sampai, -(MAX_DAYS - 1)), to: sp.sampai };
+  }
+  const legacy = ({ "7": "7d", "30": "30d", "90": "90d" } as const)[sp.hari as "7" | "30" | "90"];
+  return presetSpan(legacy ?? "30d", today);
+}
 
 export default async function PenghasilanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ hari?: string }>;
+  searchParams: Promise<{ dari?: string; sampai?: string; hari?: string }>;
 }) {
   const sp = await searchParams;
-  const raw = Number(sp.hari);
-  const days: Period = (PERIODS as number[]).includes(raw) ? (raw as Period) : 30;
+  const today = wibDay(new Date());
+  const span = pickSpan(sp, today);
+  const preset = matchPreset(span, today);
+  const periodLabel = preset ? presetLabel(preset).toLowerCase() : formatSpan(span.from, span.to);
 
   const [rows, channels, mismatches] = await Promise.all([
-    getEarnings(days),
-    getChannelMix(days),
+    getEarnings(span),
+    getChannelMix(span),
     getReconciliationMismatches(),
   ]);
   const gross = rows.reduce((a, r) => a + r.gross, 0);
@@ -47,7 +61,7 @@ export default async function PenghasilanPage({
     <div className="space-y-5">
       <PageHeader title="Penghasilan" desc="Omzet dan hasil bersih dari pesanan yang sudah dibayar." />
 
-      <PeriodTabs days={days} />
+      <PeriodTabs span={span} preset={preset} today={today} />
       {mismatches.length > 0 && (
         <Alert variant="warning" role="note" className="border-transparent p-4">
           <AlertTriangle aria-hidden />
@@ -71,7 +85,7 @@ export default async function PenghasilanPage({
           ESTIMATE (booking tariff or quoted ongkir, the order's own 3,33 % COD fee, plugin admin fee)
           until Mengantar settlement is read. The frozen platform balance is history; it lives on /saldo. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiTile label={`Omzet ${days} hari`} value={IDR(gross)} />
+        <KpiTile label={`Omzet ${periodLabel}`} value={IDR(gross)} />
         <KpiTile label="Potongan (perkiraan)" value={gross - net > 0 ? `−${IDR(gross - net)}` : IDR(0)} />
         <KpiTile label="Hasil bersih (perkiraan)" value={IDR(net)} />
         <KpiTile label="Pesanan dibayar" value={num(orders)} />

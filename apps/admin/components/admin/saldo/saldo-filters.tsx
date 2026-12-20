@@ -2,18 +2,18 @@
 import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
-import { Calendar, CalendarRange, Check, ChevronDown, Download, Infinity as AllTime, Layers, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Download, Layers, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@tokophi/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@tokophi/ui/dropdown-menu";
 import { exportCsv } from "@/lib/csv";
+import { DateRangePicker, type PickedRange } from "@tokophi/ui/admin/date-range-picker";
+import { matchPreset } from "@tokophi/lib/date-range";
 import { fetchExportRows } from "@/lib/actions/ledger";
 import type { LedgerFilters } from "@/lib/data/ledger";
 import { LEDGER_STATUS_LABEL, type LedgerStatus, type SaldoTab } from "./ledger-ui";
@@ -29,83 +29,7 @@ const STATUS_ICON: Record<LedgerStatus, React.ElementType> = {
   ditarik: MOVEMENT_STATUS.ditarik.icon,
 };
 
-// `new Date()` here is fine and deliberate: it only ever runs inside a click handler, never in a
-// render path, so SSR and the client still agree on the markup.
-const ymd = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const back = (days: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return ymd(d);
-};
-
-const PRESETS: { label: string; range: () => { dari?: string; sampai?: string } }[] = [
-  { label: "7 hari terakhir", range: () => ({ dari: back(6), sampai: ymd(new Date()) }) },
-  { label: "30 hari terakhir", range: () => ({ dari: back(29), sampai: ymd(new Date()) }) },
-  { label: "90 hari terakhir", range: () => ({ dari: back(89), sampai: ymd(new Date()) }) },
-  {
-    label: "Bulan ini",
-    range: () => {
-      const n = new Date();
-      return { dari: ymd(new Date(n.getFullYear(), n.getMonth(), 1)), sampai: ymd(n) };
-    },
-  },
-  {
-    label: "Bulan lalu",
-    range: () => {
-      const n = new Date();
-      return {
-        dari: ymd(new Date(n.getFullYear(), n.getMonth() - 1, 1)),
-        sampai: ymd(new Date(n.getFullYear(), n.getMonth(), 0)),
-      };
-    },
-  },
-];
-
 const STATUSES: LedgerStatus[] = ["semua", "proses", "belum", "ditarik"];
-
-/**
- * A NATIVE <input type="date"> — deliberately not the shared <Input>, and deliberately
- * `suppressHydrationWarning`. Both need justifying, because both look like shortcuts.
- *
- * Not <Input>: the house rule bans the Base UI `Select`, and a date range is exactly the kind of
- * picker that tempts you into one. The native control needs no JS, is keyboard- and
- * screen-reader-accessible for free, and gives Indonesian users their own locale's date UI. It just
- * borrows the shared input's classes so it sits in the toolbar like everything else.
- *
- * suppressHydrationWarning: Chromium puts an inline `caret-color: transparent` on an EMPTY date
- * input before React hydrates and removes it again afterwards — the server HTML provably never
- * contains it (`curl` the page and grep) and the settled DOM has no `style` attribute at all, but
- * React samples the DOM mid-flight and reports a mismatch it cannot patch. This is the browser
- * touching the node outside React, which is precisely what the flag is for. It is scoped to this
- * one element, so it cannot mask a real mismatch anywhere else on the page.
- */
-function DateInput({
-  label,
-  value,
-  min,
-  max,
-  onPick,
-}: {
-  label: string;
-  value?: string;
-  min?: string;
-  max?: string;
-  onPick: (v: string | undefined) => void;
-}) {
-  return (
-    <input
-      type="date"
-      aria-label={label}
-      value={value ?? ""}
-      min={min}
-      max={max}
-      onChange={(e) => onPick(e.target.value || undefined)}
-      suppressHydrationWarning
-      className="h-8 w-full min-w-0 rounded-lg sm:w-[9.5rem] border border-input bg-transparent px-2.5 py-1 text-sm tabular-nums outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-    />
-  );
-}
 
 const CSV_NAME: Record<SaldoTab, string> = {
   mutasi: "mutasi-saldo",
@@ -120,10 +44,13 @@ const CSV_NAME: Record<SaldoTab, string> = {
  */
 export function SaldoFilters({
   tab,
+  today,
   filters,
   total,
 }: {
   tab: SaldoTab;
+  /** Merchant's (WIB) today, from the server. */
+  today: string;
   filters: LedgerFilters;
   /** rows matching the current filters, across every page */
   total: number;
@@ -132,6 +59,14 @@ export function SaldoFilters({
   const [busy, start] = useActionTransition();
 
   const status = filters.status ?? "semua";
+  // A link may carry one end only (older bookmarks): the open end reads as "to today" / "from it".
+  const picked: PickedRange =
+    !filters.from && !filters.to
+      ? { preset: "all", span: null }
+      : (() => {
+          const span = { from: filters.from ?? filters.to!, to: filters.to ?? today };
+          return { preset: matchPreset(span, today), span };
+        })();
   const active = !!filters.from || !!filters.to || status !== "semua";
 
   const download = () =>
@@ -156,46 +91,16 @@ export function SaldoFilters({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="sm" className="gap-2">
-              <Calendar aria-hidden className="size-4 text-muted-foreground" />
-              Periode
-              <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
-            </Button>
-          }
-        />
-        <DropdownMenuContent align="start" className="w-52">
-          <DropdownMenuLabel>Rentang cepat</DropdownMenuLabel>
-          {PRESETS.map((p) => (
-            <DropdownMenuItem key={p.label} onClick={() => filter(p.range())}>
-              <CalendarRange aria-hidden /> {p.label}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => filter({ dari: undefined, sampai: undefined })}>
-            <AllTime aria-hidden /> Semua waktu
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Phone: the two dates share the row (they overflowed at 390px); sm+: fixed widths. */}
-      <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:flex sm:w-auto">
-        <DateInput
-          label="Dari tanggal"
-          value={filters.from}
-          max={filters.to}
-          onPick={(v) => filter({ dari: v })}
-        />
-        <span className="text-xs text-muted-foreground">s/d</span>
-        <DateInput
-          label="Sampai tanggal"
-          value={filters.to}
-          min={filters.from}
-          onPick={(v) => filter({ sampai: v })}
-        />
-      </div>
+      {/* Periode — the shared Ads-Manager-style picker. It writes BOTH ends to the URL (or neither,
+          for "Semua waktu"); the server filters in SQL. */}
+      <DateRangePicker
+        size="sm"
+        align="start"
+        today={today}
+        allowAllTime
+        value={picked}
+        onApply={(v) => filter(v.span ? { dari: v.span.from, sampai: v.span.to } : { dari: undefined, sampai: undefined })}
+      />
 
       {/* Status is a property of a LEDGER MOVEMENT, so it is only offered where it means something.
           "Dana dalam proses" is already the `pending` slice by definition, and a payout carries its

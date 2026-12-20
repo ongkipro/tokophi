@@ -1,4 +1,6 @@
 "use client";
+import { DateRangePicker, type PickedRange } from "@tokophi/ui/admin/date-range-picker";
+import { matchPreset } from "@tokophi/lib/date-range";
 
 // Seller → Affiliate (ADR 0022). Presentation only: every write goes through the same server actions
 // (lib/actions/affiliates.ts), which carry the capability check. Phones get labelled cards instead of
@@ -237,11 +239,15 @@ function MarkPaid({ c, pending, onConfirm, className }: { c: Commission; pending
   );
 }
 
+const EXPORT_PRESETS = ["month", "lastmonth", "7d", "30d", "90d", "week", "lastweek"] as const;
+
 /** F-A11: the CSV is built on the server (capability + tenant there); this only hands the text to the browser as a file. */
 function ExportCommissions({ range }: { range: AffiliateProgram["exportRange"] }) {
   const canWrite = useCan("affiliates:write");
-  const [from, setFrom] = React.useState(range.from);
-  const [to, setTo] = React.useState(range.to);
+  // `range` is this month so far; its last day is the server's WIB today.
+  const today = range.to;
+  const [picked, setPicked] = React.useState<PickedRange>({ preset: matchPreset(range, today), span: range });
+  const { from, to } = picked.span ?? range;
   const [pending, start] = useActionTransition();
   if (!canWrite) return null;
   const download = () =>
@@ -262,15 +268,9 @@ function ExportCommissions({ range }: { range: AffiliateProgram["exportRange"] }
     <Card className="gap-3 py-4">
       <CardContent className="grid gap-3 px-4 sm:flex sm:flex-wrap sm:items-end">
         <p className="text-sm font-semibold sm:basis-full">Ekspor komisi</p>
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:gap-3">
-          <div className="grid gap-1.5">
-            <Label htmlFor="aff-exp-from">Dari tanggal</Label>
-            <Input id="aff-exp-from" type="date" className="h-10 sm:h-9" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="aff-exp-to">Sampai tanggal</Label>
-            <Input id="aff-exp-to" type="date" className="h-10 sm:h-9" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-          </div>
+        <div className="grid gap-1.5">
+          <span className="text-sm font-medium">Periode</span>
+          <DateRangePicker align="start" today={today} presets={EXPORT_PRESETS} value={picked} onApply={setPicked} note="menurut tanggal pesanan" />
         </div>
         <Button variant="outline" className="h-10 sm:h-9" disabled={pending || !from || !to} onClick={download}>
           {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Download aria-hidden />}

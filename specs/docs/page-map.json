@@ -4156,8 +4156,8 @@
         "module": "dashboard.ts",
         "exports": [
           "LOW_STOCK",
-          "RANGE_OPTIONS",
           "SALES_TILE_NOTE",
+          "customRange",
           "getActionQueue",
           "getActivities",
           "getChannels",
@@ -4173,9 +4173,11 @@
           "getSummary",
           "getTopProducts",
           "getVisitsKpi",
+          "parseCustom",
           "rangeDates",
           "rangeLabel",
-          "shiftMonth"
+          "rangeSpan",
+          "seriesWindow"
         ]
       },
       {

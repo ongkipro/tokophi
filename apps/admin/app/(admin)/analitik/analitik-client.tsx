@@ -99,7 +99,7 @@ export function AnalitikClient({
   return (
     <div className="space-y-5">
       <PageHeader title="Analitik" desc="Laporan mendalam performa toko.">
-        <DateRangeSwitcher value={range} onChange={setRange} />
+        <DateRangeSwitcher value={range} onChange={setRange} days={days} />
         <Button
           variant="outline"
           className="gap-2"
