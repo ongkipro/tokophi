@@ -47,6 +47,14 @@ Halaman **Pemasaran** menampilkan satu kartu untuk tiap platform: **Meta Ads**, 
 
 </Steps>
 
+### Google Tag Manager (opsional)
+
+Di halaman **Kelola** Google ada bagian **Google Tag Manager** untuk memasang container GTM Anda sendiri (`GTM-XXXXXXX`), misalnya untuk Hotjar atau Microsoft Clarity. Isi **ID container**, lalu klik **Simpan container**. Untuk melepasnya, kosongkan kolom itu lalu klik **Lepas container**.
+
+- Hanya **Pemilik** yang bisa mengubahnya, karena container bisa menjalankan script apa pun di toko, termasuk di halaman checkout. **Advertiser** hanya bisa melihat ID-nya.
+- Jangan pasang tag GA4, Google Ads, Meta, atau TikTok di dalam container. TokoΦ sudah mengirim semuanya, jadi pembelian akan terhitung dua kali.
+- Container dimuat walaupun **Pasang tag Google di toko** sedang mati, dan perubahan terlihat di toko dalam beberapa detik.
+
 Advanced matching selalu aktif otomatis: email dan nomor telepon pembeli dikirim dalam bentuk hash bersama setiap event, tanpa pengaturan apa pun. Pilihan yang jarang dipakai, yaitu **Kode uji** (Meta dan TikTok) dan **Hapus token**, ada di bagian **Lanjutan** di halaman Kelola.
 
 Peristiwa konversi penting seperti *PageView*, *ViewContent*, *AddToCart*, *InitiateCheckout*, dan *Purchase* dikirim dengan deduplikasi *event ID* agar sinyal browser dan server tidak terhitung ganda.

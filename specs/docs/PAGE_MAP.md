@@ -426,7 +426,7 @@
 | `tax.ts` | `getTaxSettings` `saveTaxSettings` |
 | `taxonomy.ts` | `searchTaxonomy` |
 | `theme.ts` | `assignCollectionTemplate` `assignProductTemplate` `assignTemplateBulk` `createTemplate` `deleteTemplate` `renameTemplate` `saveBrandColor` `saveProductCardAspect` `saveProductGalleryAspect` `saveProductGalleryLayout` `saveStoreTheme` `saveTemplate` `setDefaultTemplate` |
-| `tracking.ts` | `clearTrackingToken` `retryTrackingDeliveries` `setTrackingChannel` `switchToStableCatalogIds` `testTrackingConnection` |
+| `tracking.ts` | `clearTrackingToken` `retryTrackingDeliveries` `setGoogleTagManager` `setTrackingChannel` `switchToStableCatalogIds` `testTrackingConnection` |
 | `transfer-payment.ts` | `markTransferPaid` |
 | `users.ts` | `getStoreUsers` `inviteStoreUser` `removeStoreUser` `setStoreUserRole` |
 
@@ -482,7 +482,7 @@
 | `store.ts` | `asGalleryLayout` `getLockedStoreByHost` `getStoreByHost` `getStoreBySlug` `normalizeHost` `primaryOrigin` |
 | `theme-source.ts` | `needsPlatformFallback` `platformDefaultThemeStoreId` `withPlatformFallback` |
 | `theme.ts` | `brandShadesFor` `getStoreTemplates` `resolveTemplate` |
-| `tracking.ts` | `storeTrackingPixels` |
+| `tracking.ts` | `storeTracking` |
 
 ### Storefront lib — `apps/storefront/src/lib`
 

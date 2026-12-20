@@ -18,7 +18,8 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import { useStoreHref } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import type { TrackingChannelKey, TrackingConfig, TrackingHealth } from "@/lib/data/tracking";
-import { setTrackingChannel, retryTrackingDeliveries, testTrackingConnection, clearTrackingToken } from "@/lib/actions/tracking";
+import { setTrackingChannel, setGoogleTagManager, retryTrackingDeliveries, testTrackingConnection, clearTrackingToken } from "@/lib/actions/tracking";
+import { normalizeGtmId } from "@/lib/gtm";
 import { PLATFORM_PAGES } from "../platforms";
 
 // ONE platform's settings, in the order a Seller sets them up: the id from the ad platform, then
@@ -97,6 +98,9 @@ export function PlatformSettings({ platform, cfg, health }: { platform: Tracking
 function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey; cfg: TrackingConfig; health: TrackingHealth | null }) {
   const page = PLATFORM_PAGES[platform];
   const canWrite = useCan("integrations:write");
+  // A GTM container runs arbitrary script on the shop — owner-only (`integrations:script`), so an
+  // Advertiser sees the id but cannot change it.
+  const canScript = useCan("integrations:script");
   const router = useRouter();
   const isGoogle = platform === "google";
   // A platform never set up starts switched ON: typing the id and pressing Simpan is "connect".
@@ -110,6 +114,10 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
   const [capiEnabled, setCapiEnabled] = React.useState(cfg.capiEnabled);
   const [capiToken, setCapiToken] = React.useState(""); // blank = keep the stored token
   const [testCode, setTestCode] = React.useState(cfg.testEventCode);
+  // A DRAFT, not a copy: untouched (`null`) it shows what the server holds now, so a refresh after
+  // another tab removed the container shows it removed instead of offering to put it back.
+  const [gtmDraft, setGtmDraft] = React.useState<string | null>(null);
+  const gtm = gtmDraft ?? cfg.gtmContainerId;
   const [saving, start] = useActionTransition();
   const [testing, startTest] = useActionTransition();
   const [confirmClear, setConfirmClear] = React.useState(false);
@@ -138,6 +146,19 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
       });
       if (r.ok) { toast.success(`${page.title} disimpan.`); setCapiToken(""); router.refresh(); }
       else toast.error(r.error ?? "Gagal menyimpan.");
+    });
+
+  // GTM saves ON ITS OWN, never piggybacked on the GA4/Ads save: a stale form (a second tab) must not
+  // switch the Google tag back on while setting GTM, nor put back a container another tab removed.
+  const [savingGtm, startGtm] = useActionTransition();
+  const saveGtm = () =>
+    startGtm(async () => {
+      if (normalizeGtmId(gtm) === null) { toast.error("ID container Google Tag Manager harus berbentuk GTM-XXXXXXX."); return; }
+      const g = await setGoogleTagManager(gtm);
+      if (!g.ok) { toast.error(g.error ?? "Gagal menyimpan Google Tag Manager."); return; }
+      setGtmDraft(null);
+      toast.success(g.gtm ? "Google Tag Manager disimpan." : "Google Tag Manager dilepas.");
+      router.refresh();
     });
 
   const test = () =>
@@ -205,6 +226,36 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
               <Label htmlFor="ads-send-to">Tujuan konversi</Label>
               <Input id="ads-send-to" value={adsSendTo} onChange={(e) => setAdsSendTo(e.target.value.trim())} placeholder="AW-123456789/AbC-D_efGh" disabled={!canWrite} />
               <p className="text-xs text-muted-foreground">Kalau Anda hanya memakai Google Ads, kosongkan Measurement ID di atas.</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Seller GTM (0140, MKT-GTM). For OTHER tags only: GA4, Google Ads, Meta and TikTok are already
+            sent by TokoΦ, and the same tag inside the container would count every purchase twice. */}
+        {isGoogle && (
+          <Card id="google-tag-manager" className="scroll-mt-20">
+            <CardHeader>
+              <CardTitle className="text-base">Google Tag Manager</CardTitle>
+              <CardDescription>
+                Opsional, untuk tag lain seperti Hotjar atau Microsoft Clarity. Ambil dari Google Tag Manager → Workspace → ID container.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="gtm-container">ID container</Label>
+                <Input id="gtm-container" value={gtm} onChange={(e) => setGtmDraft(e.target.value.trim())} placeholder="GTM-XXXXXXX" disabled={!canScript || savingGtm} />
+                {!canScript && (
+                  <p className="text-xs text-muted-foreground">Hanya Pemilik yang bisa mengubah Google Tag Manager, karena container bisa menjalankan script apa pun di toko.</p>
+                )}
+              </div>
+              {canScript && (
+                <Button variant="outline" onClick={saveGtm} disabled={savingGtm || gtm.toUpperCase() === cfg.gtmContainerId}>
+                  {savingGtm ? "Menyimpan…" : gtm || !cfg.gtmContainerId ? "Simpan container" : "Lepas container"}
+                </Button>
+              )}
+              <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                Jangan pasang tag GA4, Google Ads, Meta, atau TikTok di container ini. TokoΦ sudah mengirimnya, jadi pembelian akan terhitung dua kali.
+              </p>
             </CardContent>
           </Card>
         )}

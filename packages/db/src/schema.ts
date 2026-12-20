@@ -1600,6 +1600,10 @@ export const storeTrackingChannels = pgTable(
     // destination here, and a store can run GA4 and Google Ads at the same time — which is the whole
     // point of "mix and match" and was impossible with one field.
     adsSendTo: text(),
+    // The seller's own Google Tag Manager container (`GTM-XXXX`, migration 0140) — `google` row only,
+    // public. A container runs arbitrary script on the storefront, so writing it needs the owner-only
+    // `integrations:script`, not `integrations:write`.
+    gtmContainerId: text(),
     // `google_business_vertical` is required on every dynamic-remarketing item; "retail" is the only
     // value that applies to a commerce catalog, so it is not a merchant question — recorded here as a
     // reminder of where the value comes from rather than as a column.
