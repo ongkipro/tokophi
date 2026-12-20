@@ -7451,3 +7451,11 @@ Verification:
 - **Files:** `specs/docs/tasks/2026-12-20-seller-mcp-plan.md`, `specs/decisions/0024-seller-mcp-in-admin-opaque-oauth.md`, `specs/docs/TASKS.md` (SELLER-MCP), `BUILD-LOG.md`.
 - **Decision:** `/mcp` route inside `apps/admin`, TokoΦ as its own OAuth 2.1 server, opaque hash-only tokens bound to one store + one `store_users` row, role re-read per call, impersonation cannot mint a grant; phase 1 read-only with masked PII.
 - **Verification:** docs only; next free ADR number checked against `origin/main` (0024). Unverified points (SDK major version, ChatGPT client setup, legal) are marked in the plan's §10.
+
+### [2026-12-20 18:28 UTC] — DEPLOY #635, #636, #638 + production disk cleanup · Main Session
+
+- **#635 SUPPORT-CENTER** `55d98cc4` — Coolify `rzzwptlh6rifsmms3kukoqon` finished 17:24 UTC; `ops/tokophi-probe.sh` exit 0.
+- **#636 SALDO-REMOVAL** `2fe74db0` — Coolify `qin7wv4dezljtzneyrmsnjek` finished 17:50 UTC; probe: all HTTP/DB checks OK, disk FAIL (68 %, threshold 65 %).
+- **Disk:** owner approved ("sekalian bersihkan cache"). With no `coolify-helper` running: `sudo docker builder prune -f --max-used-space 8GB` (41.9 GB cache → 9.8 GB, 32.1 GB reclaimed) + `sudo apt-get clean`; 68 % → 35 %. No image or volume removed. Cause: two builds in 30 min; the hourly L1b cleanup skips while a deploy runs and only removes cache older than 24 h below 70 %.
+- **#638 FIN-REPORT-1220** `f6c8d171` — Coolify `rzfmwep4aoovwqdzcahh0lsc` finished 18:19 UTC; `admin` healthy on the `f6c8d171…` image, `migrate` Exited (0); production `drizzle.__drizzle_migrations` = **144**, `order_line_items.unit_cost_idr` = bigint; probe exit 0, disk 40 %.
+- **#637** (Seller MCP plan, docs only) merged as `44b775fd`; no deploy needed.
