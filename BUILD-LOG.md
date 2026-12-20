@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 09:13 UTC] — Deploy `fd7a38f2` (TRACK-ENGINE T1+T2, PR #632) · Main Session
+- Coolify deployment `256vb00fqznhhke6yiblrq0f` finished on `fd7a38f2`; all app and cron containers up/healthy.
+- Production: `drizzle.__drizzle_migrations` = 142; both `store_tracking_channels.ads_*` columns present.
+- `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0 (disk 52%); `https://tokophi.com/privasi/` carries the server-delivery paragraph; `app.tokophi.com/pemasaran` 307 (login gate); admin log 0 errors; cron-tracking-events ticks `ok:true`.
+- Google Ads server delivery stays dormant: `GOOGLE_ADS_DM_CREDENTIALS` is not set (owner step, TASKS `TRACK-ENGINE go-live`).
+
 ### [2026-12-20 08:00 UTC] — TRACK-ENGINE T1+T2: one conversion engine for Meta/Google/TikTok (branch `feat/track-engine`) · Main Session
 - Owner: "buat engine tracking sendiri menggabungkan meta ads, google ads, tiktok ads seperti sistem wetracked.io"; "Masuk purchase - cod masuk = records purchase dong"; "Tambah ringan kan dari pada menumpuk tracking jadi 1"; "Rekomendasimu, jalankan juga sempurnakan, kerjakan bertahap sampai semuanya selesai."
 - Spec: `specs/docs/tasks/2026-12-20-tracking-engine.md` (gap analysis against the wetracked research; T1/T2 done, T3 pilot next).
