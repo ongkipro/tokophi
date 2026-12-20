@@ -84,7 +84,11 @@ export async function dailyStatsRows(db: Tx): Promise<DayPoint[]> {
       o as (
         select ${dayOf(sql`o.placed_at`)}               as day,
                sum(e.seller_entitlement_idr)::bigint    as sales,
-               count(*)::int                            as orders
+               count(*)::int                            as orders,
+               -- FIN-REPORT-1220: the part of sales Keuangan does NOT count (it counts collected money
+               -- only: financial_status = 'dibayar' and never retur, lib/data/finance.ts). Same rows,
+               -- same expression, so "Penjualan − uncollected = Keuangan omzet" holds by construction.
+               coalesce(sum(e.seller_entitlement_idr) filter (where o.financial_status <> 'dibayar' or o.status = 'retur'), 0)::bigint as uncollected
           from orders o
           join order_seller_entitlements e on e.order_id = o.id
          where ${NOT_CANCELLED}
@@ -101,18 +105,20 @@ export async function dailyStatsRows(db: Tx): Promise<DayPoint[]> {
       select to_char(d.day, 'YYYY-MM-DD')  as "date",
              coalesce(o.sales, 0)::bigint  as "sales",
              coalesce(o.orders, 0)::int    as "orders",
+             coalesce(o.uncollected, 0)::bigint as "uncollected",
              coalesce(v.visitors, 0)::int  as "visitors"
         from d
         left join o on o.day = d.day
         left join v on v.day = d.day
        order by d.day
-    `)) as unknown as { date: string; sales: string | number; orders: number; visitors: number }[];
+    `)) as unknown as { date: string; sales: string | number; orders: number; uncollected: string | number; visitors: number }[];
 
     return rows.map((r) => ({
       date: r.date,
       ts: Date.parse(r.date),
       sales: Number(r.sales),
       orders: Number(r.orders),
+      uncollected: Number(r.uncollected),
       visitors: Number(r.visitors),
     }));
   }

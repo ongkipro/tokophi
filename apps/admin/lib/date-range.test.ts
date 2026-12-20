@@ -61,7 +61,7 @@ describe("calendar days are timezone-proof", () => {
 const series = (len: number): DayPoint[] =>
   Array.from({ length: len }, (_, i) => {
     const t = Date.UTC(2026, 11, 20) - (len - 1 - i) * 86_400_000;
-    return { date: new Date(t).toISOString().slice(0, 10), ts: t, sales: 100, orders: 1, visitors: 0 };
+    return { date: new Date(t).toISOString().slice(0, 10), ts: t, sales: 100, orders: 1, uncollected: 0, visitors: 0 };
   });
 
 describe("dashboard custom ranges", () => {

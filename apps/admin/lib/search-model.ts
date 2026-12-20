@@ -74,6 +74,7 @@ const PAGE_ALIASES: Record<string, string> = {
   "/pesanan?tab=pengembalian": "retur refund batal komplain",
   "/keuangan": "uang omzet pendapatan",
   "/keuangan/penghasilan": "pendapatan income",
+  "/keuangan/laporan": "laporan transaksi pembukuan hpp margin modal ppn csv export",
   "/saldo": "tarik penarikan withdraw dana rekening",
   "/produk": "barang item sku stok katalog",
   "/produk/kategori": "koleksi collection",

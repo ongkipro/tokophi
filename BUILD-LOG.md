@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 17:05 UTC] — FIN-REPORT-1220 Laporan Transaksi + HPP snapshot · Subagent (finance-report worktree)
+- **Spec:** `specs/docs/tasks/2026-12-20-finance-report.md` (benchmark, per-order money map buyer/seller/affiliate, reconciliation identities, Super Admin monitor design, owner decisions §G).
+- **Migration `0143_order_line_unit_cost`** (hand-written, idempotent, commented, no backfill): `order_line_items.unit_cost_idr bigint NULL`; mirrored in `schema.ts`; written by `/api/public/order` from the same `product_variants` row that prices the line (no price/total/validation change).
+- **Seller:** new `/keuangan/laporan` (KPI tiles over PAID orders — same set as Keuangan/Penghasilan — breakdown per payment method and per money destination, paginated order table with Dana status, flags for legacy / pre-Mengantar rows) + `/keuangan/laporan/export` CSV (every row in the span, BOM, CRLF, integer IDR, WIB dates, formula-injection prefix via shared `csvCell`). Read module `lib/data/finance-report.ts` + pure `lib/data/finance-report-model.ts`; shared `lib/day-span.ts` `pickSpan` (Penghasilan now imports it).
+- **Dashboard (contract change):** `DayPoint` gained `uncollected` (from `dailyStatsRows`, still the one producer); `Summary.uncollectedSales`; chart note shows "Termasuk belum dibayar/retur: Rp…" so Dashboard − that line = Keuangan.
+- **Docs:** fixed the `order-finance.ts` inclusive-PPN comment and FINANCE.md §2 `net_est_idr` wording; migration counts 144 (`0000`–`0143`) in AGENTS/SCHEMA/CODE_MAP/STATUS; PAGE_MAP regenerated (+2 routes, `scripts/page-descriptions.json`).
+- **Verification:** `npx tsc -p apps/admin --noEmit` 0 errors; `npm run lint -w @tokophi/admin` 0 errors (12 pre-existing warnings); `npm run verify-migrations -w @tokophi/db` green; `npm run test:db` on ai-testdb `finrepfull2_test` 355 files / 3,093 tests passed; 0143 re-applied a second time on the test DB → NOTICE skip (idempotent). Mutation proofs: widening `collected` to `dana !== "batal"` → 2 report tests red; dropping `or o.status = 'retur'` from the Dashboard `uncollected` filter → retur test red; dropping `unitCostIdr` from the order insert → line-cost test red (all restored). Browser proof NOT done (coordinator).
+- **Follow-up:** `finance:read` capability (all Keuangan pages are session + RLS gated only); Super Admin monitor (design only, spec §C).
+
 ### [2026-12-20 16:32 UTC] — DEPLOY 319eada4 (DATE-RANGE-PICKER, PR #634) · Main Session
 - Merged PR #634 (CI green), Coolify deployment `qxmw7bdjcxsmowcckuwvtxjy` → `finished` (~35 min build).
 - Verification: `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0 (landing, app login, rich, toko, batiknusantara.tokophi.id, ongkir search + rates, disk 57%). The ops SSH user has no docker socket, so the bundle/DB spot-check was not run from it.
@@ -7412,3 +7421,9 @@ Verification:
 - **Scope:** PR #620 merged (`4cf80276`); manual Coolify trigger (deployment `p0lrxsdguf4mjwqwxrhrwerb`, finished 21:14 UTC 2026-12-19).
 - **Verified:** admin, super-admin, storefront, landing, docs, account, affiliate containers healthy on image `4cf80276…`; `migrate` and `seed` Exited (0); `cron-tracking` `ok:true … errors:0`. First probe flagged disk 66% (limit 65%) right after the build; ran `/usr/local/bin/tokophi-docker-cleanup.sh` with the deploy queue empty → 23% used, 69 GB free; `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0. Live 200 on tokophi.com, toko, app `/login`, rich `/login`, affiliate `/masuk`; account still 503 (dormant by design). Phone render on production: app `/login`, rich `/login`, affiliate `/masuk` page scroll 0 at 390×844 and 360×640, band + sheet visible.
 
+
+### [2026-12-20 17:23 UTC] — FIN-REPORT-1220 review + polish · Main Session
+
+- **Scope:** independent check of the agent's report; three fixes found in the browser.
+- **Fixes:** Laporan added to the Keuangan nav (`apps/admin/lib/nav.ts`) + search synonyms (`search-model.ts`); KPI grid one column below `sm` (amounts were ellipsised at 390); shared `@tokophi/ui/admin/list-pagination` renders the ellipsis in its own `<li>` (it stacked above the next number on every multi-page list).
+- **Verification:** `npm run test:db` (fresh throwaway DB) 355 files / 3,093 tests; `tsc` admin + ui 0 errors; `verify-migrations` ok; browser on a throwaway DB with 0143 applied, 390 + 1440, 0 console errors; headline figures reconciled with SQL (100 paid orders, goods Rp36.248.000, buyer total Rp38.514.712, 105 rows in table and CSV); pagination one row at both widths.

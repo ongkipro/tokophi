@@ -115,7 +115,7 @@ function resolve(all: DayPoint[], key: RangeKey): Resolved {
   return { days: [], prev: [], granularity: "day", compardeLabel: "periode sebelumnya" };
 }
 
-const sum = (arr: DayPoint[], k: keyof Pick<DayPoint, "sales" | "orders" | "visitors">) =>
+const sum = (arr: DayPoint[], k: keyof Pick<DayPoint, "sales" | "orders" | "visitors" | "uncollected">) =>
   arr.reduce((a, d) => a + d[k], 0);
 
 /**
@@ -144,6 +144,8 @@ export type Summary = {
   visitors: Kpi;
   conversion: Kpi;
   aov: Kpi;
+  /** Of `sales.value`: unpaid / COD at the courier / retur — the gap to Keuangan, which counts paid only. */
+  uncollectedSales: number;
   compareLabel: string;
 };
 
@@ -161,6 +163,7 @@ export function getSummary(all: DayPoint[], key: RangeKey): Summary {
     visitors: { value: v, delta: delta(v, pv) },
     conversion: { value: conv, delta: delta(conv, pconv) },
     aov: { value: aov, delta: delta(aov, paov) },
+    uncollectedSales: sum(days, "uncollected"),
     compareLabel: compardeLabel,
   };
 }

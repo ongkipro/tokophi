@@ -78,7 +78,7 @@
 
 ## 2. Order money (buyer → seller / historical platform-custody pre-SOM)
 
-> **Post-SOM update (`ADR 0023` / migration `0135`, active checkout since Dec 2026):** Active stores run under **Seller-Owned Money (Mengantar-only COD + manual transfer / BYOK plugin, Rp0 admin fee)**. Product omset, shipping, and COD fee (`3,33%` incl. PPN) flow through the seller's own Mengantar wallet or direct payment account, so `order_seller_entitlements` computes gross seller entitlement (`net_est_idr`) instead of holding seller product funds in platform custody. The historical pre-SOM calculation below still applies to legacy platform-held/AutoLaris orders already in the ledger.
+> **Post-SOM update (`ADR 0023` / migration `0135`, active checkout since Dec 2026):** Active stores run under **Seller-Owned Money (Mengantar-only COD + manual transfer / BYOK plugin, Rp0 admin fee)**. Product omset, shipping, and COD fee (`3,33%` incl. PPN) flow through the seller's own Mengantar wallet or direct payment account, so `order_seller_entitlements` computes the gross seller entitlement (`seller_entitlement_idr`; the estimated net after courier tariff, Mengantar COD fee and gateway fee is `net_est_idr`) instead of holding seller product funds in platform custody. The historical pre-SOM calculation below still applies to legacy platform-held/AutoLaris orders already in the ledger.
 
 `calculateOrderFinance` (`@tokophi/lib/order-finance`) is the canonical, immutable calculation; its
 output is frozen into `order_financials` at order creation.
