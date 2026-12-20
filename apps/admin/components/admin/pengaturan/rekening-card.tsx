@@ -12,7 +12,7 @@ import { Label } from "@tokophi/ui/label";
 import { useCan } from "@/components/admin/permissions";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import { getBankAccount, setManualTransferEnabled } from "@/lib/actions/rekening";
-import { saveBankAccount } from "@/lib/actions/ledger";
+import { saveBankAccount } from "@/lib/actions/rekening";
 
 // The store's bank account for receiving buyer bank transfers directly (SOM-1c, ADR 0023),
 // shared with the legacy payout destination so both views never disagree.

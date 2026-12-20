@@ -50,8 +50,8 @@ export type RouteRule = {
  * money, credentials, or a merchant's shop*.
  *
  * ⚠️ THE LINE IS "PLATFORM-WIDE", NOT "ANY RUPIAH", AND THAT IS DELIBERATE. `/toko/[id]` shows one
- * merchant's own balance, invoices and payouts, and a support operator answering *"where is my
- * withdrawal?"* needs exactly that. What they do not get is the CROSS-MERCHANT book: the payout
+ * merchant's own invoices and activity, and a support operator answering that merchant's ticket
+ * needs exactly that (the per-store saldo section went with Saldo on 2026-12-20). What they do not get is the CROSS-MERCHANT book: the payout
  * queue with every bank account in it, the invoice ledger, platform revenue, the operator roster.
  * A policy drawn any other way leaks by the back door — which is why `/` is `admin` too: the
  * dashboard is MRR, collected revenue, merchant float and the six most recent invoices, i.e. the
@@ -62,12 +62,11 @@ export type RouteRule = {
  */
 export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/tiket", min: "support", why: "Antrean dukungan: pekerjaan inti peran support." },
-  { prefix: "/toko", min: "support", why: "Konteks satu toko untuk menjawab tiketnya — termasuk saldo toko itu sendiri." },
+  { prefix: "/toko", min: "support", why: "Konteks satu toko untuk menjawab tiketnya." },
   { prefix: "/update-log", min: "support", why: "Catatan rilis — tidak ada data merchant di sini." },
   { prefix: "/keamanan", min: "support", why: "Autentikasi 2 langkah akun operator itu sendiri — hanya baris miliknya, tanpa data merchant. Owner tanpa 2FA hanya bisa membuka halaman ini." },
-  { prefix: "/", min: "admin", why: "Ringkasan uang platform: MRR, pendapatan diterima, saldo merchant, tagihan terbaru." },
+  { prefix: "/", min: "admin", why: "Ringkasan uang platform: MRR, pendapatan diterima, tagihan terbaru." },
   { prefix: "/paket", min: "admin", why: "Tagihan langganan dan status pembayaran seluruh merchant." },
-  { prefix: "/pencairan", min: "admin", why: "Uang merchant: nomor rekening, nominal, dan persetujuan transfer." },
   { prefix: "/analitik", min: "admin", why: "Pendapatan platform dan kesehatan infrastruktur." },
   { prefix: "/pengaturan", min: "admin", why: "Konfigurasi platform dan daftar operator." },
   { prefix: "/pengiriman", min: "admin", why: "Akun Mengantar milik setiap toko (status, seller id, galat) dan booking kurir yang hasilnya tidak diketahui. Ganti kunci dan melepas booking tetap OWNER di aksinya." },

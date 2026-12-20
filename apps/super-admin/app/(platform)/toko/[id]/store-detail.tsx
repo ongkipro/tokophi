@@ -24,9 +24,8 @@ import { type Store } from "@/lib/types";
 import { BILLING, SEGMENT_META, type BillingState } from "@tokophi/lib/billing";
 import { type StoreHealth, type CheckStatus, checkToneClass } from "@/lib/health-types";
 import { SegmentBadge, StatusBadge, HealthBadge, InvoiceBadge, ActivityIcon, initials } from "@/components/bits";
-import type { StoreInvoiceRow, StoreUserRow, StoreBalance, StoreMovement, StorePayout, StoreMoneySignals } from "@/lib/data";
+import type { StoreInvoiceRow, StoreUserRow } from "@/lib/data";
 import type { PActivity } from "@/lib/types";
-import { SaldoSection } from "./saldo-section";
 import {
   impersonateStore, suspendStore, liftSuspension, compStore, extendTrial, setStoreComped,
   resetOwnerPassword, resetStoreUserPassword, setStoreUserRole, removeStoreUser, addStoreUser,
@@ -48,14 +47,10 @@ function CheckIcon({ status }: { status: CheckStatus }) {
   return <Icon className={cn("size-4 shrink-0", checkToneClass[status])} />;
 }
 
-export function StoreDetail({ store, health, billing, invoices, users, activity, comp, balance, movements, payouts, signals, billingIfUncomped, mrrContribution = 0 }: {
+export function StoreDetail({ store, health, billing, invoices, users, activity, comp, billingIfUncomped, mrrContribution = 0 }: {
   store: Store; health: StoreHealth | null; billing: BillingState | null;
   invoices: StoreInvoiceRow[]; users: StoreUserRow[]; activity: PActivity[];
   comp: { comped: boolean; reason: string | null };
-  balance: StoreBalance;
-  movements: { rows: StoreMovement[]; total: number; page: number; pages: number; perPage: number };
-  payouts: StorePayout[];
-  signals: StoreMoneySignals;
   /** What billing reads if VIP is revoked now (null when the store is not VIP) — for the confirm copy. */
   billingIfUncomped?: BillingState | null;
   /** True MRR contribution from `subscriptionKpiBucket` (0 for trial/comped/vip/suspended/demo). */
@@ -283,10 +278,6 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
           <KpiTile key={s.label} icon={s.icon} label={s.label} value={s.value} />
         ))}
       </div>
-
-      {/* SALDO & TRANSAKSI — the platform's window into this merchant's money (read-only; the
-          withdrawal queue itself lives in /pencairan). */}
-      <SaldoSection storeId={store.id} balance={balance} movements={movements} payouts={payouts} signals={signals} />
 
       {/* grid-cols-1 = minmax(0,1fr): an implicit column sizes to its content, and one store user with
           a long email + "Customer Service" role button pushed the whole column to 467px on a 390px phone. */}

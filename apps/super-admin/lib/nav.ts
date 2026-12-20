@@ -1,4 +1,4 @@
-import { LayoutDashboard, Store, CreditCard, BarChart3, Settings, LifeBuoy, Banknote, History, ScrollText, Truck, Ticket, Handshake, Radar, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Store, CreditCard, BarChart3, Settings, LifeBuoy, History, ScrollText, Truck, Ticket, Handshake, Radar, type LucideIcon } from "lucide-react";
 import { canOpenPath } from "./route-roles";
 
 /**
@@ -8,10 +8,10 @@ import { canOpenPath } from "./route-roles";
  * operations; revenue, the operator trail and release notes are monitoring; billing and platform
  * settings are configuration. `Dashboard` is the home and sits above the groups unlabelled.
  */
-export type NavGroup = "Operasional" | "Pantau" | "Konfigurasi" | "Riwayat";
+export type NavGroup = "Operasional" | "Pantau" | "Konfigurasi";
 export type NavItem = { label: string; href: string; icon: LucideIcon; group?: NavGroup };
 
-export const NAV_GROUPS: NavGroup[] = ["Operasional", "Pantau", "Konfigurasi", "Riwayat"];
+export const NAV_GROUPS: NavGroup[] = ["Operasional", "Pantau", "Konfigurasi"];
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -26,7 +26,6 @@ export const NAV: NavItem[] = [
   { label: "Paket & Billing", href: "/paket", icon: CreditCard, group: "Konfigurasi" },
   { label: "Kode Daftar", href: "/kode-daftar", icon: Ticket, group: "Konfigurasi" },
   { label: "Pengaturan", href: "/pengaturan", icon: Settings, group: "Konfigurasi" },
-  { label: "Pencairan", href: "/pencairan", icon: Banknote, group: "Riwayat" },
 ];
 
 /**

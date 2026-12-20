@@ -37,7 +37,6 @@ const EXPECTED: Record<string, Record<PlatformRole, boolean>> = {
   "/toko/9f0b7e7c-0000-4000-8000-000000000002": { support: true, admin: true, owner: true },
   "/update-log": { support: true, admin: true, owner: true },
   "/paket": { support: false, admin: true, owner: true },
-  "/pencairan": { support: false, admin: true, owner: true },
   "/analitik": { support: false, admin: true, owner: true },
   "/pengaturan": { support: false, admin: true, owner: true },
   "/log-sistem": { support: false, admin: true, owner: true },
@@ -57,9 +56,9 @@ describe("route floors — the policy", () => {
   });
 
   it("gives money and platform configuration a floor above support — THE DEFECT", () => {
-    // `/pencairan` served a support operator every merchant's bank account and pending amount, in
-    // full, because nothing but the buttons had ever compared a rank.
-    for (const path of ["/", "/pencairan", "/paket", "/analitik", "/pengaturan", "/log-sistem"]) {
+    // `/pencairan` (removed 2026-12-20) once served a support operator every merchant's bank account
+    // and pending amount, in full, because nothing but the buttons had ever compared a rank.
+    for (const path of ["/", "/paket", "/analitik", "/pengaturan", "/log-sistem"]) {
       expect(canOpenPath("support", path), `${path} must not open for support`).toBe(false);
       expect(minRoleForPath(path)).toBe("admin");
     }
@@ -78,12 +77,12 @@ describe("route floors — the policy", () => {
     // Not a prefix match on characters: a different route that merely starts with the same letters
     // must not inherit the floor.
     expect(minRoleForPath("/tokohijau")).toBe("owner");
-    expect(minRoleForPath("/pencairan-lama")).toBe("owner");
+    expect(minRoleForPath("/paket-lama")).toBe("owner");
   });
 
   it("normalises the shapes a URL really arrives in", () => {
-    expect(minRoleForPath("/pencairan/")).toBe("admin");
-    expect(minRoleForPath("/pencairan?tab=menunggu")).toBe("admin");
+    expect(minRoleForPath("/paket/")).toBe("admin");
+    expect(minRoleForPath("/paket?tab=menunggu")).toBe("admin");
     expect(minRoleForPath("")).toBe("admin"); // "" is the dashboard
   });
 
@@ -166,7 +165,7 @@ describe("every protected page enforces its floor before it reads anything", () 
   it("finds the pages at all", () => {
     // If this walk ever returns nothing, every claim below passes vacuously.
     expect(pages.length).toBeGreaterThanOrEqual(10);
-    expect(pages.map((p) => p.route)).toContain("/pencairan");
+    expect(pages.map((p) => p.route)).toContain("/paket");
   });
 
   it.each(pages)("$route is classified", ({ route }) => {
@@ -187,7 +186,7 @@ describe("every protected page enforces its floor before it reads anything", () 
     expect(stops, `${route} calls the gate and then carries on regardless`).toBe(true);
 
     // …and nothing privileged is read before it. `codeOnly` joins tokens with single spaces, so a
-    // call reads `getPayouts ( )`.
+    // call reads `getInvoices ( )`.
     const gateAt = body.indexOf(call);
     for (const name of dataIdentifiers(raw)) {
       const at = body.indexOf(`${name} (`);
@@ -199,14 +198,14 @@ describe("every protected page enforces its floor before it reads anything", () 
   it("the predicates fire against a page with the gate removed", () => {
     // Mutation self-check. Without this, a pattern that matches nothing is indistinguishable from a
     // pattern that matches everything — the way this repo's guards have gone green nine times.
-    const real = readFileSync(pages.find((p) => p.route === "/pencairan")!.file, "utf8");
+    const real = readFileSync(pages.find((p) => p.route === "/paket")!.file, "utf8");
     const stripped = codeOnly(
       real
         .replace(/const gate = await platformRouteGate\("[^"]*"\);/, "")
         .replace(/if \(!gate\.ok\) return <RouteDenied[^\n]*\n/, ""),
     );
     const body = stripped.slice(stripped.indexOf("export default"));
-    expect(body.includes(codeOnly('platformRouteGate("/pencairan")'))).toBe(false);
+    expect(body.includes(codeOnly('platformRouteGate("/paket")'))).toBe(false);
     expect(
       body.includes(codeOnly("return <RouteDenied")) || body.includes(codeOnly("redirect(gate.landing)")),
     ).toBe(false);
@@ -214,14 +213,14 @@ describe("every protected page enforces its floor before it reads anything", () 
     // …and the ordering claim fires when the gate is merely moved BELOW the read, which is the
     // subtler regression: present, called, and useless.
     const reordered = codeOnly(`
-      export default async function PencairanPage() {
-        const [payouts] = await Promise.all([getPayouts()]);
-        const gate = await platformRouteGate("/pencairan");
+      export default async function PaketPage() {
+        const [invoices] = await Promise.all([getInvoices()]);
+        const gate = await platformRouteGate("/paket");
         if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
       }
     `);
     const tail = reordered.slice(reordered.indexOf("export default"));
-    expect(tail.indexOf("getPayouts (")).toBeLessThan(tail.indexOf(codeOnly('platformRouteGate("/pencairan")')));
+    expect(tail.indexOf("getInvoices (")).toBeLessThan(tail.indexOf(codeOnly('platformRouteGate("/paket")')));
   });
 });
 

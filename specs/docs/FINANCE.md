@@ -28,9 +28,9 @@
 | Shipping | `shipping-quote.ts` (one price producer) → `createShipment` re-quotes; refuses `serverCost > shippingCharged` without ledger debit (SOM-6a) | booking | `shipment_bookings.{charged,actual,seller_debit=0,platform_margin}` — **no new `ledger_entries` debits** | order detail "Cek Ongkir" refusal |
 | Seller entitlement (GROSS) | view `order_seller_entitlements` (0102/0104/0116/**0135**) = goods + added PPN − historic shipping debit; on Mengantar orders **+ buyer-paid shipping + buyer-paid COD fee (3,33 % incl. PPN)** — everything the courier collects into the seller's Mengantar wallet (owner 2026-12-06) | — | derived | `/keuangan` "Omzet", `/keuangan/penghasilan`, order detail "Hak Seller (omzet)" — **collected money only** (`financial_status='dibayar'`, 8.28) |
 | Seller NET (estimate, 0135) | same view: `net_est_idr` = gross − `shipping_deduction_est_idr` (booking `mg_seller_price_idr`, else quoted ongkir) − `cod_deduction_est_idr` (Mengantar codFee = the same 3,33 %, measured 2026-12-06) − plugin `admin_fee` | — | derived | `/keuangan` "Hasil bersih (perkiraan)", Penghasilan, order detail — an ESTIMATE until Mengantar settlement is read |
-| Ledger (frozen read-only, SOM-6a) | `ledger-credit.ts` (`creditSaleForPayment`, `settleOrderLedger`, `creditSalesForOrder`, `refundUncreditedPayment` are explicit no-ops; `collectCodOnDelivery` marks `payments.berhasil` / `orders.dibayar` only) | `applyOrderStatusChange` + `som-ledger-readonly.test.ts` | `ledger_entries` (historic rows preserved, balance = Σ by status) | `/saldo` (Riwayat), Super Admin `/pencairan` (Riwayat) |
-| Refund to the buyer (frozen read-only, SOM-6a) | `refund-transition.ts` (CAS `menunggu → diproses → selesai/gagal` for existing open rows only) | no new rows inserted on `batal`/`retur` (`applyOrderStatusChange`) | `refunds` (historic rows preserved) | order detail historic rows, Super Admin `/pencairan` (Riwayat) |
-| Payout (frozen read-only, SOM-6a) | `payout.ts` (`requestPayoutInTenant` closed); `payout-transition.ts` (CAS `diproses→selesai/gagal` for existing open rows only); `savePayoutPolicy` closed | Seller & Super Admin | `payouts`, `ledger_entries` (historic rows preserved) | `/saldo` (Riwayat), `/pencairan` (Riwayat) |
+| Ledger (frozen read-only, SOM-6a) | `ledger-credit.ts` (`creditSaleForPayment`, `settleOrderLedger`, `creditSalesForOrder`, `refundUncreditedPayment` are explicit no-ops; `collectCodOnDelivery` marks `payments.berhasil` / `orders.dibayar` only) | `applyOrderStatusChange` + `som-ledger-readonly.test.ts` | `ledger_entries` (historic rows preserved, balance = Σ by status) | none since 2026-12-20 (SALDO-REMOVAL) — history stays in the table |
+| Refund to the buyer (removed, SALDO-REMOVAL 2026-12-20) | none — the seller refunds the buyer from their own account | no new rows inserted on `batal`/`retur` (`applyOrderStatusChange`) | `refunds` (historic rows preserved) | order detail historic rows |
+| Payout (removed, SALDO-REMOVAL 2026-12-20) | none — TokoΦ holds no seller money | — | `payouts`, `ledger_entries` (historic rows preserved) | none |
 | Subscription | `billing.ts` (`quote`, `computeBilling`, `subscriptionCharge`) | **ONE creator** `createSubscriptionInvoice` (`@tokophi/db/subscription-invoice`, 8.24) via platform AutoLaris; callback settles `invoices` only | `invoices.{amount,tax}_idr`, `stores.{trial_ends_at,current_period_end,first_invoice_paid,comped}` | `/akun/langganan`, `/faktur/[number]`, Super Admin `/`, `/toko/[id]` |
 | Comp ("Gratiskan N bulan") | `comp-invoice.ts` — a Rp0 `dibayar` invoice with `kind='comp'` (0113, 8.26) | Super Admin `compStore` | `invoices` (partial unique `invoices_one_comp_per_grant`) | `/akun/langganan` as "Gratis"; **excluded from MRR / "Pelanggan berbayar"** (`subscription-kpi.ts`) |
 | Demo money | `stores.is_demo` (0113, 8.27; the seed flags its anchor store) | every Super Admin KPI read in `data.ts` filters it out | `stores.is_demo` | nowhere on the platform dashboard — it is flagged, not purged |
@@ -203,9 +203,10 @@ base). On VA BCA: flat Rp6.500 whatever the amounts.
 > are closed, shipping bookings no longer write `shipping-order-debit` / `shipping-balance-debit` /
 > reversal entries, and order cancellations/returns no longer create platform `refunds` obligations.
 > Existing historic rows in `ledger_entries`, `payouts`, and `refunds` are preserved intact and
-> viewable under Seller **Riwayat → Saldo (Riwayat)** (`/saldo`) and Super Admin **Riwayat → Pencairan**
-> (`/pencairan`). Terminal compare-and-swap transitions (`payout-transition.ts` and
-> `refund-transition.ts`) remain active solely so Super Admin can finish any pre-existing open rows.
+> kept in the database. **SALDO-REMOVAL (2026-12-20):** the screens that showed them (Seller `/saldo`,
+> Super Admin `/pencairan`, the per-store saldo section, the platform-float widgets) and the payout /
+> refund transition modules were deleted; `/saldo` redirects to `/keuangan`. The sections below that
+> describe payouts and refunds are history.
 > `collectCodOnDelivery` still marks a delivered COD order's payment `berhasil` and
 > `orders.financial_status = 'dibayar'`, without writing any `ledger_entries` row.
 

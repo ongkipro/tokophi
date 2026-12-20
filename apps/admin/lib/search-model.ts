@@ -63,7 +63,7 @@ export function tokenize(q: string): string[] {
 }
 
 // ── page rows from the sidebar ────────────────────────────────────────────────────────────────────
-// Synonyms an Indonesian seller actually types for a page ("kupon" for Voucher, "tarik" for Saldo). Keyed
+// Synonyms an Indonesian seller actually types for a page ("kupon" for Voucher). Keyed
 // by href so the labels in `nav.ts` stay the single source of truth. Additive: a page without an entry
 // is found by its label alone.
 const PAGE_ALIASES: Record<string, string> = {
@@ -75,7 +75,6 @@ const PAGE_ALIASES: Record<string, string> = {
   "/keuangan": "uang omzet pendapatan",
   "/keuangan/penghasilan": "pendapatan income",
   "/keuangan/laporan": "laporan transaksi pembukuan hpp margin modal ppn csv export",
-  "/saldo": "tarik penarikan withdraw dana rekening",
   "/produk": "barang item sku stok katalog",
   "/produk/kategori": "koleksi collection",
   "/produk/inventori": "stok gudang",

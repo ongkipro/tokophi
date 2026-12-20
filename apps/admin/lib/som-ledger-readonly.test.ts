@@ -60,7 +60,6 @@ describe("SOM-6a source guard — zero ledger, payout, or refund writers in apps
     expect(files.length).toBeGreaterThan(100);
     expect(files).toContain("apps/admin/lib/order-status.ts");
     expect(files).toContain("apps/admin/lib/ledger-credit.ts");
-    expect(files).toContain("apps/admin/lib/payout.ts");
     expect(files).toContain("apps/admin/lib/actions/shipping.ts");
   });
 
@@ -100,7 +99,6 @@ const suite = DB_URL ? describe : describe.skip;
 let client: ReturnType<typeof postgres>;
 let db: Db;
 let applyOrderStatusChange: (typeof import("./order-status"))["applyOrderStatusChange"];
-let requestPayoutInTenant: (typeof import("./payout"))["requestPayoutInTenant"];
 
 beforeAll(async () => {
   if (!DB_URL) return;
@@ -108,7 +106,6 @@ beforeAll(async () => {
   client = postgres(DB_URL, { max: 1 });
   db = drizzle(client, { casing: "snake_case" }) as unknown as Db;
   ({ applyOrderStatusChange } = await import("./order-status"));
-  ({ requestPayoutInTenant } = await import("./payout"));
 });
 afterAll(async () => {
   await client?.end();
@@ -128,7 +125,7 @@ async function inTxn(fn: (tx: Db) => Promise<void>) {
 const rows = async (tx: Db, q: SQL) =>
   (await tx.execute(q)) as unknown as Record<string, unknown>[];
 
-suite("SOM-6a real Postgres — order lifecycle & payout requests write zero ledger/payout/refund rows", () => {
+suite("SOM-6a real Postgres — order lifecycle writes zero ledger/payout/refund rows", () => {
   it("COD orderLifecycle (baru → diproses → dikirim → selesai → retur) flips COD paid at selesai with 0 ledger/refund rows", async () => {
     await inTxn(async (tx) => {
       const [acc] = await rows(tx, sql`insert into accounts (name) values ('SOM6a COD') returning id`);
@@ -175,19 +172,6 @@ suite("SOM-6a real Postgres — order lifecycle & payout requests write zero led
       expect(await rows(tx, sql`select id from refunds where store_id = ${st.id}`)).toHaveLength(0);
     });
   });
-
-  it("requestPayoutInTenant refuses even when a historic available balance exists, writing 0 payouts/ledger rows", async () => {
-    await inTxn(async (tx) => {
-      const [acc] = await rows(tx, sql`insert into accounts (name) values ('SOM6a Payout') returning id`);
-      const [st] = await rows(tx, sql`insert into stores (account_id, name, slug) values (${acc.id}, 'SOM6a Payout', 'som6a-payout') returning id`);
-      await tx.execute(sql`insert into store_settings (store_id, bank_name, bank_account, bank_holder) values (${st.id}, 'BCA', '123456', 'Seller')`);
-      await tx.execute(sql`insert into ledger_entries (store_id, component, kind, status, amount_idr, available_at) values (${st.id}, 'historic', 'adjustment', 'available', 250000, now())`);
-
-      const res = await requestPayoutInTenant(tx as unknown as Tx, st.id as string, 100_000);
-      expect(res.ok).toBe(false);
-      expect(res.error).toMatch(/ditutup/i);
-      expect(await rows(tx, sql`select id from payouts where store_id = ${st.id}`)).toHaveLength(0);
-      expect(await rows(tx, sql`select id from ledger_entries where store_id = ${st.id}`)).toHaveLength(1);
-    });
-  });
+  // (`requestPayoutInTenant` was deleted with the Saldo screens on 2026-12-20: there is no payout writer
+  // left to call. The source guard above still fails any insert into `payouts`.)
 });

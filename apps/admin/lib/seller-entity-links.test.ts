@@ -12,10 +12,6 @@ function expectCode(file: string, snippet: string) {
 }
 
 describe("Seller entity titles are navigation targets", () => {
-  it("makes the topbar balance a direct link", () => {
-    expectCode("components/admin/topbar.tsx", 'render={<Link href="/saldo" />}');
-  });
-
   it("links primary list titles to their detail or editor route", () => {
     expectCode("app/(admin)/produk/produk-client.tsx", 'href={`/produk/${p.number ?? p.id}`}');
     expectCode("app/(admin)/blog/blog-client.tsx", 'href={`/blog/${p.id}`}');

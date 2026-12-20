@@ -15,9 +15,9 @@ import { ChannelChart } from "@/components/admin/channel-chart";
 
 // Penghasilan — "what did I earn, and why is it not cash yet?"
 //
-// Shopee and Tokopedia both split this from Saldo, and the split is real rather than cosmetic:
-// EARNINGS include money the platform is still holding; a BALANCE is only what you can take today.
-// A seller asking "I sold 47 orders, where is my money?" is asking THIS page, not /saldo — and the
+// TokoΦ holds none of this money (SOM-6a): a sale lands in the Seller's own bank account, VA or
+// Mengantar saldo. "Not cash yet" here means the ORDER is not complete or not paid, never "held by us".
+// A seller asking "I sold 47 orders, where is my money?" is asking THIS page — and the
 // answer ("held until the order reaches selesai") is the whole reason the page exists.
 export const dynamic = "force-dynamic";
 
@@ -71,7 +71,7 @@ export default async function PenghasilanPage({
 
       {/* Gross → deductions → net, the order a seller reconciles with their Mengantar wallet. The net is an
           ESTIMATE (booking tariff or quoted ongkir, the order's own 3,33 % COD fee, plugin admin fee)
-          until Mengantar settlement is read. The frozen platform balance is history; it lives on /saldo. */}
+          until Mengantar settlement is read. TokoΦ holds no balance (Saldo removed 2026-12-20). */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiTile label={`Omzet ${periodLabel}`} value={IDR(gross)} />
         <KpiTile label="Potongan (perkiraan)" value={gross - net > 0 ? `−${IDR(gross - net)}` : IDR(0)} />

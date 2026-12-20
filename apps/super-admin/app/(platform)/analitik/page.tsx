@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { IDR, num } from "@tokophi/lib/format";
 import { BILLING } from "@tokophi/lib/billing";
-import { getStores, getFinanceStats, getPlatformFinance, getSubscriptionStats, getSystemStatus, getServerMetrics, getGmvByCity, getPlatformFloat, getConversion, getCourierCostAbsorbed } from "@/lib/data";
+import { getStores, getFinanceStats, getPlatformFinance, getSubscriptionStats, getSystemStatus, getServerMetrics, getGmvByCity, getConversion, getCourierCostAbsorbed } from "@/lib/data";
 import { cronRows } from "./cron-liveness";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
@@ -24,9 +24,9 @@ export default async function AnalitikPage() {
   const gate = await platformRouteGate("/analitik");
   if (!gate.ok) return <RouteDenied need={gate.need} role={gate.role} reason={gate.reason} landing={gate.landing} />;
 
-  const [stores, fin, platformFinance, sub, sys, srv, geo, float, conv, courier] = await Promise.all([
+  const [stores, fin, platformFinance, sub, sys, srv, geo, conv, courier] = await Promise.all([
     getStores(), getFinanceStats(), getPlatformFinance(), getSubscriptionStats(), getSystemStatus(), getServerMetrics(),
-    getGmvByCity(), getPlatformFloat(), getConversion(), getCourierCostAbsorbed(),
+    getGmvByCity(), getConversion(), getCourierCostAbsorbed(),
   ]);
 
   const maxGeoGmv = Math.max(...geo.map((c) => c.gmv), 1);
@@ -92,17 +92,7 @@ export default async function AnalitikPage() {
             <Row label="Menunggu pembayaran" value={`${IDR(fin.revenuePending)} · ${num(fin.invoicesPending)}`} warn />
             <Row label="Gagal dibayar" value={`${IDR(fin.revenueFailed)} · ${num(fin.invoicesFailed)}`} warn />
             <Row label="Konversi trial → bayar" value={conv.trialsEnded ? `${num(conv.converted)} dari ${num(conv.trialsEnded)}` : "—"} />
-            <div className="mt-1 rounded-lg bg-info/10 p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Saldo merchant yang kami pegang</span>
-                <span className="font-semibold tabular-nums text-info">{IDR(float.available + float.pending)}</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {IDR(float.available)} siap ditarik · {IDR(float.pending)} belum settle · {IDR(float.payoutObligation)} wajib ditransfer. <b>Kewajiban, bukan pendapatan.</b>
-              </p>
-            </div>
-            {/* What carrying parcels costs US. It sits under the float because that is what it
-                drains: on a COD order the courier remits NET of its shipping cost while the merchant
+            {/* What carrying parcels cost US on KiriminAja-era orders (history since SOM-9): on a COD order the courier remits NET of its shipping cost while the merchant
                 is credited the GROSS, and we cover the gap (ADR 0014). Before this it left no trace
                 anywhere — no ledger kind, no column, no screen. */}
             <div className="pt-3">
