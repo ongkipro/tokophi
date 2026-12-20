@@ -8,6 +8,8 @@ import { decryptSecret, encryptSecret, encryptionAvailable, secretScope } from "
 import { probeGa4, probeMeta, probeTiktok } from "@/lib/capi";
 import { rateLimit } from "@tokophi/lib/cache";
 import { isGa4Id, normalizeGtmId } from "@/lib/gtm";
+import { ADS_EVENT } from "@/lib/engine-keys";
+import { adsCredentials, normalizeAdsCustomerId, normalizeConversionActionId, probeGoogleAds } from "@/lib/google-ads-server";
 
 export type TrackingChannelKey = "meta" | "google" | "tiktok";
 
@@ -181,6 +183,73 @@ export async function setGoogleTagManager(raw: string): Promise<{ ok: boolean; e
 }
 
 /**
+ * Google Ads from the server (TRACK-ENGINE T1, 0141): the Ads customer id + the conversion action id.
+ * Both empty = off. Not secrets (access is TokoΦ's service account, which the Seller adds to their Ads
+ * account), so `integrations:write` like the pixel ids. On the `google` row; a store with no row yet
+ * gets one with the browser tag OFF, so this never switches GA4 on.
+ */
+export async function setGoogleAdsServer(input: { customerId: string; conversionActionId: string }): Promise<{ ok: boolean; error?: string }> {
+  const { storeId } = await requireCapability("integrations:write");
+  const rawCustomer = typeof input?.customerId === "string" ? input.customerId.trim() : "";
+  const rawAction = typeof input?.conversionActionId === "string" ? input.conversionActionId.trim() : "";
+  const clearing = !rawCustomer && !rawAction;
+  const customerId = clearing ? null : normalizeAdsCustomerId(rawCustomer);
+  const actionId = clearing ? null : normalizeConversionActionId(rawAction);
+  if (!clearing && !customerId) return { ok: false, error: "ID pelanggan Google Ads harus 10 angka, misalnya 123-456-7890." };
+  if (!clearing && !actionId) return { ok: false, error: "ID tindakan konversi harus berupa angka (ctId di alamat halaman konversinya)." };
+  if (!clearing && !adsCredentials()) return { ok: false, error: "Kiriman server ke Google Ads belum tersedia di TokoΦ." };
+
+  await withTenant(storeId, async (db) => {
+    const where = and(eq(schema.storeTrackingChannels.storeId, storeId), eq(schema.storeTrackingChannels.channel, "google"));
+    await db
+      .insert(schema.storeTrackingChannels)
+      .values({ storeId, channel: "google" })
+      .onConflictDoNothing({ target: [schema.storeTrackingChannels.storeId, schema.storeTrackingChannels.channel] });
+    const [before] = await db
+      .select({ c: schema.storeTrackingChannels.adsCustomerId, a: schema.storeTrackingChannels.adsConversionActionId })
+      .from(schema.storeTrackingChannels)
+      .where(where)
+      .limit(1)
+      .for("update");
+    const [after] = await db
+      .update(schema.storeTrackingChannels)
+      .set({ adsCustomerId: customerId, adsConversionActionId: actionId, updatedAt: new Date() })
+      .where(where)
+      .returning({ c: schema.storeTrackingChannels.adsCustomerId, a: schema.storeTrackingChannels.adsConversionActionId });
+    // What the row now HOLDS, never the request. The ids are not secrets.
+    const was = before?.c && before?.a ? `${before.c}/${before.a}` : null;
+    const now = after?.c && after?.a ? `${after.c}/${after.a}` : null;
+    if (was !== now) {
+      await db.insert(schema.platformActivity).values({
+        kind: "admin",
+        storeId,
+        text: now ? `Google Ads server ${was ? "diganti" : "diaktifkan"}: ${now}` : `Google Ads server dimatikan (${was})`,
+      });
+    }
+  });
+  revalidatePath("/pemasaran");
+  return { ok: true };
+}
+
+/** "Tes koneksi" for Google Ads server: a validateOnly request — nothing is recorded in the account. */
+export async function testGoogleAdsServer(): Promise<{ ok: boolean; message: string }> {
+  const { storeId } = await requireCapability("integrations:write");
+  if (!rateLimit(`tracking-test:${storeId}:google-ads`, 10, 60_000).ok) {
+    return { ok: false, message: "Terlalu sering menguji. Tunggu semenit lalu ulangi." };
+  }
+  const row = await withTenant(storeId, async (db) => {
+    const [r] = await db
+      .select({ c: schema.storeTrackingChannels.adsCustomerId, a: schema.storeTrackingChannels.adsConversionActionId })
+      .from(schema.storeTrackingChannels)
+      .where(and(eq(schema.storeTrackingChannels.storeId, storeId), eq(schema.storeTrackingChannels.channel, "google")))
+      .limit(1);
+    return r ?? null;
+  });
+  if (!row?.c || !row?.a) return { ok: false, message: "Simpan ID pelanggan dan ID tindakan konversi dulu." };
+  return probeGoogleAds(row.c, row.a);
+}
+
+/**
  * Remove the stored server-side token for a channel, and switch CAPI off with it.
  *
  * This exists because there was no way to do it: the editor only ever sent `capiToken: undefined`
@@ -227,9 +296,13 @@ export async function clearTrackingToken(channel: TrackingChannelKey): Promise<{
  * Bounded to the last 7 days — the providers reject events older than their own windows (Meta 7 days,
  * GA4 72 hours), so offering to resend a month-old conversion would only manufacture new failures.
  */
-export async function retryTrackingDeliveries(channel: TrackingChannelKey): Promise<{ ok: boolean; requeued?: number; error?: string }> {
+export async function retryTrackingDeliveries(
+  channel: TrackingChannelKey,
+  opts?: { ads?: boolean },
+): Promise<{ ok: boolean; requeued?: number; error?: string }> {
   const { storeId } = await requireCapability("integrations:write");
   if (!CHANNELS.includes(channel)) return { ok: false, error: "Saluran tidak dikenal." };
+  if (opts?.ads && (channel !== "google" || !adsCredentials())) return { ok: false, error: "Kiriman server ke Google Ads belum tersedia di TokoΦ." };
   // Each click buys a fresh attempt budget against a live provider. Unbounded, a merchant hammering the
   // button after a revoked token turns into hundreds of rejected calls from our IP.
   if (!rateLimit(`tracking-retry:${storeId}`, 5, 60_000).ok) {
@@ -245,6 +318,10 @@ export async function retryTrackingDeliveries(channel: TrackingChannelKey): Prom
           eq(schema.trackingEventDeliveries.storeId, storeId),
           eq(schema.trackingEventDeliveries.channel, channel),
           eq(schema.trackingEventDeliveries.status, "dead_letter"),
+          // Google Ads server rows (T1) share the `google` channel; each panel requeues only its own.
+          opts?.ads === true
+            ? eq(schema.trackingEventDeliveries.eventName, ADS_EVENT)
+            : ne(schema.trackingEventDeliveries.eventName, ADS_EVENT),
           sql`${schema.trackingEventDeliveries.createdAt} > now() - interval '7 days'`,
           // Codes that describe the EVENT, not the configuration, can never succeed on a retry: the
           // order has no email/phone, or the provider refused the payload outright. Requeuing them just

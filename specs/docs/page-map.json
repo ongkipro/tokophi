@@ -886,7 +886,9 @@
           "actions": [
             "tracking"
           ],
-          "gate": [],
+          "gate": [
+            "session"
+          ],
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
@@ -1652,6 +1654,7 @@
           "ownerDb": true,
           "tests": [
             "apps/admin/lib/cron-auth.test.ts",
+            "apps/admin/lib/google-ads-cron.test.ts",
             "apps/admin/lib/manual-order.test.ts"
           ],
           "whatItIs": "Every 60 s delivers queued conversions (Meta CAPI / GA4 / TikTok) with retries + dead-letter."
@@ -4434,8 +4437,11 @@
       {
         "module": "tracking.ts",
         "exports": [
+          "emptyEngineSummary",
           "emptyTrackingConfig",
           "emptyTrackingHealth",
+          "engineSummaryIn",
+          "getEngineSummary",
           "getTrackingConfig",
           "getTrackingHealth",
           "getTrackingStatus"
@@ -4854,9 +4860,11 @@
         "exports": [
           "clearTrackingToken",
           "retryTrackingDeliveries",
+          "setGoogleAdsServer",
           "setGoogleTagManager",
           "setTrackingChannel",
           "switchToStableCatalogIds",
+          "testGoogleAdsServer",
           "testTrackingConnection"
         ]
       },

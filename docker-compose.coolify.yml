@@ -163,6 +163,10 @@ services:
       INTEGRATION_TOKEN_KEY: ${INTEGRATION_TOKEN_KEY:-}
       # Optional: pins Meta's Graph version (defaults to a pinned one in lib/capi.ts).
       META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
+      # TokoΦ's Google service account (JSON, or base64 of it) for Google Ads server conversions via the
+      # Data Manager API (lib/google-ads-server.ts). Empty = the feature stays dormant: no Ads row is
+      # queued and the Kelola page says it is not available yet.
+      GOOGLE_ADS_DM_CREDENTIALS: ${GOOGLE_ADS_DM_CREDENTIALS:-}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
       # CNAME target a merchant points their custom domain at (Pengaturan → Domain). The live
       # Cloudflare-for-SaaS fallback origin is cname.tokophi.cc.

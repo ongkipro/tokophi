@@ -1604,6 +1604,12 @@ export const storeTrackingChannels = pgTable(
     // public. A container runs arbitrary script on the storefront, so writing it needs the owner-only
     // `integrations:script`, not `integrations:write`.
     gtmContainerId: text(),
+    // Google Ads from the SERVER (migration 0141, TRACK-ENGINE T1): the Ads customer id (10 digits) and
+    // the Website-source conversion action id. Both set = every Purchase is also delivered to Google
+    // Ads through the Data Manager API, deduplicated with the browser tag on `transaction_id` = order
+    // number. Not secrets — access comes from adding TokoΦ's service account to the Ads account.
+    adsCustomerId: text(),
+    adsConversionActionId: text(),
     // `google_business_vertical` is required on every dynamic-remarketing item; "retail" is the only
     // value that applies to a commerce catalog, so it is not a merchant question — recorded here as a
     // reminder of where the value comes from rather than as a column.

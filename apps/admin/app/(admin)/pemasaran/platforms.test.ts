@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLATFORM_CARDS, cardState, isPlatformSlug } from "./platforms";
 import type { TrackingStatus } from "@/lib/data/tracking";
 
-const off = { browser: false, server: false, ads: false, ga4: false };
+const off = { browser: false, server: false, ads: false, ga4: false, adsServer: false };
 const status = (over: Partial<Record<keyof TrackingStatus, Partial<typeof off>>> = {}): TrackingStatus => ({
   meta: { ...off, ...over.meta },
   google: { ...off, ...over.google },
@@ -26,6 +26,11 @@ describe("Pemasaran platform cards", () => {
     expect(cardState(card("meta"), status({ meta: { browser: true } })).label).toBe("Pixel aktif");
     expect(cardState(card("tiktok"), status({ tiktok: { server: true } })).tone).toBe("warn");
     expect(cardState(card("tiktok"), status()).tone).toBe("neutral");
+  });
+  it("Google Ads card names the tag, the server path and both", () => {
+    expect(cardState(card("google-ads"), status({ google: { ads: true, adsServer: true } })).label).toBe("Tag + server aktif");
+    expect(cardState(card("google-ads"), status({ google: { adsServer: true } }))).toEqual({ label: "Hanya sisi server", tone: "warn" });
+    expect(cardState(card("google-ads"), status()).tone).toBe("neutral");
   });
   it("only the three stored channels are Kelola pages", () => {
     expect(["meta", "google", "tiktok"].every(isPlatformSlug)).toBe(true);

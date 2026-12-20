@@ -3,6 +3,8 @@ import { schema } from "@tokophi/db";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import { decryptSecret, secretScope } from "@/lib/crypto";
 import { and, desc, gte, isNotNull, sql } from "drizzle-orm";
+import { adsCredentials } from "@/lib/google-ads-server";
+import { ADS_EVENT as ADS_EVENT_NAME, ENGINE_KEYS, ENGINE_ORDER, type EngineKey } from "@/lib/engine-keys";
 
 // Read the store's marketing-pixel / conversion-tracking config for the Pemasaran → Pelacakan setup.
 // The CAPI token ciphertext is NEVER returned to the client — the UI only needs to know whether one is
@@ -22,6 +24,9 @@ export type TrackingConfig = {
   adsSendTo: string;
   /** Seller Google Tag Manager container, `GTM-XXXX` (google row only, 0140). Empty = none. */
   gtmContainerId: string;
+  /** Google Ads server delivery (0141, google row only): customer id + conversion action id. Empty = off. */
+  adsCustomerId: string;
+  adsConversionActionId: string;
 };
 
 const KEYS: TrackingChannelKey[] = ["meta", "google", "tiktok"];
@@ -30,7 +35,7 @@ const KEYS: TrackingChannelKey[] = ["meta", "google", "tiktok"];
 export const emptyTrackingConfig = (): TrackingConfig[] => KEYS.map(empty);
 
 function empty(channel: TrackingChannelKey): TrackingConfig {
-  return { channel, enabled: false, pixelId: "", capiEnabled: false, capiConfigured: false, testEventCode: "", adsSendTo: "", gtmContainerId: "" };
+  return { channel, enabled: false, pixelId: "", capiEnabled: false, capiConfigured: false, testEventCode: "", adsSendTo: "", gtmContainerId: "", adsCustomerId: "", adsConversionActionId: "" };
 }
 
 /**
@@ -49,9 +54,12 @@ function empty(channel: TrackingChannelKey): TrackingConfig {
  * `ads` = a Google Ads conversion destination is set and the tag is on. Only ever true for `google`;
  * the destination is public (it ships in the storefront's page source), so it is not gated.
  */
-export type TrackingStatus = Record<TrackingChannelKey, { browser: boolean; server: boolean; ads: boolean; ga4: boolean }>;
+/** `adsServer` = Google Ads is also delivered from the server (0141: both ids set, and the platform
+ *  service account configured on this deployment). Only ever true for `google`. */
+export type TrackingStatus = Record<TrackingChannelKey, { browser: boolean; server: boolean; ads: boolean; ga4: boolean; adsServer: boolean }>;
 
 export async function getTrackingStatus(): Promise<TrackingStatus> {
+  const adsServerAvailable = adsCredentials() !== null;
   return withCurrentTenant(async (db: Tx) => {
     const rows = await db
       .select({
@@ -60,6 +68,7 @@ export async function getTrackingStatus(): Promise<TrackingStatus> {
         pixelId: schema.storeTrackingChannels.pixelId,
         capiEnabled: schema.storeTrackingChannels.capiEnabled,
         adsSendTo: schema.storeTrackingChannels.adsSendTo,
+        adsIds: sql<boolean>`nullif(btrim(${schema.storeTrackingChannels.adsCustomerId}), '') is not null and nullif(btrim(${schema.storeTrackingChannels.adsConversionActionId}), '') is not null`,
         // Presence only — never the value, and never returned as its own field.
         hasToken: sql<boolean>`${schema.storeTrackingChannels.capiTokenCiphertext} is not null`,
       })
@@ -69,7 +78,7 @@ export async function getTrackingStatus(): Promise<TrackingStatus> {
       KEYS.map((k) => {
         const r = byKey.get(k);
         const hasPixel = !!r?.pixelId?.trim();
-        return [k, { browser: !!r?.enabled && hasPixel, server: !!r?.capiEnabled && !!r?.hasToken && hasPixel, ads: !!r?.enabled && hasPixel && !!r?.adsSendTo?.trim(), ga4: !!r?.enabled && /^G-/i.test(r?.pixelId?.trim() ?? "") }];
+        return [k, { browser: !!r?.enabled && hasPixel, server: !!r?.capiEnabled && !!r?.hasToken && hasPixel, ads: !!r?.enabled && hasPixel && !!r?.adsSendTo?.trim(), ga4: !!r?.enabled && /^G-/i.test(r?.pixelId?.trim() ?? ""), adsServer: k === "google" && !!r?.adsIds && adsServerAvailable }];
       }),
     ) as TrackingStatus;
   });
@@ -91,6 +100,8 @@ export async function getTrackingConfig(): Promise<TrackingConfig[]> {
         testEventCode: schema.storeTrackingChannels.testEventCode,
         adsSendTo: schema.storeTrackingChannels.adsSendTo,
         gtmContainerId: schema.storeTrackingChannels.gtmContainerId,
+        adsCustomerId: schema.storeTrackingChannels.adsCustomerId,
+        adsConversionActionId: schema.storeTrackingChannels.adsConversionActionId,
       })
       .from(schema.storeTrackingChannels);
     const byKey = new Map(rows.map((r) => [r.channel, r]));
@@ -110,6 +121,8 @@ export async function getTrackingConfig(): Promise<TrackingConfig[]> {
         testEventCode: r.testEventCode ?? "",
         adsSendTo: r.adsSendTo ?? "",
         gtmContainerId: r.gtmContainerId ?? "",
+        adsCustomerId: r.adsCustomerId ?? "",
+        adsConversionActionId: r.adsConversionActionId ?? "",
       };
     });
   });
@@ -150,8 +163,16 @@ export const emptyTrackingHealth = (): Record<TrackingChannelKey, TrackingHealth
   tiktok: emptyHealth("tiktok"),
 });
 
-export async function getTrackingHealth(): Promise<Record<TrackingChannelKey, TrackingHealth>> {
+/**
+ * `ads: true` = only the Google Ads server rows (TRACK-ENGINE T1, event `AdsPurchase`); the default is
+ * every OTHER row. They share the `google` channel, so without this split the GA4 Measurement Protocol
+ * panel would count Google Ads failures as its own.
+ */
+export async function getTrackingHealth(opts?: { ads?: boolean }): Promise<Record<TrackingChannelKey, TrackingHealth>> {
   const out = emptyTrackingHealth();
+  const kind = opts?.ads
+    ? sql`${schema.trackingEventDeliveries.eventName} = ${ADS_EVENT_NAME}`
+    : sql`${schema.trackingEventDeliveries.eventName} <> ${ADS_EVENT_NAME}`;
 
   return withCurrentTenant(async (db: Tx) => {
     const since = new Date(Date.now() - 7 * 24 * 3600_000);
@@ -167,6 +188,7 @@ export async function getTrackingHealth(): Promise<Record<TrackingChannelKey, Tr
       .where(
         and(
           gte(schema.trackingEventDeliveries.createdAt, since),
+          kind,
           // HELD rows are excluded. A prepaid order that is never paid keeps its row queued in 2126 on
           // purpose — but counting it as "antre" would show the Seller a queue that grows with every
           // abandoned VA screen and never moves, which reads as a broken worker.
@@ -186,6 +208,7 @@ export async function getTrackingHealth(): Promise<Record<TrackingChannelKey, Tr
       .where(
         and(
           gte(schema.trackingEventDeliveries.createdAt, since),
+          kind,
           sql`${schema.trackingEventDeliveries.status} = 'queued' and ${schema.trackingEventDeliveries.nextAttemptAt} > now() + interval '1 day'`,
         ),
       )
@@ -215,7 +238,7 @@ export async function getTrackingHealth(): Promise<Record<TrackingChannelKey, Tr
         updatedAt: schema.trackingEventDeliveries.updatedAt,
       })
       .from(schema.trackingEventDeliveries)
-      .where(and(gte(schema.trackingEventDeliveries.createdAt, since), isNotNull(schema.trackingEventDeliveries.lastErrorCode)))
+      .where(and(gte(schema.trackingEventDeliveries.createdAt, since), kind, isNotNull(schema.trackingEventDeliveries.lastErrorCode)))
       .orderBy(desc(schema.trackingEventDeliveries.updatedAt))
       .limit(30);
     for (const e of errs) {
@@ -230,3 +253,105 @@ export async function getTrackingHealth(): Promise<Record<TrackingChannelKey, Tr
 // `apps/storefront/src/data/tracking.ts` (`storeTracking`) — it runs in the Astro app, on the
 // owner connection, with an explicit store_id. An unused duplicate used to sit here; two definitions of
 // the same rule is exactly the drift the shared `retailerId()` helper exists to prevent.
+
+// ── Conversion engine summary (TRACK-ENGINE T2, 2026-12-20) ───────────────────────────────────────
+// ONE view across Meta, Google and TikTok: how many of the store's own website orders became a
+// server-side Purchase per platform, how many failed or wait on payment, and how often each delivery
+// carried the match keys that platform attributes with. Same 7-day window and the same held-row rule
+// as `getTrackingHealth` above, so the two panels never disagree.
+//
+// Match keys (`ENGINE_KEYS`, lib/engine-keys.ts) are read from the delivery row's `payload.client` (cookies/click ids captured at
+// checkout) and from the order itself (phone) and its customer (email) — presence only, never a value.
+export type EngineChannel = {
+  channel: EngineKey;
+  /** Every delivery row in the window, held ones included — the order reached this platform's queue. */
+  queuedTotal: number;
+  succeeded: number;
+  /** `failed` (will retry) + `dead_letter` (gave up). */
+  failed: number;
+  /** Prepaid orders parked until the payment callback; not a failure. */
+  held: number;
+  /** queued/processing and due — the cron has not sent them yet. */
+  pending: number;
+  /** Rows carrying each match key, keyed as in `ENGINE_KEYS`. */
+  keys: Record<string, number>;
+};
+
+export type EngineSummary = {
+  since: Date;
+  /** Website orders placed in the window (a Seller-recorded order is never a website conversion). */
+  webOrders: number;
+  channels: Record<EngineKey, EngineChannel>;
+};
+
+const emptyEngineChannel = (c: EngineKey): EngineChannel => ({
+  channel: c,
+  queuedTotal: 0,
+  succeeded: 0,
+  failed: 0,
+  held: 0,
+  pending: 0,
+  keys: Object.fromEntries(ENGINE_KEYS[c].map((k) => [k.key, 0])),
+});
+
+export const emptyEngineSummary = (since: Date): EngineSummary => ({
+  since,
+  webOrders: 0,
+  channels: Object.fromEntries(ENGINE_ORDER.map((k) => [k, emptyEngineChannel(k)])) as Record<EngineKey, EngineChannel>,
+});
+
+/** The query, on a tenant transaction. Exported for the DB test; the page calls `getEngineSummary`. */
+export async function engineSummaryIn(db: Tx, storeId: string, since: Date): Promise<EngineSummary> {
+  const out = emptyEngineSummary(since);
+  const sinceIso = since.toISOString();
+
+  // `source = 'seller'` is the hand-recorded order `purchaseFacts` refuses; everything else came
+  // through the storefront and is a conversion the platforms are owed.
+  const [o] = (await db.execute(sql`
+    select count(*)::int as n from orders
+     where store_id = ${storeId} and placed_at >= ${sinceIso}::timestamptz and source <> 'seller'`)) as unknown as { n: number }[];
+  out.webOrders = Number(o?.n ?? 0);
+
+  // Explicit store_id on every table (RLS is the net, the WHERE is the rule). `customers` is joined on
+  // the order's own customer id AND this store, so an email can never be counted across tenants.
+  const rows = (await db.execute(sql`
+    select case when d.event_name = ${ADS_EVENT_NAME} then 'google-ads' else d.channel::text end as channel,
+           count(*)::int as total,
+           count(*) filter (where d.status = 'succeeded')::int as succeeded,
+           count(*) filter (where d.status in ('failed', 'dead_letter'))::int as failed,
+           count(*) filter (where d.status = 'queued' and d.next_attempt_at > now() + interval '1 day')::int as held,
+           count(*) filter (where d.status in ('queued', 'processing') and d.next_attempt_at <= now() + interval '1 day')::int as pending,
+           count(*) filter (where nullif(d.payload->'client'->>'fbp', '') is not null)::int as fbp,
+           count(*) filter (where nullif(d.payload->'client'->>'fbc', '') is not null)::int as fbc,
+           count(*) filter (where nullif(d.payload->'client'->>'gaClientId', '') is not null)::int as "gaClientId",
+           count(*) filter (where coalesce(nullif(d.payload->'client'->>'gclid', ''), nullif(d.payload->'client'->>'gbraid', '')) is not null)::int as gclid,
+           count(*) filter (where nullif(d.payload->'client'->>'ttp', '') is not null)::int as ttp,
+           count(*) filter (where nullif(d.payload->'client'->>'ttclid', '') is not null)::int as ttclid,
+           count(*) filter (where nullif(btrim(c.email), '') is not null)::int as email,
+           count(*) filter (where nullif(btrim(ord.ship_phone), '') is not null)::int as phone
+      from tracking_event_deliveries d
+      -- The SAME population as webOrders above (placed in the window, not seller-recorded), so a
+      -- column can never read "2 of 1": a delivery is counted by its ORDER's date, not its own.
+      join orders ord on ord.id = d.order_id and ord.store_id = ${storeId}
+       and ord.placed_at >= ${sinceIso}::timestamptz and ord.source <> 'seller'
+      left join customers c on c.id = ord.customer_id and c.store_id = ${storeId}
+     where d.store_id = ${storeId} and d.event_name in ('Purchase', ${ADS_EVENT_NAME})
+     group by 1`)) as unknown as Record<string, number | string>[];
+
+  for (const r of rows) {
+    const ch = out.channels[r.channel as EngineKey];
+    if (!ch) continue;
+    ch.queuedTotal = Number(r.total);
+    ch.succeeded = Number(r.succeeded);
+    ch.failed = Number(r.failed);
+    ch.held = Number(r.held);
+    ch.pending = Number(r.pending);
+    for (const k of ENGINE_KEYS[ch.channel]) ch.keys[k.key] = Number(r[k.key] ?? 0);
+  }
+  return out;
+}
+
+export async function getEngineSummary(): Promise<EngineSummary> {
+  const since = new Date(Date.now() - 7 * 24 * 3600_000);
+  return withCurrentTenant((db: Tx, storeId: string) => engineSummaryIn(db, storeId, since));
+}
