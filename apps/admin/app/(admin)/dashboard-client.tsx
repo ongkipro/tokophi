@@ -106,7 +106,7 @@ export function DashboardClient({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <DateRangeSwitcher value={range} onChange={setRange} />
+          <DateRangeSwitcher value={range} onChange={setRange} days={days} />
           <Button
             variant="outline"
             className="gap-2"

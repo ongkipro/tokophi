@@ -10,6 +10,7 @@ import {
   type SaldoTab,
 } from "@/lib/data/ledger";
 import { SaldoClient } from "./saldo-client";
+import { wibDay } from "@tokophi/lib/date-range";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function SaldoPage({
 
   return (
     <SaldoClient
+      today={wibDay(new Date())}
       balance={balance}
       counts={counts}
       ctx={ctx}

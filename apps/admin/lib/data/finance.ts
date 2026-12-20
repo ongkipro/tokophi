@@ -5,6 +5,7 @@ import { getBalance, type Balance } from "@/lib/data/ledger";
 import { getBilling } from "@/lib/data/billing";
 import type { ChannelSlice } from "@/lib/data/dashboard";
 import type { BillingState } from "@tokophi/lib/billing";
+import type { DaySpan } from "@tokophi/lib/date-range";
 
 // Keuangan — the summary page's numbers, and Penghasilan's breakdown.
 //
@@ -25,6 +26,14 @@ import type { BillingState } from "@tokophi/lib/billing";
 // Where we cannot know something, the field is absent — not zero, not "—" standing in for a number.
 
 export type Period = 7 | 30 | 90;
+/** A rolling window ending today (`Period`) or explicit WIB calendar days, both ends inclusive. */
+export type Window = Period | DaySpan;
+
+/** First/last WIB day of a window as SQL dates. A rolling `Period` ends today, like `WIN`. */
+const bounds = (w: Window) =>
+  typeof w === "number"
+    ? { from: sql`((now() at time zone 'Asia/Jakarta')::date - (${w - 1} || ' days')::interval)::date`, to: sql`(now() at time zone 'Asia/Jakarta')::date` }
+    : { from: sql`${w.from}::date`, to: sql`${w.to}::date` };
 
 export type FinanceSummary = {
   balance: Balance;
@@ -132,19 +141,16 @@ export async function financeSummaryRows(db: Tx, days: Period): Promise<Omit<Fin
  *  lie in a chart: the line would join 25 Juni straight to 28 Juni as though they were adjacent, and
  *  a shop that closed for three days would render as an unbroken trend. The zero days ARE the
  *  information. Hence the generate_series left join. */
-export async function getEarnings(days: Period = 30): Promise<EarningRow[]> {
-  return withCurrentTenant((db) => earningsRows(db, days));
+export async function getEarnings(win: Window = 30): Promise<EarningRow[]> {
+  return withCurrentTenant((db) => earningsRows(db, win));
 }
 
-export async function earningsRows(db: Tx, days: Period): Promise<EarningRow[]> {
+export async function earningsRows(db: Tx, win: Window): Promise<EarningRow[]> {
   {
+    const b = bounds(win);
     const rows = (await db.execute(sql`
       with span as (
-        select generate_series(
-          (now() at time zone 'Asia/Jakarta')::date - (${days - 1} || ' days')::interval,
-          (now() at time zone 'Asia/Jakarta')::date,
-          '1 day'
-        )::date as day
+        select generate_series(${b.from}, ${b.to}, '1 day')::date as day
       )
       select to_char(s.day, 'YYYY-MM-DD')              as day,
              coalesce(sum(e.seller_entitlement_idr), 0)::bigint as gross,
@@ -174,13 +180,15 @@ export async function earningsRows(db: Tx, days: Period): Promise<EarningRow[]> 
  *  Counted from `orders.channel`, never from an invented weight vector — the dashboard's channel mix
  *  used to multiply the period total by a hard-coded 34%/24%/… identical for every store, which is
  *  the same class of lie as inventing a rupiah figure. */
-export async function getChannelMix(days: Period = 30): Promise<ChannelSlice[]> {
+export async function getChannelMix(win: Window = 30): Promise<ChannelSlice[]> {
+  const b = bounds(win);
   return withCurrentTenant(async (db) => {
     const rows = (await db.execute(sql`
       select o.channel::text as channel, coalesce(sum(e.seller_entitlement_idr), 0)::bigint as value
       from orders o
       join order_seller_entitlements e on e.order_id = o.id
-      where ${SALES} and ${COLLECTED} and ${WIN(days)}
+      where ${SALES} and ${COLLECTED}
+        and (o.placed_at at time zone 'Asia/Jakarta')::date between ${b.from} and ${b.to}
       group by 1 having sum(e.seller_entitlement_idr) > 0 order by 2 desc
     `)) as unknown as Record<string, string | number>[];
     return rows.map((r) => ({ channel: CHANNEL_LABEL[String(r.channel)] ?? String(r.channel), value: Number(r.value ?? 0) }));

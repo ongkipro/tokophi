@@ -342,7 +342,7 @@
 | `collections.ts` | `getCollectionDetail` `getCollections` |
 | `crm.ts` | `getFollowups` `getLeads` `getWaTemplates` |
 | `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
-| `dashboard.ts` | `LOW_STOCK` `RANGE_OPTIONS` `SALES_TILE_NOTE` `getActionQueue` `getActivities` `getChannels` `getConversionKpi` `getDeviceSplit` `getFunnel` `getMoneyTiles` `getRecentOrders` `getReturnSummary` `getSeries` `getStatusCounts` `getStuckMoney` `getSummary` `getTopProducts` `getVisitsKpi` `rangeDates` `rangeLabel` `shiftMonth` |
+| `dashboard.ts` | `LOW_STOCK` `SALES_TILE_NOTE` `customRange` `getActionQueue` `getActivities` `getChannels` `getConversionKpi` `getDeviceSplit` `getFunnel` `getMoneyTiles` `getRecentOrders` `getReturnSummary` `getSeries` `getStatusCounts` `getStuckMoney` `getSummary` `getTopProducts` `getVisitsKpi` `parseCustom` `rangeDates` `rangeLabel` `rangeSpan` `seriesWindow` |
 | `day-bucket.ts` | `STORE_TZ` `dayKey` `dayOf` `hourOf` `midnightDaysAgo` `today` |
 | `discounts.ts` | `discountSavingsFor` `getDiscount` `getDiscountSavings` `getDiscounts` |
 | `domain.ts` | `BASE_DOMAIN` `CNAME_TARGET` `LOCKED_STATUSES` `PLATFORM_ZONES` `domainKind` `domainRecords` `getStoreDomains` `isLockedStatus` `systemDomainFor` |

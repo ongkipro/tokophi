@@ -8,27 +8,54 @@ import type { CourierReturns, ReturnsByCourier } from "@/lib/data/returns";
 import type { TicketRow } from "@/lib/data/support";
 import type { DashboardOrderCounts } from "@/lib/data/orders";
 
-export type RangeKey = "today" | "yesterday" | "7d" | "30d" | "month" | "lastmonth";
+import { RANGE_OPTIONS, formatSpan, weekdayMon, shiftMonth, type PresetKey } from "@tokophi/lib/date-range";
+export { RANGE_OPTIONS, shiftMonth, type PresetKey };
 
-export const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
-  { key: "today", label: "Hari ini" },
-  { key: "yesterday", label: "Kemarin" },
-  { key: "7d", label: "7 Hari Terakhir" },
-  { key: "30d", label: "30 Hari Terakhir" },
-  { key: "month", label: "Bulan Ini" },
-  { key: "lastmonth", label: "Bulan Lalu" },
-];
+/** A preset, or a picked span `custom:YYYY-MM-DD_YYYY-MM-DD` (both ends inclusive, merchant days). */
+export type RangeKey = PresetKey | `custom:${string}`;
 
-export const rangeLabel = (k: RangeKey) => RANGE_OPTIONS.find((r) => r.key === k)?.label ?? k;
+/** The key for a picked span; the ends are ordered so a backwards pick still means the same days. */
+export function customRange(from: string, to: string): RangeKey {
+  const [a, b] = from <= to ? [from, to] : [to, from];
+  return `custom:${a}_${b}`;
+}
+
+/** `{from, to}` of a custom key, or null for a preset or a malformed key. */
+export function parseCustom(k: RangeKey): { from: string; to: string } | null {
+  const m = /^custom:(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(k);
+  return m && m[1] <= m[2] ? { from: m[1], to: m[2] } : null;
+}
+
+export const rangeLabel = (k: RangeKey) => {
+  const c = parseCustom(k);
+  if (c) return formatSpan(c.from, c.to);
+  return RANGE_OPTIONS.find((r) => r.key === k)?.label ?? k;
+};
 
 type Resolved = { days: DayPoint[]; prev: DayPoint[]; granularity: "hour" | "day"; compardeLabel: string };
 
-/** `"2026-08" + (-1)` → `"2026-07"`. Pure string/int arithmetic — no Date, no timezone. */
-export function shiftMonth(ym: string, by: number): string {
-  if (!/^\d{4}-\d{2}$/.test(ym)) return "";
-  const [y, m] = ym.split("-").map(Number);
-  const t = y * 12 + (m - 1) + by;
-  return `${String(Math.floor(t / 12)).padStart(4, "0")}-${String((t % 12) + 1).padStart(2, "0")}`;
+/**
+ * Days `[a, b)` of the series, compared with the SAME NUMBER of days right before them.
+ * ⚠️ A comparison that would start before the series is NOT clamped into a shorter one: 30 days
+ * against the 12 that happen to be loaded is a fake drop. It comes back empty, so the delta is
+ * `null` ("—"), the rule for a figure with no source.
+ */
+function span(all: DayPoint[], a: number, b: number, compardeLabel: string, granularity: "hour" | "day" = "day"): Resolved {
+  const lo = Math.max(0, a), hi = Math.min(all.length, b);
+  if (hi <= lo) return { days: [], prev: [], granularity, compardeLabel };
+  const len = hi - lo;
+  return { days: all.slice(lo, hi), prev: lo - len >= 0 ? all.slice(lo - len, lo) : [], granularity, compardeLabel };
+}
+
+/** First and last day the loaded series covers — the picker's selectable window. */
+export function seriesWindow(all: DayPoint[]): { min: string; max: string } | null {
+  return all.length ? { min: all[0].date, max: all[all.length - 1].date } : null;
+}
+
+/** First and last day a range covers on this series (null when it covers nothing). */
+export function rangeSpan(all: DayPoint[], key: RangeKey): { from: string; to: string } | null {
+  const { days } = resolve(all, key);
+  return days.length ? { from: days[0].date, to: days[days.length - 1].date } : null;
 }
 
 function resolve(all: DayPoint[], key: RangeKey): Resolved {
@@ -44,20 +71,48 @@ function resolve(all: DayPoint[], key: RangeKey): Resolved {
   // An empty series yields an empty month, not EVERY date (`"".startsWith` matches all).
   const thisMonth = all[n - 1]?.date.slice(0, 7) ?? "";
   const inMonth = (ym: string) => (ym ? all.filter((d) => d.date.startsWith(ym)) : []);
+  const custom = parseCustom(key);
+  if (custom) {
+    // Indexes off the dense series; ends outside the loaded window are clamped to it.
+    const a = all.findIndex((d) => d.date >= custom.from);
+    let b = -1;
+    for (let i = n - 1; i >= 0; i--) if (all[i].date <= custom.to) { b = i; break; }
+    if (a < 0 || b < a) return { days: [], prev: [], granularity: "day", compardeLabel: "periode sebelumnya" };
+    const len = b - a + 1;
+    // Real hourly rows exist for the last two days only (`getHourlyStats`, 3 days deep).
+    const hourly = len === 1 && a >= n - 2;
+    return span(all, a, b + 1, len === 1 ? "hari sebelumnya" : `${len} hari sebelumnya`, hourly ? "hour" : "day");
+  }
+  const today = all[n - 1]?.date ?? "";
+  const wd = weekdayMon(today); // days since Monday
   switch (key) {
     case "today":
       return { days: slice(n - 1, n), prev: slice(n - 2, n - 1), granularity: "hour", compardeLabel: "kemarin" };
     case "yesterday":
       return { days: slice(n - 2, n - 1), prev: slice(n - 3, n - 2), granularity: "hour", compardeLabel: "hari sebelumnya" };
     case "7d":
-      return { days: slice(n - 7, n), prev: slice(n - 14, n - 7), granularity: "day", compardeLabel: "7 hari sebelumnya" };
+      return span(all, n - 7, n, "7 hari sebelumnya");
+    case "14d":
+      return span(all, n - 14, n, "14 hari sebelumnya");
+    case "28d":
+      return span(all, n - 28, n, "28 hari sebelumnya");
     case "30d":
-      return { days: slice(n - 30, n), prev: slice(n - 60, n - 30), granularity: "day", compardeLabel: "30 hari sebelumnya" };
+      return span(all, n - 30, n, "30 hari sebelumnya");
+    case "90d":
+      return span(all, n - 90, n, "90 hari sebelumnya");
+    case "week":
+      // Monday → today, against the same weekdays of last week (not a whole week: that biases a
+      // Tuesday's figure towards a drop).
+      return span(all, n - 1 - wd, n, "hari yang sama minggu lalu");
+    case "lastweek":
+      return span(all, n - 1 - wd - 7, n - 1 - wd, "minggu sebelumnya");
     case "month":
       return { days: inMonth(thisMonth), prev: inMonth(shiftMonth(thisMonth, -1)), granularity: "day", compardeLabel: "bulan lalu" };
     case "lastmonth":
       return { days: inMonth(shiftMonth(thisMonth, -1)), prev: inMonth(shiftMonth(thisMonth, -2)), granularity: "day", compardeLabel: "bulan sebelumnya" };
   }
+  // A malformed custom key covers nothing rather than silently meaning "everything".
+  return { days: [], prev: [], granularity: "day", compardeLabel: "periode sebelumnya" };
 }
 
 const sum = (arr: DayPoint[], k: keyof Pick<DayPoint, "sales" | "orders" | "visitors">) =>
