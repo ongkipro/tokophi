@@ -1,0 +1,290 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
+
+import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { num } from "@tokophi/lib/format";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
+import { Button } from "@tokophi/ui/button";
+import { Input } from "@tokophi/ui/input";
+import { Label } from "@tokophi/ui/label";
+import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
+import { useActionTransition } from "@/components/admin/use-action-transition";
+import { useStoreHref } from "@/components/admin/store-context";
+import { useCan } from "@/components/admin/permissions";
+import type { TrackingChannelKey, TrackingConfig, TrackingHealth } from "@/lib/data/tracking";
+import { setTrackingChannel, retryTrackingDeliveries, testTrackingConnection, clearTrackingToken } from "@/lib/actions/tracking";
+import { PLATFORM_PAGES } from "../platforms";
+
+// ONE platform's settings, in the order a Seller sets them up: the id from the ad platform, then
+// (optionally) the server-side token. Everything a Seller rarely needs — the test-event code, removing
+// the stored token — sits under "Lanjutan", closed.
+//
+// Advanced matching is ALWAYS ON (owner ruling 2026-08-24) and has no control and no explainer here
+// any more (owner 2026-12-20: "yang tidak perlu tidak usah … advanced matching buat default aja"):
+// hashed email/phone ride every event on both the browser and server paths.
+
+function Health({ health, channel, canWrite }: { health: TrackingHealth; channel: TrackingChannelKey; canWrite: boolean }) {
+  const router = useRouter();
+  const [retrying, startRetry] = useActionTransition();
+  const total = health.succeeded + health.queued + health.failed + health.deadLetter;
+  if (total === 0) return null;
+  const retry = () =>
+    startRetry(async () => {
+      const r = await retryTrackingDeliveries(channel);
+      if (r.ok) { toast.success(`${r.requeued ?? 0} konversi dimasukkan ke antrean lagi.`); router.refresh(); }
+      else toast.error(r.error ?? "Gagal mengantre ulang.");
+    });
+  // Shown whether or not the server path is switched on: turning it off is the first thing a Seller
+  // tries when something looks broken, and hiding the numbers then turns a fixable problem into a ticket.
+  return (
+    <div className="rounded-lg bg-muted/40 p-3 text-xs">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="font-medium">Pengiriman 7 hari terakhir:</span>
+        <span className="text-success">{num(health.succeeded)} terkirim</span>
+        {health.queued > 0 && <span className="text-muted-foreground">{num(health.queued)} antre</span>}
+        {health.holdingForPayment > 0 && <span className="text-muted-foreground">{num(health.holdingForPayment)} menunggu pembayaran</span>}
+        {health.failed > 0 && <span className="text-warning">{num(health.failed)} dicoba ulang</span>}
+        {health.deadLetter > 0 && <span className="text-destructive">{num(health.deadLetter)} gagal</span>}
+      </div>
+      {health.lastError && <p className="mt-1.5 line-clamp-2 text-muted-foreground">Kendala terakhir: {health.lastError}</p>}
+      {/* Bounded to 7 hari — older than that and the ad platforms reject them anyway. */}
+      {health.deadLetter > 0 && canWrite && (
+        <Button size="sm" variant="outline" className="mt-2" onClick={retry} disabled={retrying}>
+          {retrying && <Loader2 className="size-4 animate-spin" />} Coba kirim ulang
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function PlatformSettings({ platform, cfg, health }: { platform: TrackingChannelKey; cfg: TrackingConfig | null; health: TrackingHealth | null }) {
+  const page = PLATFORM_PAGES[platform];
+  const storeHref = useStoreHref();
+  const back = (
+    <Button nativeButton={false} variant="ghost" size="sm" className="-ml-2 mb-2 gap-1.5 max-md:min-h-11" render={<Link href={storeHref("/pemasaran")} />}>
+      <ArrowLeft className="size-4" aria-hidden /> Pemasaran
+    </Button>
+  );
+  if (!cfg) {
+    return (
+      <div className="max-w-3xl">
+        {back}
+        <PageHeader title={page.title} desc={page.desc} />
+        {/* The roles' names as Pengaturan → Pengguna shows them. `integrations:write` is held by the owner and
+            the advertiser (rbac-policy.ts); the old tab said "hanya Pemilik", which sent an Advertiser looking
+            for permission they already had. */}
+        <Card className="p-6 text-sm text-muted-foreground">
+          Pengaturan {page.title} berisi kredensial toko, jadi hanya <span className="font-medium text-foreground">Pemilik</span> dan{" "}
+          <span className="font-medium text-foreground">Advertiser</span> yang bisa melihat dan mengubahnya.
+        </Card>
+      </div>
+    );
+  }
+  return (
+    <div className="max-w-3xl">
+      {back}
+      <SettingsForm platform={platform} cfg={cfg} health={health} />
+    </div>
+  );
+}
+
+function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey; cfg: TrackingConfig; health: TrackingHealth | null }) {
+  const page = PLATFORM_PAGES[platform];
+  const canWrite = useCan("integrations:write");
+  const router = useRouter();
+  const isGoogle = platform === "google";
+  // A platform never set up starts switched ON: typing the id and pressing Simpan is "connect".
+  const neverSet = !cfg.pixelId && !cfg.enabled;
+  const [enabled, setEnabled] = React.useState(cfg.enabled || neverSet);
+  // Google Ads alone stores its `AW-…` id as the tag id (see `save`); that is not a GA4 Measurement ID,
+  // so the GA4 field shows empty for it. A legacy row with `AW-` and no destination keeps showing it.
+  const adsOnlyTag = isGoogle && /^AW-/i.test(cfg.pixelId) && !!cfg.adsSendTo;
+  const [pixelId, setPixelId] = React.useState(adsOnlyTag ? "" : cfg.pixelId);
+  const [adsSendTo, setAdsSendTo] = React.useState(cfg.adsSendTo);
+  const [capiEnabled, setCapiEnabled] = React.useState(cfg.capiEnabled);
+  const [capiToken, setCapiToken] = React.useState(""); // blank = keep the stored token
+  const [testCode, setTestCode] = React.useState(cfg.testEventCode);
+  const [saving, start] = useActionTransition();
+  const [testing, startTest] = useActionTransition();
+  const [confirmClear, setConfirmClear] = React.useState(false);
+  React.useEffect(() => {
+    if (!confirmClear) return;
+    const t = setTimeout(() => setConfirmClear(false), 5000);
+    return () => clearTimeout(t);
+  }, [confirmClear]);
+
+  const live = cfg.enabled && !!cfg.pixelId;
+  const serverLive = live && cfg.capiEnabled && cfg.capiConfigured;
+
+  const save = () =>
+    start(async () => {
+      // Google Ads alone still needs the Google tag on the page; its id is the `AW-…` half of the
+      // conversion destination, so a Seller who runs only Ads does not have to type it twice.
+      const id = isGoogle && !pixelId && adsSendTo ? adsSendTo.split("/")[0] : pixelId;
+      const r = await setTrackingChannel({
+        channel: platform,
+        enabled: enabled && !!id,
+        pixelId: id,
+        capiEnabled,
+        testEventCode: page.testCode ? testCode : "",
+        adsSendTo: isGoogle ? adsSendTo : undefined,
+        capiToken: capiToken.trim() ? capiToken.trim() : undefined,
+      });
+      if (r.ok) { toast.success(`${page.title} disimpan.`); setCapiToken(""); router.refresh(); }
+      else toast.error(r.error ?? "Gagal menyimpan.");
+    });
+
+  const test = () =>
+    startTest(async () => {
+      const r = await testTrackingConnection(platform);
+      if (r.ok) toast.success(r.message);
+      else toast.error(r.message);
+    });
+
+  // Two-step: a removed token cannot be restored from inside TokoΦ, and prepaid conversions stop with it.
+  const clearToken = () => {
+    if (!confirmClear) { setConfirmClear(true); return; }
+    setConfirmClear(false);
+    startTest(async () => {
+      const r = await clearTrackingToken(platform);
+      if (r.ok) { toast.success("Token server dihapus."); router.refresh(); }
+      else toast.error(r.error ?? "Gagal menghapus token.");
+    });
+  };
+
+  return (
+    <>
+      <PageHeader title={page.title} desc={page.desc}>
+        {live ? (
+          <StatusCell tone="good">{serverLive ? "Pixel + server aktif" : "Aktif"}</StatusCell>
+        ) : (
+          <StatusCell tone="neutral" weight="soft">Belum terhubung</StatusCell>
+        )}
+      </PageHeader>
+
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{isGoogle ? "Google Analytics 4" : "Pixel"}</CardTitle>
+            <CardDescription>Ambil dari {page.idWhere}.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${platform}-pixel`}>{page.idLabel}</Label>
+              <Input id={`${platform}-pixel`} value={pixelId} onChange={(e) => setPixelId(e.target.value.trim())} placeholder={page.idHint} disabled={!canWrite} />
+            </div>
+            <ToggleRow
+              title={isGoogle ? "Pasang tag Google di toko" : "Pasang di toko"}
+              description={isGoogle
+                ? "Satu tag untuk GA4 dan Google Ads. Matikan untuk menghentikan keduanya tanpa menghapus pengaturan."
+                : "Kunjungan, keranjang, dan pembelian dicatat dari browser pembeli. Matikan untuk berhenti sementara."}
+              checked={enabled}
+              onCheckedChange={setEnabled}
+              disabled={!canWrite}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Google Ads is a SEPARATE destination from GA4 — a different id and a per-action label; GA4's
+            `purchase` alone records nothing in Google Ads. */}
+        {isGoogle && (
+          <Card id="google-ads" className="scroll-mt-20">
+            <CardHeader>
+              <CardTitle className="text-base">Google Ads</CardTitle>
+              <CardDescription>
+                Ambil dari Google Ads → Tujuan → Konversi → pilih konversi pembelian → Tag (gabungan ID konversi dan label).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              <Label htmlFor="ads-send-to">Tujuan konversi</Label>
+              <Input id="ads-send-to" value={adsSendTo} onChange={(e) => setAdsSendTo(e.target.value.trim())} placeholder="AW-123456789/AbC-D_efGh" disabled={!canWrite} />
+              <p className="text-xs text-muted-foreground">Kalau Anda hanya memakai Google Ads, kosongkan Measurement ID di atas.</p>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Pelacakan server · {page.serverName}</CardTitle>
+            <CardDescription>
+              Dikirim dari server TokoΦ, tahan ad-blocker. Pesanan prabayar (VA/QRIS) hanya terhitung lewat jalur
+              ini, saat pembayarannya terkonfirmasi; pesanan COD terhitung begitu masuk.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ToggleRow title={`Kirim lewat ${page.serverName}`} checked={capiEnabled} onCheckedChange={setCapiEnabled} disabled={!canWrite} />
+            {capiEnabled && (
+              <div className="space-y-1.5">
+                <Label htmlFor={`${platform}-capi`}>{page.tokenLabel}</Label>
+                <Input
+                  id={`${platform}-capi`}
+                  type="password"
+                  value={capiToken}
+                  onChange={(e) => setCapiToken(e.target.value)}
+                  placeholder={cfg.capiConfigured ? "•••••••• (tersimpan — isi untuk mengganti)" : "Tempel di sini"}
+                  disabled={!canWrite}
+                  autoComplete="off"
+                />
+                <p className="text-xs text-muted-foreground">Ambil dari {page.tokenWhere}. Disimpan terenkripsi.</p>
+                {canWrite && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {/* Tests the STORED token, not the box: paste → test → save used to answer "no token" next to a
+                        filled field, and the Seller regenerated a good token at the platform. */}
+                    <Button size="sm" variant="outline" onClick={test} disabled={testing || !cfg.capiConfigured}>
+                      {testing && <Loader2 className="size-4 animate-spin" />} Uji koneksi
+                    </Button>
+                    {!cfg.capiConfigured && <span className="text-xs text-muted-foreground">Simpan dulu, baru bisa diuji.</span>}
+                  </div>
+                )}
+              </div>
+            )}
+            {health && <Health health={health} channel={platform} canWrite={canWrite} />}
+          </CardContent>
+        </Card>
+
+        {(page.testCode || cfg.capiConfigured) && (
+          <details className="group rounded-lg border bg-card">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden /> Lanjutan
+            </summary>
+            <div className="space-y-4 border-t px-4 py-4">
+              {page.testCode && (
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${platform}-testcode`}>Kode uji</Label>
+                  <Input id={`${platform}-testcode`} value={testCode} onChange={(e) => setTestCode(e.target.value.trim())} placeholder="cth. TEST12345" disabled={!canWrite} />
+                  {/* Not a sandbox: events carrying a test code still count — saying otherwise invites a
+                      Seller to pollute their own dataset while "just testing". */}
+                  <p className="text-xs text-muted-foreground">
+                    Event server muncul di {page.testCode.where}. Event tetap terkirim dan tetap terhitung — kosongkan saat sudah live.
+                  </p>
+                </div>
+              )}
+              {cfg.capiConfigured && canWrite && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">Hapus token server yang tersimpan. Pesanan prabayar berhenti terhitung.</p>
+                  <Button size="sm" variant="ghost" className="text-destructive" onClick={clearToken} disabled={testing}>
+                    {confirmClear ? "Yakin hapus?" : "Hapus token"}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </details>
+        )}
+
+        {canWrite && (
+          <div className="flex justify-end">
+            <Button onClick={save} disabled={saving} className="max-md:min-h-11">
+              {saving && <Loader2 className="size-4 animate-spin" />} Simpan
+            </Button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

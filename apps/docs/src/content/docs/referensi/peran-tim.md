@@ -14,7 +14,7 @@ Pemilik toko mengundang anggota dari **Pengaturan → Pengguna → Undang penggu
 | **Admin** | Semua operasional toko (produk termasuk impor CSV dan hapus, inventori, pembelian, pesanan, pelanggan, promo, afiliasi, tema, halaman, blog, navigasi, files) **kecuali** Pengaturan toko, Plugin, Pelacakan (Pixel/CAPI), Langganan, dan Landing HTML Custom. |
 | **Staf** | Produk (termasuk impor CSV, tanpa hapus), voucher/flash sale/promo reguler, konten (halaman/blog/navigasi), pesanan, pelanggan, dan files. Tidak bisa mengubah inventori, pembelian, tema, afiliasi, pengaturan, plugin, atau pelacakan. |
 | **Staf Gudang** | **Produk → Inventori** dan **Produk → Pembelian** saja. |
-| **Advertiser** | Promo (voucher, flash sale, landing reguler), **Affiliate**, konten (halaman/blog/navigasi), files, dan **Pemasaran → Pelacakan** (Pixel & CAPI). Tidak bisa mengubah produk, pesanan, pengaturan, plugin, atau Landing HTML Custom. |
+| **Advertiser** | Promo (voucher, flash sale, landing reguler), **Affiliate**, konten (halaman/blog/navigasi), files, dan **Pemasaran → Kelola** per platform (Pixel & CAPI). Tidak bisa mengubah produk, pesanan, pengaturan, plugin, atau Landing HTML Custom. |
 | **Customer Service** | **Pesanan** dan **Pelanggan** (daftar pelanggan, keranjang ditinggal, segmen, ulasan). |
 
 Semua peran dapat membuka dan membuat tiket di menu **Bantuan**.

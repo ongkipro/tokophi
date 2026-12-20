@@ -2,9 +2,9 @@
 title: "Feed katalog iklan, Pixel, dan CAPI"
 seoTitle: "Pasang Meta Pixel, CAPI, Google Ads, dan Feed Produk"
 description: "Cara mengambil URL feed katalog XML untuk Google, Meta, dan TikTok serta memasang pelacakan Meta Pixel + CAPI, GA4/Google Ads, dan TikTok Events API."
-routes: ["/pemasaran"]
+routes: ["/pemasaran", "/pemasaran/meta", "/pemasaran/google", "/pemasaran/tiktok"]
 storefrontRoutes: ["/feed/google.xml", "/feed/tiktok.xml"]
-verified: 2026-12-19
+verified: 2026-12-20
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -13,12 +13,12 @@ import pemasaranScreen from "../../../assets/screens/seller-pemasaran-1440.webp"
 
 Menu **Pemasaran** menyediakan feed katalog produk siap pakai untuk iklan katalog (Google Shopping, Meta Advantage+ Catalog, TikTok Catalog) serta integrasi pelacakan konversi sisi browser dan server (Pixel + Conversions API / Events API).
 
-<Shot src={pemasaranScreen} alt="Halaman Pemasaran di Dashboard Seller menampilkan Feed Produk katalog iklan dan tab Pelacakan." caption="Halaman Pemasaran memuat tautan feed katalog XML, ringkasan saluran iklan, dan pengaturan Pixel/CAPI." />
+<Shot src={pemasaranScreen} alt="Halaman Pemasaran di Dashboard Seller menampilkan kartu Meta Ads, Google Analytics 4, Google Ads, dan TikTok Ads, Feed Produk katalog iklan, serta penjualan per saluran." caption="Halaman Pemasaran: satu kartu per platform iklan, tautan feed katalog XML, dan penjualan per saluran." />
 
 ## Yang Anda perlukan
 
-- Untuk melihat **Feed Produk** dan **Saluran Iklan**: semua peran yang dapat membuka menu **Pemasaran**.
-- Untuk membuka dan mengubah tab **Pelacakan** (Pixel, CAPI, Access Token): hanya **Pemilik** dan **Advertiser** (`integrations:write`). Lihat [Peran tim](/referensi/peran-tim/).
+- Untuk melihat kartu platform, **Feed Produk**, dan **Penjualan per saluran**: semua peran yang dapat membuka menu **Pemasaran**.
+- Untuk membuka dan mengubah halaman **Kelola** sebuah platform (Pixel, token server): hanya **Pemilik** dan **Advertiser** (`integrations:write`). Lihat [Peran tim](/referensi/peran-tim/).
 
 ## Mengambil URL Feed Produk (Katalog Iklan)
 
@@ -31,27 +31,32 @@ Di halaman **Pemasaran**, bagian **Feed Produk (Katalog Iklan)** menyediakan dua
 Untuk hasil persetujuan katalog yang lebih rapi di Google dan Meta, isi kolom **Kategori Google** dan atribut opsional (**Gender**, **Usia**, **Bahan / Material**) saat mengedit produk.
 :::
 
-## Memasang Pixel dan Conversions API (Tab Pelacakan)
+## Menghubungkan platform iklan
+
+Halaman **Pemasaran** menampilkan satu kartu untuk tiap platform: **Meta Ads**, **Google Analytics 4**, **Google Ads**, dan **TikTok Ads**. Setiap kartu menunjukkan statusnya (**Pixel + server aktif**, **Pixel aktif**, **Hanya sisi server**, atau **Belum terhubung**). Klik **Hubungkan** atau **Kelola** untuk membuka halaman pengaturan platform itu saja.
 
 <Steps>
 
-1. Buka **Pemasaran**, lalu pindah ke tab **Pelacakan** (hanya muncul untuk **Pemilik** dan **Advertiser**).
-2. Pilih kanal yang Anda gunakan:
-   - **Meta Pixel & Conversions API (CAPI)**: isi **Pixel ID** dan **Access Token** (opsional: **Test Event Code** saat menguji di Meta Events Manager, hapus kembali setelah uji coba selesai).
-   - **Google (GA4 / Google Ads)**: isi **Measurement ID** (`G-...`) dan/atau ID konversi Google Ads serta API Secret Measurement Protocol bila digunakan.
-   - **TikTok Pixel & Events API**: isi **Pixel ID** dan **Access Token** dari TikTok Events Manager.
-3. Nyalakan saklar pelacakan yang diinginkan, lalu klik **Simpan**. Token disimpan terenkripsi di server dan tidak ditampilkan ulang.
+1. Di kartu platform, klik **Hubungkan** (atau **Kelola** bila sudah terhubung).
+2. Isi ID dari platform iklannya:
+   - **Meta Ads**: **Pixel ID** dari Meta Events Manager.
+   - **Google**: **Measurement ID** GA4 (`G-...`) di bagian **Google Analytics 4**, dan/atau **Tujuan konversi** (`AW-123456789/label`) di bagian **Google Ads**. Kalau Anda hanya memakai Google Ads, kosongkan Measurement ID.
+   - **TikTok Ads**: **Pixel ID** dari TikTok Ads Manager.
+3. Opsional, nyalakan **Pelacakan server** (Conversions API, Measurement Protocol, atau Events API) lalu tempel token akses atau API secret-nya. Pesanan prabayar (VA/QRIS) hanya terhitung lewat jalur server ini.
+4. Klik **Simpan**. Platform yang baru pertama kali diisi langsung aktif di toko; token disimpan terenkripsi dan tidak ditampilkan ulang. Setelah tersimpan, klik **Uji koneksi** untuk mengecek token.
 
 </Steps>
 
+Advanced matching selalu aktif otomatis: email dan nomor telepon pembeli dikirim dalam bentuk hash bersama setiap event, tanpa pengaturan apa pun. Pilihan yang jarang dipakai, yaitu **Kode uji** (Meta dan TikTok) dan **Hapus token**, ada di bagian **Lanjutan** di halaman Kelola.
+
 Peristiwa konversi penting seperti *PageView*, *ViewContent*, *AddToCart*, *InitiateCheckout*, dan *Purchase* dikirim dengan deduplikasi *event ID* agar sinyal browser dan server tidak terhitung ganda.
 
-## Membaca tab Saluran Iklan
+## Membaca Penjualan per saluran
 
-Tab **Saluran Iklan** menampilkan jumlah pesanan, nilai pendapatan, dan status pelacakan tiap platform (**Pelacakan lengkap**, **Pixel aktif**, **Hanya sisi server**, atau **Belum terhubung**) dengan tombol langsung **Atur pelacakan** / **Ubah pelacakan** yang membuka tab **Pelacakan**. Data pesanan dihitung berdasarkan sumber atribusi (**Organik**, **Meta Ads**, **Google Ads**, **TikTok Ads**, dan **Lainnya**); TokoΦ tidak menarik pengeluaran iklan (*ad spend*) dari akun iklan Anda, sehingga kartu **Belanja iklan & ROAS** tetap menampilkan **Tidak tersedia**.
+Tabel **Penjualan per saluran** menampilkan jumlah pesanan, nilai pendapatan, dan status pelacakan tiap platform. Data dihitung dari pesanan toko Anda berdasarkan sumber atribusi, tanpa pesanan yang dibatalkan. TokoΦ tidak menarik pengeluaran iklan (*ad spend*) dari akun iklan Anda, jadi belanja iklan dan ROAS tetap dilihat di platform iklannya.
 
 ## Kalau ada masalah
 
-- **Tab Pelacakan tidak terlihat.** Pastikan Anda login sebagai **Pemilik** atau **Advertiser**. Peran lain tidak memiliki izin membuka atau mengubah token pelacakan.
+- **Halaman Kelola menampilkan pesan khusus Pemilik dan Advertiser.** Pastikan Anda login sebagai **Pemilik** atau **Advertiser**. Peran lain tidak memiliki izin membuka atau mengubah pengaturan pelacakan.
 - **Produk belum masuk ke feed XML.** Hanya produk berstatus **Aktif** yang dimasukkan ke feed. Produk **Draft** tidak ikut tampil.
-- **Event uji coba Meta masih masuk ke tab Test Events.** Hapus kolom **Test Event Code** di tab **Pelacakan** lalu simpan setelah selesai pengujian.
+- **Event uji coba Meta masih masuk ke tab Test Events.** Kosongkan **Kode uji** di bagian **Lanjutan** halaman Kelola Meta Ads, lalu klik **Simpan** setelah selesai pengujian.

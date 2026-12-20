@@ -42,7 +42,12 @@ function empty(channel: TrackingChannelKey): TrackingConfig {
  * read gate instead of a hard-coded string. Whether a pixel is connected is not a credential; the
  * pixel id and the token are, and those stay gated.
  */
-export type TrackingStatus = Record<TrackingChannelKey, { browser: boolean; server: boolean }>;
+/**
+ * `ga4` = the Google tag is on with a GA4 `G-…` Measurement ID (not only Google Ads' `AW-…`).
+ * `ads` = a Google Ads conversion destination is set and the tag is on. Only ever true for `google`;
+ * the destination is public (it ships in the storefront's page source), so it is not gated.
+ */
+export type TrackingStatus = Record<TrackingChannelKey, { browser: boolean; server: boolean; ads: boolean; ga4: boolean }>;
 
 export async function getTrackingStatus(): Promise<TrackingStatus> {
   return withCurrentTenant(async (db: Tx) => {
@@ -52,6 +57,7 @@ export async function getTrackingStatus(): Promise<TrackingStatus> {
         enabled: schema.storeTrackingChannels.enabled,
         pixelId: schema.storeTrackingChannels.pixelId,
         capiEnabled: schema.storeTrackingChannels.capiEnabled,
+        adsSendTo: schema.storeTrackingChannels.adsSendTo,
         // Presence only — never the value, and never returned as its own field.
         hasToken: sql<boolean>`${schema.storeTrackingChannels.capiTokenCiphertext} is not null`,
       })
@@ -61,7 +67,7 @@ export async function getTrackingStatus(): Promise<TrackingStatus> {
       KEYS.map((k) => {
         const r = byKey.get(k);
         const hasPixel = !!r?.pixelId?.trim();
-        return [k, { browser: !!r?.enabled && hasPixel, server: !!r?.capiEnabled && !!r?.hasToken && hasPixel }];
+        return [k, { browser: !!r?.enabled && hasPixel, server: !!r?.capiEnabled && !!r?.hasToken && hasPixel, ads: !!r?.enabled && hasPixel && !!r?.adsSendTo?.trim(), ga4: !!r?.enabled && /^G-/i.test(r?.pixelId?.trim() ?? "") }];
       }),
     ) as TrackingStatus;
   });
