@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 01:33 UTC] — DEPLOY 23c89653 (#624, AUTH-2FA review fixes) · Main Session
+- Owner: "Ya deploy". PR #624 CI 7/7 pass → merged `23c89653` → Coolify deployment `nak1lusxkzom7vfi4hi5xtw7` finished.
+- Verified on production: all 7 app containers healthy; `ops/tokophi-probe.sh` exit 0 (disk 31%); `app.` `/login`, `/login?langkah=2fa` and `rich.` `/login` return 200 with a POST form. No migration (140).
+- Owner action now: enrol 2FA at `rich.tokophi.com/keamanan` (no account had 2FA on at deploy time, so nobody was signed out).
+
 ### [2026-12-20 00:55 UTC] — AUTH-2FA-REVIEW: independent security review of #622 and its fixes (branch `fix/auth-2fa-review`) · Main Session
 - Owner: "Rekomendasimu lanjutkan jg sempurnakan". Review by a separate runtime (Codex, read-only, diff `79004e8d^1..ea1103a3`, requirement + invariants only): CHANGES REQUIRED. Each finding was re-traced in code before fixing; all confirmed except the pending-token one, which gained an attacker nothing (they still hold Google) and was tightened anyway.
 - Fixes: (H) session bound to the factor it proved — `mfa: true` claim on a code-verified sign-in, `sessionHoldsSecondFactor` in `getSession`/`resolvePlatformSession`, enrolment re-issues the enrolling tab and ends password-only sessions; (H) Google "Daftar" refused for a 2FA account with no store (`/daftar?error=akun_2fa`); (M) 5 code attempts / account / 15 min on confirm/disable/regenerate; (M) disable/regenerate verify + write in one txn under `FOR UPDATE`; (M) `completeSecondFactor` refuses once 2FA is off; (M) plaintext TOTP secrets refused (prod: 0 enabled rows); (M) 2FA query errors logged as op + code only; (L) constant-time TOTP window; Seller 2FA settings refused under impersonation; `password-form-post` guard no longer accepts a URL `action` (named exception: `role="search" method="get"`).
