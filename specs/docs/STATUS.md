@@ -2,6 +2,8 @@
 
 > **2026-12-19 22:52 UTC — Production = `79004e8d`** (PR #622, AUTH-2FA): Seller + Super Admin 2FA — no replay, single-use recovery codes, sealed TOTP secret, Seller Google sign-in asks for the code, owner operators must enrol at the next Super Admin visit. **140 migrations `0000`–`0139`** in repo and production. `INTEGRATION_TOKEN_KEY` now reaches super-admin. Probe exit 0. Independent security review still owed (owner: "nanti").
 >
+> **2026-12-20 01:56 UTC — Pemasaran split per ad platform on `feat/pemasaran-config` (not yet deployed):** `/pemasaran` cards + `/pemasaran/[platform]` Kelola pages. `npm run test:db` 340 files, 3,024 tests passed.
+>
 > **2026-12-20 01:33 UTC — Production = `23c89653`** (PR #624, AUTH-2FA review fixes; deployment `nak1lusxkzom7vfi4hi5xtw7`). All 7 app containers healthy, probe exit 0.
 >
 > **2026-12-20 00:55 UTC — AUTH-2FA independent review done (deployed in `23c89653`):** sessions now carry the second factor they proved (`mfa`), enrolment ends password-only sessions, plaintext TOTP secrets refused, settings code attempts capped and row-locked, Google signup on a 2FA account without a store refused. `npm run test:db` 340 files, 3,023 tests passed. Migrations unchanged (140, `0000`–`0139`).

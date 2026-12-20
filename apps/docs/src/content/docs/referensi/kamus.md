@@ -37,7 +37,7 @@ Istilah diurutkan menurut abjad. Ketik istilahnya di kotak **Cari panduan** (di 
 ## C
 
 <h3 id="capi" class="tp-term">CAPI / Events API</h3>
-<p>Pengiriman sinyal konversi iklan dari server (Meta Conversions API, TikTok Events API, atau Google Measurement Protocol) yang dipadukan dengan Pixel browser agar data konversi tetap akurat. Diatur di <strong>Pemasaran → Pelacakan</strong>.</p>
+<p>Pengiriman sinyal konversi iklan dari server (Meta Conversions API, TikTok Events API, atau Google Measurement Protocol) yang dipadukan dengan Pixel browser agar data konversi tetap akurat. Diatur di <strong>Pemasaran → kartu platform → Kelola</strong>.</p>
 <h3 id="cod" class="tp-term">COD (Bayar di Tempat)</h3>
 <p>Pembeli membayar tunai kepada kurir saat paket tiba. Tersedia untuk kurir COD aktif di akun Mengantar toko Anda (<strong>SPX</strong> aktif bawaan), ke enam provinsi di Jawa, untuk pesanan sampai Rp2.000.000 dengan biaya COD 3,33% termasuk PPN (minimal Rp2.775). Dana COD cair langsung ke saldo akun Mengantar toko. Lihat <a href="/mulai/pengiriman-dan-cod/">Jasa kirim dan COD</a>.</p>
 

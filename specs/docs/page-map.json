@@ -847,6 +847,29 @@
           "whatItIs": "'Ulasan' — product reviews moderation."
         },
         {
+          "url": "/pemasaran/[platform]",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/(admin)/pemasaran/[platform]/page.tsx",
+          "clients": [
+            "platform-settings.tsx"
+          ],
+          "data": [
+            "tracking"
+          ],
+          "actions": [
+            "tracking"
+          ],
+          "gate": [
+            "session"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "Pemasaran → one ad platform's Kelola page (meta, google, tiktok): pixel/tag id, Google Ads destination (google), server-side token + test, delivery health, 'Lanjutan' (test code, remove token). READ gated on integrations:write (owner + advertiser)."
+        },
+        {
           "url": "/pemasaran",
           "kind": "page",
           "methods": [],
@@ -863,14 +886,14 @@
           "actions": [
             "tracking"
           ],
-          "gate": [
-            "session"
-          ],
+          "gate": [],
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
-          "whatItIs": "'Pemasaran' — ad channels (Meta/Google/TikTok) connection, catalog id scheme, conversion queue health; 'dari pesanan toko Anda', never 'menurut Meta'."
+          "tests": [
+            "apps/admin/app/(admin)/pemasaran/platforms.test.ts"
+          ],
+          "whatItIs": "'Pemasaran' — one card per ad platform (Meta Ads, Google Analytics 4, Google Ads, TikTok Ads) opening its Kelola page, Katalog Iklan feed + catalog id scheme, sales per channel 'dari pesanan toko Anda', never 'menurut Meta'. No credential on this page."
         },
         {
           "url": "/pengaturan",

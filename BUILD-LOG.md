@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 01:56 UTC] — MKT-PLATFORM-1220: Pemasaran split per ad platform (branch `feat/pemasaran-config`) · Main Session
+- Owner: "Sekalian sempurnakan …/pemasaran — pisah antara tiktok google conv gtm meta ads dll, secara config, menu di dalam halamannya rapikan, yang tidak perlu tidak usah (advanced matching default, CAPI dll), memudahkan seller". Owner picked card + Kelola pages and deferred GTM (new task MKT-GTM).
+- Files: `apps/admin/app/(admin)/pemasaran/{page.tsx,pemasaran-client.tsx,platforms.ts,platforms.test.ts}`, new `pemasaran/[platform]/{page.tsx,platform-settings.tsx}`, `apps/admin/lib/data/tracking.ts` (`TrackingStatus` gains `ads`, `ga4`), `scripts/page-descriptions.json`, `specs/docs/{PAGE_MAP.md,page-map.json,TASKS.md,STATUS.md}`, Panduan `apps/docs/src/content/docs/promo/pelacakan-dan-feed.mdx`, `referensi/{kamus,peran-tim}.md`, `apps/docs/src/assets/screens/seller-pemasaran-1440.webp`.
+- Behaviour: no save path changed (`setTrackingChannel` untouched); a never-configured platform defaults to on so "type id → Simpan" connects it; Google Ads alone sends the `AW-` id as the tag id. Overview no longer loads any credential; Kelola READ gated on `integrations:write`.
+- Proof: `npm run test:db` 340 files / 3,024 tests passed (+ `platforms.test.ts` 4); tsc 0; lint admin 0 errors / 12 pre-existing warnings; page map fresh. Browser (Seller dev on a RAM clone of the local DB, migrated to 140, demo store): overview 4 cards with correct states, Meta Kelola save → "Meta Ads disimpan." and card "Pixel aktif", Google page shows GA4 + Google Ads sections, TikTok page; 0 console errors; 390 px no horizontal overflow; screenshots reviewed at 1440 and 390.
+- Not done: landing marketing screenshots (`apps/landing/public/screens/seller-pemasaran-*`) still show the old tabs.
+
 ### [2026-12-20 01:33 UTC] — DEPLOY 23c89653 (#624, AUTH-2FA review fixes) · Main Session
 - Owner: "Ya deploy". PR #624 CI 7/7 pass → merged `23c89653` → Coolify deployment `nak1lusxkzom7vfi4hi5xtw7` finished.
 - Verified on production: all 7 app containers healthy; `ops/tokophi-probe.sh` exit 0 (disk 31%); `app.` `/login`, `/login?langkah=2fa` and `rich.` `/login` return 200 with a POST form. No migration (140).

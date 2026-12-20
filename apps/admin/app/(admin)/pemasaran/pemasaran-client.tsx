@@ -1,44 +1,23 @@
 "use client";
 
-import { useActionTransition } from "@/components/admin/use-action-transition";
-import * as React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
-import {
-  Download,
-  Info,
-  Plug,
-  Loader2,
-  CheckCircle2,
-  ShieldCheck,
-} from "lucide-react";
+import { Download, Settings2, Plug } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { IDR, num } from "@tokophi/lib/format";
 import type { AdChannelStatus } from "@/lib/data/marketing";
-import type { TrackingConfig, TrackingChannelKey, TrackingHealth, TrackingStatus } from "@/lib/data/tracking";
-import { setTrackingChannel, retryTrackingDeliveries, testTrackingConnection, clearTrackingToken } from "@/lib/actions/tracking";
-import { useCan } from "@/components/admin/permissions";
+import type { TrackingChannelKey, TrackingStatus } from "@/lib/data/tracking";
+import { useStoreHref } from "@/components/admin/store-context";
 import { exportCsv } from "@/lib/csv";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
-import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
-import { Input } from "@tokophi/ui/input";
-import { Label } from "@tokophi/ui/label";
-import { Switch } from "@tokophi/ui/switch";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@tokophi/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@tokophi/ui/table";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@tokophi/ui/table";
 import { FeedCard } from "./feed-card";
 import type { FeedStatus } from "@/lib/data/feed";
+import { PLATFORM_CARDS, cardState, type PlatformCard } from "./platforms";
 
 // ---------------------------------------------------------------------------
 // NOTHING on this page may show ad spend, impressions, clicks, ROAS, or a Pixel
@@ -46,617 +25,145 @@ import type { FeedStatus } from "@/lib/data/feed";
 // truth for any of it. The only real figures here are orders + revenue
 // ATTRIBUTED to a channel via `orders.channel` (counted from the store's own
 // non-cancelled orders) — they say nothing about what was spent.
+//
+// Layout (owner 2026-12-20, "pisah … secara config, menu di dalam halamannya rapikan"): one card per
+// platform, each opening its OWN Kelola page (`/pemasaran/<channel>`) — the plugin model. The old
+// "Pelacakan" tab stacked three full forms on one screen.
 // ---------------------------------------------------------------------------
 
-
-// ---- small building blocks ----
-function BrandSquare({
-  channel,
-  className = "size-8 rounded-lg text-sm",
-}: {
-  channel: AdChannelStatus;
-  className?: string;
-}) {
+function Mark({ name, className = "size-9 rounded-lg text-sm" }: { name: string; className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center bg-muted font-bold text-muted-foreground ${className}`}
-    >
-      {channel.name.charAt(0)}
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center bg-muted font-semibold text-muted-foreground ${className}`}>
+      {name.charAt(0)}
     </span>
   );
 }
 
-/** One wording for one state, so the CSV and the badge can never drift apart again. */
-function statusLabel(st?: { browser: boolean; server: boolean }): string {
-  if (st?.browser && st?.server) return "Pelacakan lengkap";
-  if (st?.browser) return "Pixel aktif";
-  if (st?.server) return "Hanya sisi server";
-  return "Belum terhubung";
-}
-
-function NotConnectedBadge() {
+function PlatformTile({ card, status }: { card: PlatformCard; status: TrackingStatus }) {
+  const storeHref = useStoreHref();
+  const state = cardState(card, status);
+  const connected = state.tone !== "neutral";
   return (
-    <Badge variant="outline" className="text-muted-foreground">
-      Belum terhubung
-    </Badge>
-  );
-}
-
-/**
- * What is ACTUALLY set up for this channel, read from `store_tracking_channels`.
- *
- * ⚠️ This tab used to hard-code "Belum terhubung" for all three, which was true while Pelacakan was a
- * row of disabled placeholders. It is not true any more: a merchant can have Meta's pixel and its
- * Conversions API live and still be told, on the first tab they open, that nothing is connected. A
- * screen that contradicts the merchant's own configuration is worse than an empty one.
- */
-function TrackingBadge({ st }: { st?: { browser: boolean; server: boolean } }) {
-  const browser = !!st?.browser;
-  const server = !!st?.server;
-  if (browser && server)
-    return <Badge variant="success"><CheckCircle2 className="size-3.5" /> Pelacakan lengkap</Badge>;
-  if (browser) return <Badge variant="success"><CheckCircle2 className="size-3.5" /> Pixel aktif</Badge>;
-  if (server) return <Badge variant="warning">Hanya sisi server</Badge>;
-  return <NotConnectedBadge />;
-}
-
-function StatCard({
-  label,
-  value,
-  helper,
-  muted,
-}: {
-  label: string;
-  value: string;
-  helper: string;
-  muted?: boolean;
-}) {
-  return (
-    <Card className="gap-0 p-5">
-      <span className="text-sm font-medium text-muted-foreground">{label}</span>
-      <div
-        className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${
-          muted ? "text-muted-foreground" : ""
-        }`}
-      >
-        {value}
-      </div>
-      <div className="mt-1 text-xs text-muted-foreground">{helper}</div>
-    </Card>
-  );
-}
-
-function IntegrationNotice({ anyTracked }: { anyTracked: boolean }) {
-  if (anyTracked) {
-    return (
-      <Card className="border-primary/20 bg-primary/[0.03] p-4">
-        <div className="flex gap-3">
-          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-          <div className="space-y-1 text-sm">
-            <p className="font-medium">Pelacakan konversi aktif</p>
-            <p className="text-muted-foreground">
-              Event dari toko Anda dikirim ke platform yang sudah diatur di tab <span className="font-medium text-foreground">Pelacakan</span>.
-              Belanja iklan, impresi, dan ROAS tetap kosong: angka-angka itu hanya ada di platform iklannya
-              dan TokoΦ tidak menariknya — lebih baik kosong daripada menyesatkan keputusan budget Anda.
-            </p>
-          </div>
-        </div>
-      </Card>
-    );
-  }
-  return _IntegrationNoticeEmpty();
-}
-
-function _IntegrationNoticeEmpty() {
-  return (
-    <Card className="border-warning/30 bg-warning/5 p-4">
-      <div className="flex gap-3">
-        <Info className="mt-0.5 size-4 shrink-0 text-warning" />
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">Pelacakan konversi belum diatur</p>
-          <p className="text-muted-foreground">
-            Pasang Pixel milik Anda di tab <span className="font-medium text-foreground">Pelacakan</span> agar
-            konversi dari setiap iklan terekam.
-          </p>
+    <div data-platform-card={card.id} className="flex h-full flex-col gap-4 rounded-lg bg-card p-5">
+      <div className="flex items-start gap-3">
+        <Mark name={card.name} />
+        <div className="min-w-0 space-y-1.5">
+          <div className="font-medium">{card.name}</div>
+          <p className="text-sm text-muted-foreground">{card.blurb}</p>
+          {/* Status sits with the name, so every card's action lands on the same line at the bottom. */}
+          <StatusCell tone={state.tone} weight={state.tone === "neutral" ? "soft" : undefined}>
+            {state.label}
+          </StatusCell>
         </div>
       </div>
-    </Card>
-  );
-}
-
-// ---- Tab 1: Saluran Iklan ----
-function ChannelCard({ channel, st, onSetup }: { channel: AdChannelStatus; st?: { browser: boolean; server: boolean }; onSetup: () => void }) {
-  const tracked = !!st?.browser || !!st?.server;
-  return (
-    <Card className="flex flex-col">
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <BrandSquare channel={channel} />
-            <CardTitle className="text-base">{channel.name}</CardTitle>
-          </div>
-          <TrackingBadge st={st} />
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3">
-          <MiniMetric label="Pesanan" value={num(channel.orders)} />
-          <MiniMetric
-            label="Pendapatan"
-            value={IDR(channel.revenue, { compact: true })}
-          />
-        </div>
-        {/* Belanja iklan / ROAS used to sit here as two permanent dashes plus a paragraph explaining
-            them, three times over. The "Belanja iklan & ROAS" tile above says it once. */}
-
-        {/* The action that EXISTS. "Hubungkan (belum tersedia)" was honest when nothing could be set up;
-            now that Pelacakan is real, a permanently-disabled button is just a dead end on the page a
-            merchant opens first. */}
-        <div className="mt-auto pt-1">
-          <Button className="w-full" variant={tracked ? "outline" : "default"} onClick={onSetup}>
-            <Plug /> {tracked ? "Ubah pelacakan" : "Atur pelacakan"}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function MiniMetric({
-  label,
-  value,
-  muted,
-}: {
-  label: string;
-  value: string;
-  muted?: boolean;
-}) {
-  return (
-    <div className="rounded-lg bg-muted/40 px-3 py-2">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div
-        className={`mt-0.5 text-sm font-semibold tabular-nums ${
-          muted ? "text-muted-foreground" : ""
-        }`}
-      >
-        {value}
+      <div className="mt-auto">
+        <Button
+          nativeButton={false}
+          size="sm"
+          variant={connected ? "outline" : "default"}
+          className="gap-1.5 max-md:min-h-11"
+          render={<Link href={storeHref(card.href)} />}
+        >
+          {connected ? <Settings2 className="size-4" aria-hidden /> : <Plug className="size-4" aria-hidden />}
+          {connected ? "Kelola" : "Hubungkan"}
+        </Button>
       </div>
     </div>
   );
 }
 
-function SaluranTab({
-  channels,
-  status,
-  onSetup,
-}: {
-  channels: AdChannelStatus[];
-  status: TrackingStatus;
-  onSetup: () => void;
-}) {
-  const totals = channels.reduce(
-    (a, c) => ({ orders: a.orders + c.orders, revenue: a.revenue + c.revenue }),
-    { orders: 0, revenue: 0 },
-  );
-  const anyTracked = Object.values(status).some((s) => s.browser || s.server);
-
-  return (
-    <div className="space-y-4">
-      <IntegrationNotice anyTracked={anyTracked} />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          label="Pesanan dari saluran iklan"
-          value={num(totals.orders)}
-          helper="Dihitung dari pesanan (tidak termasuk yang dibatalkan)"
-        />
-        <StatCard
-          label="Pendapatan dari saluran iklan"
-          value={IDR(totals.revenue, { compact: true })}
-          helper="Nilai pesanan yang tercatat berasal dari iklan"
-        />
-        <StatCard
-          label="Belanja iklan & ROAS"
-          value="Tidak tersedia"
-          helper="Hanya ada di platform iklannya — TokoΦ tidak menariknya"
-          muted
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {channels.map((c) => (
-          <ChannelCard key={c.key} channel={c} st={status[c.key as TrackingChannelKey]} onSetup={onSetup} />
-        ))}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Penjualan yang diatribusikan per saluran</CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Dari pesanan toko Anda, bukan dari platform iklan.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Saluran</TableHead>
-                  <TableHead className="hidden sm:table-cell">Status</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">Pesanan</TableHead>
-                  <TableHead className="text-right">Pendapatan</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {channels.map((c) => (
-                  <TableRow key={c.key}>
-                    <TableCell>
-                      <span className="flex items-center gap-2.5 font-medium">
-                        <BrandSquare
-                          channel={c}
-                          className="size-6 rounded-md text-xs"
-                        />
-                        {c.name}
-                      </span>
-                      <div className="mt-1 pl-8.5 sm:hidden">
-                        <TrackingBadge st={status[c.key as TrackingChannelKey]} />
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <TrackingBadge st={status[c.key as TrackingChannelKey]} />
-                    </TableCell>
-                    <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                      {num(c.orders)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {IDR(c.revenue)}
-                      {/* Phones: Status and Pesanan columns are hidden (443px table in a 316px card). */}
-                      <div className="text-xs text-muted-foreground sm:hidden">{num(c.orders)} pesanan</div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {channels.length === 0 && (
-                  // Header row + a "Total 0" footer over an empty body reads as a failed query. A
-                  // store with no orders has no attributed channels yet — say so.
-                  <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
-                      Belum ada pesanan dari saluran iklan. Baris muncul sendiri begitu ada pesanan
-                      yang tercatat berasal dari sebuah saluran.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell className="font-semibold">Total</TableCell>
-                  <TableCell className="hidden sm:table-cell" />
-                  <TableCell className="hidden text-right font-semibold tabular-nums sm:table-cell">
-                    {num(totals.orders)}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">
-                    {IDR(totals.revenue)}
-                    <div className="text-xs font-normal text-muted-foreground sm:hidden">{num(totals.orders)} pesanan</div>
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// ---- Tab 2: Pelacakan (REAL — merchant configures pixels + CAPI, persisted to store_tracking_channels) ----
-// Shopify-style: the merchant pastes their own Pixel/Tag ID (public) and optional server-side token
-// (CAPI/Measurement Protocol/Events API, encrypted at rest). The storefront fires from this config.
-const CH_META: Record<TrackingChannelKey, { name: string; pixelLabel: string; pixelHint: string; capiName: string; where: string }> = {
-  meta:   { name: "Meta Pixel",         pixelLabel: "Pixel ID",             pixelHint: "cth. 1023456789012345",       capiName: "Conversions API (CAPI)", where: "Meta Events Manager → Data Sources → Pixel" },
-  google: { name: "Google (GA4 / Ads)", pixelLabel: "Measurement / Tag ID", pixelHint: "G-XXXXXXX atau AW-XXXXXXXXX", capiName: "Measurement Protocol",    where: "GA4 Admin → Data Streams (atau Google Ads) → Conversions" },
-  tiktok: { name: "TikTok Pixel",       pixelLabel: "Pixel ID",             pixelHint: "cth. C4A7B8C9D0E1F2G3H4",     capiName: "Events API",             where: "TikTok Ads Manager → Aset → Events" },
-};
-
-function TrackingCard({ cfg, health }: { cfg: TrackingConfig; health?: TrackingHealth }) {
-  const canWrite = useCan("integrations:write");
-  const router = useRouter();
-  const meta = CH_META[cfg.channel];
-  const [enabled, setEnabled] = React.useState(cfg.enabled);
-  const [pixelId, setPixelId] = React.useState(cfg.pixelId);
-  const [capiEnabled, setCapiEnabled] = React.useState(cfg.capiEnabled);
-  const [capiToken, setCapiToken] = React.useState(""); // blank = leave stored token unchanged
-  const [testCode, setTestCode] = React.useState(cfg.testEventCode);
-  const [adsSendTo, setAdsSendTo] = React.useState(cfg.adsSendTo);
-  const [saving, start] = useActionTransition();
-  const [retrying, startRetry] = useActionTransition();
-  const [testing, startTest] = useActionTransition();
-
-  const test = () =>
-    startTest(async () => {
-      const r = await testTrackingConnection(cfg.channel);
-      if (r.ok) toast.success(r.message);
-      else toast.error(r.message);
-    });
-
-  // Two-step, because this cannot be undone from inside TokoΦ: the token has to be re-issued at Meta /
-  // TikTok / Google, and by this card's own copy every prepaid conversion stops the moment it is gone.
-  // The far less damaging catalog-id switch on the same page already confirms; this did not.
-  const [confirmClear, setConfirmClear] = React.useState(false);
-  React.useEffect(() => {
-    if (!confirmClear) return;
-    const t = setTimeout(() => setConfirmClear(false), 5000);
-    return () => clearTimeout(t);
-  }, [confirmClear]);
-  const clearToken = () => {
-    if (!confirmClear) { setConfirmClear(true); return; }
-    setConfirmClear(false);
-    startTest(async () => {
-      const r = await clearTrackingToken(cfg.channel);
-      if (r.ok) { toast.success("Token server dihapus."); router.refresh(); }
-      else toast.error(r.error ?? "Gagal menghapus token.");
-    });
-  };
-
-  const retry = () =>
-    startRetry(async () => {
-      const r = await retryTrackingDeliveries(cfg.channel);
-      if (r.ok) { toast.success(`${r.requeued ?? 0} konversi dimasukkan ke antrean lagi.`); router.refresh(); }
-      else toast.error(r.error ?? "Gagal mengantre ulang.");
-    });
-
-  const save = () =>
-    start(async () => {
-      const r = await setTrackingChannel({
-        channel: cfg.channel,
-        enabled,
-        pixelId,
-        capiEnabled,
-        testEventCode: testCode,
-        adsSendTo: cfg.channel === "google" ? adsSendTo : undefined,
-        capiToken: capiToken.trim() ? capiToken.trim() : undefined,
-      });
-      if (r.ok) { toast.success(`${meta.name} disimpan.`); setCapiToken(""); router.refresh(); }
-      else toast.error(r.error ?? "Gagal menyimpan.");
-    });
-
-  const live = cfg.enabled && cfg.pixelId;
+function SalesByChannel({ channels, status }: { channels: AdChannelStatus[]; status: TrackingStatus }) {
+  const totals = channels.reduce((a, c) => ({ orders: a.orders + c.orders, revenue: a.revenue + c.revenue }), { orders: 0, revenue: 0 });
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div>
-              <CardTitle className="text-base">{meta.name}</CardTitle>
-              <p className="text-xs text-muted-foreground">Dari {meta.where}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            {live ? (
-              <Badge variant="success"><CheckCircle2 className="size-3.5" /> Aktif</Badge>
-            ) : (
-              <NotConnectedBadge />
-            )}
-            {/* The MASTER switch lives in the header (owner 2026-08-24): flip it and the whole
-                configuration — Pixel ID, CAPI, uji — reveals underneath. A disabled channel shows
-                one quiet row instead of a full form nobody filled in. */}
-            <Switch aria-label={`Aktifkan ${meta.name}`} checked={enabled} onCheckedChange={setEnabled} disabled={!canWrite} />
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {!enabled && (
-          <p className="text-sm text-muted-foreground">
-            Aktifkan untuk memasang {meta.name} di toko Anda — Pixel ID, {meta.capiName}, dan uji
-            koneksi muncul di sini setelah diaktifkan.
-          </p>
-        )}
-        {enabled && (<>
-        <div className="space-y-1.5">
-          <Label htmlFor={`${cfg.channel}-pixel`}>{meta.pixelLabel}</Label>
-          <Input id={`${cfg.channel}-pixel`} value={pixelId} onChange={(e) => setPixelId(e.target.value.trim())} placeholder={meta.pixelHint} disabled={!canWrite} />
-        </div>
-
-        {/* Google Ads is a SEPARATE destination from GA4 — different id, and a per-action conversion
-            label. One field could only ever serve one of them, so a merchant running both had one
-            silently doing nothing. */}
-        {cfg.channel === "google" && (
-          <div className="space-y-1.5 rounded-lg border p-3">
-            <Label htmlFor="ads-send-to">Tujuan konversi Google Ads (opsional)</Label>
-            <Input id="ads-send-to" value={adsSendTo} onChange={(e) => setAdsSendTo(e.target.value.trim())}
-              placeholder="AW-123456789/AbC-D_efGh" disabled={!canWrite} />
-            <p className="text-xs text-muted-foreground">
-              Dari Google Ads → Tujuan → konversi Anda → &quot;Tag&quot; (gabungan ID konversi dan label).
-              Kolom di atas untuk <span className="font-medium text-foreground">GA4</span> (analitik);
-              yang ini yang membuat konversi tercatat di <span className="font-medium text-foreground">Google Ads</span>.
-              Isi keduanya kalau Anda memakai keduanya.
-            </p>
-          </div>
-        )}
-
-        {/* Advanced matching is ALWAYS ON (owner ruling 2026-08-24) — deliberately NO toggle: it
-            defaulted OFF and most merchants never found the switch, losing match quality for
-            nothing. Identifiers are SHA-256-hashed before leaving the browser, per all three
-            platforms' rules; the server-side CAPI has always attached them. */}
-        <p className="flex items-start gap-1.5 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-          <span><span className="font-medium text-foreground">Advanced matching aktif otomatis.</span> Email/telepon
-          pembeli dikirim dalam bentuk hash bersama setiap event agar {meta.name} mencocokkan konversi
-          dengan akurat — tidak perlu pengaturan apa pun.</span>
+        <CardTitle>Penjualan per saluran</CardTitle>
+        <p className="text-xs text-muted-foreground">
+          Dari pesanan toko Anda (tanpa yang dibatalkan). Belanja iklan dan ROAS hanya ada di platform iklannya.
         </p>
-
-        {/* CAPI / server-side */}
-        <div className="space-y-3 rounded-lg border p-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              {/* Three tracking channels render this card, so the ids are channel-scoped: two
-                  switches with the same `id` would leave one of them nameless again, silently. */}
-              <label htmlFor={`${cfg.channel}-capi-on`} className="block text-sm font-medium">{meta.capiName} <span className="font-normal text-muted-foreground">— pelacakan sisi server</span></label>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Kirim event dari server TokoΦ (tahan ad-blocker). Butuh token akses.{" "}
-                <span className="text-foreground">Pesanan prabayar (VA/QRIS) hanya terhitung lewat jalur ini</span> —
-                dihitung saat pembayaran terkonfirmasi, bukan saat halaman terima kasih. Pesanan COD
-                terhitung begitu pesanan masuk.
-              </p>
-            </div>
-            <Switch id={`${cfg.channel}-capi-on`} checked={capiEnabled} onCheckedChange={setCapiEnabled} disabled={!canWrite} />
-          </div>
-          {capiEnabled && (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor={`${cfg.channel}-capi`}>Token akses server</Label>
-                <Input id={`${cfg.channel}-capi`} type="password" value={capiToken} onChange={(e) => setCapiToken(e.target.value)}
-                  placeholder={cfg.capiConfigured ? "•••••••• (tersimpan — isi untuk mengganti)" : "Tempel token akses"} disabled={!canWrite} autoComplete="off" />
-                <p className="text-xs text-muted-foreground">
-                  Disimpan terenkripsi. {cfg.capiConfigured ? "Token sudah tersimpan." : "Belum ada token."}
-                </p>
-                {canWrite && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {/* Tests the STORED token, not the one in the box above. It used to be clickable
-                        either way, so the natural first-timer order — paste, test, then save — answered
-                        "Belum ada token akses server untuk diuji." next to a visibly filled field, and
-                        the merchant concluded the token was bad and regenerated it at Meta. */}
-                    <Button size="sm" variant="outline" onClick={test} disabled={testing || !cfg.capiConfigured}>
-                      {testing && <Loader2 className="size-4 animate-spin" />} Uji koneksi
-                    </Button>
-                    {!cfg.capiConfigured && <span className="text-xs text-muted-foreground">Simpan token dulu, baru bisa diuji.</span>}
-                    {cfg.capiConfigured && (
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={clearToken} disabled={testing}>
-                        {confirmClear ? "Yakin hapus?" : "Hapus token"}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-              {cfg.channel !== "google" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${cfg.channel}-testcode`}>Kode uji (opsional)</Label>
-                  <Input id={`${cfg.channel}-testcode`} value={testCode} onChange={(e) => setTestCode(e.target.value.trim())}
-                    placeholder="cth. TEST12345" disabled={!canWrite} />
-                  {/* Not a sandbox. Meta documents that events carrying a test code still flow into
-                      Events Manager and are used for targeting and measurement — saying otherwise would
-                      invite a merchant to pollute their own dataset while "just testing". */}
-                  <p className="text-xs text-muted-foreground">
-                    Menandai event agar muncul di {cfg.channel === "meta" ? "Events Manager → Test Events" : "TikTok Events Manager → Test Event"}.
-                    Event tetap terkirim dan tetap terhitung — kosongkan saat sudah live.
-                  </p>
-                </div>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Saluran</TableHead>
+                <TableHead className="hidden sm:table-cell">Pelacakan</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">Pesanan</TableHead>
+                <TableHead className="text-right">Pendapatan</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {channels.map((c) => {
+                const card = PLATFORM_CARDS.find((p) => p.channel === c.key && p.id !== "google-ads")!;
+                const state = cardState(card, status);
+                return (
+                  <TableRow key={c.key}>
+                    <TableCell>
+                      <span className="flex items-center gap-2.5 font-medium">
+                        <Mark name={c.name} className="size-6 rounded-md text-xs" />
+                        {/* The `google` channel's sales cover GA4 and Google Ads alike. */}
+                        {c.key === "google" ? "Google" : c.name}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <StatusCell tone={state.tone} weight={state.tone === "neutral" ? "soft" : undefined}>{state.label}</StatusCell>
+                    </TableCell>
+                    <TableCell className="hidden text-right tabular-nums sm:table-cell">{num(c.orders)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {IDR(c.revenue)}
+                      <div className="text-xs text-muted-foreground sm:hidden">{num(c.orders)} pesanan</div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {channels.length === 0 && (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
+                    Belum ada pesanan dari saluran iklan. Baris muncul sendiri begitu ada pesanan yang tercatat
+                    berasal dari sebuah saluran.
+                  </TableCell>
+                </TableRow>
               )}
-            </>
-          )}
-
-          {/* Kesehatan pengiriman event 7 hari terakhir — hanya metadata, tak pernah payload provider.
-              Deliberately NOT gated on `capiEnabled`: switching CAPI off is the first thing a merchant
-              tries when something looks broken, and hiding the diagnostics at that exact moment is how
-              a fixable problem becomes a support ticket. */}
-          {health && (health.succeeded + health.queued + health.failed + health.deadLetter) > 0 && (
-            <div className="rounded-lg bg-muted/40 p-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                <span className="font-medium">7 hari terakhir:</span>
-                <span className="text-success">{num(health.succeeded)} terkirim</span>
-                {health.queued > 0 && <span className="text-muted-foreground">{num(health.queued)} antre</span>}
-                {/* Held rows are not a queue and not a failure — they are prepaid orders waiting on the
-                    gateway. Shown so "0 antre" cannot hide a payment webhook that stopped arriving. */}
-                {health.holdingForPayment > 0 && (
-                  <span className="text-muted-foreground">{num(health.holdingForPayment)} menunggu pembayaran</span>
-                )}
-                {health.failed > 0 && <span className="text-warning">{num(health.failed)} dicoba ulang</span>}
-                {health.deadLetter > 0 && <span className="text-destructive">{num(health.deadLetter)} gagal</span>}
-              </div>
-              {health.lastError && (
-                <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">
-                  Kendala terakhir: {health.lastError}
-                </p>
-              )}
-              {/* Without this, a gagal conversion is a one-way door: the merchant fixes the token and
-                  the events from the broken window stay lost. Bounded to 7 hari — older than that and
-                  the ad platforms reject them anyway. */}
-              {health.deadLetter > 0 && canWrite && (
-                <Button size="sm" variant="outline" className="mt-2" onClick={retry} disabled={retrying}>
-                  {retrying && <Loader2 className="size-4 animate-spin" />} Coba kirim ulang
-                </Button>
-              )}
-            </div>
-          )}
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell className="font-semibold">Total</TableCell>
+                <TableCell className="hidden sm:table-cell" />
+                <TableCell className="hidden text-right font-semibold tabular-nums sm:table-cell">{num(totals.orders)}</TableCell>
+                <TableCell className="text-right font-semibold tabular-nums">
+                  {IDR(totals.revenue)}
+                  <div className="text-xs font-normal text-muted-foreground sm:hidden">{num(totals.orders)} pesanan</div>
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
-        </>)}
-
-        {/* A channel switched OFF keeps its delivery diagnostics visible — switching off is the
-            first thing a merchant tries when something looks broken, and hiding the numbers at that
-            exact moment turns a fixable problem into a support ticket. Compact: counts only. */}
-        {!enabled && health && (health.succeeded + health.queued + health.failed + health.deadLetter) > 0 && (
-          <div className="rounded-lg bg-muted/40 p-3 text-xs">
-            <span className="font-medium">7 hari terakhir:</span>{" "}
-            <span className="text-success">{num(health.succeeded)} terkirim</span>
-            {health.failed > 0 && <span className="text-warning"> · {num(health.failed)} dicoba ulang</span>}
-            {health.deadLetter > 0 && <span className="text-destructive"> · {num(health.deadLetter)} gagal</span>}
-          </div>
-        )}
-
-        {canWrite && (
-          <div className="flex justify-end">
-            <Button size="sm" onClick={save} disabled={saving}>
-              {saving && <Loader2 className="size-4 animate-spin" />} Simpan
-            </Button>
-          </div>
-        )}
       </CardContent>
     </Card>
   );
 }
 
-function PelacakanTab({ tracking, health, mayRead }: { tracking: TrackingConfig[]; health: Record<TrackingChannelKey, TrackingHealth>; mayRead: boolean }) {
-  if (!mayRead) {
-    return (
-      <div className="rounded-lg border p-6 text-sm text-muted-foreground">
-        {/* "Pemilik" — that is the role's name in Pengaturan → Pengguna, in the topbar and in
-            rbac-policy. A Staf sent to find an "Owner" will not find one. */}
-        Pengaturan pelacakan berisi kredensial toko, jadi hanya <span className="font-medium text-foreground">Pemilik</span> yang
-        bisa melihat dan mengubahnya — sama seperti Pengaturan toko.
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-4">
-      <p className="max-w-3xl text-sm text-muted-foreground">
-        Pixel adalah kode pelacak yang mencatat tindakan pengunjung — melihat produk, menambah ke
-        keranjang, hingga membeli — sehingga konversi dari setiap iklan dapat diukur. Tempel ID Pixel/Tag
-        milik Anda, aktifkan, dan TokoΦ memasangnya di storefront otomatis.
-      </p>
-      {tracking.map((t) => (
-        <TrackingCard key={t.channel} cfg={t} health={health[t.channel]} />
-      ))}
-    </div>
-  );
-}
-
-// ---- page ----
-export function PemasaranClient({ channels, feed, status, tracking, health, mayReadTracking }: { channels: AdChannelStatus[]; feed: FeedStatus; status: TrackingStatus; tracking: TrackingConfig[]; health: Record<TrackingChannelKey, TrackingHealth>; mayReadTracking: boolean }) {
-  const [tab, setTab] = React.useState("saluran");
-
+export function PemasaranClient({ channels, feed, status }: { channels: AdChannelStatus[]; feed: FeedStatus; status: TrackingStatus }) {
   return (
     <>
-      <PageHeader
-        title="Pemasaran"
-        // The page body says three times that we do not pull ad spend; the header used to promise it
-        // would appear "setelah saluran terhubung". It never will — nothing here can read an ad account.
-        desc="Status saluran iklan & pelacakan konversi. Pesanan dan pendapatan dari pesanan toko Anda; belanja iklan tetap di platform iklannya."
-      >
+      <PageHeader title="Pemasaran" desc="Hubungkan platform iklan dan lihat penjualan dari setiap saluran.">
         <Button
           variant="outline"
           onClick={() => {
             exportCsv(
               "pemasaran",
-              channels.map((c) => ({
-                Saluran: c.name,
-                // The SAME predicate the badge uses. This column used to read `c.connected`, which is
-                // fed by an empty `AD_CREDENTIALS` map with no writer — so a merchant exported
-                // "Belum terhubung" for Meta off a page rendering "Pixel aktif" for Meta.
-                Status: statusLabel(status[c.key as TrackingChannelKey]),
-                Pesanan: c.orders,
-                Pendapatan: c.revenue,
-                Belanja: "",
-                ROAS: "",
-              })),
+              channels.map((c) => {
+                const card = PLATFORM_CARDS.find((p) => p.channel === c.key && p.id !== "google-ads")!;
+                return {
+                  Saluran: c.name,
+                  // The SAME words the cards show — `cardState` is the one definition.
+                  Status: cardState(card, status).label,
+                  ...(c.key === ("google" as TrackingChannelKey) ? { "Google Ads": cardState(PLATFORM_CARDS[2], status).label } : {}),
+                  Pesanan: c.orders,
+                  Pendapatan: c.revenue,
+                };
+              }),
             );
             toast.success("Laporan pemasaran diekspor.");
           }}
@@ -665,21 +172,20 @@ export function PemasaranClient({ channels, feed, status, tracking, health, mayR
         </Button>
       </PageHeader>
 
-      <FeedCard feed={feed} />
+      <div className="space-y-6">
+        <section aria-labelledby="platform-iklan" className="space-y-3">
+          <h2 id="platform-iklan" className="text-sm font-medium text-muted-foreground">Platform iklan</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {PLATFORM_CARDS.map((c) => (
+              <PlatformTile key={c.id} card={c} status={status} />
+            ))}
+          </div>
+        </section>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as string)}>
-        <TabsList className="mb-4">
-          <TabsTrigger value="saluran">Saluran Iklan</TabsTrigger>
-          <TabsTrigger value="pelacakan">Pelacakan</TabsTrigger>
-        </TabsList>
+        <FeedCard feed={feed} />
 
-        <TabsContent value="saluran">
-          <SaluranTab channels={channels} status={status} onSetup={() => setTab("pelacakan")} />
-        </TabsContent>
-        <TabsContent value="pelacakan">
-          <PelacakanTab tracking={tracking} health={health} mayRead={mayReadTracking} />
-        </TabsContent>
-      </Tabs>
+        <SalesByChannel channels={channels} status={status} />
+      </div>
     </>
   );
 }
