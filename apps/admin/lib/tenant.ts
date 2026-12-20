@@ -25,10 +25,11 @@ const NO_STORE = "00000000-0000-0000-0000-000000000000";
 // Use in `lib/data/*` reads, which run during RSC render where the session is present.
 //
 // ⚠️ `storeId` is handed to the callback for a reason — READ THIS BEFORE WRITING A QUERY HERE.
-// RLS scopes the 36 tables that HAVE a `store_id` column. It does NOT scope `stores` itself: that
-// table is keyed by `id`, has no `store_id`, and has `relrowsecurity = false`. `verify-rls` cannot
-// catch it either — it derives the store-scoped set from the catalog by looking for a `store_id`
-// column, so `stores` is invisible to the very guard meant to protect us.
+// RLS scopes the tables that HAVE a `store_id` column. `stores` itself is keyed by `id` and has no
+// `store_id`; it was unprotected when the incident below happened, and policy 0058 (keyed on `id`)
+// now covers it (relrowsecurity = true, re-checked 2026-12-21). `verify-rls` still cannot see it — it
+// derives the store-scoped set from a `store_id` column — so the explicit WHERE stays the rule and
+// RLS stays the net.
 //
 // The consequence is not theoretical. Two shipped functions did
 //     `db.select({...}).from(schema.stores).limit(1)`

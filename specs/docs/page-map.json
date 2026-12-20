@@ -4061,7 +4061,8 @@
           "getOrderStats",
           "getProductSalesDaily",
           "getRegionSales",
-          "hourlyStatsRows"
+          "hourlyStatsRows",
+          "productSalesDailyRows"
         ]
       },
       {
@@ -4090,6 +4091,7 @@
       {
         "module": "billing.ts",
         "exports": [
+          "billingStateRows",
           "getBilling",
           "getFaktur",
           "getMyInvoices",
@@ -4150,6 +4152,8 @@
           "accountCustomerRows",
           "countCustomers",
           "customerCols",
+          "customerDetailRows",
+          "customerListRows",
           "customerOrderRows",
           "derivedOrdersCount",
           "derivedSpentIdr",
@@ -4319,7 +4323,8 @@
       {
         "module": "order-detail.ts",
         "exports": [
-          "getOrderDetail"
+          "getOrderDetail",
+          "orderDetailRows"
         ]
       },
       {
@@ -4330,13 +4335,16 @@
         "module": "orders.ts",
         "exports": [
           "ORDER_BOARD_PER_STATUS",
+          "dashboardOrderCountRows",
           "getDashboardOrderCounts",
           "getOrder",
           "getOrderBoard",
           "getOrderList",
           "getOrderTotals",
           "getOrders",
-          "getPerluDikirimCount"
+          "getPerluDikirimCount",
+          "orderListRows",
+          "perluDikirimCountRows"
         ]
       },
       {
@@ -4365,6 +4373,9 @@
           "getCategoryOptions",
           "getProduct",
           "getProducts",
+          "productDetailRows",
+          "productIdByNumberRows",
+          "productListRows",
           "productNumberById",
           "resolveProductIdByNumber",
           "serverNowTs"

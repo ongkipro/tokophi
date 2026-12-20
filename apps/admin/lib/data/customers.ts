@@ -126,22 +126,28 @@ export async function countCustomers(): Promise<number> {
 export async function getCustomers(
   { limit = CUSTOMER_LIST_CAP, offset = 0 }: { limit?: number; offset?: number } = {},
 ): Promise<CustomerRow[]> {
-  return withCurrentTenant(async (db) => {
-    const rows = await db
-      .select(customerCols)
-      .from(schema.customers)
-      .orderBy(desc(derivedSpentIdr), desc(schema.customers.createdAt))
-      .limit(limit)
-      .offset(offset);
-    return rows.map(toCustomer);
-  });
+  return withCurrentTenant((db) => customerListRows(db, { limit, offset }));
+}
+
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). Scoped by the transaction's RLS tenant only — it has no explicit store filter, so call it inside withTenant(storeId). */
+export async function customerListRows(db: Tx, { limit = CUSTOMER_LIST_CAP, offset = 0 }: { limit?: number; offset?: number } = {}): Promise<CustomerRow[]> {
+  const rows = await db
+    .select(customerCols)
+    .from(schema.customers)
+    .orderBy(desc(derivedSpentIdr), desc(schema.customers.createdAt))
+    .limit(limit)
+    .offset(offset);
+  return rows.map(toCustomer);
 }
 
 export async function getCustomer(id: string): Promise<CustomerRow | null> {
-  return withCurrentTenant(async (db) => {
-    const rows = await db.select(customerCols).from(schema.customers).where(eq(schema.customers.id, id)).limit(1);
-    return rows[0] ? toCustomer(rows[0]) : null;
-  });
+  return withCurrentTenant((db) => customerDetailRows(db, id));
+}
+
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). Scoped by the transaction's RLS tenant only — it has no explicit store filter, so call it inside withTenant(storeId). */
+export async function customerDetailRows(db: Tx, id: string): Promise<CustomerRow | null> {
+  const rows = await db.select(customerCols).from(schema.customers).where(eq(schema.customers.id, id)).limit(1);
+  return rows[0] ? toCustomer(rows[0]) : null;
 }
 
 // One row of a customer's order history (subset of the flat `Order` shape used everywhere else).

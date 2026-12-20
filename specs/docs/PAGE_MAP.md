@@ -332,17 +332,17 @@
 |---|---|
 | `activity.ts` | `getActivityFeed` |
 | `affiliates.ts` | `COMMISSION_LIST_CAP` `getAffiliateProgram` `getPendingAffiliateCount` |
-| `analytics.ts` | `SERIES_DAYS` `dailyStatsRows` `getCategorySales` `getChannelSalesDaily` `getCustomerMix` `getDailyStats` `getHourlyStats` `getOrderStats` `getProductSalesDaily` `getRegionSales` `hourlyStatsRows` |
+| `analytics.ts` | `SERIES_DAYS` `dailyStatsRows` `getCategorySales` `getChannelSalesDaily` `getCustomerMix` `getDailyStats` `getHourlyStats` `getOrderStats` `getProductSalesDaily` `getRegionSales` `hourlyStatsRows` `productSalesDailyRows` |
 | `areas.ts` | `areaById` `kelurahanForDistrict` `kelurahanWithKaIdForDistrict` `mengantarDestination` `pickMengantarLiveArea` `provinceForDistrict` `resolveArea` `resolveDestinationKelurahan` `resolveMengantarDestinationFallback` `searchAreaLocal` |
 | `articles.ts` | `getArticle` `getArticles` `getBlogs` |
-| `billing.ts` | `getBilling` `getFaktur` `getMyInvoices` `getOwedCodeDiscount` |
+| `billing.ts` | `billingStateRows` `getBilling` `getFaktur` `getMyInvoices` `getOwedCodeDiscount` |
 | `bulk-labels.ts` | `bulkLabels` `getBulkLabels` |
 | `bulk-shipping.ts` | `getBulkShipping` |
 | `chat.ts` | `canReadChat` `getMessagesSince` `getThread` `getThreads` `getUnreadTotal` `requireChatRead` |
 | `checkout.ts` | `digits` `getAbandonedCarts` `getCheckoutMetrics` |
 | `collections.ts` | `getCollectionDetail` `getCollections` |
 | `crm.ts` | `getFollowups` `getLeads` `getWaTemplates` |
-| `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
+| `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerDetailRows` `customerListRows` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
 | `dashboard.ts` | `LOW_STOCK` `SALES_TILE_NOTE` `customRange` `getActionQueue` `getActivities` `getChannels` `getConversionKpi` `getDeviceSplit` `getFunnel` `getMoneyTiles` `getRecentOrders` `getReturnSummary` `getSeries` `getStatusCounts` `getStuckMoney` `getSummary` `getTopProducts` `getVisitsKpi` `parseCustom` `rangeDates` `rangeLabel` `rangeSpan` `seriesWindow` |
 | `day-bucket.ts` | `STORE_TZ` `dayKey` `dayOf` `hourOf` `midnightDaysAgo` `today` |
 | `discounts.ts` | `discountSavingsFor` `getDiscount` `getDiscountSavings` `getDiscounts` |
@@ -359,13 +359,13 @@
 | `marketing.ts` | `getAdChannels` |
 | `menus.ts` | `getMenus` |
 | `notifications.ts` | `getNotificationFeed` |
-| `order-detail.ts` | `getOrderDetail` |
+| `order-detail.ts` | `getOrderDetail` `orderDetailRows` |
 | `order-payment.ts` | — |
-| `orders.ts` | `ORDER_BOARD_PER_STATUS` `getDashboardOrderCounts` `getOrder` `getOrderBoard` `getOrderList` `getOrderTotals` `getOrders` `getPerluDikirimCount` |
+| `orders.ts` | `ORDER_BOARD_PER_STATUS` `dashboardOrderCountRows` `getDashboardOrderCounts` `getOrder` `getOrderBoard` `getOrderList` `getOrderTotals` `getOrders` `getPerluDikirimCount` `orderListRows` `perluDikirimCountRows` |
 | `pages.ts` | `getPage` `getPages` |
 | `platform-finance.ts` | `getSubscriptionPpnEnabled` |
 | `plugin-nav.ts` | `getPluginNav` |
-| `products.ts` | `countArchivedProducts` `getCategoryOptions` `getProduct` `getProducts` `productNumberById` `resolveProductIdByNumber` `serverNowTs` |
+| `products.ts` | `countArchivedProducts` `getCategoryOptions` `getProduct` `getProducts` `productDetailRows` `productIdByNumberRows` `productListRows` `productNumberById` `resolveProductIdByNumber` `serverNowTs` |
 | `promo.ts` | `getPromoEditor` `listPromoPages` |
 | `purchases.ts` | `getPurchaseOrders` `getPurchaseProducts` |
 | `reconciliation.ts` | `getReconciliationMismatches` `reconciliationMismatchRows` |

@@ -1,7 +1,7 @@
 import "server-only";
 import { schema } from "@tokophi/db";
 import { and, eq, asc, desc, sql } from "drizzle-orm";
-import { withCurrentTenant } from "@/lib/tenant";
+import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import {
   shipmentPaymentState,
   shipmentPaymentLabel,
@@ -275,465 +275,468 @@ const FMT = new Intl.DateTimeFormat("id-ID", {
 export async function getOrderDetail(
   number: string,
 ): Promise<OrderDetail | null> {
-  return withCurrentTenant(async (db, storeId) => {
-    // Human service name for the label — same lateral lookup `bulk-shipping.ts` makes; NULL when
-    // the courier/service no longer resolves (a platform-disabled courier must not hide the order).
-    const serviceName = sql<string | null>`(
-      select s->>'name' from platform_couriers pc
-      cross join lateral jsonb_array_elements(pc.services) s
-      -- QUALIFIED ON PURPOSE. Drizzle emits an interpolated column UNQUALIFIED, and
-      -- platform_couriers has its OWN courier column, so the condition became pc.courier =
-      -- pc.courier: true for every row, returning the first courier's service name instead of this
-      -- order's. service_type was safe only because platform_couriers has no such column -- luck,
-      -- not design. Do not put a backtick in a comment inside a template literal; it closes it.
-      where pc.courier = "orders"."courier" and s->>'type' = "orders"."service_type"
-      limit 1
-    )`;
-    const [o] = await db
-      .select({
-        id: schema.orders.id,
-        customerId: schema.orders.customerId,
-        serviceType: schema.orders.serviceType,
-        serviceName,
-        subtotal: schema.orders.subtotalIdr,
-        discount: schema.orders.discountIdr,
-        shipping: schema.orders.shippingIdr,
-        tax: schema.orders.taxIdr,
-        total: schema.orders.totalIdr,
-        status: schema.orders.status,
-        financialStatus: schema.orders.financialStatus,
-        placedAt: schema.orders.placedAt,
-        city: schema.orders.city,
-        province: schema.orders.province,
-        courier: schema.orders.courier,
-        awb: schema.orders.awb,
-        sortingCode: schema.orders.sortingCode,
-        kaOrderId: schema.orders.kaOrderId,
-        kaPickupNumber: schema.orders.kaPickupNumber,
-        kaPaymentStatus: schema.orders.kaPaymentStatus,
-        kaPaymentUrl: schema.orders.kaPaymentUrl,
-        // SHIP-MENGANTAR: the second provider's booking identity + wallet-paid flag.
-        shippingProvider: schema.orders.shippingProvider,
-        mgOrderId: schema.orders.mgOrderId,
-        mgOrderCode: schema.orders.mgOrderCode,
-        mgIsPaid: schema.orders.mgIsPaid,
-        problemAt: schema.orders.problemAt,
-        problemNote: schema.orders.problemNote,
-        // Address SNAPSHOT (migration 0042) — the address this parcel was BOUGHT with.
-        shipRecipient: schema.orders.shipRecipient,
-        shipPhone: schema.orders.shipPhone,
-        shipAddress: schema.orders.shipAddress,
-        shipPostcode: schema.orders.shipPostcode,
-      })
-      .from(schema.orders)
-      .where(eq(schema.orders.number, number))
-      .limit(1);
-    if (!o) return null;
+  return withCurrentTenant((db, storeId) => orderDetailRows(db, storeId, number));
+}
 
-    // Lowest-position image for the line's product (correlated so a product with no media → NULL).
-    const image = sql<string | null>`(
-      select m.url from ${schema.productMedia} m
-      -- QUALIFIED ON PURPOSE -- same trap. product_media has its own id column, so the emitted
-      -- m.product_id = "id" bound to m.id and matched nothing. MEASURED on real Postgres: a product
-      -- that genuinely has media returned null, so EVERY line item on the order detail rendered
-      -- with no image at all.
-      where m.product_id = "products"."id"
-      order by m.position asc limit 1
-    )`;
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). storeId feeds the explicit store filters the query already had; RLS is the net, the WHERE is the rule. */
+export async function orderDetailRows(db: Tx, storeId: string, number: string): Promise<OrderDetail | null> {
+  // Human service name for the label — same lateral lookup `bulk-shipping.ts` makes; NULL when
+  // the courier/service no longer resolves (a platform-disabled courier must not hide the order).
+  const serviceName = sql<string | null>`(
+    select s->>'name' from platform_couriers pc
+    cross join lateral jsonb_array_elements(pc.services) s
+    -- QUALIFIED ON PURPOSE. Drizzle emits an interpolated column UNQUALIFIED, and
+    -- platform_couriers has its OWN courier column, so the condition became pc.courier =
+    -- pc.courier: true for every row, returning the first courier's service name instead of this
+    -- order's. service_type was safe only because platform_couriers has no such column -- luck,
+    -- not design. Do not put a backtick in a comment inside a template literal; it closes it.
+    where pc.courier = "orders"."courier" and s->>'type' = "orders"."service_type"
+    limit 1
+  )`;
+  const [o] = await db
+    .select({
+      id: schema.orders.id,
+      customerId: schema.orders.customerId,
+      serviceType: schema.orders.serviceType,
+      serviceName,
+      subtotal: schema.orders.subtotalIdr,
+      discount: schema.orders.discountIdr,
+      shipping: schema.orders.shippingIdr,
+      tax: schema.orders.taxIdr,
+      total: schema.orders.totalIdr,
+      status: schema.orders.status,
+      financialStatus: schema.orders.financialStatus,
+      placedAt: schema.orders.placedAt,
+      city: schema.orders.city,
+      province: schema.orders.province,
+      courier: schema.orders.courier,
+      awb: schema.orders.awb,
+      sortingCode: schema.orders.sortingCode,
+      kaOrderId: schema.orders.kaOrderId,
+      kaPickupNumber: schema.orders.kaPickupNumber,
+      kaPaymentStatus: schema.orders.kaPaymentStatus,
+      kaPaymentUrl: schema.orders.kaPaymentUrl,
+      // SHIP-MENGANTAR: the second provider's booking identity + wallet-paid flag.
+      shippingProvider: schema.orders.shippingProvider,
+      mgOrderId: schema.orders.mgOrderId,
+      mgOrderCode: schema.orders.mgOrderCode,
+      mgIsPaid: schema.orders.mgIsPaid,
+      problemAt: schema.orders.problemAt,
+      problemNote: schema.orders.problemNote,
+      // Address SNAPSHOT (migration 0042) — the address this parcel was BOUGHT with.
+      shipRecipient: schema.orders.shipRecipient,
+      shipPhone: schema.orders.shipPhone,
+      shipAddress: schema.orders.shipAddress,
+      shipPostcode: schema.orders.shipPostcode,
+    })
+    .from(schema.orders)
+    .where(eq(schema.orders.number, number))
+    .limit(1);
+  if (!o) return null;
 
-    const lineRows = await db
-      .select({
-        title: schema.orderLineItems.title,
-        variant: schema.productVariants.title,
-        qty: schema.orderLineItems.qty,
-        price: schema.orderLineItems.priceIdr,
-        total: schema.orderLineItems.totalIdr,
-        emoji: schema.products.emoji,
-        image,
-      })
-      .from(schema.orderLineItems)
-      .leftJoin(
-        schema.productVariants,
-        eq(schema.productVariants.id, schema.orderLineItems.variantId),
-      )
-      .leftJoin(
-        schema.products,
-        eq(schema.products.id, schema.productVariants.productId),
-      )
-      .where(eq(schema.orderLineItems.orderId, o.id))
-      .orderBy(asc(schema.orderLineItems.id));
+  // Lowest-position image for the line's product (correlated so a product with no media → NULL).
+  const image = sql<string | null>`(
+    select m.url from ${schema.productMedia} m
+    -- QUALIFIED ON PURPOSE -- same trap. product_media has its own id column, so the emitted
+    -- m.product_id = "id" bound to m.id and matched nothing. MEASURED on real Postgres: a product
+    -- that genuinely has media returned null, so EVERY line item on the order detail rendered
+    -- with no image at all.
+    where m.product_id = "products"."id"
+    order by m.position asc limit 1
+  )`;
 
-    const lines: OrderLine[] = lineRows.map((r) => ({
-      title: r.title,
-      variant: r.variant ?? null,
-      qty: r.qty,
-      price: r.price,
-      total: r.total,
-      image: r.image ?? null,
-      emoji: r.emoji ?? null,
-    }));
+  const lineRows = await db
+    .select({
+      title: schema.orderLineItems.title,
+      variant: schema.productVariants.title,
+      qty: schema.orderLineItems.qty,
+      price: schema.orderLineItems.priceIdr,
+      total: schema.orderLineItems.totalIdr,
+      emoji: schema.products.emoji,
+      image,
+    })
+    .from(schema.orderLineItems)
+    .leftJoin(
+      schema.productVariants,
+      eq(schema.productVariants.id, schema.orderLineItems.variantId),
+    )
+    .leftJoin(
+      schema.products,
+      eq(schema.products.id, schema.productVariants.productId),
+    )
+    .where(eq(schema.orderLineItems.orderId, o.id))
+    .orderBy(asc(schema.orderLineItems.id));
 
-    const lineSum = lines.reduce((s, l) => s + l.total, 0);
-    // Inclusive PPN is already INSIDE the subtotal (it does not add to the total); exclusive PPN adds
-    // on top. There is no stored mode flag, so infer it from the numbers: if the total is explained
-    // WITHOUT adding tax, the tax was inclusive. Otherwise the reconciliation double-counted it and
-    // every inclusive order showed a false "tidak cocok" warning.
-    const base = o.subtotal - o.discount + o.shipping;
-    const taxInclusive = o.tax > 0 && base === o.total;
-    const computedTotal = taxInclusive ? base : base + o.tax;
-    const money: OrderMoney = {
-      subtotal: o.subtotal,
-      discount: o.discount,
-      shipping: o.shipping,
-      tax: o.tax,
-      taxInclusive,
-      total: o.total,
-      lineSum,
-      computedTotal,
-      mismatch: lineSum !== o.subtotal || computedTotal !== o.total,
-    };
+  const lines: OrderLine[] = lineRows.map((r) => ({
+    title: r.title,
+    variant: r.variant ?? null,
+    qty: r.qty,
+    price: r.price,
+    total: r.total,
+    image: r.image ?? null,
+    emoji: r.emoji ?? null,
+  }));
 
-    let buyer: OrderBuyer | null = null;
-    // ── The parcel's address is the ORDER's, not the customer's ──────────────────────────────────
-    // This used to read `customer_addresses` exclusively, and the comment above said "there is no
-    // per-order address snapshot". There is: migration 0042 added ship_recipient/ship_phone/
-    // ship_address/ship_postcode/ship_district_id, and 686 of 701 orders carry one. Reading the
-    // CUSTOMER's row instead means a buyer who moved house silently moves every past parcel with
-    // them — and this address is what gets PRINTED ON THE LABEL (order-detail.tsx → buildLabelHtml).
-    // The snapshot is the address the shopper checked out with and the one createShipment books.
-    let address: OrderAddress | null = o.shipAddress?.trim()
-      ? {
-          recipient: o.shipRecipient ?? null,
-          phone: o.shipPhone ?? null,
-          street: o.shipAddress,
-          city: o.city ?? null,
-          province: o.province ?? null,
-          postcode: o.shipPostcode ?? null,
-          // It IS the order's own address — it cannot disagree with the order's city.
-          cityMatchesOrder: true,
-        }
-      : null;
+  const lineSum = lines.reduce((s, l) => s + l.total, 0);
+  // Inclusive PPN is already INSIDE the subtotal (it does not add to the total); exclusive PPN adds
+  // on top. There is no stored mode flag, so infer it from the numbers: if the total is explained
+  // WITHOUT adding tax, the tax was inclusive. Otherwise the reconciliation double-counted it and
+  // every inclusive order showed a false "tidak cocok" warning.
+  const base = o.subtotal - o.discount + o.shipping;
+  const taxInclusive = o.tax > 0 && base === o.total;
+  const computedTotal = taxInclusive ? base : base + o.tax;
+  const money: OrderMoney = {
+    subtotal: o.subtotal,
+    discount: o.discount,
+    shipping: o.shipping,
+    tax: o.tax,
+    taxInclusive,
+    total: o.total,
+    lineSum,
+    computedTotal,
+    mismatch: lineSum !== o.subtotal || computedTotal !== o.total,
+  };
 
-    if (o.customerId) {
-      const [c] = await db
-        .select({
-          name: schema.customers.name,
-          email: schema.customers.email,
-          phone: schema.customers.phone,
-          city: schema.customers.city,
-          province: schema.customers.province,
-        })
-        .from(schema.customers)
-        .where(eq(schema.customers.id, o.customerId))
-        .limit(1);
-      if (c) {
-        buyer = {
-          name: c.name,
-          email: c.email ?? null,
-          phone: c.phone ?? null,
-          city: c.city ?? null,
-          province: c.province ?? null,
-        };
-      }
-      const [a] = await db
-        .select({
-          address: schema.customerAddresses.address,
-          city: schema.customerAddresses.city,
-          province: schema.customerAddresses.province,
-          postcode: schema.customerAddresses.postcode,
-          recipient: schema.customerAddresses.recipient,
-          phone: schema.customerAddresses.phone,
-        })
-        .from(schema.customerAddresses)
-        .where(eq(schema.customerAddresses.customerId, o.customerId))
-        .orderBy(asc(schema.customerAddresses.id))
-        .limit(1);
-      // FALLBACK ONLY — a pre-0042 order with no snapshot. Then, and only then, the customer's
-      // saved address is the best guess available, and `cityMatchesOrder` tells the page how much
-      // to trust it (the page shows an amber warning when it points at a different city).
-      if (a && !address) {
-        address = {
-          recipient: a.recipient ?? null,
-          phone: a.phone ?? null,
-          street: a.address ?? null,
-          city: a.city ?? null,
-          province: a.province ?? null,
-          postcode: a.postcode ?? null,
-          // The order carries its own destination city; when the saved address points somewhere
-          // else, this address is NOT this parcel's destination and the page must say so.
-          cityMatchesOrder:
-            !!a.city &&
-            !!o.city &&
-            a.city.trim().toLowerCase() === o.city.trim().toLowerCase(),
-        };
-      }
-    }
-
-    // Every attempt, "the order's payment" first (PAY-RETRY: an order can carry several bills now).
-    const payRows = await db
-      .select()
-      .from(schema.payments)
-      .where(eq(schema.payments.orderId, o.id))
-      // ⚠️ THE SAME ordering the LIST uses (`lib/data/orders.ts`), because it is now literally the
-      // same expression: `latestPaymentFirst()` in `lib/data/order-payment.ts`. Most recently PAID
-      // first, unpaid last, id as the tie-break — one order, one answer.
-      //
-      // This line used to read `desc(schema.payments.paidAt), desc(schema.payments.id)` and a comment
-      // above it claimed it matched the list. It did not: drizzle's `desc()` emits a BARE `desc`, and
-      // bare DESC in Postgres is NULLS FIRST, so this page ranked UNPAID payments first while the list
-      // ranked them last. Measured: list `cod`, detail `va`, same order.
-      .orderBy(latestPaymentFirst());
-    const p = payRows[0];
-    // PAY-RETRY: `menunggu` is the ROW; whether the bill can still be paid is `instructionState`, the
-    // same reading the shopper's retry, the Seller's re-bill and the cron use. Server-side `now` — a
-    // data-layer read, not a render path.
-    const now = new Date();
-    const expired = (r: typeof p) =>
-      r.method !== "cod" && r.status === "menunggu" && instructionState(r, o.placedAt, now) === "expired";
-
-    const payment: OrderPaymentRecord | null = p
-      ? {
-          method: p.method,
-          methodLabel: METHOD_LABEL[p.method] ?? p.method,
-          status: p.status,
-          paidAtLabel: p.paidAt ? FMT.format(p.paidAt) : null,
-          amount: p.amountIdr,
-          adminFee: p.adminFee ?? 0,
-          total: p.total && p.total > 0 ? p.total : p.amountIdr,
-          virtualAccount: p.virtualAccount ?? null,
-          channelCode: p.channelCode ?? null,
-          expired: expired(p),
-          expiresAtLabel: p.expiresAt ? FMT.format(p.expiresAt) : null,
-          provider: p.provider ?? null,
-          trxId: p.trxId ?? null,
-          transferDestination: p.transferDestination ?? null,
-        }
-      : null;
-    // Read-only history, shown only when there is more than one bill (a retry happened).
-    const paymentAttempts: OrderPaymentAttempt[] =
-      payRows.length > 1
-        ? [...payRows]
-            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-            .map((r) => ({
-              reffId: r.reffId ?? null,
-              channelCode: r.channelCode ?? null,
-              status: r.status,
-              expired: expired(r),
-              createdAtLabel: FMT.format(r.createdAt),
-              total: r.total && r.total > 0 ? r.total : r.amountIdr,
-            }))
-        : [];
-
-    // Task 8.31 — under RLS (`refunds` has a tenant policy), so a merchant sees only their own.
-    const [rf] = await db
-      .select({ status: schema.refunds.status, amount: schema.refunds.amountIdr, note: schema.refunds.note, paidAt: schema.refunds.paidAt })
-      .from(schema.refunds)
-      .where(eq(schema.refunds.orderId, o.id))
-      .orderBy(desc(schema.refunds.requestedAt))
-      .limit(1);
-    const refund: OrderRefundRecord | null = rf
-      ? { status: rf.status, amount: rf.amount, note: rf.note ?? null, paidAtLabel: rf.paidAt ? FMT.format(rf.paidAt) : null }
-      : null;
-
-    // Affiliate commission — explicit store_id on both tables (the WHERE is the rule, RLS is the net).
-    const ac = schema.affiliateCommissions;
-    const [aff] = await db
-      .select({
-        code: schema.affiliates.code,
-        name: schema.affiliates.name,
-        source: ac.source,
-        baseIdr: ac.baseIdr,
-        commissionIdr: ac.commissionIdr,
-        rateNote: ac.rateNote,
-        status: ac.status,
-        eligibleAt: ac.eligibleAt,
-        paidAt: ac.paidAt,
-        isReady: sql<boolean>`${ac.status} = 'pending' and ${ac.eligibleAt} is not null and ${ac.eligibleAt} <= now()`,
-      })
-      .from(ac)
-      .innerJoin(schema.affiliates, and(eq(schema.affiliates.id, ac.affiliateId), eq(schema.affiliates.storeId, storeId)))
-      .where(and(eq(ac.orderId, o.id), eq(ac.storeId, storeId)))
-      .limit(1);
-    const affiliate: OrderAffiliateRecord | null = aff
-      ? {
-          code: aff.code,
-          name: aff.name,
-          source: aff.source,
-          baseIdr: Number(aff.baseIdr),
-          commissionIdr: Number(aff.commissionIdr),
-          rateNote: aff.rateNote,
-          state: commissionState({ status: aff.status, isReady: aff.isReady, hasEligibleAt: !!aff.eligibleAt }),
-          eligibleAtLabel: aff.eligibleAt ? FMT.format(aff.eligibleAt) : null,
-          paidAtLabel: aff.paidAt ? FMT.format(aff.paidAt) : null,
-        }
-      : null;
-
-    const [financial] = await db
-      .select()
-      .from(schema.orderFinancials)
-      .where(eq(schema.orderFinancials.orderId, o.id))
-      .limit(1);
-    const bookings = await db
-      .select()
-      .from(schema.shipmentBookings)
-      .where(eq(schema.shipmentBookings.orderId, o.id))
-      .orderBy(desc(schema.shipmentBookings.createdAt));
-    const acceptedBooking =
-      bookings.find(
-        (booking) =>
-          booking.status === "accepted" ||
-          booking.status === "cancellation_requested",
-      ) ?? null;
-    // "Hak Seller" = THE view (0102/0104/0116), the same figure Keuangan, Penghasilan and the Pesanan CSV
-    // read. It used to be computed here as goods − debit, falling back to o.total on legacy orders, so
-    // 169 of 219 demo orders showed a different Hak Seller here than on Keuangan (audit 2026-12-06).
-    const [entitlement] = (await db.execute(sql`
-      select seller_entitlement_idr::bigint as v, goods_proceeds_idr::bigint as goods,
-             shipping_deduction_est_idr::bigint as ship, cod_deduction_est_idr::bigint as cod, net_est_idr::bigint as net
-        from order_seller_entitlements where order_id = ${o.id}
-    `)) as unknown as { v: string | number; goods: string | number; ship: string | number; cod: string | number; net: string | number }[];
-    const [ledger] = (await db.execute(sql`
-      select coalesce(sum(amount_idr), 0)::bigint as total, count(*)::int as rows
-        from ledger_entries
-       where store_id = ${storeId} and order_id = ${o.id}
-    `)) as unknown as { total: string | number; rows: number }[];
-    // Legacy (no snapshot) goods = subtotal − discount, from the view — not o.total, which carried ongkir.
-    const goodsProceeds = Number(financial?.goodsProceedsIdr ?? entitlement?.goods ?? o.total);
-    const shippingCharged = Number(financial?.shippingChargedIdr ?? o.shipping);
-    const shippingActual = acceptedBooking
-      ? Number(acceptedBooking.shippingActualIdr)
-      : null;
-    const sellerDebit = Number(acceptedBooking?.sellerDebitIdr ?? 0);
-    const gatewayExpected = Number(financial?.expectedGatewayFeeIdr ?? 0);
-    const gatewayActual = Number(p?.adminFee ?? 0);
-    const buyerPayable = Number(
-      p?.total && p.total > 0
-        ? p.total
-        : (financial?.orderPayableIdr ?? o.total),
-    );
-    const sellerEntitlement = Number(entitlement?.v ?? goodsProceeds - sellerDebit);
-    const isManualTransfer = p?.method === "transfer" || p?.provider === "manual";
-    // SOM-1b: manual bank transfers go straight to the seller's bank account — 0 platform ledger rows.
-    let ledgerExpected = isManualTransfer ? 0 : sellerEntitlement;
-    if (!isManualTransfer && (o.status === "batal" || o.status === "retur"))
-      ledgerExpected = -sellerDebit;
-    const ledgerSum = Number(ledger?.total ?? 0);
-    const mismatch =
-      !!financial &&
-      (Number(financial.orderPayableIdr) !== o.total ||
-        (!!p &&
-          Number(p.total ?? 0) !==
-            Number(financial.orderPayableIdr) + gatewayActual) ||
-        (!!p && gatewayExpected !== gatewayActual) ||
-        (!!acceptedBooking &&
-          Number(acceptedBooking.shippingDeltaIdr) !==
-            shippingActual! - shippingCharged) ||
-        // SOM-6a: only an order that HAS ledger rows (pre-freeze history) is held to the ledger.
-        (o.financialStatus === "dibayar" && Number(ledger?.rows ?? 0) > 0 && ledgerSum !== ledgerExpected));
-    const financialBreakdown: OrderFinancialBreakdown = {
-      source: financial ? "snapshot" : "legacy",
-      goodsDiscount: Number(financial?.goodsDiscountIdr ?? o.discount),
-      shippingDiscount: Number(financial?.shippingDiscountIdr ?? 0),
-      goodsProceeds,
-      shippingCharged,
-      shippingActual,
-      shippingDelta: Number(acceptedBooking?.shippingDeltaIdr ?? 0),
-      sellerShippingDebit: sellerDebit,
-      platformShippingMargin: Number(acceptedBooking?.platformMarginIdr ?? 0),
-      sellerEntitlement,
-      shippingDeductionEst: Number(entitlement?.ship ?? 0),
-      codDeductionEst: Number(entitlement?.cod ?? 0),
-      netEst: Number(entitlement?.net ?? sellerEntitlement),
-      salesTaxLiability: o.tax,
-      codFeeBeforeVat: Number(financial?.codFeeBeforeVatIdr ?? 0),
-      codFeeVat: Number(financial?.codFeeVatIdr ?? 0),
-      gatewayFeeExpected: gatewayExpected,
-      gatewayFeeActual: gatewayActual,
-      buyerPayable,
-      ledgerSum,
-      ledgerExpected,
-      bookingCount: bookings.length,
-      reconciliationStatus: financial
-        ? mismatch
-          ? "selisih"
-          : "cocok"
-        : "legacy",
-    };
-
-    // Billable weight — the number the booking declares to the courier (label's "Isi" header).
-    const pkg = await weightForOrder(db, o.id);
-
-    // The seller's pickup identity, for the label's "Pengirim" box. `store_settings` is RLS-scoped,
-    // but it is keyed by store_id — filter explicitly rather than trusting RLS blindly.
-    const [ss] = await db
-      .select({
-        phone: schema.storeSettings.senderPhone,
-        address: schema.storeSettings.senderAddress,
-        kecamatanName: schema.storeSettings.senderKecamatanName,
-        postcode: schema.storeSettings.senderPostcode,
-      })
-      .from(schema.storeSettings)
-      .where(eq(schema.storeSettings.storeId, storeId))
-      .limit(1);
-    const sender: OrderSender | null = ss
-      ? {
-          phone: ss.phone?.trim() || null,
-          address: ss.address?.trim() || null,
-          kecamatanName: ss.kecamatanName?.trim() || null,
-          postcode: ss.postcode?.trim() || null,
-        }
-      : null;
-
-    // Separate the two COURIER money flows ONCE, here, so no render path has to reason about it.
-    // Must sit AFTER `payment`: the COD flag comes from `payments.method` — the same expression
-    // lib/cod.ts and the Pesanan tabs partition on — never from the vendor's own payment fields,
-    // which the docs do not define for a COD package.
-    const shipmentPayment: ShipmentPaymentState = shipmentPaymentState({
-      isCod: payment?.method === "cod",
-      // A Mengantar booking is paid from the STORE'S OWN Mengantar wallet: `mg_is_paid=false` is the same
-      // "booked, no waybill until settled" state as KiriminAja's `unpaid`; `null` after a booking = a
-      // "Bayar ongkir" whose outcome is still being confirmed (in flight, not payable again).
-      kaPaymentStatus:
-        o.shippingProvider === "mengantar" ? (!o.mgOrderId ? null : o.mgIsPaid === null ? "pending" : o.mgIsPaid ? "paid" : "unpaid") : o.kaPaymentStatus,
-      kaPaymentUrl: o.shippingProvider === "mengantar" ? null : o.kaPaymentUrl,
-    });
-
-    return {
-      paid: o.financialStatus === "dibayar",
-      lines,
-      money,
-      shipment: {
-        courier: o.courier ?? null,
-        serviceType: o.serviceType ?? null,
-        serviceName: o.serviceName ?? null,
-        weightGrams: pkg.billableGrams,
-        awb: o.awb ?? null,
-        sortingCode: o.sortingCode ?? null,
-        // The booking reference the screen shows and keys "booked" on — either provider's.
-        kaOrderId: o.kaOrderId ?? o.mgOrderCode ?? o.mgOrderId ?? null,
-        pickupNumber: o.kaPickupNumber ?? null,
-        // The COD flag comes from `payments.method` — the same expression lib/cod.ts and the
-        // Pesanan tabs partition on — never from the vendor's payment fields.
-        payment: shipmentPayment,
-        paymentLabel: shipmentPaymentLabel(shipmentPayment),
-        // The seller can pay it themselves from their Mengantar wallet ("Bayar ongkir").
-        mengantarPayable: o.shippingProvider === "mengantar" && !!o.mgOrderId && o.mgIsPaid === false,
+  let buyer: OrderBuyer | null = null;
+  // ── The parcel's address is the ORDER's, not the customer's ──────────────────────────────────
+  // This used to read `customer_addresses` exclusively, and the comment above said "there is no
+  // per-order address snapshot". There is: migration 0042 added ship_recipient/ship_phone/
+  // ship_address/ship_postcode/ship_district_id, and 686 of 701 orders carry one. Reading the
+  // CUSTOMER's row instead means a buyer who moved house silently moves every past parcel with
+  // them — and this address is what gets PRINTED ON THE LABEL (order-detail.tsx → buildLabelHtml).
+  // The snapshot is the address the shopper checked out with and the one createShipment books.
+  let address: OrderAddress | null = o.shipAddress?.trim()
+    ? {
+        recipient: o.shipRecipient ?? null,
+        phone: o.shipPhone ?? null,
+        street: o.shipAddress,
         city: o.city ?? null,
         province: o.province ?? null,
-        problemAt: o.problemAt ?? null,
-        // "macet sejak <tanggal>" — the age is the seller's actual question, so the label is
-        // formatted here (server, id-ID, Asia/Jakarta) rather than in a render path.
-        problemAtLabel: o.problemAt ? FMT.format(o.problemAt) : null,
-        problemNote: o.problemNote ?? null,
-      },
-      buyer,
-      address,
-      payment,
-      paymentAttempts,
-      refund,
-      affiliate,
-      sender,
-      financial: financialBreakdown,
-    };
+        postcode: o.shipPostcode ?? null,
+        // It IS the order's own address — it cannot disagree with the order's city.
+        cityMatchesOrder: true,
+      }
+    : null;
+
+  if (o.customerId) {
+    const [c] = await db
+      .select({
+        name: schema.customers.name,
+        email: schema.customers.email,
+        phone: schema.customers.phone,
+        city: schema.customers.city,
+        province: schema.customers.province,
+      })
+      .from(schema.customers)
+      .where(eq(schema.customers.id, o.customerId))
+      .limit(1);
+    if (c) {
+      buyer = {
+        name: c.name,
+        email: c.email ?? null,
+        phone: c.phone ?? null,
+        city: c.city ?? null,
+        province: c.province ?? null,
+      };
+    }
+    const [a] = await db
+      .select({
+        address: schema.customerAddresses.address,
+        city: schema.customerAddresses.city,
+        province: schema.customerAddresses.province,
+        postcode: schema.customerAddresses.postcode,
+        recipient: schema.customerAddresses.recipient,
+        phone: schema.customerAddresses.phone,
+      })
+      .from(schema.customerAddresses)
+      .where(eq(schema.customerAddresses.customerId, o.customerId))
+      .orderBy(asc(schema.customerAddresses.id))
+      .limit(1);
+    // FALLBACK ONLY — a pre-0042 order with no snapshot. Then, and only then, the customer's
+    // saved address is the best guess available, and `cityMatchesOrder` tells the page how much
+    // to trust it (the page shows an amber warning when it points at a different city).
+    if (a && !address) {
+      address = {
+        recipient: a.recipient ?? null,
+        phone: a.phone ?? null,
+        street: a.address ?? null,
+        city: a.city ?? null,
+        province: a.province ?? null,
+        postcode: a.postcode ?? null,
+        // The order carries its own destination city; when the saved address points somewhere
+        // else, this address is NOT this parcel's destination and the page must say so.
+        cityMatchesOrder:
+          !!a.city &&
+          !!o.city &&
+          a.city.trim().toLowerCase() === o.city.trim().toLowerCase(),
+      };
+    }
+  }
+
+  // Every attempt, "the order's payment" first (PAY-RETRY: an order can carry several bills now).
+  const payRows = await db
+    .select()
+    .from(schema.payments)
+    .where(eq(schema.payments.orderId, o.id))
+    // ⚠️ THE SAME ordering the LIST uses (`lib/data/orders.ts`), because it is now literally the
+    // same expression: `latestPaymentFirst()` in `lib/data/order-payment.ts`. Most recently PAID
+    // first, unpaid last, id as the tie-break — one order, one answer.
+    //
+    // This line used to read `desc(schema.payments.paidAt), desc(schema.payments.id)` and a comment
+    // above it claimed it matched the list. It did not: drizzle's `desc()` emits a BARE `desc`, and
+    // bare DESC in Postgres is NULLS FIRST, so this page ranked UNPAID payments first while the list
+    // ranked them last. Measured: list `cod`, detail `va`, same order.
+    .orderBy(latestPaymentFirst());
+  const p = payRows[0];
+  // PAY-RETRY: `menunggu` is the ROW; whether the bill can still be paid is `instructionState`, the
+  // same reading the shopper's retry, the Seller's re-bill and the cron use. Server-side `now` — a
+  // data-layer read, not a render path.
+  const now = new Date();
+  const expired = (r: typeof p) =>
+    r.method !== "cod" && r.status === "menunggu" && instructionState(r, o.placedAt, now) === "expired";
+
+  const payment: OrderPaymentRecord | null = p
+    ? {
+        method: p.method,
+        methodLabel: METHOD_LABEL[p.method] ?? p.method,
+        status: p.status,
+        paidAtLabel: p.paidAt ? FMT.format(p.paidAt) : null,
+        amount: p.amountIdr,
+        adminFee: p.adminFee ?? 0,
+        total: p.total && p.total > 0 ? p.total : p.amountIdr,
+        virtualAccount: p.virtualAccount ?? null,
+        channelCode: p.channelCode ?? null,
+        expired: expired(p),
+        expiresAtLabel: p.expiresAt ? FMT.format(p.expiresAt) : null,
+        provider: p.provider ?? null,
+        trxId: p.trxId ?? null,
+        transferDestination: p.transferDestination ?? null,
+      }
+    : null;
+  // Read-only history, shown only when there is more than one bill (a retry happened).
+  const paymentAttempts: OrderPaymentAttempt[] =
+    payRows.length > 1
+      ? [...payRows]
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+          .map((r) => ({
+            reffId: r.reffId ?? null,
+            channelCode: r.channelCode ?? null,
+            status: r.status,
+            expired: expired(r),
+            createdAtLabel: FMT.format(r.createdAt),
+            total: r.total && r.total > 0 ? r.total : r.amountIdr,
+          }))
+      : [];
+
+  // Task 8.31 — under RLS (`refunds` has a tenant policy), so a merchant sees only their own.
+  const [rf] = await db
+    .select({ status: schema.refunds.status, amount: schema.refunds.amountIdr, note: schema.refunds.note, paidAt: schema.refunds.paidAt })
+    .from(schema.refunds)
+    .where(eq(schema.refunds.orderId, o.id))
+    .orderBy(desc(schema.refunds.requestedAt))
+    .limit(1);
+  const refund: OrderRefundRecord | null = rf
+    ? { status: rf.status, amount: rf.amount, note: rf.note ?? null, paidAtLabel: rf.paidAt ? FMT.format(rf.paidAt) : null }
+    : null;
+
+  // Affiliate commission — explicit store_id on both tables (the WHERE is the rule, RLS is the net).
+  const ac = schema.affiliateCommissions;
+  const [aff] = await db
+    .select({
+      code: schema.affiliates.code,
+      name: schema.affiliates.name,
+      source: ac.source,
+      baseIdr: ac.baseIdr,
+      commissionIdr: ac.commissionIdr,
+      rateNote: ac.rateNote,
+      status: ac.status,
+      eligibleAt: ac.eligibleAt,
+      paidAt: ac.paidAt,
+      isReady: sql<boolean>`${ac.status} = 'pending' and ${ac.eligibleAt} is not null and ${ac.eligibleAt} <= now()`,
+    })
+    .from(ac)
+    .innerJoin(schema.affiliates, and(eq(schema.affiliates.id, ac.affiliateId), eq(schema.affiliates.storeId, storeId)))
+    .where(and(eq(ac.orderId, o.id), eq(ac.storeId, storeId)))
+    .limit(1);
+  const affiliate: OrderAffiliateRecord | null = aff
+    ? {
+        code: aff.code,
+        name: aff.name,
+        source: aff.source,
+        baseIdr: Number(aff.baseIdr),
+        commissionIdr: Number(aff.commissionIdr),
+        rateNote: aff.rateNote,
+        state: commissionState({ status: aff.status, isReady: aff.isReady, hasEligibleAt: !!aff.eligibleAt }),
+        eligibleAtLabel: aff.eligibleAt ? FMT.format(aff.eligibleAt) : null,
+        paidAtLabel: aff.paidAt ? FMT.format(aff.paidAt) : null,
+      }
+    : null;
+
+  const [financial] = await db
+    .select()
+    .from(schema.orderFinancials)
+    .where(eq(schema.orderFinancials.orderId, o.id))
+    .limit(1);
+  const bookings = await db
+    .select()
+    .from(schema.shipmentBookings)
+    .where(eq(schema.shipmentBookings.orderId, o.id))
+    .orderBy(desc(schema.shipmentBookings.createdAt));
+  const acceptedBooking =
+    bookings.find(
+      (booking) =>
+        booking.status === "accepted" ||
+        booking.status === "cancellation_requested",
+    ) ?? null;
+  // "Hak Seller" = THE view (0102/0104/0116), the same figure Keuangan, Penghasilan and the Pesanan CSV
+  // read. It used to be computed here as goods − debit, falling back to o.total on legacy orders, so
+  // 169 of 219 demo orders showed a different Hak Seller here than on Keuangan (audit 2026-12-06).
+  const [entitlement] = (await db.execute(sql`
+    select seller_entitlement_idr::bigint as v, goods_proceeds_idr::bigint as goods,
+           shipping_deduction_est_idr::bigint as ship, cod_deduction_est_idr::bigint as cod, net_est_idr::bigint as net
+      from order_seller_entitlements where order_id = ${o.id}
+  `)) as unknown as { v: string | number; goods: string | number; ship: string | number; cod: string | number; net: string | number }[];
+  const [ledger] = (await db.execute(sql`
+    select coalesce(sum(amount_idr), 0)::bigint as total, count(*)::int as rows
+      from ledger_entries
+     where store_id = ${storeId} and order_id = ${o.id}
+  `)) as unknown as { total: string | number; rows: number }[];
+  // Legacy (no snapshot) goods = subtotal − discount, from the view — not o.total, which carried ongkir.
+  const goodsProceeds = Number(financial?.goodsProceedsIdr ?? entitlement?.goods ?? o.total);
+  const shippingCharged = Number(financial?.shippingChargedIdr ?? o.shipping);
+  const shippingActual = acceptedBooking
+    ? Number(acceptedBooking.shippingActualIdr)
+    : null;
+  const sellerDebit = Number(acceptedBooking?.sellerDebitIdr ?? 0);
+  const gatewayExpected = Number(financial?.expectedGatewayFeeIdr ?? 0);
+  const gatewayActual = Number(p?.adminFee ?? 0);
+  const buyerPayable = Number(
+    p?.total && p.total > 0
+      ? p.total
+      : (financial?.orderPayableIdr ?? o.total),
+  );
+  const sellerEntitlement = Number(entitlement?.v ?? goodsProceeds - sellerDebit);
+  const isManualTransfer = p?.method === "transfer" || p?.provider === "manual";
+  // SOM-1b: manual bank transfers go straight to the seller's bank account — 0 platform ledger rows.
+  let ledgerExpected = isManualTransfer ? 0 : sellerEntitlement;
+  if (!isManualTransfer && (o.status === "batal" || o.status === "retur"))
+    ledgerExpected = -sellerDebit;
+  const ledgerSum = Number(ledger?.total ?? 0);
+  const mismatch =
+    !!financial &&
+    (Number(financial.orderPayableIdr) !== o.total ||
+      (!!p &&
+        Number(p.total ?? 0) !==
+          Number(financial.orderPayableIdr) + gatewayActual) ||
+      (!!p && gatewayExpected !== gatewayActual) ||
+      (!!acceptedBooking &&
+        Number(acceptedBooking.shippingDeltaIdr) !==
+          shippingActual! - shippingCharged) ||
+      // SOM-6a: only an order that HAS ledger rows (pre-freeze history) is held to the ledger.
+      (o.financialStatus === "dibayar" && Number(ledger?.rows ?? 0) > 0 && ledgerSum !== ledgerExpected));
+  const financialBreakdown: OrderFinancialBreakdown = {
+    source: financial ? "snapshot" : "legacy",
+    goodsDiscount: Number(financial?.goodsDiscountIdr ?? o.discount),
+    shippingDiscount: Number(financial?.shippingDiscountIdr ?? 0),
+    goodsProceeds,
+    shippingCharged,
+    shippingActual,
+    shippingDelta: Number(acceptedBooking?.shippingDeltaIdr ?? 0),
+    sellerShippingDebit: sellerDebit,
+    platformShippingMargin: Number(acceptedBooking?.platformMarginIdr ?? 0),
+    sellerEntitlement,
+    shippingDeductionEst: Number(entitlement?.ship ?? 0),
+    codDeductionEst: Number(entitlement?.cod ?? 0),
+    netEst: Number(entitlement?.net ?? sellerEntitlement),
+    salesTaxLiability: o.tax,
+    codFeeBeforeVat: Number(financial?.codFeeBeforeVatIdr ?? 0),
+    codFeeVat: Number(financial?.codFeeVatIdr ?? 0),
+    gatewayFeeExpected: gatewayExpected,
+    gatewayFeeActual: gatewayActual,
+    buyerPayable,
+    ledgerSum,
+    ledgerExpected,
+    bookingCount: bookings.length,
+    reconciliationStatus: financial
+      ? mismatch
+        ? "selisih"
+        : "cocok"
+      : "legacy",
+  };
+
+  // Billable weight — the number the booking declares to the courier (label's "Isi" header).
+  const pkg = await weightForOrder(db, o.id);
+
+  // The seller's pickup identity, for the label's "Pengirim" box. `store_settings` is RLS-scoped,
+  // but it is keyed by store_id — filter explicitly rather than trusting RLS blindly.
+  const [ss] = await db
+    .select({
+      phone: schema.storeSettings.senderPhone,
+      address: schema.storeSettings.senderAddress,
+      kecamatanName: schema.storeSettings.senderKecamatanName,
+      postcode: schema.storeSettings.senderPostcode,
+    })
+    .from(schema.storeSettings)
+    .where(eq(schema.storeSettings.storeId, storeId))
+    .limit(1);
+  const sender: OrderSender | null = ss
+    ? {
+        phone: ss.phone?.trim() || null,
+        address: ss.address?.trim() || null,
+        kecamatanName: ss.kecamatanName?.trim() || null,
+        postcode: ss.postcode?.trim() || null,
+      }
+    : null;
+
+  // Separate the two COURIER money flows ONCE, here, so no render path has to reason about it.
+  // Must sit AFTER `payment`: the COD flag comes from `payments.method` — the same expression
+  // lib/cod.ts and the Pesanan tabs partition on — never from the vendor's own payment fields,
+  // which the docs do not define for a COD package.
+  const shipmentPayment: ShipmentPaymentState = shipmentPaymentState({
+    isCod: payment?.method === "cod",
+    // A Mengantar booking is paid from the STORE'S OWN Mengantar wallet: `mg_is_paid=false` is the same
+    // "booked, no waybill until settled" state as KiriminAja's `unpaid`; `null` after a booking = a
+    // "Bayar ongkir" whose outcome is still being confirmed (in flight, not payable again).
+    kaPaymentStatus:
+      o.shippingProvider === "mengantar" ? (!o.mgOrderId ? null : o.mgIsPaid === null ? "pending" : o.mgIsPaid ? "paid" : "unpaid") : o.kaPaymentStatus,
+    kaPaymentUrl: o.shippingProvider === "mengantar" ? null : o.kaPaymentUrl,
   });
+
+  return {
+    paid: o.financialStatus === "dibayar",
+    lines,
+    money,
+    shipment: {
+      courier: o.courier ?? null,
+      serviceType: o.serviceType ?? null,
+      serviceName: o.serviceName ?? null,
+      weightGrams: pkg.billableGrams,
+      awb: o.awb ?? null,
+      sortingCode: o.sortingCode ?? null,
+      // The booking reference the screen shows and keys "booked" on — either provider's.
+      kaOrderId: o.kaOrderId ?? o.mgOrderCode ?? o.mgOrderId ?? null,
+      pickupNumber: o.kaPickupNumber ?? null,
+      // The COD flag comes from `payments.method` — the same expression lib/cod.ts and the
+      // Pesanan tabs partition on — never from the vendor's payment fields.
+      payment: shipmentPayment,
+      paymentLabel: shipmentPaymentLabel(shipmentPayment),
+      // The seller can pay it themselves from their Mengantar wallet ("Bayar ongkir").
+      mengantarPayable: o.shippingProvider === "mengantar" && !!o.mgOrderId && o.mgIsPaid === false,
+      city: o.city ?? null,
+      province: o.province ?? null,
+      problemAt: o.problemAt ?? null,
+      // "macet sejak <tanggal>" — the age is the seller's actual question, so the label is
+      // formatted here (server, id-ID, Asia/Jakarta) rather than in a render path.
+      problemAtLabel: o.problemAt ? FMT.format(o.problemAt) : null,
+      problemNote: o.problemNote ?? null,
+    },
+    buyer,
+    address,
+    payment,
+    paymentAttempts,
+    refund,
+    affiliate,
+    sender,
+    financial: financialBreakdown,
+  };
 }
