@@ -4411,8 +4411,12 @@
       {
         "module": "support.ts",
         "exports": [
+          "SELLER_VISIBLE",
           "getMyTickets",
-          "getTicket"
+          "getTicket",
+          "ticketDetail",
+          "ticketRows",
+          "unreadTicketCount"
         ]
       },
       {
@@ -4823,6 +4827,7 @@
         "exports": [
           "closeTicket",
           "createTicket",
+          "markTicketSeen",
           "replyTicket"
         ]
       },
@@ -4892,6 +4897,7 @@
         "exports": [
           "addStoreUser",
           "approveStore",
+          "assignTicket",
           "compStore",
           "createManualInvoice",
           "createSignupCode",
@@ -4902,6 +4908,7 @@
           "liftSuspension",
           "markPayoutPaid",
           "markRefundPaid",
+          "markTicketSeenAdmin",
           "processPayout",
           "processRefund",
           "reconcileMengantarBooking",
@@ -4931,6 +4938,7 @@
           "setStoreUserRole",
           "setSubscriptionPpn",
           "setTicketStatus",
+          "setTicketTriage",
           "suspendStore",
           "syncPaymentChannels",
           "testAutolarisConnection",
@@ -4983,7 +4991,6 @@
           "PAYOUT_POLICY_DEFAULT",
           "getActivity",
           "getActivityLog",
-          "getAllTickets",
           "getConversion",
           "getCourierCostAbsorbed",
           "getCouriers",
@@ -5025,7 +5032,8 @@
           "getStores",
           "getSubscriptionStats",
           "getSystemStatus",
-          "getTicketAdmin"
+          "getTicketAdmin",
+          "getTicketInbox"
         ]
       },
       {
@@ -5191,6 +5199,12 @@
         "exports": [
           "periodBackedBy",
           "subscriptionKpiBucket"
+        ]
+      },
+      {
+        "module": "ticket-assign.ts",
+        "exports": [
+          "mayAssign"
         ]
       },
       {

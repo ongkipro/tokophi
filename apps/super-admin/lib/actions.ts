@@ -4,6 +4,8 @@ import { createSubscriptionInvoice } from "@tokophi/db/subscription-invoice";
 import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { platformGate } from "./platform-auth";
+import { mayAssign } from "./ticket-assign";
+import { MESSAGE_MAX, categoryLabel, isTicketCategory, isTicketPriority, priorityLabel, type TicketCategory, type TicketPriority } from "@tokophi/lib/support";
 import { markPayoutPaidInTxn, type PayoutConflict } from "./payout-transition";
 import { processRefundInTxn, markRefundPaidInTxn, rejectRefundInTxn, type RefundConflict } from "./refund-transition";
 import { GRANT_TTL_SECONDS, grantExpiresAt, grantTokenHash, mintGrantToken } from "@tokophi/lib/impersonation";
@@ -906,32 +908,48 @@ export async function sendPaymentReminder(storeId: string): Promise<{ ok: boolea
 // `support` on purpose, not the default `admin`: `/tiket` is the support rank's own floor
 // (`route-roles.ts`: "pekerjaan inti peran support"), and a screen whose only two actions refuse the
 // one rank it exists for is a dead screen — reply and close both answered "perlu peran admin".
-export async function replyTicketAdmin(ticketId: string, body: string): Promise<{ ok: boolean; error?: string }> {
+//
+// SUPPORT-CENTER (0142): an INTERNAL note is a platform-only message. It does not change the ticket's
+// status or `last_message_at` (the Seller's list would otherwise move and show "diperbarui" for a
+// message they can never read), and every Seller read filters it out.
+export async function replyTicketAdmin(ticketId: string, body: string, opts?: { internal?: boolean }): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate("support");
   if (!gate.ok) return gate;
   const b = body?.trim();
   if (!b) return { ok: false, error: "Pesan kosong." };
+  if (b.length > MESSAGE_MAX) return { ok: false, error: `Pesan maksimal ${MESSAGE_MAX} karakter.` };
+  const internal = opts?.internal === true;
   // support_messages.store_id is denormalized (migration 0035) so RLS can key on it —
   // the platform runs on the owner connection (RLS bypassed) but must still fill it.
   const [t] = await db.select({ storeId: schema.supportTickets.storeId }).from(schema.supportTickets).where(eq(schema.supportTickets.id, ticketId)).limit(1);
   if (!t) return { ok: false, error: "Tiket tidak ditemukan." };
-  await db.insert(schema.supportMessages).values({ ticketId, storeId: t.storeId, sender: "platform", body: b });
-  await db.update(schema.supportTickets).set({ status: "answered", lastMessageAt: new Date() }).where(eq(schema.supportTickets.id, ticketId));
+  const now = new Date();
+  await db.insert(schema.supportMessages).values({ ticketId, storeId: t.storeId, sender: "platform", body: b, internal, authorAdminId: gate.admin.adminId });
+  if (internal) {
+    await db.update(schema.supportTickets).set({ platformSeenAt: now }).where(eq(schema.supportTickets.id, ticketId));
+  } else {
+    // A reply also takes an unowned ticket: whoever answers it is now handling it.
+    await db
+      .update(schema.supportTickets)
+      .set({ status: "answered", closedAt: null, lastMessageAt: now, platformSeenAt: now, assigneeId: sql`coalesce(${schema.supportTickets.assigneeId}, ${gate.admin.adminId}::uuid)` })
+      .where(eq(schema.supportTickets.id, ticketId));
+  }
   // O-02: who answered a merchant, on the merchant's own history. The body is NOT copied into the
   // audit line (it is in `support_messages`); the line says that a reply happened and by whom.
-  await logStore(gate.admin, t.storeId, `Tiket bantuan dibalas (${b.length} karakter)`);
+  await logStore(gate.admin, t.storeId, internal ? `Catatan internal tiket ditambahkan (${b.length} karakter)` : `Tiket bantuan dibalas (${b.length} karakter)`);
   revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
   return { ok: true };
 }
 export async function setTicketStatus(ticketId: string, status: "open" | "answered" | "closed"): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate("support");
   if (!gate.ok) return gate;
+  if (status !== "open" && status !== "answered" && status !== "closed") return { ok: false, error: "Status tidak dikenal." };
   // Report what the UPDATE matched. A ticket id that no longer exists wrote nothing and still
   // answered `ok`, which the screen renders as "Tiket ditutup." The caller already reads `refused()`;
   // it was only ever handed a success.
   const rows = await db
     .update(schema.supportTickets)
-    .set({ status })
+    .set({ status, closedAt: status === "closed" ? new Date() : null })
     .where(eq(schema.supportTickets.id, ticketId))
     .returning({ id: schema.supportTickets.id, storeId: schema.supportTickets.storeId, subject: schema.supportTickets.subject });
   if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
@@ -939,6 +957,65 @@ export async function setTicketStatus(ticketId: string, status: "open" | "answer
   await logStore(gate.admin, rows[0].storeId, `Tiket “${rows[0].subject}” ${TICKET_STATUS[status]}`);
   revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
   return { ok: true };
+}
+
+/** Platform triage: priority and/or category. The Seller picked the category; an operator may correct it. */
+export async function setTicketTriage(ticketId: string, patch: { priority?: string; category?: string }): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate("support");
+  if (!gate.ok) return gate;
+  const set: { priority?: TicketPriority; category?: TicketCategory } = {};
+  if (patch.priority !== undefined) { if (!isTicketPriority(patch.priority)) return { ok: false, error: "Prioritas tidak dikenal." }; set.priority = patch.priority; }
+  if (patch.category !== undefined) { if (!isTicketCategory(patch.category)) return { ok: false, error: "Kategori tidak dikenal." }; set.category = patch.category; }
+  if (!set.priority && !set.category) return { ok: false, error: "Tidak ada yang diubah." };
+  const rows = await db
+    .update(schema.supportTickets)
+    .set(set)
+    .where(eq(schema.supportTickets.id, ticketId))
+    .returning({ storeId: schema.supportTickets.storeId, subject: schema.supportTickets.subject, priority: schema.supportTickets.priority, category: schema.supportTickets.category });
+  if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
+  const r = rows[0];
+  const what = [set.priority && `prioritas ${priorityLabel(r.priority)}`, set.category && `kategori ${categoryLabel(r.category)}`].filter(Boolean).join(", ");
+  await logStore(gate.admin, r.storeId, `Tiket “${r.subject}”: ${what}`);
+  revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
+  return { ok: true };
+}
+
+/**
+ * Who handles the ticket. `support` may take it or let go of it (own name only); handing it to SOMEONE
+ * ELSE is `admin`+ — moving a colleague's queue is a lead's call. `adminId: null` = unassign.
+ */
+export async function assignTicket(ticketId: string, adminId: string | null): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate("support");
+  if (!gate.ok) return gate;
+  const [cur] = await db.select({ assigneeId: schema.supportTickets.assigneeId }).from(schema.supportTickets).where(eq(schema.supportTickets.id, ticketId)).limit(1);
+  if (!cur) return { ok: false, error: "Tiket tidak ditemukan." };
+  if (!mayAssign(gate.admin.role, gate.admin.adminId, cur.assigneeId, adminId)) return { ok: false, error: "Memindahkan tiket milik petugas lain perlu peran admin." };
+  let name: string | null = null;
+  if (adminId !== null) {
+    if (!isUuid(adminId)) return { ok: false, error: "Petugas tidak dikenal." };
+    const [a] = await db.select({ name: schema.platformAdmins.name, email: schema.platformAdmins.email }).from(schema.platformAdmins).where(eq(schema.platformAdmins.id, adminId)).limit(1);
+    if (!a) return { ok: false, error: "Petugas tidak dikenal." };
+    name = a.name ?? a.email;
+  }
+  const rows = await db
+    .update(schema.supportTickets)
+    .set({ assigneeId: adminId })
+    .where(eq(schema.supportTickets.id, ticketId))
+    .returning({ storeId: schema.supportTickets.storeId, subject: schema.supportTickets.subject });
+  if (!rows.length) return { ok: false, error: "Tiket tidak ditemukan." };
+  await logStore(gate.admin, rows[0].storeId, `Tiket “${rows[0].subject}” ${name ? `ditugaskan ke ${name}` : "dilepas dari petugas"}`);
+  revalidatePath("/tiket"); revalidatePath(`/tiket/${ticketId}`);
+  return { ok: true };
+}
+
+/** An operator opened the thread: the platform side is read up to now. Changes only the unread flag,
+ *  so it is not audit-logged (a line per page view would bury the real actions). */
+export async function markTicketSeenAdmin(ticketId: string): Promise<{ ok: boolean }> {
+  const gate = await platformGate("support");
+  if (!gate.ok || !isUuid(ticketId)) return { ok: false };
+  const rows = await db.update(schema.supportTickets).set({ platformSeenAt: new Date() }).where(eq(schema.supportTickets.id, ticketId)).returning({ id: schema.supportTickets.id });
+  if (rows.length) revalidatePath("/tiket");
+  return { ok: rows.length > 0 };
 }
 
 // ============================================================================

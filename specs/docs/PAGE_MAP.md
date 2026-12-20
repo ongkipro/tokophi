@@ -372,7 +372,7 @@
 | `search.ts` | `getSearchIndex` `loadSearchIndex` `phoneKeywords` |
 | `segments.ts` | `getSegments` |
 | `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` |
-| `support.ts` | `getMyTickets` `getTicket` |
+| `support.ts` | `SELLER_VISIBLE` `getMyTickets` `getTicket` `ticketDetail` `ticketRows` `unreadTicketCount` |
 | `theme.ts` | `TEMPLATE_TYPES` `TEMPLATE_TYPE_LABELS` `getBrandColor` `getCollectionAssignments` `getPlatformDefaultSections` `getProductAssignments` `getProductGalleryLayout` `getStoreTheme` `getTemplate` `listTemplates` |
 | `topbar.ts` | `getTopbarData` |
 | `tracking.ts` | `emptyEngineSummary` `emptyTrackingConfig` `emptyTrackingHealth` `engineSummaryIn` `getEngineSummary` `getTrackingConfig` `getTrackingHealth` `getTrackingStatus` |
@@ -422,7 +422,7 @@
 | `shipping.ts` | `cancelShipment` `createShipment` `getCodEnabled` `getFreeShip` `getPlatformServices` `getSenderAddress` `getShippingRates` `getStoreCodCouriers` `getStoreServices` `kelurahanOptions` `saveSenderAddress` `saveStoreCodCouriers` `saveStoreServices` `searchArea` `setCodEnabled` `setFreeShip` `trackShipment` |
 | `store-profile.ts` | `getStoreProfile` `removeStoreFavicon` `removeStoreLogo` `saveStoreFavicon` `saveStoreLogo` `saveStoreProfile` |
 | `store.ts` | `switchStore` |
-| `support.ts` | `closeTicket` `createTicket` `replyTicket` |
+| `support.ts` | `closeTicket` `createTicket` `markTicketSeen` `replyTicket` |
 | `tax.ts` | `getTaxSettings` `saveTaxSettings` |
 | `taxonomy.ts` | `searchTaxonomy` |
 | `theme.ts` | `assignCollectionTemplate` `assignProductTemplate` `assignTemplateBulk` `createTemplate` `deleteTemplate` `renameTemplate` `saveBrandColor` `saveProductCardAspect` `saveProductGalleryAspect` `saveProductGalleryLayout` `saveStoreTheme` `saveTemplate` `setDefaultTemplate` |
@@ -434,13 +434,13 @@
 
 | module | exports |
 |---|---|
-| `actions.ts` | `addStoreUser` `approveStore` `compStore` `createManualInvoice` `createSignupCode` `createStore` `extendTrial` `impersonateStore` `invitePlatformAdmin` `liftSuspension` `markPayoutPaid` `markRefundPaid` `processPayout` `processRefund` `reconcileMengantarBooking` `rejectPayout` `rejectRefund` `removeStoreUser` `replyTicketAdmin` `resetOwnerPassword` `resetPlatformAdminPassword` `resetStoreUserPassword` `retryStoreMengantar` `rotateStoreMengantar` `saveCouriers` `saveGateways` `saveMengantarPartner` `saveMengantarProductionOrigin` `saveMengantarShareRule` `saveMengantarWebhookSecret` `savePaymentChannels` `savePayoutPolicy` `savePlatformCod` `saveProviderCredentials` `sendPaymentReminder` `setInvoiceStatus` `setSignupCodeActive` `setStoreComped` `setStoreUserRole` `setSubscriptionPpn` `setTicketStatus` `suspendStore` `syncPaymentChannels` `testAutolarisConnection` `testProviderKey` |
+| `actions.ts` | `addStoreUser` `approveStore` `assignTicket` `compStore` `createManualInvoice` `createSignupCode` `createStore` `extendTrial` `impersonateStore` `invitePlatformAdmin` `liftSuspension` `markPayoutPaid` `markRefundPaid` `markTicketSeenAdmin` `processPayout` `processRefund` `reconcileMengantarBooking` `rejectPayout` `rejectRefund` `removeStoreUser` `replyTicketAdmin` `resetOwnerPassword` `resetPlatformAdminPassword` `resetStoreUserPassword` `retryStoreMengantar` `rotateStoreMengantar` `saveCouriers` `saveGateways` `saveMengantarPartner` `saveMengantarProductionOrigin` `saveMengantarShareRule` `saveMengantarWebhookSecret` `savePaymentChannels` `savePayoutPolicy` `savePlatformCod` `saveProviderCredentials` `sendPaymentReminder` `setInvoiceStatus` `setSignupCodeActive` `setStoreComped` `setStoreUserRole` `setSubscriptionPpn` `setTicketStatus` `setTicketTriage` `suspendStore` `syncPaymentChannels` `testAutolarisConnection` `testProviderKey` |
 | `activity-log.ts` | `ACTIVITY_KINDS` `ACTIVITY_KIND_LABEL` `LOG_PAGE_SIZE` `logHref` `logPages` `parseLogQuery` |
 | `affiliate-accounts.ts` | `AFFILIATE_LIST_LIMIT` `listAffiliateAccounts` `resetAffiliatePassword` `setAffiliateDisabled` |
 | `backup-health.ts` | `getBackupHealth` |
 | `backup-verdict.ts` | `BACKUP_STALE_MINUTES` `backupVerdict` |
 | `comp-invoice.ts` | `buildCompInvoice` |
-| `data.ts` | `MOVEMENTS_PER_PAGE` `PAYOUT_POLICY_DEFAULT` `getActivity` `getActivityLog` `getAllTickets` `getConversion` `getCourierCostAbsorbed` `getCouriers` `getFinanceStats` `getGmvByCity` `getInvoices` `getOpenTicketCount` `getPaymentChannels` `getPaymentGateways` `getPayoutPolicy` `getPayoutSummary` `getPayouts` `getPendingApprovals` `getPlatform` `getPlatformAdmins` `getPlatformCod` `getPlatformFinance` `getPlatformFloat` `getProviderStatus` `getRefundSummary` `getRefunds` `getRevenueSeries` `getRiskQueue` `getServerMetrics` `getStatusDistribution` `getStoreActivity` `getStoreBalance` `getStoreBilling` `getStoreBillingIfUncomped` `getStoreById` `getStoreComp` `getStoreInvoices` `getStoreMoneySignals` `getStoreMovements` `getStoreMrr` `getStoreOptions` `getStorePayouts` `getStoreUsers` `getStores` `getSubscriptionStats` `getSystemStatus` `getTicketAdmin` |
+| `data.ts` | `MOVEMENTS_PER_PAGE` `PAYOUT_POLICY_DEFAULT` `getActivity` `getActivityLog` `getConversion` `getCourierCostAbsorbed` `getCouriers` `getFinanceStats` `getGmvByCity` `getInvoices` `getOpenTicketCount` `getPaymentChannels` `getPaymentGateways` `getPayoutPolicy` `getPayoutSummary` `getPayouts` `getPendingApprovals` `getPlatform` `getPlatformAdmins` `getPlatformCod` `getPlatformFinance` `getPlatformFloat` `getProviderStatus` `getRefundSummary` `getRefunds` `getRevenueSeries` `getRiskQueue` `getServerMetrics` `getStatusDistribution` `getStoreActivity` `getStoreBalance` `getStoreBilling` `getStoreBillingIfUncomped` `getStoreById` `getStoreComp` `getStoreInvoices` `getStoreMoneySignals` `getStoreMovements` `getStoreMrr` `getStoreOptions` `getStorePayouts` `getStoreUsers` `getStores` `getSubscriptionStats` `getSystemStatus` `getTicketAdmin` `getTicketInbox` |
 | `health-types.ts` | `VERDICT_RANK` `checkToneClass` `verdictMeta` |
 | `health.ts` | `getHealthMap` `getStoreHealth` `healthFromSignals` |
 | `list-page.ts` | `UPDATE_LOG_PAGE_SIZE` `filterChanged` `pageSlice` |
@@ -460,6 +460,7 @@
 | `shipping-data.ts` | `listSignupCodes` |
 | `store-shipping-provider.ts` | `PROVIDER_LABEL` `SHIPPING_PROVIDER_MIN_RANK` `SIGNUP_CODE_DISCOUNT_MAX_IDR` `SIGNUP_CODE_NOTE_MAX` `createSignupCodeWith` `isShippingProvider` `parseSignupCodeDiscount` `setSignupCodeActiveWith` |
 | `subscription-kpi.ts` | `periodBackedBy` `subscriptionKpiBucket` |
+| `ticket-assign.ts` | `mayAssign` |
 | `tracking-health.ts` | `TRACKING_CHANNEL_LABEL` `TRACKING_VERDICT_LABEL` `sortTrackingHealth` `trackingVerdict` |
 | `two-factor-policy.ts` | `TWO_FACTOR_REQUIRED_ROLES` `mustEnrolTwoFactor` |
 | `types.ts` | — |

@@ -16,10 +16,8 @@ const CHROME = join(APP, "platform-shell.tsx");
 const PAGE_BOX = /className\s*=\s*"mx-auto\s+max-w-/;
 
 // Named exceptions, each with its reason.
-const ALLOWED = new Set([
-  // A support ticket thread: a reading column, like a chat. Not a sidebar page.
-  "tiket/[id]/thread-client.tsx",
-]);
+// (The ticket thread used to be one: since SUPPORT-CENTER it is a full-width grid with a triage panel.)
+const ALLOWED = new Set<string>([]);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

@@ -354,6 +354,7 @@ export async function requestDomainChange(id: string, note: string): Promise<Res
   const res = await createTicket(
     `Permintaan ubah domain: ${host}`,
     `Toko meminta perubahan/penghapusan domain terverifikasi \`${host}\`.\n\nAlasan: ${reason || "(tidak diisi)"}`,
+    "teknis",
   );
   if (!res.ok) return { ok: false, error: res.error ?? "Gagal membuat tiket." };
 

@@ -1115,30 +1115,131 @@ export async function getStoreActivity(storeId: string): Promise<PActivity[]> {
 }
 
 // ---- support tickets (platform view: all stores) ----
-export type PTicket = { id: string; subject: string; status: string; storeName: string; lastMessageAt: Date; minutesAgo: number };
-export async function getAllTickets(): Promise<PTicket[]> {
+//
+// ONE inbox over every store (SUPPORT-CENTER, 0142). Cross-tenant on purpose: super-admin runs on the
+// owner connection. Filters arrive from the URL and go into the SQL `where`, so a filtered tab is a
+// thing an operator can bookmark and hand over.
+//
+// Unread for the PLATFORM = a merchant message after `platform_seen_at`. Internal notes are written by
+// the platform, so they never make a ticket unread here either. Outer columns spelled `support_tickets.…`:
+// Drizzle may render an interpolated column unqualified, which inside the subquery binds to `m.*`.
+const PLATFORM_UNREAD = sql<boolean>`exists (
+  select 1 from support_messages m
+   where m.ticket_id = support_tickets.id
+     and m.sender = 'merchant'
+     and m.created_at > coalesce(support_tickets.platform_seen_at, '-infinity'::timestamptz)
+)`;
+
+export type TicketStatusKey = "open" | "answered" | "closed";
+export type TicketFilters = {
+  status?: TicketStatusKey;
+  q?: string;
+  category?: string;
+  priority?: string;
+  /** "saya" (the viewing operator) · "kosong" (unassigned) · an operator id */
+  assignee?: string;
+  /** WIB days the ticket was OPENED, both ends inclusive */
+  from?: string;
+  to?: string;
+};
+export type PTicket = {
+  id: string; subject: string; status: string; category: string; priority: string;
+  storeId: string; storeName: string; assigneeId: string | null; assigneeName: string | null;
+  unread: boolean; lastMessageAt: Date; createdAt: Date; minutesAgo: number;
+};
+export type TicketInbox = { rows: PTicket[]; counts: Record<TicketStatusKey | "semua", number>; capped: boolean };
+
+const INBOX_LIMIT = 300;
+
+export async function getTicketInbox(f: TicketFilters, viewerId: string): Promise<TicketInbox> {
+  const t = schema.supportTickets;
+  const opened = sql`(${t.createdAt} at time zone 'Asia/Jakarta')::date`;
+  const where: SQL[] = [];
+  if (f.q) where.push(sql`(${t.subject} ilike ${likeContains(f.q)} or ${schema.stores.name} ilike ${likeContains(f.q)} or ${schema.stores.slug} ilike ${likeContains(f.q)})`);
+  if (f.category) where.push(eq(t.category, f.category));
+  if (f.priority) where.push(eq(t.priority, f.priority));
+  if (f.assignee === "saya") where.push(eq(t.assigneeId, viewerId));
+  else if (f.assignee === "kosong") where.push(sql`${t.assigneeId} is null`);
+  else if (f.assignee) where.push(eq(t.assigneeId, f.assignee));
+  if (f.from) where.push(sql`${opened} >= ${f.from}::date`);
+  if (f.to) where.push(sql`${opened} <= ${f.to}::date`);
+  const base = where.length ? and(...where) : undefined;
+
+  // Tab counts honour every filter except the status itself — they answer "how many in each tab".
+  const countRows = await db
+    .select({ status: t.status, n: sql<number>`count(*)::int` })
+    .from(t)
+    .innerJoin(schema.stores, eq(schema.stores.id, t.storeId))
+    .where(base)
+    .groupBy(t.status);
+  const counts = { semua: 0, open: 0, answered: 0, closed: 0 } as TicketInbox["counts"];
+  for (const r of countRows) { counts[r.status as TicketStatusKey] = Number(r.n); counts.semua += Number(r.n); }
+
   const rows = await db
-    .select({ id: schema.supportTickets.id, subject: schema.supportTickets.subject, status: schema.supportTickets.status, storeName: schema.stores.name, lastMessageAt: schema.supportTickets.lastMessageAt })
-    .from(schema.supportTickets)
-    .innerJoin(schema.stores, eq(schema.stores.id, schema.supportTickets.storeId))
-    .orderBy(desc(schema.supportTickets.lastMessageAt));
-  return rows.map((r) => ({ ...r, minutesAgo: minutesBetween(r.lastMessageAt) }));
+    .select({
+      id: t.id, subject: t.subject, status: t.status, category: t.category, priority: t.priority,
+      storeId: t.storeId, storeName: schema.stores.name, assigneeId: t.assigneeId, assigneeName: sql<string | null>`coalesce(${schema.platformAdmins.name}, ${schema.platformAdmins.email})`,
+      unread: PLATFORM_UNREAD, lastMessageAt: t.lastMessageAt, createdAt: t.createdAt,
+    })
+    .from(t)
+    .innerJoin(schema.stores, eq(schema.stores.id, t.storeId))
+    .leftJoin(schema.platformAdmins, eq(schema.platformAdmins.id, t.assigneeId))
+    .where(f.status ? and(base, eq(t.status, f.status)) : base)
+    // Unread first, then the most urgent, then the newest activity.
+    .orderBy(desc(PLATFORM_UNREAD), sql`case ${t.priority} when 'mendesak' then 0 when 'tinggi' then 1 when 'normal' then 2 else 3 end`, desc(t.lastMessageAt))
+    .limit(INBOX_LIMIT + 1);
+  return {
+    rows: rows.slice(0, INBOX_LIMIT).map((r) => ({ ...r, unread: Boolean(r.unread), minutesAgo: minutesBetween(r.lastMessageAt) })),
+    counts,
+    capped: rows.length > INBOX_LIMIT,
+  };
 }
 
-export type PTicketDetail = { id: string; subject: string; status: string; storeName: string; storeId: string; messages: { id: string; sender: string; body: string; createdAt: Date }[] };
+export type PTicketMessage = { id: string; sender: string; body: string; internal: boolean; authorName: string | null; createdAt: Date };
+export type PTicketDetail = {
+  id: string; subject: string; status: string; category: string; priority: string;
+  storeId: string; storeName: string; storeSlug: string; assigneeId: string | null;
+  createdAt: Date; closedAt: Date | null;
+  billing: BillingState | null;
+  /** Other tickets of the same store that are not closed — context for the reply. */
+  otherOpen: { id: string; subject: string; status: string }[];
+  messages: PTicketMessage[];
+};
 export async function getTicketAdmin(id: string): Promise<PTicketDetail | null> {
-  const [t] = await db
-    .select({ id: schema.supportTickets.id, subject: schema.supportTickets.subject, status: schema.supportTickets.status, storeId: schema.supportTickets.storeId, storeName: schema.stores.name })
-    .from(schema.supportTickets)
-    .innerJoin(schema.stores, eq(schema.stores.id, schema.supportTickets.storeId))
-    .where(eq(schema.supportTickets.id, id))
+  const t = schema.supportTickets;
+  const [row] = await db
+    .select({
+      id: t.id, subject: t.subject, status: t.status, category: t.category, priority: t.priority,
+      storeId: t.storeId, storeName: schema.stores.name, storeSlug: schema.stores.slug, assigneeId: t.assigneeId,
+      createdAt: t.createdAt, closedAt: t.closedAt,
+    })
+    .from(t)
+    .innerJoin(schema.stores, eq(schema.stores.id, t.storeId))
+    .where(eq(t.id, id))
     .limit(1);
-  if (!t) return null;
-  const messages = await db
-    .select({ id: schema.supportMessages.id, sender: schema.supportMessages.sender, body: schema.supportMessages.body, createdAt: schema.supportMessages.createdAt })
-    .from(schema.supportMessages).where(eq(schema.supportMessages.ticketId, id)).orderBy(asc(schema.supportMessages.createdAt));
-  return { id: t.id, subject: t.subject, status: t.status, storeName: t.storeName, storeId: t.storeId, messages };
+  if (!row) return null;
+  const [messages, billing, otherOpen] = await Promise.all([
+    db
+      .select({
+        id: schema.supportMessages.id, sender: schema.supportMessages.sender, body: schema.supportMessages.body,
+        internal: schema.supportMessages.internal, createdAt: schema.supportMessages.createdAt,
+        authorName: sql<string | null>`coalesce(${schema.platformAdmins.name}, ${schema.platformAdmins.email})`,
+      })
+      .from(schema.supportMessages)
+      .leftJoin(schema.platformAdmins, eq(schema.platformAdmins.id, schema.supportMessages.authorAdminId))
+      .where(eq(schema.supportMessages.ticketId, id))
+      .orderBy(asc(schema.supportMessages.createdAt)),
+    getStoreBilling(row.storeId),
+    db
+      .select({ id: t.id, subject: t.subject, status: t.status })
+      .from(t)
+      .where(and(eq(t.storeId, row.storeId), sql`${t.id} <> ${id}`, sql`${t.status} <> 'closed'`))
+      .orderBy(desc(t.lastMessageAt))
+      .limit(5),
+  ]);
+  return { ...row, billing, otherOpen, messages };
 }
+/** Tickets waiting on the platform: not closed and the merchant spoke last (status `open`). */
 export async function getOpenTicketCount(): Promise<number> {
   const [row] = await db.select({ c: sql<number>`count(*)` }).from(schema.supportTickets).where(eq(schema.supportTickets.status, "open"));
   return Number(row?.c ?? 0);
