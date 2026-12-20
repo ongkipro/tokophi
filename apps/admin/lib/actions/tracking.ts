@@ -7,7 +7,7 @@ import { withTenant } from "@/lib/tenant";
 import { decryptSecret, encryptSecret, encryptionAvailable, secretScope } from "@/lib/crypto";
 import { probeGa4, probeMeta, probeTiktok } from "@/lib/capi";
 import { rateLimit } from "@tokophi/lib/cache";
-import { normalizeGtmId } from "@/lib/gtm";
+import { isGa4Id, normalizeGtmId } from "@/lib/gtm";
 
 export type TrackingChannelKey = "meta" | "google" | "tiktok";
 
@@ -54,6 +54,11 @@ export async function setTrackingChannel(input: TrackingInput): Promise<{ ok: bo
   }
   if (adsSendTo && input.channel !== "google") {
     return { ok: false, error: "Tujuan konversi Google Ads hanya untuk saluran Google." };
+  }
+  // Measurement Protocol is GA4's: with an Ads-only `AW-` tag it would report every conversion
+  // delivered while GA4 records nothing (see `isGa4Id`).
+  if (input.channel === "google" && input.capiEnabled && !isGa4Id(pixelId)) {
+    return { ok: false, error: "Measurement Protocol butuh Measurement ID GA4 (G-…). Isi dulu, atau matikan pelacakan server." };
   }
 
   // CAPI: only when a token exists (either stored or being set now). Encrypt a newly supplied token;

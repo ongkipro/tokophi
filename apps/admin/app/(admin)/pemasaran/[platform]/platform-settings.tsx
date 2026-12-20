@@ -19,7 +19,7 @@ import { useStoreHref } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import type { TrackingChannelKey, TrackingConfig, TrackingHealth } from "@/lib/data/tracking";
 import { setTrackingChannel, setGoogleTagManager, retryTrackingDeliveries, testTrackingConnection, clearTrackingToken } from "@/lib/actions/tracking";
-import { normalizeGtmId } from "@/lib/gtm";
+import { isGa4Id, normalizeGtmId } from "@/lib/gtm";
 import { PLATFORM_PAGES } from "../platforms";
 
 // ONE platform's settings, in the order a Seller sets them up: the id from the ad platform, then
@@ -127,6 +127,8 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
     return () => clearTimeout(t);
   }, [confirmClear]);
 
+  // Google's server path is GA4 Measurement Protocol — no GA4 id (Ads alone), no server path.
+  const serverOk = !isGoogle || isGa4Id(pixelId);
   const live = cfg.enabled && !!cfg.pixelId;
   const serverLive = live && cfg.capiEnabled && cfg.capiConfigured;
 
@@ -139,10 +141,11 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
         channel: platform,
         enabled: enabled && !!id,
         pixelId: id,
-        capiEnabled,
+        capiEnabled: capiEnabled && serverOk,
         testEventCode: page.testCode ? testCode : "",
         adsSendTo: isGoogle ? adsSendTo : undefined,
-        capiToken: capiToken.trim() ? capiToken.trim() : undefined,
+        // A secret typed before the id was changed to an Ads-only `AW-` one is not sent with it.
+        capiToken: serverOk && capiToken.trim() ? capiToken.trim() : undefined,
       });
       if (r.ok) { toast.success(`${page.title} disimpan.`); setCapiToken(""); router.refresh(); }
       else toast.error(r.error ?? "Gagal menyimpan.");
@@ -249,7 +252,7 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
                 )}
               </div>
               {canScript && (
-                <Button variant="outline" onClick={saveGtm} disabled={savingGtm || gtm.toUpperCase() === cfg.gtmContainerId}>
+                <Button variant="outline" className="max-md:min-h-11" onClick={saveGtm} disabled={savingGtm || gtm.toUpperCase() === cfg.gtmContainerId}>
                   {savingGtm ? "Menyimpan…" : gtm || !cfg.gtmContainerId ? "Simpan container" : "Lepas container"}
                 </Button>
               )}
@@ -269,8 +272,14 @@ function SettingsForm({ platform, cfg, health }: { platform: TrackingChannelKey;
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <ToggleRow title={`Kirim lewat ${page.serverName}`} checked={capiEnabled} onCheckedChange={setCapiEnabled} disabled={!canWrite} />
-            {capiEnabled && (
+            <ToggleRow
+              title={`Kirim lewat ${page.serverName}`}
+              description={serverOk ? undefined : "Butuh Measurement ID GA4 (G-…) di atas. Google Ads saja tidak punya jalur server di sini."}
+              checked={capiEnabled && serverOk}
+              onCheckedChange={setCapiEnabled}
+              disabled={!canWrite || !serverOk}
+            />
+            {capiEnabled && serverOk && (
               <div className="space-y-1.5">
                 <Label htmlFor={`${platform}-capi`}>{page.tokenLabel}</Label>
                 <Input
