@@ -3,7 +3,9 @@ import QRCode from "qrcode";
 import { db, schema } from "@tokophi/db";
 import { otpauthURL } from "@tokophi/lib/totp";
 import { beginEnrolment, confirmEnrolment, disableSecondFactor, regenerateRecoveryCodes, secondFactorStatus } from "@tokophi/db/second-factor";
-import { getPlatformSession } from "@/lib/platform-auth";
+import { cookies } from "next/headers";
+import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
+import { getPlatformSession, signPlatformSession, PLATFORM_COOKIE, PLATFORM_MAX_AGE } from "@/lib/platform-auth";
 
 /**
  * An operator's OWN second factor (0139). The rules — sealed secret, replay step, recovery codes,
@@ -36,7 +38,20 @@ export async function enablePlatform2FA(code: string): Promise<{ ok: boolean; re
   const s = await getPlatformSession();
   if (!s) return { ok: false, error: "Sesi berakhir. Masuk lagi lalu ulangi." };
   const r = await confirmEnrolment(db, "platform", s.adminId, code);
-  if (r.ok) await audit(`Operator ${s.email} mengaktifkan autentikasi 2 langkah`);
+  if (r.ok) {
+    // Enrolling ends every session that did not prove the factor (`resolvePlatformSession`) — this
+    // tab included, unless it is handed one that did: the code above just proved it. `iat` is KEPT
+    // from this request's session, so a password reset that landed meanwhile still revokes it.
+    const token = await signPlatformSession({ ...s, mfa: true }, s.iat ? new Date(s.iat * 1000) : undefined);
+    (await cookies()).set(PLATFORM_COOKIE, token, sessionCookieOptions(PLATFORM_MAX_AGE));
+    // The factor is already on: a failed audit write must not cost the operator the cookie above or
+    // the only copy of their recovery codes. Logged loudly instead.
+    try {
+      await audit(`Operator ${s.email} mengaktifkan autentikasi 2 langkah`);
+    } catch (e) {
+      console.error("[security] 2FA enrolment audit write failed", (e as { code?: unknown })?.code ?? "unknown");
+    }
+  }
   return r;
 }
 

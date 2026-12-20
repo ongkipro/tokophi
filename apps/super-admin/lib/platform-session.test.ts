@@ -17,13 +17,23 @@ import { clearsRank } from "./platform-rank";
 
 const CLAIMS = { adminId: "a-1", email: "op@tokophi.id", name: "Op", role: "owner" };
 const NOW_SEC = Math.floor(Date.parse("2026-08-03T10:00:00Z") / 1000);
-const row = (over: Partial<{ role: string; passwordChangedAt: Date | null }> = {}) => ({
+const row = (over: Partial<{ role: string; passwordChangedAt: Date | null; totpEnabled: boolean }> = {}) => ({
   role: "owner",
   passwordChangedAt: null,
   ...over,
 });
 
 describe("resolvePlatformSession", () => {
+  it("ends a session that did not prove the 2FA its account now has (review 2026-12-20)", () => {
+    // Opened with the password while enrolment was pending; the real owner then enrolled elsewhere.
+    expect(resolvePlatformSession(CLAIMS, NOW_SEC, row({ totpEnabled: true }))).toBeNull();
+    const s = resolvePlatformSession({ ...CLAIMS, mfa: true }, NOW_SEC, row({ totpEnabled: true }));
+    expect(s?.twoFactor).toBe(true);
+    expect(s?.mfa).toBe(true);
+    expect(s?.iat).toBe(NOW_SEC); // kept, so a re-issued session is still revoked by a later rotation
+    expect(resolvePlatformSession(CLAIMS, NOW_SEC, row({ totpEnabled: false }))?.twoFactor).toBe(false);
+  });
+
   it("takes RANK from the row, never from the token — THE DEFECT", () => {
     // The cookie still says `owner`; the operator was demoted to `support` an hour ago. If the token
     // wins, `requirePlatformAdmin("owner")` lets them mint another operator for the next seven days.

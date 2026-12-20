@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 // RFC 6238 TOTP (SHA1, 6 digits, 30s) + RFC 4648 base32 — no external dependency. Server-only.
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -62,10 +62,14 @@ export function matchTotpStep(secret: string, token: string, nowMs = Date.now())
   const t = token.replace(/\s/g, "");
   if (!/^\d{6}$/.test(t)) return null;
   const now = Math.floor(nowMs / 30000);
+  const given = Buffer.from(t);
+  // Every step of the window is computed and compared in constant time, so neither the comparison
+  // nor the loop's early exit tells a caller which position (if any) matched.
+  let hit: number | null = null;
   for (let i = -1; i <= 1; i++) {
-    if (totpAt(secret, (now + i) * 30000) === t) return now + i;
+    if (timingSafeEqual(Buffer.from(totpAt(secret, (now + i) * 30000)), given) && hit === null) hit = now + i;
   }
-  return null;
+  return hit;
 }
 
 // Verify a 6-digit token with a ±1 step (30s) window for clock drift. Stateless: it does NOT refuse a

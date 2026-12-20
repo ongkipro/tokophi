@@ -2413,7 +2413,8 @@
             "apps/admin/lib/uuid-guard.test.ts",
             "apps/super-admin/lib/add-store-user.test.ts",
             "apps/super-admin/lib/o19-o20-guards.test.ts",
-            "apps/super-admin/lib/route-roles.test.ts"
+            "apps/super-admin/lib/route-roles.test.ts",
+            "test/password-form-post.test.ts"
           ],
           "whatItIs": "'Toko' — all stores by lifecycle segment (trial / first invoice / regular / VIP) + review queue."
         },

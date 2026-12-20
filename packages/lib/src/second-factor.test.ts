@@ -4,6 +4,7 @@ import {
   generateRecoveryCodes,
   hashRecoveryCode,
   isSealed,
+  sessionHoldsSecondFactor,
   looksLikeTotp,
   normaliseRecoveryCode,
   openTotpSecret,
@@ -46,11 +47,26 @@ describe("sealed TOTP secret", () => {
     expect(openTotpSecret(sealed, totpScope("seller", "u2"))).toBeNull();
     expect(openTotpSecret(sealed, totpScope("platform", "u1"))).toBeNull();
   });
-  it("still reads a legacy plaintext base32 secret, and nothing else", () => {
+  it("refuses a plaintext base32 secret: only a sealed one opens (review 2026-12-20)", () => {
     const legacy = generateTotpSecret();
-    expect(openTotpSecret(legacy, totpScope("seller", "any"))).toBe(legacy);
+    expect(openTotpSecret(legacy, totpScope("seller", "any"))).toBeNull();
     expect(openTotpSecret("not a secret!", totpScope("seller", "any"))).toBeNull();
     expect(openTotpSecret(null, totpScope("seller", "any"))).toBeNull();
+  });
+});
+
+describe("sessionHoldsSecondFactor", () => {
+  it("an account without 2FA needs no proof in the session", () => {
+    expect(sessionHoldsSecondFactor({}, false)).toBe(true);
+    expect(sessionHoldsSecondFactor({}, null)).toBe(true);
+  });
+  it("an account WITH 2FA refuses a session minted without it — the review finding", () => {
+    expect(sessionHoldsSecondFactor({}, true)).toBe(false);
+    expect(sessionHoldsSecondFactor({ mfa: "true" }, true)).toBe(false);
+    expect(sessionHoldsSecondFactor({ mfa: true }, true)).toBe(true);
+  });
+  it("an impersonated Seller session stands on its operator grant", () => {
+    expect(sessionHoldsSecondFactor({ imp: { grantId: "g" } }, true)).toBe(true);
   });
 });
 

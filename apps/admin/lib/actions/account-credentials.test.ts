@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres, { type Sql } from "postgres";
 import { hashPassword, tempPassword } from "@tokophi/lib/password";
+import { openTotpSecret, sealTotpSecret, totpScope } from "@tokophi/lib/second-factor";
 
 /**
  * A SESSION ALONE MUST NOT REWRITE THE LOGIN CREDENTIALS (review 2026-10-29), against real Postgres.
@@ -86,14 +87,19 @@ async function user(opts: { withPassword?: boolean; totp?: boolean } = {}) {
   password = tempPassword();
   const email = `cred-${run}-${made.length}@example.test`;
   const [u] = await client<{ id: string }[]>`
-    insert into users (email, name, password_hash, totp_secret, totp_enabled)
-    values (${email}, 'Cred', ${opts.withPassword === false ? null : hashPassword(password)},
-            ${opts.totp ? "JBSWY3DPEHPK3PXP" : null}, ${opts.totp ?? false})
+    insert into users (email, name, password_hash, totp_enabled)
+    values (${email}, 'Cred', ${opts.withPassword === false ? null : hashPassword(password)}, ${opts.totp ?? false})
     returning id`;
+  // Sealed for THIS row — a plaintext secret no longer opens (review 2026-12-20).
+  if (opts.totp) await client`update users set totp_secret = ${seal(u.id, SECRET_A)} where id = ${u.id}`;
   made.push(u.id);
   h.userId = u.id;
   return { id: u.id, email };
 }
+const SECRET_A = "JBSWY3DPEHPK3PXP";
+const SECRET_B = "KRSXG5CTMVRXEZLU";
+const seal = (id: string, secret: string) => sealTotpSecret(secret, totpScope("seller", id));
+const opened = (id: string, stored: string | null) => openTotpSecret(stored, totpScope("seller", id));
 const row = async (id: string) =>
   (await client<{ email: string; name: string; totp_secret: string | null; totp_enabled: boolean }[]>`
     select email, name, totp_secret, totp_enabled from users where id = ${id}`)[0];
@@ -170,7 +176,21 @@ suite("setup2FA — never switches an ACTIVE 2FA off", () => {
     const u = await user({ totp: true });
     const r = await setup2FA();
     expect(r.ok).toBe(false);
-    expect(await row(u.id)).toMatchObject({ totp_secret: "JBSWY3DPEHPK3PXP", totp_enabled: true });
+    const after = await row(u.id);
+    expect(after.totp_enabled).toBe(true);
+    expect(opened(u.id, after.totp_secret)).toBe(SECRET_A);
+  });
+
+  it("refuses every 2FA change under impersonation (review 2026-12-20)", async () => {
+    const u = await user();
+    h.imp = { operatorId: randomUUID() };
+    try {
+      expect((await setup2FA()).ok).toBe(false);
+      expect((await disable2FA("")).ok).toBe(false);
+    } finally {
+      h.imp = undefined;
+    }
+    expect(await row(u.id)).toMatchObject({ totp_secret: null, totp_enabled: false });
   });
 
   it("still enrolls when 2FA is off", async () => {
@@ -191,55 +211,71 @@ suite("setup2FA — never switches an ACTIVE 2FA off", () => {
 suite("2FA enrollment — concurrent setup2FA / enable2FA", () => {
   it("setup2FA cannot switch off a 2FA that a concurrent enable2FA just activated", async () => {
     const u = await user();
-    await client`update users set totp_secret = 'JBSWY3DPEHPK3PXP' where id = ${u.id}`;
+    const sealed = seal(u.id, SECRET_A);
+    await client`update users set totp_secret = ${sealed} where id = ${u.id}`;
     h.beforeUpdate = async () => {
       await client`update users set totp_enabled = true where id = ${u.id}`; // the enable landed first
     };
     const r = await setup2FA();
     expect(r.ok).toBe(false);
     expect(r.secret).toBeUndefined(); // no secret disclosed for a write that did not happen
-    expect(await row(u.id)).toMatchObject({ totp_secret: "JBSWY3DPEHPK3PXP", totp_enabled: true });
+    expect(await row(u.id)).toMatchObject({ totp_secret: sealed, totp_enabled: true });
   });
 
   it("enable2FA does not activate a secret that a concurrent setup2FA swapped in after the code was checked", async () => {
     const u = await user();
-    const verified = "JBSWY3DPEHPK3PXP";
-    await client`update users set totp_secret = ${verified} where id = ${u.id}`;
+    await client`update users set totp_secret = ${seal(u.id, SECRET_A)} where id = ${u.id}`;
     const { totpAt } = await import("@tokophi/lib/totp");
+    const swapped = seal(u.id, SECRET_B);
     h.beforeUpdate = async () => {
-      await client`update users set totp_secret = 'KRSXG5CTMVRXEZLU' where id = ${u.id}`; // re-enrolled
+      await client`update users set totp_secret = ${swapped} where id = ${u.id}`; // re-enrolled
     };
-    const r = await enable2FA(totpAt(verified, Date.now()));
+    const r = await enable2FA(totpAt(SECRET_A, Date.now()));
     expect(r.ok).toBe(false);
-    expect(await row(u.id)).toMatchObject({ totp_secret: "KRSXG5CTMVRXEZLU", totp_enabled: false });
+    expect(await row(u.id)).toMatchObject({ totp_secret: swapped, totp_enabled: false });
   });
 
   it("enable2FA still activates when nothing raced it", async () => {
     const u = await user();
-    const secret = "JBSWY3DPEHPK3PXP";
-    await client`update users set totp_secret = ${secret} where id = ${u.id}`;
+    await client`update users set totp_secret = ${seal(u.id, SECRET_A)} where id = ${u.id}`;
     const { totpAt } = await import("@tokophi/lib/totp");
     // 0139: switching on hands back the ten recovery codes, once.
-    const on = await enable2FA(totpAt(secret, Date.now()));
+    const on = await enable2FA(totpAt(SECRET_A, Date.now()));
     expect(on.ok).toBe(true);
     expect(on.recoveryCodes).toHaveLength(10);
-    expect(await row(u.id)).toMatchObject({ totp_secret: secret, totp_enabled: true });
+    const after = await row(u.id);
+    expect(after.totp_enabled).toBe(true);
+    expect(opened(u.id, after.totp_secret)).toBe(SECRET_A);
   });
 
-  it("a stale no-code disable2FA cannot wipe a 2FA that setup+enable completed after its read", async () => {
-    const u = await user(); // no secret, 2FA off: disable2FA("") skips the code check
-    h.beforeUpdate = async () => {
-      await client`update users set totp_secret = 'JBSWY3DPEHPK3PXP', totp_enabled = true where id = ${u.id}`;
-    };
-    const r = await disable2FA("");
-    expect(r.ok).toBe(false);
-    expect(await row(u.id)).toMatchObject({ totp_secret: "JBSWY3DPEHPK3PXP", totp_enabled: true });
+  it("a no-code disable2FA cannot wipe a 2FA that an enrolment is committing at the same moment", async () => {
+    // Review 2026-12-20: disable now locks the row (FOR UPDATE) before it checks anything, so it
+    // waits for the enrolment and then sees a factor it must be shown a code for.
+    const u = await user(); // no secret, 2FA off: on its own, disable2FA("") has nothing to prove
+    const sealed = seal(u.id, SECRET_A);
+    let locked!: () => void;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (locked = r));
+    const gate = new Promise<void>((r) => (release = r));
+    const enrolling = client.begin(async (sql) => {
+      await sql`select id from users where id = ${u.id} for update`;
+      await sql`update users set totp_secret = ${sealed}, totp_enabled = true where id = ${u.id}`;
+      locked();
+      await gate;
+    });
+    await held;
+    const disabling = disable2FA("");
+    await new Promise((r) => setTimeout(r, 100)); // disable is now waiting on the row lock
+    release();
+    await enrolling;
+    expect((await disabling).ok).toBe(false);
+    expect(await row(u.id)).toMatchObject({ totp_secret: sealed, totp_enabled: true });
   });
 
   it("disable2FA with the right code still switches 2FA off", async () => {
     const u = await user({ totp: true });
     const { totpAt } = await import("@tokophi/lib/totp");
-    expect(await disable2FA(totpAt("JBSWY3DPEHPK3PXP", Date.now()))).toEqual({ ok: true });
+    expect(await disable2FA(totpAt(SECRET_A, Date.now()))).toEqual({ ok: true });
     expect(await row(u.id)).toMatchObject({ totp_secret: null, totp_enabled: false });
   });
 });

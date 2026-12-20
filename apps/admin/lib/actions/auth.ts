@@ -124,6 +124,7 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     role: row.role,
     email: row.email,
     name: row.name ?? "",
+    ...(row.totpEnabled ? { mfa: true as const } : {}),
   });
   // ⚠️ This site also carried its own `60 * 60 * 24 * 7` while `SESSION_MAX_AGE` sat exported two
   // imports up — the drift a hand-written options object always produces, and the reason the flags
@@ -172,18 +173,21 @@ export async function completeSecondFactor(_prev: SecondFactorState, formData: F
   if (failedLoginLocked("seller", row.email)) {
     return { error: "Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit." };
   }
-  // 2FA switched off in the meantime is not a reason to refuse a person who already passed Google;
-  // switched ON is the case this step exists for.
-  if (row.totpEnabled) {
-    const code = String(formData.get("code") ?? "").trim();
-    if (!(await consumeSecondFactor(db, "seller", row.userId, code)).ok) {
-      await noteFailedLogin(row.email, row.storeId);
-      return { error: "Kode 2FA salah atau sudah dipakai." };
-    }
+  // 2FA switched off in the meantime: the token was issued for a challenge that no longer exists, so
+  // it buys nothing — start the Google sign-in again (review 2026-12-20: a session is minted here
+  // ONLY after a code is accepted, never on the token alone).
+  if (!row.totpEnabled) {
+    jar.delete(PENDING_2FA_COOKIE);
+    return { error: "Langkah verifikasi tidak berlaku lagi. Masuk dengan Google lagi." };
+  }
+  const code = String(formData.get("code") ?? "").trim();
+  if (!(await consumeSecondFactor(db, "seller", row.userId, code)).ok) {
+    await noteFailedLogin(row.email, row.storeId);
+    return { error: "Kode 2FA salah atau sudah dipakai." };
   }
   clearFailedLogins("seller", row.email);
   await noteAccepted(row.userId, row.storeId);
-  const token = await signSession({ userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? "" });
+  const token = await signSession({ userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? "", mfa: true });
   jar.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   jar.delete(PENDING_2FA_COOKIE);
   redirect(row.slug ? `/store/${row.slug}` : "/");

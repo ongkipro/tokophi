@@ -26,6 +26,7 @@
  * themselves at login and keeps until it expires.
  */
 import { sessionOutlivesPassword } from "@tokophi/lib/session-revocation";
+import { sessionHoldsSecondFactor } from "@tokophi/lib/second-factor";
 
 export type PlatformSession = {
   adminId: string;
@@ -34,10 +35,14 @@ export type PlatformSession = {
   role: string;
   /** Re-read from `platform_admins.totp_enabled` on every request (0139) — never carried in the JWT. */
   twoFactor?: boolean;
+  /** In the JWT: this sign-in VERIFIED a second factor (or the session just enrolled one). */
+  mfa?: true;
+  /** The verified token's `iat` (seconds) — kept when a session is re-issued with `mfa`. */
+  iat?: number;
 };
 
 /** The columns `getPlatformSession()` re-reads. `passwordChangedAt` arrived with migration 0088. */
-export type PlatformAdminRow = { role: string; passwordChangedAt: Date | null };
+export type PlatformAdminRow = { role: string; passwordChangedAt: Date | null; totpEnabled?: boolean | null };
 
 /**
  * @param claims the JWT payload, already signature-verified by the caller.
@@ -61,6 +66,19 @@ export function resolvePlatformSession(
   // same one-second tie-break as the merchant side; see `@tokophi/lib/session-revocation`.
   if (!sessionOutlivesPassword(iat, row.passwordChangedAt)) return null;
 
-  // Identity from the token (it is signed, and email/name are labels), RANK from the database.
-  return { adminId: claims.adminId, email: claims.email ?? "", name: claims.name ?? "", role: row.role };
+  // 2FA switched on after this session was minted without proving it → the session is over. Before
+  // this (review 2026-12-20) a cookie opened with the owner's password alone, while enrolment was
+  // still pending, became a FULL session the moment the real owner enrolled from another browser.
+  if (!sessionHoldsSecondFactor(claims, row.totpEnabled)) return null;
+
+  // Identity from the token (it is signed, and email/name are labels), RANK and 2FA state from the database.
+  return {
+    adminId: claims.adminId,
+    email: claims.email ?? "",
+    name: claims.name ?? "",
+    role: row.role,
+    twoFactor: !!row.totpEnabled,
+    ...(claims.mfa === true ? { mfa: true as const } : {}),
+    ...(typeof iat === "number" ? { iat } : {}),
+  };
 }

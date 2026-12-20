@@ -13,9 +13,11 @@ import { decryptSecret, encryptSecret, encryptionAvailable } from "./crypto";
  * hashes it is meant to back up. It is sealed now with the same cipher, bound to its row through
  * the AAD scope, so a blob copied onto another account fails to open instead of authenticating.
  *
- * Legacy rows stay readable: a base32 secret never contains `:`, a sealed one always starts `v1:`,
- * so `openTotpSecret` tells them apart without a flag column. A legacy secret is re-sealed the next
- * time its owner signs in with it (`consumeSecondFactor`).
+ * 🔴 A PLAINTEXT SECRET IS NOT A SECRET ANY MORE (2026-12-20 review). The first cut kept legacy base32
+ * rows readable and re-sealed them on first use, which left them unbound by the AAD and exposed in
+ * every dump until their owner happened to sign in. Production held ZERO enabled plaintext rows when
+ * this changed (measured), so `openTotpSecret` now refuses anything that is not sealed: such a row
+ * cannot sign in, cannot be confirmed, and is simply replaced by the next `beginEnrolment`.
  */
 
 export type FactorKind = "seller" | "platform";
@@ -32,9 +34,8 @@ export function sealTotpSecret(secret: string, scope: string): string {
 
 /** The base32 secret, or null when the stored value is absent or will not open under this scope. */
 export function openTotpSecret(stored: string | null | undefined, scope: string): string | null {
-  if (!stored) return null;
-  if (!stored.startsWith("v1:")) return /^[A-Z2-7]+=*$/i.test(stored) ? stored : null;
-  return decryptSecret(stored, scope);
+  if (!isSealed(stored)) return null;
+  return decryptSecret(stored!, scope);
 }
 
 export const isSealed = (stored: string | null | undefined): boolean => !!stored && stored.startsWith("v1:");
@@ -71,3 +72,18 @@ export function hashRecoveryCode(input: string): string | null {
 
 /** A 6-digit string is a TOTP attempt; anything else is read as a recovery code. */
 export const looksLikeTotp = (input: string): boolean => /^\d{6}$/.test(input.replace(/\s/g, ""));
+
+/**
+ * Does this SESSION carry proof of the second factor its account now requires?
+ *
+ * `mfa: true` is written into the signed session only by a sign-in that verified a code, or by the
+ * enrolment that just proved one. Without this check the gate read only the ACCOUNT's
+ * `totp_enabled`, so a cookie minted on a password alone BEFORE enrolment became a full session the
+ * moment the real owner enrolled from another browser (review finding, 2026-12-20). Now enrolling
+ * ends every session that did not prove the factor. An impersonated Seller session is exempt: it
+ * was minted by an operator's single-use grant, which is its own proof (and bounded to 30 minutes).
+ */
+export function sessionHoldsSecondFactor(claims: { mfa?: unknown; imp?: unknown }, totpEnabled: boolean | null | undefined): boolean {
+  if (!totpEnabled) return true;
+  return claims.mfa === true || !!claims.imp;
+}

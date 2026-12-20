@@ -18,6 +18,8 @@ const NOTICES: Record<string, string> = {
   bentrok: "Email atau nama toko itu baru saja dipakai. Coba lagi.",
   // ADR 0019 — the Google door refused the signup code (unknown, inactive or malformed).
   kode: SIGNUP_CODE_UNKNOWN_MSG,
+  // A 2FA account with no store cannot be given one on Google alone (the callback refuses it).
+  akun_2fa: "Akun ini memakai verifikasi 2 langkah dan belum punya toko. Hubungi tim TokoΦ untuk membuka toko baru.",
 };
 
 // Public self-serve signup (outside the (admin) route group, like /login — middleware lets it
