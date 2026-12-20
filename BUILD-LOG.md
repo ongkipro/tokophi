@@ -7398,3 +7398,10 @@ Verification:
 - **Scope:** PR #620 merged (`4cf80276`); manual Coolify trigger (deployment `p0lrxsdguf4mjwqwxrhrwerb`, finished 21:14 UTC 2026-12-19).
 - **Verified:** admin, super-admin, storefront, landing, docs, account, affiliate containers healthy on image `4cf80276…`; `migrate` and `seed` Exited (0); `cron-tracking` `ok:true … errors:0`. First probe flagged disk 66% (limit 65%) right after the build; ran `/usr/local/bin/tokophi-docker-cleanup.sh` with the deploy queue empty → 23% used, 69 GB free; `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` exit 0. Live 200 on tokophi.com, toko, app `/login`, rich `/login`, affiliate `/masuk`; account still 503 (dormant by design). Phone render on production: app `/login`, rich `/login`, affiliate `/masuk` page scroll 0 at 390×844 and 360×640, band + sheet visible.
 
+
+### [2026-12-20 17:22 UTC] — SELLER-MCP plan + ADR 0024 (Accepted) · Main Session (plan written by a planning agent, reviewed by Main Session)
+
+- **Scope:** owner 2026-12-20 "sekalian buat plant untuk membangun mcp tokopgi seller"; owner 2026-12-21 accepted every recommended default (Q1–Q9). Plan only, no code.
+- **Files:** `specs/docs/tasks/2026-12-20-seller-mcp-plan.md`, `specs/decisions/0024-seller-mcp-in-admin-opaque-oauth.md`, `specs/docs/TASKS.md` (SELLER-MCP), `BUILD-LOG.md`.
+- **Decision:** `/mcp` route inside `apps/admin`, TokoΦ as its own OAuth 2.1 server, opaque hash-only tokens bound to one store + one `store_users` row, role re-read per call, impersonation cannot mint a grant; phase 1 read-only with masked PII.
+- **Verification:** docs only; next free ADR number checked against `origin/main` (0024). Unverified points (SDK major version, ChatGPT client setup, legal) are marked in the plan's §10.
