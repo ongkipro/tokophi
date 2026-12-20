@@ -8,6 +8,10 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-20 03:32 UTC] — DEPLOY 80cc3cca (PR #628, MKT-GTM) · Main Session
+- Pre-deploy: production at 140 migrations, no deployment running. CI 7/7. Coolify deployment `chmp52lttg0spob77jfff1yn` finished.
+- Verified: `drizzle.__drizzle_migrations` = 141 (max stamp 1787687476000 = 0140); `store_tracking_channels.gtm_container_id` exists, 0 rows set; all 7 app containers healthy; `ops/tokophi-probe.sh` exit 0; `app.tokophi.com/login` 200; `/pemasaran/google` unauthenticated → 307 `/login`; `toko.tokophi.com` 200 rendering `GTM = null`; Panduan serves the GTM section.
+
 ### [2026-12-20 03:40 UTC] — MKT-GTM: seller Google Tag Manager container on the Google Kelola page (branch `feat/google-gtm`) · Main Session
 - Owner: "Gtm apa di masukan ke google config aja biar g nambah card itu 4 kan sudah presisi … di dalam google ada google conv dan atau gtm", then "Ya rekomendasimu lanjutkan".
 - Files: `packages/db/drizzle/0140_tracking_gtm.sql` + journal, `packages/db/src/schema.ts` (`gtmContainerId`), `apps/admin/lib/rbac-policy.ts` + `rbac-census.test.ts` (`integrations:script`, owner-only), `apps/admin/lib/gtm.ts` + `gtm.test.ts`, `apps/admin/lib/actions/tracking.ts` (`setGoogleTagManager`), `apps/admin/lib/data/tracking.ts`, `apps/admin/lib/tracking-gtm.test.ts` (real Postgres, restricted role), `pemasaran/[platform]/platform-settings.tsx`, `apps/storefront/src/data/tracking.ts` (`storeTracking`), `apps/storefront/src/components/MarketingPixels.astro`, Panduan `promo/pelacakan-dan-feed.mdx`, migration counts in AGENTS/SCHEMA/CODE_MAP/STATUS, page map.
