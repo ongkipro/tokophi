@@ -370,8 +370,8 @@ store page shows active grant count.
 | id | size | task | done when |
 |---|---|---|---|
 | MCP-0 | S | ✅ 2026-12-21 Owner answers Q1–Q9; ADR 0024 → Accepted | ADR status line changed with the owner's words |
-| MCP-1 | M | Seam: `checkCapability` pure + `requireCapability` uses it; `…Rows(db, storeId)` split for the 11 phase-1 reads; billing-by-storeId | `npm test` green; census test pins `requireCapability` → `checkCapability`; panel screens unchanged (`npm run build:admin`, browser spot-check Pesanan/Produk/Pelanggan) |
-| MCP-2 | M | Migration `mcp_clients/grants/auth_codes/tokens` (idempotent, hand-written), RLS on `mcp_grants` | `npm run verify-migrations -w @tokophi/db` + `npm run verify-rls -w @tokophi/db` green; migration tested on a separate DB, not `tokophi` |
+| MCP-1 | M | ✅ 2026-12-21 (PR #639) Seam: `checkCapability` pure + `requireCapability` uses it; `…Rows(db, storeId)` split for the 11 phase-1 reads; billing-by-storeId | `npm test` green; census test pins `requireCapability` → `checkCapability`; panel screens unchanged (`npm run build:admin`, browser spot-check Pesanan/Produk/Pelanggan) |
+| MCP-2 | M | ✅ 2026-12-21 (`0144_seller_mcp`, `mcp-rls.test.ts`) Migration `mcp_clients/grants/auth_codes/tokens` (idempotent, hand-written), RLS on `mcp_grants` | `npm run verify-migrations -w @tokophi/db` + `npm run verify-rls -w @tokophi/db` green; migration tested on a separate DB, not `tokophi` |
 | MCP-3 | L | Authorization server: metadata routes, CIMD + DCR, `/oauth/authorize` consent (refuses `imp`), `/oauth/token` (code + refresh rotation + reuse revoke), `/oauth/revoke`, middleware exact exemptions | OAuth flow test green; `curl` 401 on `/mcp` carries `resource_metadata`; MCP Inspector completes sign-in locally |
 | MCP-4 | M | `/mcp` route (stateless Streamable HTTP), `resolveMcpPrincipal`, `mcpGate`, rate limits, redaction, `untrusted` wrapper | principal refusal table + RLS cross-tenant test + source guards (each proven red on a mutated copy) green |
 | MCP-5 | M | Phase 1 tools (§5.1) + tool-contract test | contract test green; every tool exercised against the `_test` DB; outputs ≤ 32 KB asserted |

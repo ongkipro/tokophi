@@ -112,6 +112,16 @@ const INDEX_CENSUS: Record<string, Census> = {
   affiliates_invite_hash_idx: "drizzle",
   affiliate_commissions_store_idx: "drizzle",
   affiliate_commissions_affiliate_idx: "drizzle",
+  // 0144 / ADR 0024 — Seller MCP OAuth tables. `mcp_grants_one_live_per_client` is PARTIAL (`where revoked_at is
+  // null`) and IS expressible here (uniqueIndex().where()), so it is declared in schema.ts too.
+  mcp_grants_one_live_per_client: "drizzle",
+  mcp_grants_store_idx: "drizzle",
+  mcp_grants_user_idx: "drizzle",
+  mcp_grants_client_idx: "drizzle",
+  mcp_grants_revoked_by_idx: "drizzle",
+  mcp_auth_codes_grant_idx: "drizzle",
+  mcp_tokens_grant_idx: "drizzle",
+  mcp_tokens_replaced_by_idx: "drizzle",
 
   // Hidup HANYA di SQL. Bukan salah ketik — ini utang yang dinamai, bukan yang tak terlihat.
   ledger_one_adjustment_component_per_booking:
