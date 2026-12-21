@@ -2,6 +2,12 @@
 
 > **2026-12-21 — Production = `f6c8d171`** (PR #638). Probe exit 0 after each of today's three deploys (#635, #636, #638). Before #638 the disk had reached 68 % from build cache (probe FAIL threshold 65 %); `sudo docker builder prune -f --max-used-space 8GB` + `apt-get clean` with the deploy queue empty freed 32.1 GB → 35 % (volumes untouched), 40 % after the #638 build. **SELLER-MCP:** plan + ADR 0024 Accepted (PR #637, docs); MCP-1 seam on `feat/seller-mcp-seam`.
 >
+> **NEXT VERIFIED ACTION (SELLER-MCP, 2026-12-21 13:45 UTC):**
+> 1. Confirm the owner has pruned the build cache: `ssh tokophi-new-ops 'df -h /'` must be well under 65%.
+> 2. `gh pr merge 646 --merge`, then wait for the Coolify deploy.
+> 3. Run `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` (exit 0) and confirm `curl -X POST https://app.tokophi.com/mcp` returns 404.
+> 4. Open the PR for `feat/seller-mcp-read-tools-b` (MCP-5b; review round 1 fixed in `134ee1a6`).
+>
 > **2026-12-21 12:03 UTC — SELLER-MCP MCP-4 DEPLOYED, DORMANT.**
 > - **PR #645** (`3f5400e3`, Coolify `w4h6mvstiizsnta1tnhi82bj`): the `/mcp` endpoint, `resolveMcpPrincipal`, `mcpGate`.
 > - Production verified with curl: `/mcp` returns 404 for GET and POST, as do the OAuth/metadata routes; `/oauth/authorize` returns 307 → `/login`; `/login` returns 200.
