@@ -62,13 +62,29 @@ export function requestedScopes(raw: string | null): McpScope[] | null {
   return known.length > 0 ? known : null;
 }
 
+/**
+ * A request parameter: its single value, null when absent, or an array when it was sent MORE THAN ONCE.
+ * RFC 6749 §3.1: "Request and response parameters MUST NOT be included more than once" — a repeated parameter
+ * is refused, never collapsed to the first value or to "absent" (an absent `scope` means ALL read scopes, so a
+ * collapse to absent would widen the grant).
+ */
+export type ParamValue = string | string[] | null;
+
 export function validateAuthorize(
-  get: (name: string) => string | null,
+  raw: (name: string) => ParamValue,
   client: AuthorizeClient | null,
   issuer: string,
 ): AuthorizeOutcome {
+  const repeated = AUTHORIZE_PARAMS.filter((k) => Array.isArray(raw(k)));
+  const get = (name: string): string | null => {
+    const v = raw(name);
+    return typeof v === "string" ? v : null;
+  };
   const clientId = get("client_id");
   const redirectUri = get("redirect_uri");
+  if (repeated.includes("client_id") || repeated.includes("redirect_uri")) {
+    return { kind: "fatal", message: "Permintaan tidak valid: parameter dikirim lebih dari sekali." };
+  }
   if (!clientId || !client || client.clientId !== clientId) {
     return { kind: "fatal", message: "Aplikasi yang meminta akses tidak dikenal." };
   }
@@ -81,6 +97,18 @@ export function validateAuthorize(
     kind: "redirect" as const,
     url: authorizeRedirect(redirectUri, { error, error_description: description, state, iss: issuer }),
   });
+  if (repeated.length > 0) {
+    return {
+      kind: "redirect",
+      url: authorizeRedirect(redirectUri, {
+        error: "invalid_request",
+        error_description: `repeated parameter: ${repeated.join(", ")}`,
+        // `state` itself may be the repeated one; then there is no single value to echo.
+        state: repeated.includes("state") ? null : state,
+        iss: issuer,
+      }),
+    };
+  }
   if (state !== null && state.length > MAX_STATE) return back("invalid_request", "state is too long");
   if (get("response_type") !== "code") return back("unsupported_response_type", "only response_type=code is supported");
   if (get("code_challenge_method") !== "S256") return back("invalid_request", "code_challenge_method must be S256");

@@ -7577,4 +7577,14 @@ Verification:
     - revoke → 200, then refresh → `invalid_grant`;
     - 0 console errors; 390 and 1440 without overflow.
   - Second Chrome run with a loopback redirect (`http://localhost:59999/callback`): the loopback warning renders with semantic `warning` tokens, and the flow completes.
+- **Independent review round 1 (`ai-ask review claude`, the non-test diff attached, test files read from disk): CHANGES REQUIRED.** Contract items 1, 3–8 were verified in the code; all findings fixed:
+  1. A repeated parameter collapsed to "absent", so a repeated `scope` widened the grant to all read scopes. Now refused per RFC 6749 §3.1: a repeated `client_id`/`redirect_uri` → error page; anything else → `invalid_request` back to the client.
+  2. Vacuous tests:
+     - the not-a-uuid case was reached with a staff membership still set;
+     - `resolveMembership`'s arguments were unchecked.
+  3. The "∩ role" scope rule was untested, because owner/admin hold every read → a mocked connect-capable role holding one read.
+  4. The replacement scoping was untested → a test with another user, another store and another client.
+  - Also added: a dormant 404 test for the page.
+  - All 8 mutations are red: repeats ignored, no `isUuid`, session store instead of the submitted store, no role narrowing, user/store/client scope dropped from the replace, no dormant check.
+  - `test:db` 361 files / 3,160 tests; lint 0 errors.
   - `test:db` 361 files / 3,154 tests green. Two guards were caught on the way and fixed: `rounded-xl` (admin contract) and raw `amber-*` palette classes (palette ratchet). `tsc` 0; lint 0 errors.

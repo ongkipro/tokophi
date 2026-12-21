@@ -20,8 +20,8 @@ const GOOD = {
   state: "st-1",
   resource: `${ISS}/mcp`,
 };
-const run = (over: Partial<Record<keyof typeof GOOD, string | null>> = {}, client: AuthorizeClient | null = CLIENT) => {
-  const p: Record<string, string | null> = { ...GOOD, ...over };
+const run = (over: Partial<Record<keyof typeof GOOD, string | string[] | null>> = {}, client: AuthorizeClient | null = CLIENT) => {
+  const p: Record<string, string | string[] | null> = { ...GOOD, ...over };
   return validateAuthorize((k) => p[k] ?? null, client, ISS);
 };
 const errorOf = (o: ReturnType<typeof run>) => {
@@ -79,6 +79,21 @@ describe("validateAuthorize", () => {
       expect(e, JSON.stringify(over).slice(0, 80)).toMatchObject({ base: REDIRECT, error, iss: ISS });
       if (!("state" in over)) expect(e.state).toBe("st-1");
     }
+  });
+
+  it("refuses a REPEATED parameter instead of collapsing it (RFC 6749 §3.1) — review of MCP-3b", () => {
+    // A repeated scope must not become "absent", which would mean every read scope.
+    const scope = errorOf(run({ scope: ["bogus:write", "admin:all"] }));
+    expect(scope).toMatchObject({ base: REDIRECT, error: "invalid_request", state: "st-1", iss: ISS });
+    expect(errorOf(run({ scope: ["orders:read", "orders:read"] })).error).toBe("invalid_request");
+    // A repeated state has no single value to echo back.
+    expect(errorOf(run({ state: ["a", "b"] }))).toMatchObject({ error: "invalid_request", state: null });
+    for (const k of ["response_type", "code_challenge", "code_challenge_method", "resource"] as const) {
+      expect(errorOf(run({ [k]: [GOOD[k], GOOD[k]] })).error, k).toBe("invalid_request");
+    }
+    // Repeated identity of the redirect target: never redirect at all.
+    expect(run({ client_id: ["dcr_x", "dcr_x"] })).toMatchObject({ kind: "fatal" });
+    expect(run({ redirect_uri: [REDIRECT, "https://evil.example/cb"] })).toMatchObject({ kind: "fatal" });
   });
 
   it("keeps a query the client registered on its redirect URI", () => {

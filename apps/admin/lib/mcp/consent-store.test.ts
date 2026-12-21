@@ -116,6 +116,42 @@ suite("approveAuthorization", () => {
     ).toMatchObject({ ok: false, error: "invalid_grant" });
   });
 
+  it("replacing touches ONLY the same store + user + client — another user's, store's or client's grant stays live", async () => {
+    const w = await world();
+    const n = randomUUID();
+    // Another user in the same store, same client.
+    const [u2] = await client<{ id: string }[]>`insert into users (email, name) values (${"consent2-" + n + "@example.test"}, 'Admin') returning id`;
+    created.users.push(u2.id);
+    // Another store of the same account, same user, same client.
+    const [a] = await client<{ id: string }[]>`select account_id as id from stores where id = ${w.storeId}`;
+    const [s2] = await client<{ id: string }[]>`insert into stores (account_id, name, slug) values (${a.id}, 'Toko Dua', ${"consent2-" + n}) returning id`;
+    created.stores.push(s2.id);
+    // Another client, same store and user.
+    const otherClient = `dcr_test_other_${n}`;
+    const [c2] = await client<{ id: string }[]>`
+      insert into mcp_clients (client_id, kind, name, redirect_uris) values (${otherClient}, 'dcr', 'Lain', ${[REDIRECT]}) returning id`;
+    created.clients.push(c2.id);
+
+    await approve({ ...w, userId: u2.id });
+    await approve({ ...w, storeId: s2.id });
+    await approve({ ...w, clientId: otherClient });
+    await approve(w); // the first connection of (store, user, client)
+    await approve(w); // replaces exactly that one
+
+    const live = await client<{ store_id: string; user_id: string; client_id: string }[]>`
+      select g.store_id, g.user_id, c.client_id from mcp_grants g join mcp_clients c on c.id = g.client_id
+       where g.revoked_at is null and g.store_id = any(${[w.storeId, s2.id]})`;
+    const key = (r: { store_id: string; user_id: string; client_id: string }) => `${r.store_id}|${r.user_id}|${r.client_id}`;
+    expect(live.map(key).sort()).toEqual(
+      [
+        `${w.storeId}|${u2.id}|${w.clientId}`,
+        `${s2.id}|${w.userId}|${w.clientId}`,
+        `${w.storeId}|${w.userId}|${otherClient}`,
+        `${w.storeId}|${w.userId}|${w.clientId}`,
+      ].sort(),
+    );
+  });
+
   it("returns null for a client that no longer exists, writing nothing", async () => {
     const w = await world();
     expect(await approve({ ...w, clientId: "dcr_gone" })).toBeNull();

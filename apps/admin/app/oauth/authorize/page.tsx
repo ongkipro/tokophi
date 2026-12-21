@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth";
 import { can } from "@/lib/rbac-policy";
 import { listMemberships } from "@/lib/store-selection";
 import { MCP_SCOPE_LABEL, mcpIssuer } from "@/lib/mcp/config";
-import { AUTHORIZE_PARAMS, IMPERSONATION_REFUSAL, redirectHost, validateAuthorize } from "@/lib/mcp/authorize";
+import { AUTHORIZE_PARAMS, IMPERSONATION_REFUSAL, redirectHost, validateAuthorize, type ParamValue } from "@/lib/mcp/authorize";
 import { findClient } from "@/lib/mcp/consent-store";
 import { decideMcpAuthorization } from "@/lib/actions/mcp-consent";
 
@@ -34,8 +34,12 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Se
   const issuer = mcpIssuer();
   if (!issuer) notFound();
   const sp = await searchParams;
-  const get = (name: string) => {
+  const raw = (name: string): ParamValue => {
     const v = sp[name];
+    return v === undefined ? null : v;
+  };
+  const get = (name: string) => {
+    const v = raw(name);
     return typeof v === "string" ? v : null;
   };
 
@@ -44,7 +48,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Se
   if (session.imp) return <Refusal title="Tidak bisa dari sesi ini" text={IMPERSONATION_REFUSAL} />;
 
   const client = await findClient(get("client_id"));
-  const verdict = validateAuthorize(get, client, issuer);
+  const verdict = validateAuthorize(raw, client, issuer);
   if (verdict.kind === "fatal") return <Refusal title="Permintaan tidak valid" text={verdict.message} />;
   if (verdict.kind === "redirect") redirect(verdict.url);
   const req = verdict.req;

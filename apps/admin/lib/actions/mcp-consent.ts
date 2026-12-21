@@ -28,11 +28,15 @@ export async function decideMcpAuthorization(formData: FormData): Promise<void> 
   if (!session) redirect("/api/auth/signout");
   if (session.imp) throw new Error(IMPERSONATION_REFUSAL);
 
+  const raw = (name: string) => {
+    const all = formData.getAll(name).filter((v): v is string => typeof v === "string");
+    return all.length === 0 ? null : all.length === 1 ? all[0] : all;
+  };
   const get = (name: string) => {
-    const v = formData.get(name);
+    const v = raw(name);
     return typeof v === "string" ? v : null;
   };
-  const verdict = validateAuthorize(get, await findClient(get("client_id")), issuer);
+  const verdict = validateAuthorize(raw, await findClient(get("client_id")), issuer);
   if (verdict.kind === "fatal") throw new Error(verdict.message);
   if (verdict.kind === "redirect") redirect(verdict.url);
   const req = verdict.req;

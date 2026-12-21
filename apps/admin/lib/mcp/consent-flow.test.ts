@@ -18,10 +18,26 @@ const m = vi.hoisted(() => ({
   session: null as null | Record<string, unknown>,
   membership: null as null | { storeId: string; name: string; slug: string; role: string },
   approve: vi.fn(async (_x: Record<string, unknown>) => "the-code"),
+  resolve: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", () => ({ getSession: async () => m.session }));
-vi.mock("@/lib/store-selection", () => ({ resolveMembership: async () => m.membership }));
+vi.mock("@/lib/store-selection", () => ({
+  resolveMembership: async (userId: string, storeId: string) => {
+    m.resolve(userId, storeId);
+    return m.membership;
+  },
+}));
+// A role that may connect but holds only ONE read scope. No shipped role is like that yet (owner and admin hold
+// every read), so without it the "∩ held by the role" half of the rule could be deleted with every test green.
+vi.mock("@/lib/rbac-policy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/rbac-policy")>();
+  return {
+    ...actual,
+    can: (role: string, cap: string) =>
+      role === "limited" ? ["mcp:connect", "orders:read"].includes(cap) : actual.can(role, cap as never),
+  };
+});
 vi.mock("@/lib/mcp/consent-store", () => ({
   findClient: async (id: string | null) =>
     id === "dcr_x" ? { clientId: "dcr_x", name: "Claude", redirectUris: ["https://claude.ai/api/mcp/auth_callback"] } : null,
@@ -65,6 +81,7 @@ beforeEach(() => {
   m.session = { userId: "u1", storeId: STORE, role: "owner", email: "pemilik@example.test", name: "P" };
   m.membership = { storeId: STORE, name: "Toko", slug: "toko", role: "owner" };
   m.approve.mockClear();
+  m.resolve.mockClear();
 });
 afterEach(() => {
   delete process.env.MCP_ISSUER;
@@ -102,6 +119,18 @@ describe("middleware", () => {
   });
 });
 
+describe("consent page while dormant", () => {
+  it("/oauth/authorize is a 404 before it reads the session or the client", async () => {
+    delete process.env.MCP_ISSUER;
+    const { default: Page } = await import("../../app/oauth/authorize/page");
+    const err = await Page({ searchParams: Promise.resolve({ ...FIELDS }) }).then(
+      () => null,
+      (e: { digest?: string }) => e,
+    );
+    expect(err?.digest ?? "").toMatch(/404/);
+  });
+});
+
 describe("decideMcpAuthorization", () => {
   it("approves: the code goes back to the client with state and iss; only ticked scopes are granted", async () => {
     const to = new URL(await act(form({ decision: "approve", store_id: STORE, grant: ["orders:read"] })));
@@ -109,6 +138,30 @@ describe("decideMcpAuthorization", () => {
     expect(Object.fromEntries(to.searchParams)).toEqual({ code: "the-code", state: "st-1", iss: ISS });
     expect(m.approve).toHaveBeenCalledTimes(1);
     expect(m.approve.mock.calls[0][0]).toMatchObject({ storeId: STORE, userId: "u1", scopes: ["orders:read"] });
+    // The membership is looked up for THIS user and the SUBMITTED store, not the session's current store.
+    expect(m.resolve).toHaveBeenCalledWith("u1", STORE);
+  });
+
+  it("the submitted store is the one checked, even when it differs from the session's store", async () => {
+    const OTHER = "22222222-2222-4222-8222-222222222222";
+    m.membership = { storeId: OTHER, name: "Lain", slug: "lain", role: "admin" };
+    await act(form({ decision: "approve", store_id: OTHER, grant: ["orders:read"] }));
+    expect(m.resolve).toHaveBeenCalledWith("u1", OTHER);
+    expect(m.approve.mock.calls[0][0]).toMatchObject({ storeId: OTHER });
+  });
+
+  it("a scope the ROLE does not hold is not granted, even when requested and ticked", async () => {
+    m.membership = { storeId: STORE, name: "Toko", slug: "toko", role: "limited" };
+    await act(form({ decision: "approve", store_id: STORE, grant: ["orders:read", "finance:read"] }));
+    expect(m.approve.mock.calls[0][0]).toMatchObject({ scopes: ["orders:read"] });
+  });
+
+  it("a repeated authorization parameter in the form is refused back to the client", async () => {
+    const f = form({ decision: "approve", store_id: STORE, grant: ["orders:read"] });
+    f.append("scope", "customers:read");
+    const to = new URL(await act(f));
+    expect(to.searchParams.get("error")).toBe("invalid_request");
+    expect(m.approve).not.toHaveBeenCalled();
   });
 
   it("a ticked scope that was never requested is not granted", async () => {
@@ -127,7 +180,11 @@ describe("decideMcpAuthorization", () => {
     await expect(act(form({ decision: "approve", store_id: STORE, grant: ["orders:read"] }))).rejects.toThrow();
     m.membership = { storeId: STORE, name: "Toko", slug: "toko", role: "staff" };
     await expect(act(form({ decision: "approve", store_id: STORE, grant: ["orders:read"] }))).rejects.toThrow();
+    // A malformed store id never reaches the lookup — even if the lookup would have said "owner".
+    m.membership = { storeId: STORE, name: "Toko", slug: "toko", role: "owner" };
+    m.resolve.mockClear();
     await expect(act(form({ decision: "approve", store_id: "not-a-uuid", grant: ["orders:read"] }))).rejects.toThrow();
+    expect(m.resolve).not.toHaveBeenCalled();
     expect(m.approve).not.toHaveBeenCalled();
   });
 
