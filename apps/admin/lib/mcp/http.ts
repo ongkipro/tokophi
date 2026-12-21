@@ -39,7 +39,7 @@ export function preflight(): NextResponse {
 }
 
 /** Per-IP limit; `bucket` is in the strict (fail-closed) list of @tokophi/lib/rate-limit. */
-export function limited(req: Request, bucket: "mcp_token" | "mcp_register", limit: number, windowMs: number): NextResponse | null {
+export function limited(req: Request, bucket: "mcp_token" | "mcp_register" | "mcp_revoke", limit: number, windowMs: number): NextResponse | null {
   const r = rateLimit(`${bucket}:${clientIp(req)}`, limit, windowMs);
   if (r.ok) return null;
   return json(

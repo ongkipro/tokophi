@@ -364,6 +364,10 @@ x-tokophi-route-exemptions:
     methods: [POST, OPTIONS]
     reason: OAuth dynamic client registration (RFC 7591) for Seller MCP, public clients only, advertised by /.well-known/oauth-authorization-server. A client row grants nothing until a Seller consents. Fail-closed rate limit. Dormant (404) while MCP_ISSUER is unset.
   - app: apps/admin
+    path: /oauth/revoke
+    methods: [POST, OPTIONS]
+    reason: OAuth token revocation (RFC 7009) for Seller MCP, public clients, advertised as revocation_endpoint. Always 200 with an empty body (no oracle); a refresh token ends the grant. Fail-closed rate limit. Dormant (404) while MCP_ISSUER is unset.
+  - app: apps/admin
     path: /api/csp-report
     methods: [POST]
     reason: Browser CSP Report-Only receiver (`report-uri` of the policy in `@tokophi/lib/csp`); the body shape is the browser's, not ours. Logs one query-stripped line, writes nothing, capped body. Internal. Session-gated.

@@ -82,6 +82,7 @@ describe("onBackendFailure — the strict list, pinned in both directions", () =
     "signup:admin:1.2.3.4",
     "mcp_token:1.2.3.4",
     "mcp_register:1.2.3.4",
+    "mcp_revoke:1.2.3.4",
   ];
   const open = [
     "order:1.2.3.4", // refusing this costs a real shopper a real sale

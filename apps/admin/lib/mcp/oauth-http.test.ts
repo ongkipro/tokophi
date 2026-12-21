@@ -13,6 +13,7 @@ vi.mock("./oauth-store", () => ({
   registerDcrClient: vi.fn(async () => {
     throw new Error("the store must not be reached in this test");
   }),
+  revokeToken: vi.fn(async () => undefined),
 }));
 vi.mock("@tokophi/lib/cache", () => ({ rateLimit: () => ({ ok: true, remaining: 1, retryAfterMs: 0 }) }));
 
@@ -20,6 +21,7 @@ const ROUTES = {
   "/mcp": () => import("../../app/mcp/route"),
   "/oauth/token": () => import("../../app/oauth/token/route"),
   "/oauth/register": () => import("../../app/oauth/register/route"),
+  "/oauth/revoke": () => import("../../app/oauth/revoke/route"),
   "/.well-known/oauth-authorization-server": () => import("../../app/.well-known/oauth-authorization-server/route"),
   "/.well-known/oauth-protected-resource": () => import("../../app/.well-known/oauth-protected-resource/route"),
   "/.well-known/oauth-protected-resource/mcp": () => import("../../app/.well-known/oauth-protected-resource/mcp/route"),
@@ -50,7 +52,7 @@ describe("dormant: every verb of every MCP route is 404", () => {
           checked++;
         }
       }
-      expect(checked).toBeGreaterThanOrEqual(13);
+      expect(checked).toBeGreaterThanOrEqual(15);
     });
   }
 });
@@ -95,6 +97,33 @@ describe("enabled", () => {
     expect(code.status).toBe(400);
     expect(await code.json()).toMatchObject({ error: "invalid_grant" });
     expect(code.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("revocation: form only, token required, then 200 with no body whatever the token was", async () => {
+    process.env.MCP_ISSUER = ISS;
+    const store = await import("./oauth-store");
+    const revoke = vi.mocked(store.revokeToken);
+    revoke.mockClear();
+    const { POST } = await ROUTES["/oauth/revoke"]();
+    const form = { "content-type": "application/x-www-form-urlencoded" };
+    expect((await POST(req("/oauth/revoke", "POST", { body: "token=t&client_id=c", headers: { "content-type": "application/json" } }))).status).toBe(400);
+    expect((await POST(req("/oauth/revoke", "POST", { body: "client_id=c", headers: form }))).status).toBe(400);
+    expect(revoke).not.toHaveBeenCalled();
+    const ok = await POST(req("/oauth/revoke", "POST", { body: "token=t&client_id=c&token_type_hint=refresh_token", headers: form }));
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).toBe("");
+    expect(ok.headers.get("cache-control")).toBe("no-store");
+    expect(revoke).toHaveBeenCalledWith({ token: "t", clientId: "c" });
+  });
+
+  it("metadata advertises the revocation endpoint and RFC 9207 iss", async () => {
+    process.env.MCP_ISSUER = ISS;
+    const asm = await (await ROUTES["/.well-known/oauth-authorization-server"]()).GET().json();
+    expect(asm).toMatchObject({
+      revocation_endpoint: `${ISS}/oauth/revoke`,
+      revocation_endpoint_auth_methods_supported: ["none"],
+      authorization_response_iss_parameter_supported: true,
+    });
   });
 
   it("registration refuses a non-JSON body and a bad redirect before reaching the store", async () => {

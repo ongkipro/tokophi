@@ -48,6 +48,8 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!client) return;
   if (created.clients.length) await client`delete from mcp_clients where id = any(${created.clients})`;
+  // revokeGrant writes an audit line per store; platform_activity's store FK has no cascade.
+  if (created.stores.length) await client`delete from platform_activity where store_id = any(${created.stores})`;
   if (created.stores.length) await client`delete from stores where id = any(${created.stores})`;
   if (created.users.length) await client`delete from users where id = any(${created.users})`;
   if (created.accounts.length) await client`delete from accounts where id = any(${created.accounts})`;
@@ -183,6 +185,12 @@ suite("refresh_token rotation and reuse detection", () => {
     expect(g.revoked_reason).toBe("refresh_reuse");
     const live = await client`select 1 from mcp_tokens where grant_id = ${fx.grantId} and revoked_at is null`;
     expect(live).toHaveLength(0);
+    // Exactly one audit line for the store (plan §4.7), naming why — a second revoke of a dead grant adds none.
+    await store.revokeGrant(fx.grantId, "seller");
+    const audit = await client<{ text: string }[]>`
+      select text from platform_activity where store_id = (select store_id from mcp_grants where id = ${fx.grantId})`;
+    expect(audit).toHaveLength(1);
+    expect(audit[0].text).toContain("dipakai ulang");
     // The newest refresh token — the legitimate client's — is dead too.
     expect(await store.rotateRefreshToken({ refreshToken: r1.body.refresh_token, clientId: fx.clientId, resource: RESOURCE })).toMatchObject({
       ok: false,

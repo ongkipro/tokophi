@@ -18,10 +18,10 @@ export function protectedResourceMetadata(issuer: string) {
  * RFC 8414 authorization-server metadata. `code_challenge_methods_supported` is REQUIRED by the MCP spec (a client
  * MUST refuse to proceed without it). Public clients only (`none`).
  *
- * `client_id_metadata_document_supported` stays false until the CIMD fetcher ships (MCP-3b): Claude picks CIMD
+ * `client_id_metadata_document_supported` stays false until the CIMD fetcher ships (MCP-3c): Claude picks CIMD
  * only when this is true AND `none` is listed, and otherwise falls back to dynamic registration, which works now.
- * `authorization_endpoint` is advertised already; the consent page that answers it is MCP-3b — until then the
- * whole surface stays dormant in production (`MCP_ISSUER` unset).
+ * `authorization_response_iss_parameter_supported`: the consent redirect carries `iss` (RFC 9207), which ChatGPT
+ * relies on to tell authorization servers apart.
  */
 export function authorizationServerMetadata(issuer: string) {
   return {
@@ -29,6 +29,9 @@ export function authorizationServerMetadata(issuer: string) {
     authorization_endpoint: `${issuer}/oauth/authorize`,
     token_endpoint: `${issuer}/oauth/token`,
     registration_endpoint: `${issuer}/oauth/register`,
+    revocation_endpoint: `${issuer}/oauth/revoke`,
+    revocation_endpoint_auth_methods_supported: ["none"],
+    authorization_response_iss_parameter_supported: true,
     response_types_supported: ["code"],
     grant_types_supported: ["authorization_code", "refresh_token"],
     code_challenge_methods_supported: ["S256"],

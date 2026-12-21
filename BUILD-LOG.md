@@ -7534,3 +7534,63 @@ Verification:
   3. The race test was probabilistic → a deterministic test holds the grant row lock on a second connection and asserts that rotation blocks until release. Red 3/3 without `FOR UPDATE`; the content-type and port mutations are red as well; all restored (`cmp`).
   - `test:db` 358 files / 3,126 tests green; lint 0 errors.
   - `test:db` 357 files / 3,113 tests (green after the page-map regen and three reasoned `x-tokophi-route-exemptions` in `specs/openapi/admin-api.yaml`); `tsc` 0; lint 0 errors.
+
+### [2026-12-21 09:29 UTC] — MCP-3b Seller MCP consent, sign-in resume, revocation · Main Session
+
+- **Scope:** SELLER-MCP MCP-3, second half (plan §4.4–§4.7). Still dormant until `MCP_ISSUER` is set. CIMD moved to MCP-3c so each PR fits one diff-only review.
+  - Consent page `/oauth/authorize`:
+    - behind the Seller session (never exempt);
+    - refuses an impersonation session (§4.6);
+    - offers only stores where the role holds `mcp:connect` (owner + admin, Q1);
+    - shows the client name and redirect host, plus an extra warning for a loopback redirect;
+    - one checkbox per requested read scope, in plain Indonesian;
+    - "Tolak" answers `access_denied`.
+  - Approve action (`lib/actions/mcp-consent.ts`) re-validates everything:
+    - session, imp, the whole request (`validateAuthorize`), and the membership re-read for this user;
+    - scopes = requested ∩ ticked ∩ role.
+  - It replaces the user's live grant for that client, mints a 60 s code, writes an audit line, and redirects with `code`, `state` and `iss` (RFC 9207).
+  - Unknown client or unregistered redirect URI → an error page, never a redirect.
+  - Sign-in resume (`lib/mcp/resume.ts`):
+    - the middleware parks the authorize QUERY in a 10-minute httpOnly cookie;
+    - password, 2FA and Google sign-in return to `/oauth/authorize` (fixed path, so no open redirect).
+  - `/oauth/revoke` (RFC 7009): always 200; a refresh token ends the grant, an access token ends only itself; a foreign client's token is a no-op. `mcp_revoke` is a fail-closed bucket.
+  - `revokeGrant` now writes a `platform_activity` line, only when it actually revoked (§4.7). This also closes the MCP-3a gap where refresh-reuse revocation was not audited.
+  - Capabilities `mcp:connect`, `orders:read`, `catalog:read`, `customers:read`, `finance:read`, `support:read` are classified in the census. The panel's behaviour is unchanged.
+  - Metadata gains `revocation_endpoint` and `authorization_response_iss_parameter_supported`.
+- **Files:**
+  - `apps/admin/app/oauth/authorize/page.tsx`, `app/oauth/revoke/route.ts`, `lib/actions/mcp-consent.ts`;
+  - `lib/mcp/{authorize,consent-store,resume}.ts` (+ `oauth-store`, `metadata`, `http`, `public-paths`, `config`);
+  - `middleware.ts`, `lib/actions/auth.ts`, `app/api/auth/google/callback/route.ts`;
+  - `lib/rbac-policy.ts` (+ census), `packages/lib/src/rate-limit.ts` (+ test);
+  - tests `lib/mcp/{authorize,consent-store,consent-flow}.test.ts` (+ `oauth-http`, `oauth-store`);
+  - docs: SECURITY §1, CODE_MAP, TASKS, plan, OpenAPI exemption, page descriptions + PAGE_MAP.
+- **Verification:**
+  - Mutation-proven red:
+    - no imp check, ticks ignored, no `mcp:connect` check, no cookie parking, revoke ignoring client: each turns its test red;
+    - "keep the old tokens" initially stayed green → the test was strengthened to assert the token rows, then red.
+  - Real Chrome against a throwaway DB (`mcp3b_ui`, test seller = admin in one store + staff in another), full flow:
+    - signed out → `/login` → sign-in → back on the consent page (cookie consumed);
+    - only the admin store is offered;
+    - nothing ticked → alert, and the boxes stay empty (UX fix found in this run);
+    - two of three scopes ticked → the callback carries `code`, `state` and `iss`;
+    - the token exchange returns exactly those scopes;
+    - revoke → 200, then refresh → `invalid_grant`;
+    - 0 console errors; 390 and 1440 without overflow.
+  - Second Chrome run with a loopback redirect (`http://localhost:59999/callback`): the loopback warning renders with semantic `warning` tokens, and the flow completes.
+- **Independent review round 1 (`ai-ask review claude`, the non-test diff attached, test files read from disk): CHANGES REQUIRED.** Contract items 1, 3–8 were verified in the code; all findings fixed:
+  1. A repeated parameter collapsed to "absent", so a repeated `scope` widened the grant to all read scopes. Now refused per RFC 6749 §3.1: a repeated `client_id`/`redirect_uri` → error page; anything else → `invalid_request` back to the client.
+  2. Vacuous tests:
+     - the not-a-uuid case was reached with a staff membership still set;
+     - `resolveMembership`'s arguments were unchecked.
+  3. The "∩ role" scope rule was untested, because owner/admin hold every read → a mocked connect-capable role holding one read.
+  4. The replacement scoping was untested → a test with another user, another store and another client.
+  - Also added: a dormant 404 test for the page.
+  - All 8 mutations are red: repeats ignored, no `isUuid`, session store instead of the submitted store, no role narrowing, user/store/client scope dropped from the replace, no dormant check.
+  - `test:db` 361 files / 3,160 tests; lint 0 errors.
+- **Review round 2 (fix delta): CHANGES REQUIRED, fixed.** The reviewer verified `validateAuthorize`'s repeat rules, the membership/role tests, and the replacement scoping.
+  1. The action filtered `File` entries before counting, so a multipart form could collapse a repeat. Every entry is now counted, and a non-string value is refused like a repeat.
+  2. The dormant test did not pin the order → it now asserts that the session and client reads are never called, signed in or not.
+  3. The page's GET wiring was untested while enabled → repeated scope/state redirect with `invalid_request`; repeated client_id/redirect_uri render the error page.
+  - The 3 mutations are red: Files filtered first, the page collapsing repeats, the session read before the dormant check.
+  - `test:db` 361 files / 3,163 tests; lint 0 errors.
+  - `test:db` 361 files / 3,154 tests green. Two guards were caught on the way and fixed: `rounded-xl` (admin contract) and raw `amber-*` palette classes (palette ratchet). `tsc` 0; lint 0 errors.
