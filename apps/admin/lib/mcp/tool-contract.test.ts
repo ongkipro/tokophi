@@ -32,10 +32,16 @@ const defOf = (s: z.ZodType) => (s as unknown as { def: Def }).def;
 
 /**
  * Walk an input schema: every accepted key (with its path) and every object node. Covers wrappers
- * (optional/default/nullable/pipe/…), arrays, unions, intersections, records and tuples — a key hidden in any of
- * them is still seen. A node type this walker does not know FAILS the test instead of being skipped.
+ * (optional/default/nullable/pipe/…), arrays, unions, intersections and tuples — a key hidden in any of them is
+ * still seen. A node type this walker does not know FAILS the test instead of being skipped; so does a `record`
+ * (it accepts any key) and a `transform` that is not the output side of a `pipe` (it accepts anything).
  */
-function walk(schema: z.ZodType, path = "", acc = { keys: [] as string[], objects: [] as Def[], unknown: [] as string[] }) {
+function walk(
+  schema: z.ZodType,
+  path = "",
+  acc = { keys: [] as string[], objects: [] as Def[], unknown: [] as string[] },
+  pipeOut = false,
+) {
   const d = defOf(schema);
   const kids: z.ZodType[] = [];
   switch (d.type) {
@@ -46,10 +52,6 @@ function walk(schema: z.ZodType, path = "", acc = { keys: [] as string[], object
         walk(v, `${path}${k}.`, acc);
       }
       if (d.catchall) kids.push(d.catchall);
-      break;
-    case "record":
-      acc.keys.push(`${path}*`);
-      kids.push(d.keyType!, d.valueType!);
       break;
     case "union":
       kids.push(...(d.options ?? []));
@@ -64,7 +66,8 @@ function walk(schema: z.ZodType, path = "", acc = { keys: [] as string[], object
       kids.push(d.element!);
       break;
     case "pipe":
-      kids.push(d.in!, d.out!);
+      walk(d.in!, path, acc);
+      walk(d.out!, path, acc, true); // a transform is allowed only here, after validated input
       break;
     case "optional":
     case "nullable":
@@ -81,11 +84,14 @@ function walk(schema: z.ZodType, path = "", acc = { keys: [] as string[], object
     case "boolean":
     case "enum":
     case "literal":
-    case "transform":
     case "never":
     case "null":
       break;
+    case "transform":
+      if (!pipeOut) acc.unknown.push(`${path}<transform outside a pipe>`);
+      break;
     default:
+      // Includes `record` (arbitrary keys, e.g. store_id) — never allowed in a tool input.
       acc.unknown.push(`${path}<${d.type}>`);
   }
   for (const k of kids) walk(k, path, acc);
@@ -150,13 +156,15 @@ describe("the contract walker is proven red", () => {
       .object({
         q: z.union([z.string(), z.object({ store_id: z.string() }).strict()]).optional(),
         f: z.array(z.object({ tenant: z.string() }).strict()),
-        r: z.record(z.string(), z.object({ user_id: z.string() })),
       })
       .strict();
     const w = walk(nested);
-    expect(w.keys).toEqual(expect.arrayContaining(["q.store_id", "f.tenant", "r.user_id"]));
-    expect(w.objects.filter((o) => !isStrict(o))).toHaveLength(1); // the record's value object
+    expect(w.keys).toEqual(expect.arrayContaining(["q.store_id", "f.tenant"]));
+    expect(w.unknown).toEqual([]);
     expect(walk(z.object({ d: z.date() }).strict()).unknown).toEqual(["d.<date>"]);
+    expect(walk(z.object({ meta: z.record(z.string(), z.string()) }).strict()).unknown).toEqual(["meta.<record>"]);
+    expect(walk(z.object({ f: z.transform((v) => v) }).strict()).unknown).toEqual(["f.<transform outside a pipe>"]);
+    expect(walk(z.object({ n: z.string().transform((s) => s.trim()) }).strict()).unknown).toEqual([]);
   });
 });
 

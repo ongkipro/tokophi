@@ -2,6 +2,11 @@
 
 > **2026-12-21 — Production = `f6c8d171`** (PR #638). Probe exit 0 after each of today's three deploys (#635, #636, #638). Before #638 the disk had reached 68 % from build cache (probe FAIL threshold 65 %); `sudo docker builder prune -f --max-used-space 8GB` + `apt-get clean` with the deploy queue empty freed 32.1 GB → 35 % (volumes untouched), 40 % after the #638 build. **SELLER-MCP:** plan + ADR 0024 Accepted (PR #637, docs); MCP-1 seam on `feat/seller-mcp-seam`.
 >
+> **2026-12-21 12:03 UTC — SELLER-MCP MCP-4 DEPLOYED, DORMANT.**
+> - **PR #645** (`3f5400e3`, Coolify `w4h6mvstiizsnta1tnhi82bj`): the `/mcp` endpoint, `resolveMcpPrincipal`, `mcpGate`.
+> - Production verified with curl: `/mcp` returns 404 for GET and POST, as do the OAuth/metadata routes; `/oauth/authorize` returns 307 → `/login`; `/login` returns 200.
+> - Probe exit 0. **Disk 62%** (FAIL threshold 65%). A build-cache prune is needed before the next deploy, but the `ops` SSH user has no Docker access, so the owner has to run it.
+>
 > **2026-12-21 10:41 UTC — SELLER-MCP MCP-3a/3b/3c DEPLOYED, ALL DORMANT.**
 > - **PR #642** (`8870c125`, Coolify `viupabfytghiiw12q9tweu7q`, 09:33 UTC): OAuth token, DCR and metadata.
 > - **PR #643** (`656cd6eb`, Coolify `wwcs0clfltrd8lggakxli8kz`, 10:15 UTC): consent page, sign-in resume, `/oauth/revoke`.

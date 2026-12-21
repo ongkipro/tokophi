@@ -7694,3 +7694,13 @@ Verification:
     - `return_reason` exercised with an injection payload.
   - Mutations, 7 of 7 red: loose schema, list note missing, detail note missing, Cf kept, raw `return_reason`, list leaking the note, `firstName` before cleaning.
   - `test:db` 369 / 3,252; tsc 0; lint 0 errors.
+- **Review round 1b (delta): CHANGES REQUIRED — guard evasions, fixed; no further review round (to avoid a nitpick loop).**
+  - The data-layer import guard now parses with the TypeScript compiler and RESOLVES each specifier into `apps/admin/lib/data`, catching: missing semicolons, unspaced syntax, `..` segments, the barrel, side-effect imports, template or non-literal `import()`/`require()`, and re-exports.
+  - The ceiling guard requires `return toolResult(await mcpGate(` for every `mcpGate(` and exactly one `JSON.stringify` (inside `toJsonText`).
+  - The schema walker refuses `record`, and refuses a `transform` that is not a pipe's output.
+  - Proven red on real-file mutations (a relative cookie-getter import; a `record` input) and on the evasion strings from the review.
+  - Not done: a test for the role half of the street check — no role holds `orders:read` without `customers:read`, so it is defence for a future policy.
+  - `test:db` 369 / 3,252.
+- **Deploy #645 (MCP-4)** finished 12:03 UTC.
+  - Probe exit 0, all endpoints dormant (404), disk 62%.
+  - `docker builder prune` was refused: the `ops` user has no Docker socket. Nothing was removed.

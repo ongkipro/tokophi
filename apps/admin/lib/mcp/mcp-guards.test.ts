@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { codeOnly, textWithoutComments } from "../../../../test/source-code";
 
@@ -29,7 +30,7 @@ const mcpSources = () =>
     .map((path) => {
       const src = readFileSync(path, "utf8");
       // `code` for calls (comments and literals inert); `sqlText` keeps literals, because raw SQL lives in them.
-      return { name: path.slice(ADMIN.length + 1), code: codeOnly(src), sqlText: textWithoutComments(src) };
+      return { name: path.slice(ADMIN.length + 1), src, code: codeOnly(src), sqlText: textWithoutComments(src) };
     });
 
 export function readsCookieContext(code: string): string[] {
@@ -54,43 +55,65 @@ export function gatedToolCalls(code: string): { registers: number; runs: number;
 /**
  * How a file reaches the data layer other than by a named `…Rows` value. The plain getters there (`getOrderList`, …)
  * read the COOKIE tenant through `withCurrentTenant`; an MCP tool must take the token's transaction instead.
- * Any specifier whose path contains a `data/` segment counts — alias (`@/lib/data/x`) or relative (`../../data/x`).
- * Flagged: a named non-`…Rows` value, a namespace or default import, a re-export, a dynamic `import()` or `require()`.
- * Type-only imports are fine. Reads import TEXT (module paths are string literals).
+ *
+ * Parsed with the TypeScript compiler, not matched with regexes: every import/export declaration, `import()` and
+ * `require()` is visited, its specifier RESOLVED (the `@/` alias and relative paths, `..` segments included) and
+ * flagged when it lands in `apps/admin/lib/data` (a file there or the folder itself). Flagged: a named value not
+ * ending in `Rows`, a namespace/default/side-effect import, any re-export, any dynamic `import()`/`require()` of it —
+ * and any dynamic `import()`/`require()` whose specifier is not a plain string (it cannot be resolved, so it fails).
+ * Type-only imports are fine.
  */
-export function cookieDataImports(text: string): string[] {
+const DATA_DIR = join(ADMIN, "lib", "data");
+export function cookieDataImports(source: string, file = join(MCP_DIR, "x.ts")): string[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const inData = (spec: string) => {
+    const abs = spec.startsWith("@/") ? join(ADMIN, spec.slice(2)) : spec.startsWith(".") ? resolve(dirname(file), spec) : null;
+    if (!abs) return false;
+    const rel = relative(DATA_DIR, abs);
+    return rel === "" || (!rel.startsWith("..") && !rel.startsWith("/"));
+  };
   const out: string[] = [];
-  const DATA = String.raw`["'](?:@\/lib\/|(?:\.{1,2}\/)+(?:lib\/)?)data\/[^"']+["']`;
-  for (const m of text.matchAll(new RegExp(String.raw`import\s+(type\s+)?([^;]*?)\s+from\s*${DATA}`, "g"))) {
-    if (m[1]) continue;
-    const clause = m[2].trim();
-    const named = clause.match(/^\{([^}]*)\}$/);
-    if (!named) {
-      out.push(clause); // `* as x`, a default import, or `def, { … }`
-      continue;
+  const visit = (n: ts.Node) => {
+    if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && inData(n.moduleSpecifier.text)) {
+      const c = n.importClause;
+      if (!c) out.push(`side-effect ${n.moduleSpecifier.text}`);
+      else if (!c.isTypeOnly) {
+        if (c.name) out.push(c.name.text);
+        const b = c.namedBindings;
+        if (b && ts.isNamespaceImport(b)) out.push(`* as ${b.name.text}`);
+        if (b && ts.isNamedImports(b)) {
+          for (const e of b.elements) {
+            const name = (e.propertyName ?? e.name).text;
+            if (!e.isTypeOnly && !/Rows$/.test(name)) out.push(name);
+          }
+        }
+      }
     }
-    for (const raw of named[1].split(",")) {
-      const name = raw.trim();
-      if (!name || name.startsWith("type ")) continue;
-      const local = name.split(/\s+as\s+/)[0].trim();
-      if (!/Rows$/.test(local)) out.push(local);
+    if (ts.isExportDeclaration(n) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier) && inData(n.moduleSpecifier.text)) {
+      if (!n.isTypeOnly) out.push(`re-export ${n.moduleSpecifier.text}`);
     }
-  }
-  for (const m of text.matchAll(new RegExp(String.raw`(?:\bimport\s*\(|\brequire\s*\(|\bexport\s+[^;]*?\bfrom)\s*${DATA}`, "g"))) {
-    out.push(m[0]);
-  }
+    if (ts.isCallExpression(n) && (n.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(n.expression) && n.expression.text === "require"))) {
+      const a = n.arguments[0];
+      if (!a || !ts.isStringLiteralLike(a)) out.push(`dynamic ${a ? a.getText(sf) : "()"}`);
+      else if (inData(a.text)) out.push(`dynamic ${a.text}`);
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
   return out;
 }
 
 /**
  * Every gated tool value goes to `toolResult` (the 32 KB ceiling), and nothing else in server.ts serialises one:
- * as many `toolResult(await mcpGate(` as `mcpGate(` calls, and `toJsonText(` called only inside `toolResult`.
+ * every `mcpGate(` call is exactly `return toolResult(await mcpGate(`, `toJsonText(` appears only as its definition
+ * plus the one call inside `toolResult`, and `JSON.stringify` appears once (inside `toJsonText`).
  */
 export function resultThroughCeiling(code: string): boolean {
   const gates = (code.match(/\bmcpGate\s*\(/g) ?? []).length;
-  const ceilinged = (code.match(/\btoolResult\s*\(\s*await\s+mcpGate\s*\(/g) ?? []).length;
-  const serialised = (code.match(/\btoJsonText\s*\(/g) ?? []).length; // its definition + the one call in toolResult
-  return gates > 0 && gates === ceilinged && serialised === 2;
+  const ceilinged = (code.match(/\breturn\s+toolResult\s*\(\s*await\s+mcpGate\s*\(/g) ?? []).length;
+  const serialised = (code.match(/\btoJsonText\s*\(/g) ?? []).length;
+  const stringify = (code.match(/\bJSON\s*\.\s*stringify\b/g) ?? []).length; // only inside toJsonText
+  return gates > 0 && gates === ceilinged && serialised === 2 && stringify === 1;
 }
 
 export function writesOrders(code: string): boolean {
@@ -130,7 +153,7 @@ describe("MCP-4 source guards", () => {
   });
 
   it("tools read through the token's transaction (…Rows), never a cookie-tenant getter from lib/data", () => {
-    for (const f of mcpSources()) expect(cookieDataImports(f.sqlText), f.name).toEqual([]);
+    for (const f of mcpSources()) expect(cookieDataImports(f.src, join(ADMIN, f.name)), f.name).toEqual([]);
   });
 
   it("every tool result passes the 32 KB ceiling", () => {
@@ -166,16 +189,24 @@ describe("MCP-4 guards are proven red on mutated copies", () => {
 
     expect(writesOrders(textWithoutComments(`await tx.update(schema.orders).set({ status: "batal" })`))).toBe(true);
 
-    expect(cookieDataImports(`import { getOrderList, orderListRows } from "@/lib/data/orders";`)).toEqual(["getOrderList"]);
-    expect(cookieDataImports(`import { getOrderDetail as g } from "@/lib/data/order-detail";`)).toEqual(["getOrderDetail"]);
-    expect(cookieDataImports(`import type { OrderDetail } from "@/lib/data/order-detail";`)).toEqual([]);
-    expect(cookieDataImports(`import { type OrderTab, orderListRows } from "@/lib/data/orders";`)).toEqual([]);
-    expect(cookieDataImports(`import { getOrderList } from "../../data/orders";`)).toEqual(["getOrderList"]);
-    expect(cookieDataImports(`import * as data from "@/lib/data/orders";`)).toEqual(["* as data"]);
-    expect(cookieDataImports(`import orders from "../data/orders";`)).toEqual(["orders"]);
-    expect(cookieDataImports(`const { getOrderList } = await import("@/lib/data/orders");`)).toHaveLength(1);
-    expect(cookieDataImports(`export { getOrderList } from "@/lib/data/orders";`)).toHaveLength(1);
-    expect(cookieDataImports(`import { McpTool } from "../tool";`)).toEqual([]);
+    const tool = join(MCP_DIR, "tools", "x.ts");
+    const bad = (src: string) => cookieDataImports(src, tool);
+    expect(bad(`import { getOrderList, orderListRows } from "@/lib/data/orders";`)).toEqual(["getOrderList"]);
+    expect(bad(`import { getOrderDetail as g } from "@/lib/data/order-detail";`)).toEqual(["getOrderDetail"]);
+    expect(bad(`import type { OrderDetail } from "@/lib/data/order-detail";`)).toEqual([]);
+    expect(bad(`import { type OrderTab, orderListRows } from "@/lib/data/orders";`)).toEqual([]);
+    expect(bad(`import { getOrderList } from "../../data/orders";`)).toEqual(["getOrderList"]);
+    expect(bad(`import { getOrderList } from "../../mcp/../data/orders";`)).toEqual(["getOrderList"]);
+    expect(bad(`import { getOrderList } from "@/lib/data";`)).toEqual(["getOrderList"]);
+    expect(bad(`import * as data from "@/lib/data/orders";`)).toEqual(["* as data"]);
+    expect(bad(`import orders from "../../data/orders";`)).toEqual(["orders"]);
+    expect(bad(`import "@/lib/data/orders";`)).toHaveLength(1);
+    expect(bad(`import type { A } from "zod"\nimport { getOrderList } from "@/lib/data/orders"`)).toEqual(["getOrderList"]);
+    expect(bad(`import{getOrderList}from"@/lib/data/orders";`)).toEqual(["getOrderList"]);
+    expect(bad(`export{getOrderList}from"@/lib/data/orders";`)).toHaveLength(1);
+    expect(bad("const m = await import(`@/lib/data/orders`);")).toHaveLength(1);
+    expect(bad(`const m = require(name);`)).toHaveLength(1);
+    expect(bad(`import { McpTool } from "../tool"; import { z } from "zod";`)).toEqual([]);
 
     expect(resultThroughCeiling(server)).toBe(true);
     const bypass = server.replace(/return\s+toolResult\s*\(/, "return wrap (");
@@ -183,6 +214,11 @@ describe("MCP-4 guards are proven red on mutated copies", () => {
     expect(resultThroughCeiling(bypass)).toBe(false);
     const branch = `${server}\nif (x) return { content: [{ type: "text", text: toJsonText(await mcpGate(principal, tool.capability, f)) }] };`;
     expect(resultThroughCeiling(branch)).toBe(false);
+    const stringified = `${server}\nif (cached) return { content: [{ type: "text", text: JSON.stringify(cached) }] };`;
+    expect(resultThroughCeiling(stringified)).toBe(false);
+    const discarded = server.replace(/return\s+toolResult\s*\(\s*await/, "toolResult ( await");
+    expect(discarded).not.toBe(server);
+    expect(resultThroughCeiling(discarded)).toBe(false);
     expect(writesOrders(textWithoutComments("await tx.execute(sql`update orders set status = 'batal'`)"))).toBe(true);
     expect(writesOrders(textWithoutComments(`await tx.select().from(schema.orders)`))).toBe(false);
     expect(writesOrders(textWithoutComments(`// update orders set status — not code`))).toBe(false);
