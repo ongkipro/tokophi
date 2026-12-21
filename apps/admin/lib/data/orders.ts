@@ -185,6 +185,11 @@ function filterConds(p: OrderListParams): SQL[] {
 }
 
 export async function getOrderList(params: OrderListParams = {}): Promise<OrderListResult> {
+  return withCurrentTenant((db) => orderListRows(db, params));
+}
+
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). Scoped by the transaction's RLS tenant only — it has no explicit store filter, so call it inside withTenant(storeId). */
+export async function orderListRows(db: Tx, params: OrderListParams = {}): Promise<OrderListResult> {
   const tab: OrderTab = params.tab && TAB_WHERE[params.tab] !== undefined ? params.tab : "semua";
   const pageSize = params.pageSize ?? 10;
   const conds = filterConds(params);
@@ -192,198 +197,196 @@ export async function getOrderList(params: OrderListParams = {}): Promise<OrderL
   const tabWhere = TAB_WHERE[tab];
   const rowWhere = whereOf(tabWhere ? [...conds, tabWhere] : conds);   // rows: filters + active tab
 
-  return withCurrentTenant(async (db) => {
-    // 1) tab counts — a single grouped pass over the filtered set (count(*), never an estimate)
-    const [countRow] = (await db.execute(sql`
-      select
-        count(*)::int                                                                                          as "semua",
-        count(*) filter (where o.status in ('baru','diproses') and o.financial_status <> 'dibayar' and not ${IS_COD})::int as "belum_bayar",
-        count(*) filter (where o.status in ('baru','diproses') and (o.financial_status = 'dibayar' or ${IS_COD}))::int    as "perlu_dikirim",
-        count(*) filter (where o.status = 'dikirim')::int                                                      as "dikirim",
-        count(*) filter (where o.status = 'selesai')::int                                                      as "selesai",
-        count(*) filter (where o.status in ('batal','retur'))::int                                             as "pengembalian"
-      from orders o
-      left join customers c on c.id = o.customer_id
-      ${where}
-    `)) as unknown as OrderTabCounts[];
+  // 1) tab counts — a single grouped pass over the filtered set (count(*), never an estimate)
+  const [countRow] = (await db.execute(sql`
+    select
+      count(*)::int                                                                                          as "semua",
+      count(*) filter (where o.status in ('baru','diproses') and o.financial_status <> 'dibayar' and not ${IS_COD})::int as "belum_bayar",
+      count(*) filter (where o.status in ('baru','diproses') and (o.financial_status = 'dibayar' or ${IS_COD}))::int    as "perlu_dikirim",
+      count(*) filter (where o.status = 'dikirim')::int                                                      as "dikirim",
+      count(*) filter (where o.status = 'selesai')::int                                                      as "selesai",
+      count(*) filter (where o.status in ('batal','retur'))::int                                             as "pengembalian"
+    from orders o
+    left join customers c on c.id = o.customer_id
+    ${where}
+  `)) as unknown as OrderTabCounts[];
 
-    const counts: OrderTabCounts = {
-      semua: Number(countRow?.semua ?? 0),
-      belum_bayar: Number(countRow?.belum_bayar ?? 0),
-      perlu_dikirim: Number(countRow?.perlu_dikirim ?? 0),
-      dikirim: Number(countRow?.dikirim ?? 0),
-      selesai: Number(countRow?.selesai ?? 0),
-      pengembalian: Number(countRow?.pengembalian ?? 0),
-    };
+  const counts: OrderTabCounts = {
+    semua: Number(countRow?.semua ?? 0),
+    belum_bayar: Number(countRow?.belum_bayar ?? 0),
+    perlu_dikirim: Number(countRow?.perlu_dikirim ?? 0),
+    dikirim: Number(countRow?.dikirim ?? 0),
+    selesai: Number(countRow?.selesai ?? 0),
+    pengembalian: Number(countRow?.pengembalian ?? 0),
+  };
 
-    const total = counts[tab];
-    const pageCount = Math.max(1, Math.ceil(total / pageSize));
-    const page = Math.min(Math.max(1, params.page ?? 1), pageCount);
-    const offset = (page - 1) * pageSize;
+  const total = counts[tab];
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, params.page ?? 1), pageCount);
+  const offset = (page - 1) * pageSize;
 
-    // 2) the page of orders
-    const orderRows = (await db.execute(sql`
-      select
-        o.id::text                                              as "id",
-        o.number                                                as "number",
-        coalesce(nullif(o.ship_recipient,''), c.name, '—')      as "buyer",
-        coalesce(o.city,'')                                     as "city",
-        o.ship_address                                          as "address",
-        o.total_idr::bigint                                     as "total",
-        e.seller_entitlement_idr::bigint                      as "sellerEntitlement",
-        coalesce(f.goods_discount_idr, 0)::bigint               as "goodsDiscount",
-        coalesce(f.shipping_discount_idr, 0)::bigint            as "shippingDiscount",
-        (f.order_id is null)                                    as "allocationLegacy",
-        o.status::text                                          as "status",
-        (o.financial_status = 'dibayar')                        as "paid",
-        o.courier                                               as "courier",
-        o.awb                                                   as "awb",
-        (o.problem_at is not null)                              as "problem",
-        o.problem_note                                          as "problemNote",
-        o.placed_at                                             as "placedAt",
-        -- Affiliate commission frozen on this order (0116: at most one row per order). Same "ready" test as
-        -- lib/data/affiliates.ts; the label is derived in lib/commission-state.ts, never here.
-        af.code                                                 as "affCode",
-        af.name                                                 as "affName",
-        ac.commission_idr::bigint                               as "affCommission",
-        ac.status::text                                         as "affStatus",
-        (ac.status = 'pending' and ac.eligible_at is not null and ac.eligible_at <= now()) as "affReady",
-        (ac.eligible_at is not null)                            as "affHasEligible",
-        -- One definition of "the order's payment" — latestPaymentFirst() in lib/data/order-payment.ts,
-        -- shared with lib/data/order-detail.ts (the DETAIL page). It is one exported ordering now
-        -- because two hand-written copies of it did NOT agree: this one said "nulls last", the detail
-        -- used drizzle's desc() (a bare DESC = NULLS FIRST in Postgres), so an order with an unpaid
-        -- bill beside a collected one read cod here and va there — same order, two screens, two
-        -- answers. The payments table is deliberately UNALIASED: the shared fragment renders
-        -- qualified column names.
-        -- (No backticks in this comment — it lives inside a JS template literal.)
-        (select payments.method::text from payments where payments.order_id = o.id
-         order by ${latestPaymentFirst()} limit 1)               as "paymentMethod"
-      from orders o
-      join order_seller_entitlements e on e.order_id = o.id
-      left join order_financials f on f.order_id = o.id
-      left join customers c on c.id = o.customer_id
-      left join affiliate_commissions ac on ac.order_id = o.id and ac.store_id = o.store_id
-      left join affiliates af on af.id = ac.affiliate_id and af.store_id = o.store_id
-      ${rowWhere}
-      order by o.placed_at desc
-      limit ${pageSize} offset ${offset}
-    `)) as unknown as {
-      id: string; number: string; buyer: string; city: string; address: string | null;
-      total: string | number; sellerEntitlement: string | number;
-      goodsDiscount: string | number; shippingDiscount: string | number; allocationLegacy: boolean;
-      status: Order["status"]; paid: boolean; courier: string | null;
-      awb: string | null; problem: boolean; problemNote: string | null;
-      placedAt: Date; paymentMethod: string | null;
-      affCode: string | null; affName: string | null; affCommission: string | number | null;
-      affStatus: "pending" | "dibayar" | "batal" | null; affReady: boolean | null; affHasEligible: boolean | null;
-    }[];
+  // 2) the page of orders
+  const orderRows = (await db.execute(sql`
+    select
+      o.id::text                                              as "id",
+      o.number                                                as "number",
+      coalesce(nullif(o.ship_recipient,''), c.name, '—')      as "buyer",
+      coalesce(o.city,'')                                     as "city",
+      o.ship_address                                          as "address",
+      o.total_idr::bigint                                     as "total",
+      e.seller_entitlement_idr::bigint                      as "sellerEntitlement",
+      coalesce(f.goods_discount_idr, 0)::bigint               as "goodsDiscount",
+      coalesce(f.shipping_discount_idr, 0)::bigint            as "shippingDiscount",
+      (f.order_id is null)                                    as "allocationLegacy",
+      o.status::text                                          as "status",
+      (o.financial_status = 'dibayar')                        as "paid",
+      o.courier                                               as "courier",
+      o.awb                                                   as "awb",
+      (o.problem_at is not null)                              as "problem",
+      o.problem_note                                          as "problemNote",
+      o.placed_at                                             as "placedAt",
+      -- Affiliate commission frozen on this order (0116: at most one row per order). Same "ready" test as
+      -- lib/data/affiliates.ts; the label is derived in lib/commission-state.ts, never here.
+      af.code                                                 as "affCode",
+      af.name                                                 as "affName",
+      ac.commission_idr::bigint                               as "affCommission",
+      ac.status::text                                         as "affStatus",
+      (ac.status = 'pending' and ac.eligible_at is not null and ac.eligible_at <= now()) as "affReady",
+      (ac.eligible_at is not null)                            as "affHasEligible",
+      -- One definition of "the order's payment" — latestPaymentFirst() in lib/data/order-payment.ts,
+      -- shared with lib/data/order-detail.ts (the DETAIL page). It is one exported ordering now
+      -- because two hand-written copies of it did NOT agree: this one said "nulls last", the detail
+      -- used drizzle's desc() (a bare DESC = NULLS FIRST in Postgres), so an order with an unpaid
+      -- bill beside a collected one read cod here and va there — same order, two screens, two
+      -- answers. The payments table is deliberately UNALIASED: the shared fragment renders
+      -- qualified column names.
+      -- (No backticks in this comment — it lives inside a JS template literal.)
+      (select payments.method::text from payments where payments.order_id = o.id
+       order by ${latestPaymentFirst()} limit 1)               as "paymentMethod"
+    from orders o
+    join order_seller_entitlements e on e.order_id = o.id
+    left join order_financials f on f.order_id = o.id
+    left join customers c on c.id = o.customer_id
+    left join affiliate_commissions ac on ac.order_id = o.id and ac.store_id = o.store_id
+    left join affiliates af on af.id = ac.affiliate_id and af.store_id = o.store_id
+    ${rowWhere}
+    order by o.placed_at desc
+    limit ${pageSize} offset ${offset}
+  `)) as unknown as {
+    id: string; number: string; buyer: string; city: string; address: string | null;
+    total: string | number; sellerEntitlement: string | number;
+    goodsDiscount: string | number; shippingDiscount: string | number; allocationLegacy: boolean;
+    status: Order["status"]; paid: boolean; courier: string | null;
+    awb: string | null; problem: boolean; problemNote: string | null;
+    placedAt: Date; paymentMethod: string | null;
+    affCode: string | null; affName: string | null; affCommission: string | number | null;
+    affStatus: "pending" | "dibayar" | "batal" | null; affReady: boolean | null; affHasEligible: boolean | null;
+  }[];
 
-    // 3) their line items (product-led row: photo + name + variant + qty)
-    const ids = orderRows.map((r) => r.id);
-    const lineRows = ids.length
-      ? ((await db.execute(sql`
-          select
-            li.order_id::text                                   as "orderId",
-            li.title                                            as "title",
-            li.qty::int                                         as "qty",
-            pv.title                                            as "variant",
-            p.emoji                                             as "emoji",
-            coalesce(
-              (select pm.url from product_media pm where pm.product_id = p.id order by pm.position limit 1),
-              case when p.handle is null then null else '/products/' || p.handle || '.webp' end
-            )                                                   as "image"
-          from order_line_items li
-          left join product_variants pv on pv.id = li.variant_id
-          left join products p on p.id = pv.product_id
-          where li.order_id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})
-          order by li.order_id, li.title
-        `)) as unknown as {
-          orderId: string; title: string; qty: number; variant: string | null; emoji: string | null; image: string | null;
-        }[])
-      : [];
+  // 3) their line items (product-led row: photo + name + variant + qty)
+  const ids = orderRows.map((r) => r.id);
+  const lineRows = ids.length
+    ? ((await db.execute(sql`
+        select
+          li.order_id::text                                   as "orderId",
+          li.title                                            as "title",
+          li.qty::int                                         as "qty",
+          pv.title                                            as "variant",
+          p.emoji                                             as "emoji",
+          coalesce(
+            (select pm.url from product_media pm where pm.product_id = p.id order by pm.position limit 1),
+            case when p.handle is null then null else '/products/' || p.handle || '.webp' end
+          )                                                   as "image"
+        from order_line_items li
+        left join product_variants pv on pv.id = li.variant_id
+        left join products p on p.id = pv.product_id
+        where li.order_id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})
+        order by li.order_id, li.title
+      `)) as unknown as {
+        orderId: string; title: string; qty: number; variant: string | null; emoji: string | null; image: string | null;
+      }[])
+    : [];
 
-    const byOrder = new Map<string, typeof lineRows>();
-    for (const l of lineRows) {
-      const arr = byOrder.get(l.orderId) ?? [];
-      arr.push(l);
-      byOrder.set(l.orderId, arr);
-    }
+  const byOrder = new Map<string, typeof lineRows>();
+  for (const l of lineRows) {
+    const arr = byOrder.get(l.orderId) ?? [];
+    arr.push(l);
+    byOrder.set(l.orderId, arr);
+  }
 
-    // 4) filter options — built from what the DB actually holds, never a hardcoded vendor list.
-    const courierRows = (await db.execute(sql`
-      select distinct o.courier as "courier" from orders o
-      where o.courier is not null and o.courier <> '' order by 1
-    `)) as unknown as { courier: string }[];
+  // 4) filter options — built from what the DB actually holds, never a hardcoded vendor list.
+  const courierRows = (await db.execute(sql`
+    select distinct o.courier as "courier" from orders o
+    where o.courier is not null and o.courier <> '' order by 1
+  `)) as unknown as { courier: string }[];
 
-    // Real per-method order counts. COD is always offered (it is the filter merchants ask for
-    // first) even at zero — a truthful "COD 0" beats hiding the option, and `payments.method`
-    // has no COD row yet because nothing books COD.
-    const methodRows = (await db.execute(sql`
-      select p.method::text as "value", count(distinct p.order_id)::int as "count"
-      from payments p join orders o on o.id = p.order_id
-      group by 1 order by 2 desc
-    `)) as unknown as { value: string; count: number }[];
-    const methods = methodRows.map((m) => ({
-      value: m.value,
-      label: PAYMENT_METHOD_LABEL[m.value] ?? m.value,
-      count: Number(m.count),
-    }));
-    if (!methods.some((m) => m.value === "cod")) {
-      methods.push({ value: "cod", label: PAYMENT_METHOD_LABEL.cod, count: 0 });
-    }
+  // Real per-method order counts. COD is always offered (it is the filter merchants ask for
+  // first) even at zero — a truthful "COD 0" beats hiding the option, and `payments.method`
+  // has no COD row yet because nothing books COD.
+  const methodRows = (await db.execute(sql`
+    select p.method::text as "value", count(distinct p.order_id)::int as "count"
+    from payments p join orders o on o.id = p.order_id
+    group by 1 order by 2 desc
+  `)) as unknown as { value: string; count: number }[];
+  const methods = methodRows.map((m) => ({
+    value: m.value,
+    label: PAYMENT_METHOD_LABEL[m.value] ?? m.value,
+    count: Number(m.count),
+  }));
+  if (!methods.some((m) => m.value === "cod")) {
+    methods.push({ value: "cod", label: PAYMENT_METHOD_LABEL.cod, count: 0 });
+  }
 
-    return {
-      rows: orderRows.map((r) => {
-        const lines = byOrder.get(r.id) ?? [];
-        return {
-          id: "#" + r.number,
-          number: r.number,
-          buyer: r.buyer,
-          city: r.city,
-          address: r.address,
-          total: Number(r.total),
-          sellerEntitlement: Number(r.sellerEntitlement),
-          paymentMethod: r.paymentMethod,
-          paid: Boolean(r.paid),
-          status: r.status,
-          goodsDiscount: Number(r.goodsDiscount),
-          shippingDiscount: Number(r.shippingDiscount),
-          allocationLegacy: Boolean(r.allocationLegacy),
-          courier: r.courier,
-          awb: r.awb,
-          problem: Boolean(r.problem),
-          problemNote: r.problemNote,
-          affiliate:
-            r.affCode && r.affStatus
-              ? {
-                  code: r.affCode,
-                  name: r.affName ?? r.affCode,
-                  commissionIdr: Number(r.affCommission ?? 0),
-                  state: commissionState({ status: r.affStatus, isReady: !!r.affReady, hasEligibleAt: !!r.affHasEligible }),
-                }
-              : null,
-          minutesAgo: Math.round((Date.now() - new Date(r.placedAt).getTime()) / 60_000),
-          lines: lines.slice(0, 2).map((l) => ({
-            title: l.title,
-            variant: l.variant,
-            qty: Number(l.qty),
-            image: l.image,
-            emoji: l.emoji,
-          })),
-          lineCount: lines.length,
-          totalQty: lines.reduce((s, l) => s + Number(l.qty), 0),
-        };
-      }),
-      counts,
-      total,
-      page,
-      pageCount,
-      pageSize,
-      couriers: courierRows.map((c) => c.courier),
-      methods,
-    };
-  });
+  return {
+    rows: orderRows.map((r) => {
+      const lines = byOrder.get(r.id) ?? [];
+      return {
+        id: "#" + r.number,
+        number: r.number,
+        buyer: r.buyer,
+        city: r.city,
+        address: r.address,
+        total: Number(r.total),
+        sellerEntitlement: Number(r.sellerEntitlement),
+        paymentMethod: r.paymentMethod,
+        paid: Boolean(r.paid),
+        status: r.status,
+        goodsDiscount: Number(r.goodsDiscount),
+        shippingDiscount: Number(r.shippingDiscount),
+        allocationLegacy: Boolean(r.allocationLegacy),
+        courier: r.courier,
+        awb: r.awb,
+        problem: Boolean(r.problem),
+        problemNote: r.problemNote,
+        affiliate:
+          r.affCode && r.affStatus
+            ? {
+                code: r.affCode,
+                name: r.affName ?? r.affCode,
+                commissionIdr: Number(r.affCommission ?? 0),
+                state: commissionState({ status: r.affStatus, isReady: !!r.affReady, hasEligibleAt: !!r.affHasEligible }),
+              }
+            : null,
+        minutesAgo: Math.round((Date.now() - new Date(r.placedAt).getTime()) / 60_000),
+        lines: lines.slice(0, 2).map((l) => ({
+          title: l.title,
+          variant: l.variant,
+          qty: Number(l.qty),
+          image: l.image,
+          emoji: l.emoji,
+        })),
+        lineCount: lines.length,
+        totalQty: lines.reduce((s, l) => s + Number(l.qty), 0),
+      };
+    }),
+    counts,
+    total,
+    page,
+    pageCount,
+    pageSize,
+    couriers: courierRows.map((c) => c.courier),
+    methods,
+  };
 }
 
 /**
@@ -404,38 +407,41 @@ export type DashboardOrderCounts = {
 };
 
 export async function getDashboardOrderCounts(): Promise<DashboardOrderCounts> {
-  return withCurrentTenant(async (db) => {
-    const [row] = (await db.execute(sql`
-      select
-        count(*) filter (where ${TAB_WHERE.perlu_dikirim})::int                          as "perluDikirim",
-        -- The SELLER's part (the entitlement view, same as Keuangan and the CSV "Hak Seller"), not
-        -- total_idr: the bill also carries ongkir, the COD fee and its PPN, which are not the seller's.
-        coalesce(sum(e.seller_entitlement_idr) filter (where ${TAB_WHERE.perlu_dikirim}), 0)::bigint as "perluDikirimValue",
-        count(*) filter (where ${TAB_WHERE.belum_bayar})::int                            as "belumBayar",
-        count(*) filter (
-          where ${TAB_WHERE.belum_bayar}
-            and exists (
-              select 1 from payments p
-               where p.order_id = o.id
-                 and p.method = 'transfer'
-                 and p.status = 'menunggu'
-            )
-        )::int                                                                           as "menungguTransfer"
-      from orders o
-      join order_seller_entitlements e on e.order_id = o.id
-    `)) as unknown as {
-      perluDikirim: number;
-      perluDikirimValue: number | string;
-      belumBayar: number;
-      menungguTransfer: number;
-    }[];
-    return {
-      perluDikirim: row?.perluDikirim ?? 0,
-      perluDikirimValue: Number(row?.perluDikirimValue ?? 0),
-      belumBayar: row?.belumBayar ?? 0,
-      menungguTransfer: row?.menungguTransfer ?? 0,
-    };
-  });
+  return withCurrentTenant((db) => dashboardOrderCountRows(db));
+}
+
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). Scoped by the transaction's RLS tenant only — it has no explicit store filter, so call it inside withTenant(storeId). */
+export async function dashboardOrderCountRows(db: Tx): Promise<DashboardOrderCounts> {
+  const [row] = (await db.execute(sql`
+    select
+      count(*) filter (where ${TAB_WHERE.perlu_dikirim})::int                          as "perluDikirim",
+      -- The SELLER's part (the entitlement view, same as Keuangan and the CSV "Hak Seller"), not
+      -- total_idr: the bill also carries ongkir, the COD fee and its PPN, which are not the seller's.
+      coalesce(sum(e.seller_entitlement_idr) filter (where ${TAB_WHERE.perlu_dikirim}), 0)::bigint as "perluDikirimValue",
+      count(*) filter (where ${TAB_WHERE.belum_bayar})::int                            as "belumBayar",
+      count(*) filter (
+        where ${TAB_WHERE.belum_bayar}
+          and exists (
+            select 1 from payments p
+             where p.order_id = o.id
+               and p.method = 'transfer'
+               and p.status = 'menunggu'
+          )
+      )::int                                                                           as "menungguTransfer"
+    from orders o
+    join order_seller_entitlements e on e.order_id = o.id
+  `)) as unknown as {
+    perluDikirim: number;
+    perluDikirimValue: number | string;
+    belumBayar: number;
+    menungguTransfer: number;
+  }[];
+  return {
+    perluDikirim: row?.perluDikirim ?? 0,
+    perluDikirimValue: Number(row?.perluDikirimValue ?? 0),
+    belumBayar: row?.belumBayar ?? 0,
+    menungguTransfer: row?.menungguTransfer ?? 0,
+  };
 }
 
 /**
@@ -475,14 +481,17 @@ export async function getOrderTotals(): Promise<OrderTotals> {
 }
 
 export async function getPerluDikirimCount(): Promise<number> {
-  return withCurrentTenant(async (db) => {
-    const [row] = (await db.execute(sql`
-      select count(*)::int as n
-      from orders o
-      where o.status in ('baru','diproses') and (o.financial_status = 'dibayar' or ${IS_COD})
-    `)) as unknown as { n: number }[];
-    return row?.n ?? 0;
-  });
+  return withCurrentTenant((db) => perluDikirimCountRows(db));
+}
+
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). Scoped by the transaction's RLS tenant only — it has no explicit store filter, so call it inside withTenant(storeId). */
+export async function perluDikirimCountRows(db: Tx): Promise<number> {
+  const [row] = (await db.execute(sql`
+    select count(*)::int as n
+    from orders o
+    where o.status in ('baru','diproses') and (o.financial_status = 'dibayar' or ${IS_COD})
+  `)) as unknown as { n: number }[];
+  return row?.n ?? 0;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

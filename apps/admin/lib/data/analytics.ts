@@ -274,27 +274,30 @@ export type ProductSaleDay = {
 // (order_line_items → product_variants → products), day-bucketed for the range switcher.
 // This replaces the old synthesis (period total × unitsSold × 1.9).
 export async function getProductSalesDaily(): Promise<ProductSaleDay[]> {
-  return withCurrentTenant(async (db: Tx) => {
-    const rows = (await db.execute(sql`
-      select ${dayKey(sql`o.placed_at`)}        as "date",
-             p.id::text                         as "productId",
-             p.title                            as "name",
-             coalesce(p.emoji, '')              as "emoji",
-             coalesce(m.url, '')                as "image",
-             sum(li.total_idr)::bigint          as "revenue",
-             sum(li.qty)::int                   as "units"
-      from order_line_items li
-      join orders o on o.id = li.order_id
-      join product_variants v on v.id = li.variant_id
-      join products p on p.id = v.product_id
-      left join lateral (
-        select pm.url from product_media pm where pm.product_id = p.id order by pm.position asc limit 1
-      ) m on true
-      where ${NOT_CANCELLED}
-      group by 1, 2, 3, 4, 5
-    `)) as unknown as { date: string; productId: string; name: string; emoji: string; image: string; revenue: string | number; units: number }[];
-    return rows.map((r) => ({ ...r, revenue: Number(r.revenue), units: Number(r.units) }));
-  });
+  return withCurrentTenant((db) => productSalesDailyRows(db));
+}
+
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). Scoped by the transaction's RLS tenant only — it has no explicit store filter, so call it inside withTenant(storeId). */
+export async function productSalesDailyRows(db: Tx): Promise<ProductSaleDay[]> {
+  const rows = (await db.execute(sql`
+    select ${dayKey(sql`o.placed_at`)}        as "date",
+           p.id::text                         as "productId",
+           p.title                            as "name",
+           coalesce(p.emoji, '')              as "emoji",
+           coalesce(m.url, '')                as "image",
+           sum(li.total_idr)::bigint          as "revenue",
+           sum(li.qty)::int                   as "units"
+    from order_line_items li
+    join orders o on o.id = li.order_id
+    join product_variants v on v.id = li.variant_id
+    join products p on p.id = v.product_id
+    left join lateral (
+      select pm.url from product_media pm where pm.product_id = p.id order by pm.position asc limit 1
+    ) m on true
+    where ${NOT_CANCELLED}
+    group by 1, 2, 3, 4, 5
+  `)) as unknown as { date: string; productId: string; name: string; emoji: string; image: string; revenue: string | number; units: number }[];
+  return rows.map((r) => ({ ...r, revenue: Number(r.revenue), units: Number(r.units) }));
 }
 
 export type OrderStats = { orders: number; revenue: number; items: number; aov: number; itemsPerOrder: number };
