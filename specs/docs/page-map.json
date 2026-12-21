@@ -2075,17 +2075,22 @@
           "methods": [
             "POST",
             "GET",
+            "DELETE",
             "OPTIONS"
           ],
           "file": "apps/admin/app/mcp/route.ts",
           "clients": [],
           "data": [],
           "actions": [],
-          "gate": [],
+          "gate": [
+            "rate-limit"
+          ],
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mcp/mcp-endpoint.test.ts",
+            "apps/admin/lib/mcp/mcp-guards.test.ts",
             "apps/admin/lib/mcp/oauth-http.test.ts",
             "apps/admin/lib/mcp/oauth-routes.test.ts"
           ],

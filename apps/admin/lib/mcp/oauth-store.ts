@@ -224,6 +224,17 @@ export async function revokeGrant(grantId: string, reason: RevokeReason, d: Db =
 }
 
 /**
+ * End every live connection this person holds, in every store — e.g. when they enrol a second factor (a grant made
+ * on a password alone must not outlive the switch to 2FA, the same rule `sessionHoldsSecondFactor` applies to
+ * browser sessions). One `revokeGrant` per grant, so each gets its own audit line. Returns how many were ended.
+ */
+export async function revokeUserGrants(userId: string, reason: RevokeReason, d: Db = db): Promise<number> {
+  const live = await d.select({ id: G.id }).from(G).where(and(eq(G.userId, userId), isNull(G.revokedAt)));
+  for (const g of live) await revokeGrant(g.id, reason, d, userId);
+  return live.length;
+}
+
+/**
  * RFC 7009 revocation for a public client. Only a token issued to `clientId` is touched; anything else
  * (unknown, foreign, already revoked) is silently a no-op — the endpoint answers 200 either way, so it is no
  * oracle. A refresh token ends the whole grant (its access tokens included, RFC 7009 §2.1); an access token

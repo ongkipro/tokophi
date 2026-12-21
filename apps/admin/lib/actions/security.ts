@@ -8,6 +8,7 @@ import { hashPassword } from "@tokophi/lib/password";
 import { otpauthURL } from "@tokophi/lib/totp";
 import { beginEnrolment, confirmEnrolment, disableSecondFactor, regenerateRecoveryCodes, secondFactorStatus } from "@tokophi/db/second-factor";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
+import { revokeUserGrants } from "@/lib/mcp/oauth-store";
 
 export async function getSecurity(): Promise<{ email: string; twoFactor: boolean; recoveryLeft: number } | null> {
   const session = await getSession();
@@ -80,6 +81,8 @@ export async function enable2FA(code: string): Promise<{ ok: boolean; recoveryCo
   if (typeof session === "string") return { ok: false, error: session };
   const r = await confirmEnrolment(db, "seller", session.userId, code);
   if (r.ok) {
+    // An AI connection made on the password alone ends too (Seller MCP plan §4.2), each with its audit line.
+    await revokeUserGrants(session.userId, "second_factor");
     // Enrolling ends every session that did not prove the factor (`getSession`) — including this tab,
     // unless it is handed one that did: the code above just proved it.
     // `iat` is KEPT from the session that made this request: a password reset that landed while it ran

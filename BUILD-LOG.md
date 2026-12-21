@@ -7615,3 +7615,27 @@ Verification:
   3. Code standards: the media type is parsed exactly (`application/json` or `+json`); `cimdGet` refuses an IP literal itself; the lookup narrows to the requested family only after checking every address.
   - The 5 mutations are red.
   - `test:db` 362 files / 3,184 tests; lint 0 errors.
+
+### [2026-12-21 13:30 UTC] — MCP-4 Seller MCP endpoint, principal, gate (dormant) · Main Session
+- **Scope:** SELLER-MCP MCP-4 (plan §3, §4.2, §4.3, §4.8). Branch `feat/seller-mcp-endpoint`.
+- **Decision:** the MCP spec has a newer revision, **2026-07-28**: it is stateless (`initialize` removed), uses per-request `_meta`, adds `server/discover`, and requires an `Mcp-Method` header. Hand-rolling two protocol eras is a correctness risk, so the route uses the official SDK `@modelcontextprotocol/server`, pinned at **2.6.0** (`zod` 4.6.7, already in the lockfile). Its `createMcpHandler` serves 2026-07-28 and the 2025 era through a stateless fallback (SSE responses for the legacy era, JSON for modern).
+- **Files:**
+  - New: `apps/admin/lib/mcp/principal.ts` + `principal-rule.ts` (+ test), `lib/mcp/gate.ts`, `lib/mcp/server.ts`, `lib/mcp/mcp-endpoint.test.ts`, `lib/mcp/mcp-guards.test.ts`.
+  - Changed: `app/mcp/route.ts` (rewritten from the 401 placeholder), `lib/mcp/oauth-store.ts` (`revokeUserGrants`), `lib/actions/security.ts` (`enable2FA` revokes the person's grants), `packages/lib/src/rate-limit.ts` (+ test: the strict `mcp_call`/`mcp_call_day` buckets), `lib/mcp/oauth-http.test.ts`, `apps/admin/package.json`, `package-lock.json`.
+  - Docs: TASKS, SECURITY, CODE_MAP, the MCP plan.
+- **What:**
+  - `/mcp` checks in order: dormant → 404; a foreign `Origin` → 403; no or unknown bearer → 401 with the RFC 9728 pointer (`error="invalid_token"` for a bad one); per-grant 60/min + 2000/day → 429; a body over 64 KB → 413; non-JSON → 400. Only then does the SDK see the request.
+  - The principal goes to the per-request server factory via `authInfo.extra`. No session id is minted. GET and DELETE return 405. One log line per call, with no arguments or results.
+  - `resolveMcpPrincipal`: one owner-pool read, token → grant → client → membership (store-bound) → user. `decidePrincipal` is the pure refusal table.
+  - `mcpGate`: `checkCapability` (the same function the panel uses), then the scope, then `withTenant(principal.storeId)`.
+  - `buildMcpServer` registers only the tools the role and the grant allow. Every body runs inside `mcpGate`. A refusal is a readable tool error; any other error is logged and answered generically.
+  - `MCP_TOOLS` is empty until MCP-5.
+- **Checks:**
+  - Real Postgres + real SDK:
+    - the principal is refused after demotion, removal (including when the person still belongs to another store), a password rotation, a revoked grant, a revoked token, a refresh token used as a bearer, and a foreign audience;
+    - a tool body runs as `tokophi_app` in the token's store, and another store's order is invisible both by store and by id;
+    - hidden tools are not listed and are refused;
+    - both protocol eras answer;
+    - the 61st call in a minute is 429.
+  - Source guards: no cookie, session or tenant read under `lib/mcp`/`app/mcp`; one `registerTool` site, whose only `tool.run` sits inside `mcpGate`; no `orders` write; `enable2FA` → `revokeUserGrants`.
+  - 10 mutations red; the 1 mutation that survived at first (the membership join not bound to the grant's store) was then made red by a new test.
