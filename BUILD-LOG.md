@@ -7491,3 +7491,4 @@ Verification:
   - Proven red: a permissive policy on `mcp_tokens` plus RLS disabled on `mcp_grants` → 4 isolation tests red; dropping the partial unique index and two CHECKs → 2 invariant tests red. The mutated DBs were dropped.
   - `npm run test:db` 354 files / 3,078 tests; `tsc` db + admin 0.
 - **Not applied to `tokophi` (local) or production.** It reaches production with the deploy after merge.
+- **Independent review** (owner-approved route `ai-ask review claude`, diff-only, `packages/db` only, 27 KB): **APPROVE**. Its three non-blocking coverage notes were closed: INSERT refused into `mcp_auth_codes`, the symmetric revoked pair, and a duplicate `code_hash`. 7 tests green.

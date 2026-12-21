@@ -166,6 +166,13 @@ suite("mcp_clients / mcp_auth_codes / mcp_tokens: invisible to every Seller path
         a.storeId,
       );
       expect(cli).toMatch(/row-level security/);
+      const code = await refusal(
+        tx,
+        () => tx`insert into mcp_auth_codes (code_hash, grant_id, code_challenge, redirect_uri, expires_at)
+                  values ('forged', ${a.grantId}, 'c', 'https://client.example.test/cb', now())`,
+        a.storeId,
+      );
+      expect(code).toMatch(/row-level security/);
     });
   });
 });
@@ -205,6 +212,9 @@ suite("0144 schema invariants", () => {
         await refusal(tx, () => tx`update mcp_grants set revoked_at = now() where id = ${a.grantId}`),
       ).toMatch(/mcp_grants_revoked_pair_check/);
       expect(
+        await refusal(tx, () => tx`update mcp_grants set revoked_reason = 'seller' where id = ${a.grantId}`),
+      ).toMatch(/mcp_grants_revoked_pair_check/);
+      expect(
         await refusal(tx, () => tx`update mcp_grants set revoked_at = now(), revoked_reason = 'bosan' where id = ${a.grantId}`),
       ).toMatch(/mcp_grants_revoked_reason_check/);
     });
@@ -218,6 +228,11 @@ suite("0144 schema invariants", () => {
         await refusal(tx, () => tx`insert into mcp_tokens (token_hash, grant_id, kind, expires_at)
           values (${token_hash}, ${a.grantId}, 'refresh', now())`),
       ).toMatch(/mcp_tokens_token_hash_unique/);
+      const [{ code_hash }] = await tx<{ code_hash: string }[]>`select code_hash from mcp_auth_codes where id = ${a.codeId}`;
+      expect(
+        await refusal(tx, () => tx`insert into mcp_auth_codes (code_hash, grant_id, code_challenge, redirect_uri, expires_at)
+          values (${code_hash}, ${a.grantId}, 'c', 'https://client.example.test/cb', now())`),
+      ).toMatch(/mcp_auth_codes_code_hash_unique/);
       await tx`delete from mcp_grants where id = ${a.grantId}`;
       expect(await tx`select id from mcp_tokens where grant_id = ${a.grantId}`).toHaveLength(0);
       expect(await tx`select id from mcp_auth_codes where grant_id = ${a.grantId}`).toHaveLength(0);
