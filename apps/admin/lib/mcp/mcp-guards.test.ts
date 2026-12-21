@@ -52,27 +52,45 @@ export function gatedToolCalls(code: string): { registers: number; runs: number;
 }
 
 /**
- * Values a file imports from `@/lib/data/*` that are NOT tenant-transaction (`…Rows`) functions. The plain getters
- * there (`getOrderList`, …) read the COOKIE tenant through `withCurrentTenant`; an MCP tool must take the token's
- * transaction instead. Type-only imports are fine. Reads import TEXT (module paths are string literals).
+ * How a file reaches the data layer other than by a named `…Rows` value. The plain getters there (`getOrderList`, …)
+ * read the COOKIE tenant through `withCurrentTenant`; an MCP tool must take the token's transaction instead.
+ * Any specifier whose path contains a `data/` segment counts — alias (`@/lib/data/x`) or relative (`../../data/x`).
+ * Flagged: a named non-`…Rows` value, a namespace or default import, a re-export, a dynamic `import()` or `require()`.
+ * Type-only imports are fine. Reads import TEXT (module paths are string literals).
  */
 export function cookieDataImports(text: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']@\/lib\/data\/[^"']+["']/g)) {
+  const DATA = String.raw`["'](?:@\/lib\/|(?:\.{1,2}\/)+(?:lib\/)?)data\/[^"']+["']`;
+  for (const m of text.matchAll(new RegExp(String.raw`import\s+(type\s+)?([^;]*?)\s+from\s*${DATA}`, "g"))) {
     if (m[1]) continue;
-    for (const raw of m[2].split(",")) {
+    const clause = m[2].trim();
+    const named = clause.match(/^\{([^}]*)\}$/);
+    if (!named) {
+      out.push(clause); // `* as x`, a default import, or `def, { … }`
+      continue;
+    }
+    for (const raw of named[1].split(",")) {
       const name = raw.trim();
       if (!name || name.startsWith("type ")) continue;
       const local = name.split(/\s+as\s+/)[0].trim();
       if (!/Rows$/.test(local)) out.push(local);
     }
   }
+  for (const m of text.matchAll(new RegExp(String.raw`(?:\bimport\s*\(|\brequire\s*\(|\bexport\s+[^;]*?\bfrom)\s*${DATA}`, "g"))) {
+    out.push(m[0]);
+  }
   return out;
 }
 
-/** The registered handler hands the gated value to `toolResult` (the 32 KB ceiling), never straight to the client. */
+/**
+ * Every gated tool value goes to `toolResult` (the 32 KB ceiling), and nothing else in server.ts serialises one:
+ * as many `toolResult(await mcpGate(` as `mcpGate(` calls, and `toJsonText(` called only inside `toolResult`.
+ */
 export function resultThroughCeiling(code: string): boolean {
-  return /\breturn\s+toolResult\s*\(\s*await\s+mcpGate\s*\(\s*principal\s*,\s*tool\s*\.\s*capability\s*,/.test(code);
+  const gates = (code.match(/\bmcpGate\s*\(/g) ?? []).length;
+  const ceilinged = (code.match(/\btoolResult\s*\(\s*await\s+mcpGate\s*\(/g) ?? []).length;
+  const serialised = (code.match(/\btoJsonText\s*\(/g) ?? []).length; // its definition + the one call in toolResult
+  return gates > 0 && gates === ceilinged && serialised === 2;
 }
 
 export function writesOrders(code: string): boolean {
@@ -152,9 +170,19 @@ describe("MCP-4 guards are proven red on mutated copies", () => {
     expect(cookieDataImports(`import { getOrderDetail as g } from "@/lib/data/order-detail";`)).toEqual(["getOrderDetail"]);
     expect(cookieDataImports(`import type { OrderDetail } from "@/lib/data/order-detail";`)).toEqual([]);
     expect(cookieDataImports(`import { type OrderTab, orderListRows } from "@/lib/data/orders";`)).toEqual([]);
+    expect(cookieDataImports(`import { getOrderList } from "../../data/orders";`)).toEqual(["getOrderList"]);
+    expect(cookieDataImports(`import * as data from "@/lib/data/orders";`)).toEqual(["* as data"]);
+    expect(cookieDataImports(`import orders from "../data/orders";`)).toEqual(["orders"]);
+    expect(cookieDataImports(`const { getOrderList } = await import("@/lib/data/orders");`)).toHaveLength(1);
+    expect(cookieDataImports(`export { getOrderList } from "@/lib/data/orders";`)).toHaveLength(1);
+    expect(cookieDataImports(`import { McpTool } from "../tool";`)).toEqual([]);
+
+    expect(resultThroughCeiling(server)).toBe(true);
     const bypass = server.replace(/return\s+toolResult\s*\(/, "return wrap (");
     expect(bypass).not.toBe(server);
     expect(resultThroughCeiling(bypass)).toBe(false);
+    const branch = `${server}\nif (x) return { content: [{ type: "text", text: toJsonText(await mcpGate(principal, tool.capability, f)) }] };`;
+    expect(resultThroughCeiling(branch)).toBe(false);
     expect(writesOrders(textWithoutComments("await tx.execute(sql`update orders set status = 'batal'`)"))).toBe(true);
     expect(writesOrders(textWithoutComments(`await tx.select().from(schema.orders)`))).toBe(false);
     expect(writesOrders(textWithoutComments(`// update orders set status — not code`))).toBe(false);

@@ -11,6 +11,10 @@ describe("untrusted()", () => {
     expect(untrusted("s", raw)?.untrusted.text).toBe("abcdefgh i");
   });
 
+  it("also the Arabic letter mark, the soft hyphen and the invisible TAG block; CR is a space", () => {
+    expect(untrusted("s", "Jl.\u061C Ma\u00ADwar\u{E0049}\u{E0047}\u{E004E}\rRT 03")?.untrusted.text).toBe("Jl. Mawar RT 03");
+  });
+
   it("caps at UNTRUSTED_MAX characters with an ellipsis, never splitting a surrogate pair", () => {
     const t = untrusted("s", "😀".repeat(UNTRUSTED_MAX + 10))!.untrusted.text;
     expect(Array.from(t)).toHaveLength(UNTRUSTED_MAX);
@@ -28,6 +32,7 @@ describe("untrusted()", () => {
 describe("person fields", () => {
   it("first name only; masked phone and email", () => {
     expect(firstName("  Sari Wulandari Putri ")).toBe("Sari");
+    expect(firstName("\u200E\uFEFF Sari Wulandari")).toBe("Sari"); // pasted from a contact card
     expect(firstName("")).toBeNull();
     expect(maskPhone("6281234567890")).toBe("••••7890");
     expect(maskMail("sari.w@example.test")).toBe("s•••@example.test");

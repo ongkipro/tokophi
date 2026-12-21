@@ -1,6 +1,7 @@
 import "server-only";
 import { schema } from "@tokophi/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { can } from "@/lib/rbac-policy";
 import { z } from "zod";
 import { dashboardOrderCountRows, orderListRows } from "@/lib/data/orders";
 import { orderDetailRows } from "@/lib/data/order-detail";
@@ -19,6 +20,7 @@ const LIST_MAX = 25;
 /** `INV-4819`, `#inv-4819` → `INV-4819`. Anything else is refused by the schema, never queried. */
 const ORDER_NUMBER = z
   .string()
+  .max(64)
   .trim()
   .transform((s) => s.replace(/^#/, "").toUpperCase())
   .pipe(z.string().regex(/^[A-Z0-9][A-Z0-9-]{0,39}$/, "Nomor pesanan tidak valid"));
@@ -77,7 +79,7 @@ export const listOrders: McpTool = {
         seller_entitlement_idr: o.sellerEntitlement,
         courier: o.courier,
         awb: o.awb,
-        courier_problem: o.problem,
+        has_courier_problem: o.problem === true,
         placed_minutes_ago: o.minutesAgo,
         city: o.city || null,
         buyer: untrusted("buyer_first_name", firstName(o.buyer)),
@@ -108,21 +110,23 @@ export const getOrder: McpTool = {
         status: schema.orders.status,
         placedAt: schema.orders.placedAt,
         returnReason: schema.orders.returnReason,
+        now: sql<Date>`now()`,
       })
       .from(schema.orders)
-      .where(eq(schema.orders.number, number))
+      // The store filter on top of RLS: the WHERE is the rule, RLS is the net.
+      .where(and(eq(schema.orders.storeId, principal.storeId), eq(schema.orders.number, number)))
       .limit(1);
     if (!head) return { found: false, number };
     const d = await orderDetailRows(tx, principal.storeId, number);
     if (!d) return { found: false, number };
-    const street = principal.scopes.includes("customers:read");
-    const [{ now }] = (await tx.execute(sql`select now() as now`)) as unknown as { now: Date }[];
+    // Role AND grant, the same pair `mcpGate` checks: a demoted user's old grant does not keep the street.
+    const street = can(principal.role, "customers:read") && principal.scopes.includes("customers:read");
     return {
       found: true,
       number: head.number,
       status: head.status,
       paid: d.paid,
-      placed_minutes_ago: Math.max(0, Math.round((new Date(now).getTime() - head.placedAt.getTime()) / 60_000)),
+      placed_minutes_ago: Math.max(0, Math.round((new Date(head.now).getTime() - head.placedAt.getTime()) / 60_000)),
       items: d.lines.map((l) => ({ title: l.title, variant: l.variant, qty: l.qty, price_idr: l.price, total_idr: l.total })),
       money: {
         subtotal_idr: d.money.subtotal,

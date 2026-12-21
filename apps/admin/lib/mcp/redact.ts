@@ -17,16 +17,23 @@ export const UNTRUSTED_MAX = 500;
 export type Untrusted = { untrusted: { source: string; text: string } };
 
 /**
- * Control characters (C0 except tab/newline, DEL, C1), bidi overrides/isolates and zero-width characters are
- * removed — they hide or reorder text in a client's display. Collapsed whitespace, capped at `UNTRUSTED_MAX`
- * characters (with an ellipsis when cut). Empty → null.
+ * Visible text only: every whitespace run (tab, CR, LF, …) becomes one space, then every control (`Cc`) and
+ * format (`Cf`) character is removed — bidi marks/overrides/isolates (incl. U+061C), zero-width characters, the
+ * soft hyphen, BOM and the Unicode TAG block (invisible text smuggled into a prompt). Trimmed.
  */
-export function untrusted(source: string, text: string | null | undefined): Untrusted | null {
-  if (text == null) return null;
-  const clean = text
-    .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
+export function cleanText(text: string | null | undefined): string {
+  // Format characters first (JS `\s` counts U+FEFF as a space), then whitespace runs → one space, then controls.
+  return (text ?? "")
+    .replace(/\p{Cf}/gu, "")
     .replace(/\s+/g, " ")
+    .replace(/\p{Cc}/gu, "")
+    .replace(/ {2,}/g, " ")
     .trim();
+}
+
+/** `cleanText`, labelled with its source and capped at `UNTRUSTED_MAX` characters (ellipsis when cut). Empty → null. */
+export function untrusted(source: string, text: string | null | undefined): Untrusted | null {
+  const clean = cleanText(text);
   if (!clean) return null;
   const chars = Array.from(clean); // never split a surrogate pair
   const capped = chars.length > UNTRUSTED_MAX ? `${chars.slice(0, UNTRUSTED_MAX - 1).join("")}…` : clean;
@@ -35,7 +42,7 @@ export function untrusted(source: string, text: string | null | undefined): Untr
 
 /** The first word of a person's name — enough to say "pesanan Sari", not enough to identify her. */
 export function firstName(name: string | null | undefined): string | null {
-  const first = name?.trim().split(/\s+/)[0];
+  const first = cleanText(name).split(" ")[0];
   return first ? first : null;
 }
 

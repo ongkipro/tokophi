@@ -7678,3 +7678,19 @@ Verification:
 - **Proof**
   - 11 mutations red: list leaks address, street without the scope, full buyer name, raw phone, bidi not stripped, missing note, tenant-like input, ceiling counting characters, handler bypassing the ceiling (×2 guard shapes), cookie getter imported.
   - `test:db` 369 files / 3,252 tests; tsc 0; lint 0 errors.
+- **Review round 1 (`ai-ask review claude`): CHANGES REQUIRED, all fixed.**
+  - Contract:
+    1. The strict-schema check was vacuous for required inputs → `walk()` visits every object node (through unions, records, arrays, pipes and wrappers) and asserts `.strict()`; an unknown node type FAILS.
+    2. The untrusted-note check read `run.toString()` → it now runs on REAL output in every DB test's `call()`, and the contract test requires each tool to have a `suite("<name>"` in a `tools-*.test.ts`.
+    3. The cookie-getter import check missed relative, namespace, default, dynamic and re-export forms → all caught.
+    4. The ceiling check matched once → now counts `mcpGate(` = `toolResult(await mcpGate(` and allows exactly one `toJsonText` call.
+    5. `cleanText` strips all `Cf`/`Cc` (U+061C, soft hyphen, TAG block); CR is a space.
+    6. The list's `courier_problem` boolean is renamed `has_courier_problem`; the note is asserted absent from the list.
+  - Code standards:
+    - the street needs role AND scope;
+    - `firstName` cleans before splitting;
+    - `.max(64)` before the order-number transform;
+    - explicit `store_id` filter plus `now()` in the same select;
+    - `return_reason` exercised with an injection payload.
+  - Mutations, 7 of 7 red: loose schema, list note missing, detail note missing, Cf kept, raw `return_reason`, list leaking the note, `firstName` before cleaning.
+  - `test:db` 369 / 3,252; tsc 0; lint 0 errors.
