@@ -7730,3 +7730,21 @@ Verification:
   - Expected green: dropping `productIdByNumberRows`' `store_id` filter — RLS alone still hides store B's row, so isolation is proven end-to-end on the restricted role.
   - `PAGE_MAP` regenerated (it picked up the `product-states.tsx` import change).
   - `test:db` 370 files / 3,269 tests; tsc 0; lint 0 errors.
+
+## 2026-12-21 14:45 UTC — Main Session — SELLER-MCP MCP-5c (report + support read tools)
+- **Files**
+  - New: `apps/admin/lib/mcp/tools/{reports,support}.ts`, `tools-reports-support.test.ts` (DB).
+  - Changed:
+    - `server.ts` (`MCP_TOOLS`);
+    - `lib/data/support.ts` (`ticketDetail` → `ticketDetailRows`, so it matches the tenant-transaction naming the MCP import guard enforces; one caller in-file plus `support-internal.test.ts`);
+    - `PAGE_MAP` regenerated.
+  - Docs: `specs/docs/TASKS.md`, `specs/docs/CODE_MAP.md`.
+- **What**
+  - `tokophi_sales_report`: 7/30/90 WIB days from `dailyStatsRows` (the Dashboard's one producer, Hak Seller); change against the previous equal period, `null` when that period is Rp0.
+  - `tokophi_finance_summary`: collected revenue, net estimate, ongkir, in-progress orders and a daily series from `financeSummaryRows`/`earningsRows` (Keuangan's producers). States plainly that TokoΦ holds no seller balance.
+  - Support tools: the store's own tickets; the operator's `internal` notes never leave (`SELLER_VISIBLE`); subjects and bodies are untrusted; the last 30 messages only.
+  - `tokophi_store_summary` deferred (see TASKS).
+- **Proof**
+  - The sales and finance figures equal the owner's own read of `order_seller_entitlements` for store A, and store B's Rp9 juta order never appears.
+  - Mutations, 6 of 6 red: delta 0 instead of null, window off by one, internal note visible, body not cleaned, status filter inverted (red after a test was added — it first survived).
+  - `test:db` 371 files / 3,286 tests; tsc 0; lint 0 errors.

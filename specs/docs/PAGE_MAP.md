@@ -379,7 +379,7 @@
 | `search.ts` | `getSearchIndex` `loadSearchIndex` `phoneKeywords` |
 | `segments.ts` | `getSegments` |
 | `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` |
-| `support.ts` | `SELLER_VISIBLE` `getMyTickets` `getTicket` `ticketDetail` `ticketRows` `unreadTicketCount` |
+| `support.ts` | `SELLER_VISIBLE` `getMyTickets` `getTicket` `ticketDetailRows` `ticketRows` `unreadTicketCount` |
 | `theme.ts` | `TEMPLATE_TYPES` `TEMPLATE_TYPE_LABELS` `getBrandColor` `getCollectionAssignments` `getPlatformDefaultSections` `getProductAssignments` `getProductGalleryLayout` `getStoreTheme` `getTemplate` `listTemplates` |
 | `tracking.ts` | `emptyEngineSummary` `emptyTrackingConfig` `emptyTrackingHealth` `engineSummaryIn` `getEngineSummary` `getTrackingConfig` `getTrackingHealth` `getTrackingStatus` |
 

@@ -10,7 +10,7 @@ import type { Tx } from "@/lib/tenant";
 // The Seller data layer filters `internal = false` itself, and this suite proves it on every Seller
 // read that could leak one — the thread, the unread flag (list + bell) and the "Dibalas" timeline
 // step. Real Postgres, under the tenant role, rolled back; the queries run through the same seams the
-// pages use (`ticketDetail`, `ticketRows`, `unreadTicketCount`), never re-typed here.
+// pages use (`ticketDetailRows`, `ticketRows`, `unreadTicketCount`), never re-typed here.
 const URL = process.env.TEST_DATABASE_URL;
 const suite = URL ? describe : describe.skip;
 
@@ -74,7 +74,7 @@ suite("support: internal notes stay on the platform side (real Postgres, under R
       await msg(tx, id, storeId, "platform", "RAHASIA: cek akun Mengantar-nya dulu", true);
       await asTenant(tx, storeId);
 
-      const detail = await mod.ticketDetail(T(tx), id);
+      const detail = await mod.ticketDetailRows(T(tx), id);
       expect(detail).not.toBeNull();
       expect(detail!.messages.map((m) => m.body)).toEqual(["Halo, ongkir kosong"]);
       expect(JSON.stringify(detail)).not.toContain("RAHASIA");
@@ -93,7 +93,7 @@ suite("support: internal notes stay on the platform side (real Postgres, under R
       await msg(tx, id, storeId, "platform", "Sudah kami cek, silakan coba lagi", false);
       await asTenant(tx, storeId);
 
-      const detail = await mod.ticketDetail(T(tx), id);
+      const detail = await mod.ticketDetailRows(T(tx), id);
       expect(detail!.messages.map((m) => m.sender)).toEqual(["merchant", "platform"]);
       expect(detail!.firstReplyAt).not.toBeNull();
       expect((await mod.ticketRows(T(tx))).find((t) => t.id === id)?.unread).toBe(true);
@@ -112,7 +112,7 @@ suite("support: internal notes stay on the platform side (real Postgres, under R
       const foreign = await mkTicket(tx, theirs);
       await msg(tx, foreign, theirs, "platform", "untuk toko lain", false);
       await asTenant(tx, mine);
-      expect(await mod.ticketDetail(T(tx), foreign)).toBeNull();
+      expect(await mod.ticketDetailRows(T(tx), foreign)).toBeNull();
       expect(await mod.unreadTicketCount(T(tx))).toBe(0);
     });
   });
