@@ -63,7 +63,7 @@ describe("enabled", () => {
   it("/mcp answers 401 pointing at the CONFIGURED issuer's metadata, not the Host", async () => {
     process.env.MCP_ISSUER = ISS;
     const { POST } = await ROUTES["/mcp"]();
-    const res = POST();
+    const res = await POST(req("/mcp", "POST", { body: "{}" }));
     expect(res.status).toBe(401);
     expect(res.headers.get("www-authenticate")).toBe(`Bearer resource_metadata="${ISS}/.well-known/oauth-protected-resource/mcp"`);
   });

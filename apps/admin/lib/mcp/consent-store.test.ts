@@ -77,6 +77,7 @@ const approve = (w: Awaited<ReturnType<typeof world>>, scopes: ("orders:read" | 
     resource: RESOURCE,
     redirectUri: REDIRECT,
     codeChallenge: CHALLENGE,
+    sessionMfa: false,
   });
 const exchange = (w: Awaited<ReturnType<typeof world>>, code: string) =>
   oauth.exchangeAuthorizationCode({ code, codeVerifier: VERIFIER, redirectUri: REDIRECT, clientId: w.clientId, resource: RESOURCE });
@@ -156,6 +157,28 @@ suite("approveAuthorization", () => {
     const w = await world();
     expect(await approve({ ...w, clientId: "dcr_gone" })).toBeNull();
     expect(await client`select 1 from mcp_grants where store_id = ${w.storeId}`).toHaveLength(0);
+  });
+});
+
+suite("approveAuthorization — second factor (MCP-4 review)", () => {
+  it("refuses a consent from a session without the factor once 2FA is on, writing nothing; with it, approves", async () => {
+    const w = await world();
+    await client`update users set totp_enabled = true where id = ${w.userId}`;
+    await expect(approve(w)).rejects.toThrow(/Verifikasi 2 langkah/);
+    const [n] = await client<{ n: number }[]>`select count(*)::int as n from mcp_grants where user_id = ${w.userId}`;
+    expect(n.n).toBe(0);
+    const ok = await consent.approveAuthorization({
+      storeId: w.storeId,
+      userId: w.userId,
+      actor: w.email,
+      clientId: w.clientId,
+      scopes: ["orders:read"],
+      resource: RESOURCE,
+      redirectUri: REDIRECT,
+      codeChallenge: CHALLENGE,
+      sessionMfa: true,
+    });
+    expect(typeof ok).toBe("string");
   });
 });
 

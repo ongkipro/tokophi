@@ -60,6 +60,14 @@ export async function findClient(
  * One transaction, grant rows before token rows (the lock order in oauth-store.ts). The audit line names the
  * person, the client and the scopes actually written.
  */
+/** 2FA is on for this person but the approving session did not prove it (enrolled after this tab signed in). */
+export class SecondFactorRequiredError extends Error {
+  constructor() {
+    super("Verifikasi 2 langkah aktif di akun ini. Masuk ulang, lalu hubungkan asisten AI lagi.");
+    this.name = "SecondFactorRequiredError";
+  }
+}
+
 export async function approveAuthorization(
   x: {
     storeId: string;
@@ -70,10 +78,23 @@ export async function approveAuthorization(
     resource: string;
     redirectUri: string;
     codeChallenge: string;
+    /** The approving session proved a second factor (`session.mfa`). */
+    sessionMfa: boolean;
   },
   d: Db = db,
 ): Promise<string | null> {
   return d.transaction(async (tx) => {
+    // 🔴 Re-read the factor under a row lock: enrolment (`enable2FA`) UPDATEs this row and then revokes the
+    // person's grants in the same transaction. The lock serialises the two, so a consent submitted from a
+    // password-only session either commits first (and is revoked by the enrolment) or sees 2FA on and is refused.
+    const [person] = await tx
+      .select({ totpEnabled: schema.users.totpEnabled })
+      .from(schema.users)
+      .where(eq(schema.users.id, x.userId))
+      .for("share");
+    if (!person) return null;
+    if (person.totpEnabled && !x.sessionMfa) throw new SecondFactorRequiredError();
+
     const [client] = await tx.select({ id: C.id, name: C.name }).from(C).where(eq(C.clientId, x.clientId));
     if (!client) return null;
 

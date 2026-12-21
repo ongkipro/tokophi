@@ -83,6 +83,8 @@ describe("onBackendFailure — the strict list, pinned in both directions", () =
     "mcp_token:1.2.3.4",
     "mcp_register:1.2.3.4",
     "mcp_revoke:1.2.3.4",
+    "mcp_call:grant-uuid", // an AI client must not get an unmetered window while the counter is down
+    "mcp_call_day:grant-uuid",
   ];
   const open = [
     "order:1.2.3.4", // refusing this costs a real shopper a real sale

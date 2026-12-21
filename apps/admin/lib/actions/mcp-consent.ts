@@ -77,6 +77,7 @@ export async function decideMcpAuthorization(formData: FormData): Promise<void> 
     resource: req.resource,
     redirectUri: req.redirectUri,
     codeChallenge: req.codeChallenge,
+    sessionMfa: session.mfa === true,
   });
   if (!code) throw new Error("Aplikasi ini sudah tidak terdaftar. Mulai ulang dari asisten AI Anda.");
   redirect(authorizeRedirect(req.redirectUri, { code, state: req.state, iss: issuer }));
