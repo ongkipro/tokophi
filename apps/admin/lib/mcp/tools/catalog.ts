@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { LOW_STOCK } from "@/lib/data/dashboard";
+import { LOW_STOCK } from "@/lib/low-stock";
 import { productDetailRows, productIdByNumberRows, productListRows } from "@/lib/data/products";
 import type { McpTool } from "../tool";
 
@@ -11,6 +11,18 @@ import type { McpTool } from "../tool";
  */
 const LIST_MAX = 25;
 
+const listInput = z
+  .object({
+    status: z.enum(["active", "draft"]).optional(),
+    // max BEFORE trim: zod runs checks in order, so trim-then-max would accept 100 000 spaces + a word.
+    q: z.string().max(100).trim().optional().describe("Matches the product name, case-insensitive"),
+    stock_filter: z.enum(["menipis", "habis"]).optional(),
+    page: z.number().int().min(1).max(1000).optional(),
+    limit: z.number().int().min(1).max(LIST_MAX).optional().describe(`Rows per page, max ${LIST_MAX}`),
+  })
+  .strict();
+const getInput = z.object({ number: z.number().int().min(1).max(2_147_483_647) }).strict();
+
 export const listProducts: McpTool = {
   name: "tokophi_list_products",
   title: "Daftar produk",
@@ -19,17 +31,9 @@ export const listProducts: McpTool = {
     `total stock, units sold. stock_filter "menipis" = 1..${LOW_STOCK - 1} units left, "habis" = 0 (the Seller ` +
     "dashboard's rule). Use tokophi_get_product with the number for variants.",
   capability: "catalog:read",
-  inputSchema: z
-    .object({
-      status: z.enum(["active", "draft"]).optional(),
-      q: z.string().trim().max(100).optional().describe("Matches the product name, case-insensitive"),
-      stock_filter: z.enum(["menipis", "habis"]).optional(),
-      page: z.number().int().min(1).max(1000).optional(),
-      limit: z.number().int().min(1).max(LIST_MAX).optional().describe(`Rows per page, max ${LIST_MAX}`),
-    })
-    .strict(),
+  inputSchema: listInput,
   async run(args, tx, principal) {
-    const a = args as { status?: string; q?: string; stock_filter?: string; page?: number; limit?: number };
+    const a = args as z.infer<typeof listInput>;
     // lazy: filters run in memory over the store's whole list (the Produk screen does the same). Past a few
     // thousand products per store, push status/q/stock into productListRows' SQL with LIMIT/OFFSET.
     const all = await productListRows(tx, principal.storeId);
@@ -68,9 +72,9 @@ export const getProduct: McpTool = {
     "One product by its catalog number (from tokophi_list_products): description, status, price, compare-at " +
     "price, and every variant with its SKU, price and stock.",
   capability: "catalog:read",
-  inputSchema: z.object({ number: z.number().int().min(1).max(2_147_483_647) }).strict(),
+  inputSchema: getInput,
   async run(args, tx, principal) {
-    const { number } = args as { number: number };
+    const { number } = args as z.infer<typeof getInput>;
     const id = await productIdByNumberRows(tx, principal.storeId, number);
     const p = id ? await productDetailRows(tx, principal.storeId, id) : null;
     if (!p) return { found: false, number };

@@ -9,6 +9,7 @@ import type { TicketRow } from "@/lib/data/support";
 import type { DashboardOrderCounts } from "@/lib/data/orders";
 
 import { RANGE_OPTIONS, formatSpan, weekdayMon, shiftMonth, type PresetKey } from "@tokophi/lib/date-range";
+import { LOW_STOCK } from "@/lib/low-stock";
 export { RANGE_OPTIONS, shiftMonth, type PresetKey };
 
 /** A preset, or a picked span `custom:YYYY-MM-DD_YYYY-MM-DD` (both ends inclusive, merchant days). */
@@ -328,7 +329,7 @@ const DEVICE_LABEL: Record<string, string> = { ponsel: "Ponsel", desktop: "Deskt
 // ---------------------------------------------------------------------------
 
 /** Same threshold as /produk/inventori's "Menipis" tab, so the two screens can never disagree. */
-export const LOW_STOCK = 20;
+export { LOW_STOCK };
 
 export type QueueTone = "urgent" | "warn" | "info";
 export type QueueItem = {

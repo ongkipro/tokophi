@@ -92,6 +92,7 @@ async function world() {
   await product(sA, locA.id, 1, "Kemeja Batik Parang", "active", 5);
   await product(sA, locA.id, 2, "Rok Lilit", "draft", 0);
   await product(sB, locB.id, 1, "Produk Toko Lain", "active", 50);
+  await product(sB, locB.id, 3, "Hanya di Toko Lain", "active", 50);
   const [cA] = await client<{ id: string }[]>`
     insert into customers (store_id, name, email, phone, city, notes)
     values (${sA}, ${"Budi\u202E Santoso"}, 'budi.santoso@example.test', '6281298765432', 'Surabaya', 'pelanggan rewel') returning id`;
@@ -99,6 +100,9 @@ async function world() {
     insert into customers (store_id, name, email, phone) values (${sB}, 'Pelanggan Toko Lain', 'x@example.test', '6280000000000') returning id`;
   await client`insert into orders (store_id, number, customer_id, status, total_idr) values
     (${sA}, ${"C1-" + n}, ${cA.id}, 'selesai', 250000), (${sA}, ${"C2-" + n}, ${cA.id}, 'batal', 999000)`;
+  // A guest order in the SAME store with the SAME phone, no customer row: never this customer's history.
+  await client`insert into orders (store_id, number, status, total_idr, ship_phone, ship_recipient)
+    values (${sA}, ${"G1-" + n}, 'selesai', 77000, '6281298765432', 'Budi Santoso')`;
   return { sA, sB, cA: cA.id, cB: cB.id };
 }
 
@@ -121,6 +125,19 @@ async function call(tool: import("./tool").McpTool, p: McpPrincipal, args: Recor
   if (JSON.stringify(out).includes('"untrusted":')) expect(tool.description, tool.name).toContain(UNTRUSTED_NOTE);
   return out;
 }
+
+describe("list inputs are bounded before they are trimmed", () => {
+  it("a 100 000-space query is refused, not trimmed into a short one", async () => {
+    const big = " ".repeat(100_000) + "batik";
+    const c = await import("./tools/catalog");
+    const u = await import("./tools/customers");
+    const o = await import("./tools/orders");
+    expect(c.listProducts.inputSchema.safeParse({ q: big }).success).toBe(false);
+    expect(u.listCustomers.inputSchema.safeParse({ q: big }).success).toBe(false);
+    expect(o.listOrders.inputSchema.safeParse({ q: big }).success).toBe(false);
+    expect(c.listProducts.inputSchema.parse({ q: "  batik  " })).toEqual({ q: "batik" });
+  });
+});
 
 suite("tokophi_list_products", () => {
   it("only the token's store; stock filters follow the dashboard rule; no cost", async () => {
@@ -149,6 +166,8 @@ suite("tokophi_get_product", () => {
     });
     expect(JSON.stringify(r)).not.toMatch(/41000|cost|Toko Lain/i);
     expect(await call(catalog.getProduct, principal(w.sA, ["catalog:read"]), { number: 99 })).toEqual({ found: false, number: 99 });
+    // #3 exists ONLY in store B: the token's store must not find it.
+    expect(await call(catalog.getProduct, principal(w.sA, ["catalog:read"]), { number: 3 })).toEqual({ found: false, number: 3 });
   });
 });
 
@@ -178,8 +197,11 @@ suite("tokophi_get_customer", () => {
     const p = principal(w.sA, ["customers:read"]);
     expect(await call(customers.getCustomer, p, { id: w.cB })).toEqual({ found: false, id: w.cB });
     const r = await call(customers.getCustomer, p, { id: w.cA });
-    expect(r).toMatchObject({ found: true, phone: "••••5432" });
-    expect((r.recent_orders as { status: string }[]).map((o) => o.status).sort()).toEqual(["batal", "selesai"]);
+    expect(r).toMatchObject({ found: true, phone: "••••5432", email: "b•••@example.test", name: { untrusted: { text: "Budi Santoso" } } });
+    // Linked by customer id only: the guest order with the same phone is not in this history.
+    expect((r.recent_orders as { status: string; total_idr: number }[]).map((o) => o.total_idr).sort()).toEqual([250000, 999000]);
+    const text = JSON.stringify(r);
+    for (const leak of ["6281298765432", "budi.santoso", "rewel", "\u202E", "77000"]) expect(text, leak).not.toContain(leak);
     expect(() => customers.getCustomer.inputSchema.parse({ id: "1 or 1=1" })).toThrow();
   });
 });

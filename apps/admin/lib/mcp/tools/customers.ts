@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { CUSTOMER_LIST_CAP, customerDetailRows, customerListRows, customerOrderRows } from "@/lib/data/customers";
+import { customerDetailRows, customerListRows, customerOrderRows } from "@/lib/data/customers";
 import type { McpTool } from "../tool";
 import { UNTRUSTED_NOTE, maskMail, maskPhone, untrusted } from "../redact";
 
@@ -10,6 +10,17 @@ import { UNTRUSTED_NOTE, maskMail, maskPhone, untrusted } from "../redact";
  * customer is matched to orders by `orders.customer_id` only — never by phone or email.
  */
 const LIST_MAX = 25;
+
+const listInput = z
+  .object({
+    segment: z.enum(["baru", "reguler", "loyal", "vip"]).optional(),
+    // max BEFORE trim: zod runs checks in order, so trim-then-max would accept 100 000 spaces + a word.
+    q: z.string().max(100).trim().optional().describe("Matches the customer name, case-insensitive"),
+    page: z.number().int().min(1).max(1000).optional(),
+    limit: z.number().int().min(1).max(LIST_MAX).optional().describe(`Rows per page, max ${LIST_MAX}`),
+  })
+  .strict();
+const getInput = z.object({ id: z.uuid() }).strict();
 
 const view = (c: Awaited<ReturnType<typeof customerListRows>>[number]) => ({
   id: c.id,
@@ -33,19 +44,12 @@ export const listCustomers: McpTool = {
     "and total spent (cancelled orders excluded). Phone and email are masked; no address. " +
     UNTRUSTED_NOTE,
   capability: "customers:read",
-  inputSchema: z
-    .object({
-      segment: z.enum(["baru", "reguler", "loyal", "vip"]).optional(),
-      q: z.string().trim().max(100).optional().describe("Matches the customer name, case-insensitive"),
-      page: z.number().int().min(1).max(1000).optional(),
-      limit: z.number().int().min(1).max(LIST_MAX).optional().describe(`Rows per page, max ${LIST_MAX}`),
-    })
-    .strict(),
+  inputSchema: listInput,
   async run(args, tx) {
-    const a = args as { segment?: string; q?: string; page?: number; limit?: number };
-    // lazy: the Pelanggan screen filters the same capped list in memory (CUSTOMER_LIST_CAP, far above today's
-    // largest store). Past that, move segment/q/paging into customerListRows' SQL.
-    const all = await customerListRows(tx, { limit: CUSTOMER_LIST_CAP });
+    const a = args as z.infer<typeof listInput>;
+    // lazy: the Pelanggan screen filters the same capped list in memory (customerListRows' default cap, far above
+    // today's largest store). Past that, move segment/q/paging into customerListRows' SQL.
+    const all = await customerListRows(tx);
     const q = a.q?.toLocaleLowerCase("id-ID");
     const rows = all.filter(
       (c) => (!a.segment || c.segment === a.segment) && (!q || c.name.toLocaleLowerCase("id-ID").includes(q)),
@@ -69,9 +73,9 @@ export const getCustomer: McpTool = {
     "Phone and email are masked; no address. " +
     UNTRUSTED_NOTE,
   capability: "customers:read",
-  inputSchema: z.object({ id: z.uuid() }).strict(),
+  inputSchema: getInput,
   async run(args, tx) {
-    const { id } = args as { id: string };
+    const { id } = args as z.infer<typeof getInput>;
     const c = await customerDetailRows(tx, id);
     if (!c) return { found: false, id };
     const orders = await customerOrderRows(tx, id);

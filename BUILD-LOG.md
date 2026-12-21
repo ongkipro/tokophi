@@ -7717,3 +7717,16 @@ Verification:
 - **Proof**
   - Mutations, 6 of 6 red: cost leaks, stock filter ignored, raw name, raw phone plus notes, missing note, a tool with no DB suite.
   - `test:db` 370 files / 3,268 tests; tsc 0; lint 0 errors.
+- **Review round 1 (`ai-ask review claude`): CHANGES REQUIRED, all fixed.**
+  1. `q` was trimmed before its length check, so 100 000 spaces + a word passed → `max` now runs BEFORE `trim` on every MCP list input; the order tool is fixed too.
+  2. The SCREAMING_CASE exemption in the data-import guard is REVERTED. `LOW_STOCK` now lives in `apps/admin/lib/low-stock.ts`, one source for the Dashboard, `produk/product-states.tsx` and the tool; it was defined three times. `CUSTOMER_LIST_CAP` is no longer imported (`customerListRows`' default cap).
+  3. Test added: a number that exists only in store B returns `found:false`.
+  - Code standards:
+    - `run()` args are typed `z.infer<typeof schema>`;
+    - an alias-bypass assertion in the guard;
+    - the `get_customer` leak assertions;
+    - a guest order with the same phone that must not join the history.
+  - Mutations red: trim-before-max, alias bypass.
+  - Expected green: dropping `productIdByNumberRows`' `store_id` filter — RLS alone still hides store B's row, so isolation is proven end-to-end on the restricted role.
+  - `PAGE_MAP` regenerated (it picked up the `product-states.tsx` import change).
+  - `test:db` 370 files / 3,269 tests; tsc 0; lint 0 errors.

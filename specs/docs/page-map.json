@@ -4283,7 +4283,6 @@
       {
         "module": "dashboard.ts",
         "exports": [
-          "LOW_STOCK",
           "SALES_TILE_NOTE",
           "customRange",
           "getActionQueue",

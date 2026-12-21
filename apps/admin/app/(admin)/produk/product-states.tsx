@@ -2,6 +2,7 @@ import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import type { StatusTone } from "@tokophi/ui/admin/status-tones";
 import { Archive, CircleCheck, FilePen, PackageCheck, PackageX, TriangleAlert, type LucideIcon } from "lucide-react";
 import { num } from "@tokophi/lib/format";
+import { LOW_STOCK } from "@/lib/low-stock";
 
 /**
  * THE Seller's mapping from a product's lifecycle and stock to the shared status vocabulary
@@ -10,7 +11,7 @@ import { num } from "@tokophi/lib/format";
  */
 
 /** Below this many units a product reads as "Menipis" (Produk tab "Stok Menipis", Inventori tab). */
-export const LOW_STOCK = 20;
+export { LOW_STOCK };
 
 export type ProductLifecycle = "active" | "draft" | "archived";
 
