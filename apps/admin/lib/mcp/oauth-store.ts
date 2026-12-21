@@ -14,6 +14,13 @@ import { newSecret, pkceS256Matches, scopeString, sha256Hex, type DcrInput } fro
  *
  * Single-use is enforced by ONE conditional `update … returning` (the code, the refresh token) — never a read
  * followed by a write, which two concurrent requests could both pass.
+ *
+ * LOCK ORDER — grant row FIRST, then token rows — in every transaction that issues or revokes. `liveGrant` takes
+ * `FOR UPDATE` on the grant before any token is written, and `revokeGrant` updates the grant before its tokens. So
+ * a revocation either waits for an in-flight issuance to commit (and its next statement then sees, and revokes,
+ * the tokens just minted), or commits first (and the issuance re-reads the grant as revoked and mints nothing).
+ * Without it, a refresh-reuse revocation racing a legitimate rotation could leave the freshly minted pair alive
+ * under a revoked grant (independent review of MCP-3a).
  */
 
 type Db = typeof db;
@@ -40,7 +47,10 @@ export async function registerDcrClient(input: DcrInput, d: Db = db) {
   return row;
 }
 
-/** The live grant + its client, or null. A grant idle for GRANT_IDLE_DAYS is treated as gone (owner Q4). */
+/**
+ * The live grant + its client, LOCKED (`FOR UPDATE OF` the grant row), or null. A grant idle for
+ * GRANT_IDLE_DAYS is treated as gone (owner Q4). Must run before any token write in the transaction.
+ */
 async function liveGrant(tx: Db, grantId: string) {
   const [g] = await tx
     .select({ id: G.id, scopes: G.scopes, resource: G.resource, clientId: C.clientId })
@@ -52,9 +62,13 @@ async function liveGrant(tx: Db, grantId: string) {
         isNull(G.revokedAt),
         sql`coalesce(${G.lastUsedAt}, ${G.createdAt}) > now() - make_interval(days => ${GRANT_IDLE_DAYS})`,
       ),
-    );
+    )
+    .for("update", { of: G });
   return g ?? null;
 }
+
+/** `resource` is REQUIRED on every token request (MCP spec 2025-11-25: clients MUST send it); "" counts as absent. */
+const present = (v: string | null): v is string => typeof v === "string" && v.length > 0;
 
 /** Mint an access + refresh pair for a grant; returns the wire body and the refresh row id. */
 async function issuePair(tx: Db, grant: { id: string; scopes: string[] }) {
@@ -100,9 +114,10 @@ export type CodeExchange = {
  * fails any check is still spent, so a stolen code cannot be retried with a better guess at the verifier.
  */
 export async function exchangeAuthorizationCode(x: CodeExchange, d: Db = db): Promise<TokenResult> {
-  if (!x.code || !x.codeVerifier || !x.redirectUri || !x.clientId) {
-    return { ok: false, error: "invalid_request", error_description: "code, code_verifier, redirect_uri and client_id are required" };
+  if (!present(x.code) || !present(x.codeVerifier) || !present(x.redirectUri) || !present(x.clientId) || !present(x.resource)) {
+    return { ok: false, error: "invalid_request", error_description: "code, code_verifier, redirect_uri, client_id and resource are required" };
   }
+  const resource = x.resource;
   const code = x.code;
   return d.transaction(async (tx) => {
     const [spent] = await tx
@@ -117,7 +132,7 @@ export async function exchangeAuthorizationCode(x: CodeExchange, d: Db = db): Pr
     if (!grant) return bad("the connection was revoked");
     if (grant.clientId !== x.clientId) return bad("client_id does not match the code");
     if (spent.redirectUri !== x.redirectUri) return bad("redirect_uri does not match the authorization request");
-    if (x.resource && x.resource !== grant.resource) return bad("resource does not match the grant");
+    if (resource !== grant.resource) return bad("resource does not match the grant");
     if (!pkceS256Matches(x.codeVerifier, spent.challenge)) return bad("code_verifier does not match the code challenge");
     const { body } = await issuePair(tx as unknown as Db, grant);
     await tx.update(C).set({ lastUsedAt: sql`now()` }).where(eq(C.clientId, grant.clientId));
@@ -134,13 +149,17 @@ export type RefreshExchange = { refreshToken: string | null; clientId: string | 
  * (`revoked_reason = 'refresh_reuse'`) and the answer is `invalid_grant`, the code Claude expects.
  */
 export async function rotateRefreshToken(x: RefreshExchange, d: Db = db): Promise<TokenResult> {
-  if (!x.refreshToken || !x.clientId) {
-    return { ok: false, error: "invalid_request", error_description: "refresh_token and client_id are required" };
+  if (!present(x.refreshToken) || !present(x.clientId) || !present(x.resource)) {
+    return { ok: false, error: "invalid_request", error_description: "refresh_token, client_id and resource are required" };
   }
   const hash = sha256Hex(x.refreshToken);
   const clientId = x.clientId;
+  const resource = x.resource;
   type Outcome = { reuse: string } | { result: TokenResult };
   const outcome: Outcome = await d.transaction(async (tx): Promise<Outcome> => {
+    // Lock order: find the grant, lock it, THEN retire the token (see the file header).
+    const [owner] = await tx.select({ grantId: T.grantId }).from(T).where(eq(T.tokenHash, hash));
+    const grant = owner ? await liveGrant(tx as unknown as Db, owner.grantId) : null;
     const [old] = await tx
       .update(T)
       .set({ revokedAt: sql`now()` })
@@ -154,10 +173,9 @@ export async function rotateRefreshToken(x: RefreshExchange, d: Db = db): Promis
       if (seen && seen.kind === "refresh" && seen.replacedBy) return { reuse: seen.grantId };
       return { result: bad("refresh token is invalid, expired or revoked") };
     }
-    const grant = await liveGrant(tx as unknown as Db, old.grantId);
-    if (!grant) return { result: bad("the connection was revoked") };
+    if (!grant || grant.id !== old.grantId) return { result: bad("the connection was revoked") };
     if (grant.clientId !== clientId) return { result: bad("client_id does not match the refresh token") };
-    if (x.resource && x.resource !== grant.resource) return { result: bad("resource does not match the grant") };
+    if (resource !== grant.resource) return { result: bad("resource does not match the grant") };
     const { body, refreshId } = await issuePair(tx as unknown as Db, grant);
     await tx.update(T).set({ replacedBy: refreshId }).where(eq(T.id, old.id));
     return { result: { ok: true as const, body } };

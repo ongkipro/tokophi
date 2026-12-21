@@ -40,22 +40,29 @@ function routeFiles(dir: string): string[] {
 /** `app/oauth/token/route.ts` → `/oauth/token`. */
 const routePath = (file: string) => "/" + relative(join(ADMIN, "app"), file).split(sep).slice(0, -1).join("/");
 
-const HANDLER = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE)\s*\(/g;
-const GATED = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE)\s*\([^)]*\)\s*\{\s*const\s+r\s*=\s*issuerOr404\s*\(\s*\)\s*;/g;
+const VERBS = "GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD";
+const HANDLER = new RegExp(`export\\s+(?:async\\s+)?(?:function\\s+(${VERBS})\\b|const\\s+(${VERBS})\\b)`, "g");
+const GATED = new RegExp(
+  `export\\s+(?:async\\s+)?function\\s+(${VERBS})\\s*\\([^)]*\\)\\s*\\{\\s*const\\s+r\\s*=\\s*issuerOr404\\s*\\(\\s*\\)\\s*;\\s*if\\s*\\(\\s*"response"\\s+in\\s+r\\s*\\)\\s*return\\s+r\\s*\\.\\s*response\\s*;`,
+  "g",
+);
 
-/** Handlers in the file that do NOT start with `const r = issuerOr404();`. */
+/** Handlers (any verb, OPTIONS included) that do NOT open with the dormant check AND its early return. */
 export function ungatedHandlers(code: string): string[] {
-  const all = [...code.matchAll(HANDLER)].map((m) => m[1]);
+  const all = [...code.matchAll(HANDLER)].map((m) => m[1] ?? m[2]);
   const gated = new Set([...code.matchAll(GATED)].map((m) => m[1]));
   return all.filter((h) => !gated.has(h));
 }
 
-/** The middleware exempts MCP paths by exact set membership, and by nothing that matches a prefix. */
+/**
+ * The middleware exempts MCP paths by exact set membership, and names NO MCP path itself: every path lives in
+ * `public-paths.ts`, so neither a prefix (`startsWith("/oauth")`) nor a one-off (`pathname === "/oauth/authorize"`)
+ * can be added here without this going red. Literals matter, so the second half reads the text without comments.
+ */
 export function middlewareExactOnly(code: string, text: string): boolean {
   const exact = /MCP_PUBLIC_PATHS\s*\.\s*has\s*\(\s*pathname\s*\)/.test(code);
-  // Literals matter here (a prefix is a string argument), so this half reads the text without comments.
-  const prefix = /startsWith\s*\(\s*["'`]\/(?:mcp|oauth|\.well-known)/.test(text);
-  return exact && !prefix;
+  const namesMcpPath = /["'`]\/(?:mcp|oauth|\.well-known)\b/.test(text);
+  return exact && !namesMcpPath;
 }
 
 /** The token store reads no request, cookie, session or tenant context. */
@@ -97,15 +104,23 @@ describe("MCP-3a route guards", () => {
 describe("MCP-3a route guards are proven red on mutated copies", () => {
   it("a handler that does work before the dormant check is caught", () => {
     const ok = codeOnly(`export function GET() { const r = issuerOr404(); if ("response" in r) return r.response; }`);
-    const bad = codeOnly(`export async function POST(req) { const body = await req.text(); const r = issuerOr404(); }`);
+    const workFirst = codeOnly(`export async function POST(req) { const body = await req.text(); const r = issuerOr404(); }`);
+    const noReturn = codeOnly(`export function GET() { const r = issuerOr404(); return json(meta(r)); }`);
+    const options = codeOnly(`export function OPTIONS() { return preflight(); }`);
+    const arrow = codeOnly(`export const POST = async () => json({});`);
     expect(ungatedHandlers(ok)).toEqual([]);
-    expect(ungatedHandlers(bad)).toEqual(["POST"]);
+    expect(ungatedHandlers(workFirst)).toEqual(["POST"]);
+    expect(ungatedHandlers(noReturn)).toEqual(["GET"]);
+    expect(ungatedHandlers(options)).toEqual(["OPTIONS"]);
+    expect(ungatedHandlers(arrow)).toEqual(["POST"]);
   });
 
   it("a prefix exemption, or a missing exact check, is caught", () => {
     const good = `if (MCP_PUBLIC_PATHS.has(pathname)) return next();`;
     const prefix = `if (MCP_PUBLIC_PATHS.has(pathname) || pathname.startsWith("/oauth/")) return next();`;
     const none = `if (pathname === "/mcp") return next();`;
+    const oneOff = `if (MCP_PUBLIC_PATHS.has(pathname) || pathname === "/oauth/authorize") return next();`;
+    expect(middlewareExactOnly(codeOnly(oneOff), textWithoutComments(oneOff))).toBe(false);
     expect(middlewareExactOnly(codeOnly(good), textWithoutComments(good))).toBe(true);
     expect(middlewareExactOnly(codeOnly(prefix), textWithoutComments(prefix))).toBe(false);
     expect(middlewareExactOnly(codeOnly(none), textWithoutComments(none))).toBe(false);

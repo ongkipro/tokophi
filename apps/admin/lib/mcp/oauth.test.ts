@@ -66,6 +66,27 @@ describe("redirect URI matching", () => {
     // A loopback host spelled as a public name does not count.
     expect(redirectUriAllowed(["http://localhost/callback"], "http://localhost.evil.example:80/callback")).toBe(false);
   });
+  it("compares the RAW string: only the port may differ (review of MCP-3a)", () => {
+    const reg = ["http://localhost/callback"];
+    for (const bad of [
+      "http://:secret@localhost:3118/callback", // password userinfo
+      "http://u@localhost:3118/callback",
+      "http://localhost:3118/callback#", // empty fragment
+      "http://localhost:3118/callback?", // empty query
+      "http://localhost:3118/a/../callback", // dot segment
+      "http://localhost:3118/./callback",
+      "http://LOCALHOST:3118/callback", // case
+      "http://localhost:3118/callback\n", // trailing whitespace
+      "http://local\thost:3118/callback",
+      " http://localhost:3118/callback",
+    ]) {
+      expect(redirectUriAllowed(reg, bad), JSON.stringify(bad)).toBe(false);
+    }
+    expect(redirectUriAllowed(["http://127.0.0.1/callback"], "http://2130706433:3118/callback")).toBe(false); // IPv4 shorthand
+    expect(redirectUriAllowed(["http://[::1]/cb"], "http://[::1]:5000/cb")).toBe(true);
+    expect(redirectUriAllowed(["http://localhost/cb?x=1"], "http://localhost:5000/cb?x=1")).toBe(true);
+    expect(redirectUriAllowed(["http://localhost/cb?x=1"], "http://localhost:5000/cb?x=2")).toBe(false);
+  });
   it("refuses empty or missing", () => {
     expect(redirectUriAllowed([claude], "")).toBe(false);
     expect(redirectUriAllowed([claude], null)).toBe(false);
@@ -102,6 +123,22 @@ describe("dynamic registration body (RFC 7591, public clients)", () => {
     expect(redirectUriRegistrable("http://127.0.0.1/cb")).toBe(true);
     expect(redirectUriRegistrable("https://u:p@a.example/cb")).toBe(false);
     expect(redirectUriRegistrable("javascript:alert(1)")).toBe(false);
+    // Only the exact canonical string is stored.
+    for (const bad of [
+      "https://a.example/cb#",
+      " https://a.example/cb",
+      "https://a.example/cb\n",
+      "https://A.example/cb",
+      "https://a.example",
+      "https://a.example/x/../cb",
+      "http://2130706433/callback",
+      "http://localhost/cb#",
+      "http://:p@localhost/cb",
+    ]) {
+      expect(redirectUriRegistrable(bad), JSON.stringify(bad)).toBe(false);
+    }
+    expect(redirectUriRegistrable("http://localhost:3118/callback")).toBe(true);
+    expect(redirectUriRegistrable("https://claude.ai/api/mcp/auth_callback")).toBe(true);
   });
 });
 

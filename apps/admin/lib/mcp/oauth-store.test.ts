@@ -41,7 +41,7 @@ const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
 beforeAll(async () => {
   if (!URL) return;
-  client = postgres(URL, { max: 2 });
+  client = postgres(URL, { max: 6 });
   h.db = drizzle(client, { casing: "snake_case" });
   store = await import("./oauth-store");
 });
@@ -132,9 +132,22 @@ suite("authorization_code exchange", () => {
     expect(await exchange(fx)).toMatchObject({ ok: false, error: "invalid_grant" });
   });
 
-  it("is invalid_request when a required parameter is missing", async () => {
+  it("is invalid_request when a required parameter is missing or EMPTY — and the code is not spent", async () => {
     const fx = await fixture();
     expect(await exchange(fx, { codeVerifier: null })).toMatchObject({ ok: false, error: "invalid_request" });
+    expect(await exchange(fx, { resource: null })).toMatchObject({ ok: false, error: "invalid_request" });
+    expect(await exchange(fx, { resource: "" })).toMatchObject({ ok: false, error: "invalid_request" });
+    expect((await exchange(fx)).ok).toBe(true);
+  });
+
+  it("two CONCURRENT presentations of one code: exactly one gets tokens", async () => {
+    for (let i = 0; i < 5; i++) {
+      const fx = await fixture();
+      const results = await Promise.all([exchange(fx), exchange(fx), exchange(fx)]);
+      expect(results.filter((r) => r.ok)).toHaveLength(1);
+      const [{ n }] = await client<{ n: number }[]>`select count(*)::int as n from mcp_tokens where grant_id = ${fx.grantId}`;
+      expect(n).toBe(2);
+    }
   });
 });
 
@@ -149,6 +162,11 @@ suite("refresh_token rotation and reuse detection", () => {
     expect(r1.body.refresh_token).not.toBe(first.body.refresh_token);
     const r2 = await store.rotateRefreshToken({ refreshToken: r1.body.refresh_token, clientId: fx.clientId, resource: RESOURCE });
     expect(r2.ok).toBe(true);
+    // The retired token no longer refreshes (and presenting it is reuse — see the next test).
+    expect(await store.rotateRefreshToken({ refreshToken: first.body.refresh_token, clientId: fx.clientId, resource: RESOURCE })).toMatchObject({
+      ok: false,
+      error: "invalid_grant",
+    });
   });
 
   it("a REPLACED refresh token revokes the whole grant and every token under it", async () => {
@@ -187,6 +205,57 @@ suite("refresh_token rotation and reuse detection", () => {
 
     const idle = await fixture({ grantIdleDays: 91 });
     expect(await exchange(idle)).toMatchObject({ ok: false, error: "invalid_grant" });
+  });
+
+  it("refuses a refresh for a revoked grant (tokens still live), an idle grant, an expired token, and a wrong/empty resource", async () => {
+    const pair = async () => {
+      const fx = await fixture();
+      const first = await exchange(fx);
+      if (!first.ok) throw new Error("setup");
+      return { fx, rt: first.body.refresh_token };
+    };
+    const refresh = (rt: string, clientId: string, resource: string | null = RESOURCE) =>
+      store.rotateRefreshToken({ refreshToken: rt, clientId, resource });
+
+    // Revoked grant whose token rows were NOT touched: only the grant check can refuse it.
+    const a = await pair();
+    await client`update mcp_grants set revoked_at = now(), revoked_reason = 'seller' where id = ${a.fx.grantId}`;
+    expect(await refresh(a.rt, a.fx.clientId)).toMatchObject({ ok: false, error: "invalid_grant" });
+
+    // Idle for 91 days: only the idle predicate can refuse it.
+    const b = await pair();
+    await client`update mcp_grants set created_at = now() - interval '91 days', last_used_at = now() - interval '91 days' where id = ${b.fx.grantId}`;
+    expect(await refresh(b.rt, b.fx.clientId)).toMatchObject({ ok: false, error: "invalid_grant" });
+
+    // Expired refresh token.
+    const c = await pair();
+    await client`update mcp_tokens set expires_at = now() - interval '1 second' where token_hash = ${hash(c.rt)}`;
+    expect(await refresh(c.rt, c.fx.clientId)).toMatchObject({ ok: false, error: "invalid_grant" });
+
+    // Wrong resource, then empty and missing.
+    const e = await pair();
+    expect(await refresh(e.rt, e.fx.clientId, "https://evil.example/mcp")).toMatchObject({ ok: false, error: "invalid_grant" });
+    const f = await pair();
+    expect(await refresh(f.rt, f.fx.clientId, "")).toMatchObject({ ok: false, error: "invalid_request" });
+    expect(await refresh(f.rt, f.fx.clientId, null)).toMatchObject({ ok: false, error: "invalid_request" });
+    expect((await refresh(f.rt, f.fx.clientId)).ok).toBe(true);
+  });
+
+  it("a reuse racing a legitimate rotation never leaves a live token under the revoked grant", async () => {
+    for (let i = 0; i < 8; i++) {
+      const fx = await fixture();
+      const first = await exchange(fx);
+      if (!first.ok) throw new Error("setup");
+      const r1 = await store.rotateRefreshToken({ refreshToken: first.body.refresh_token, clientId: fx.clientId, resource: RESOURCE });
+      if (!r1.ok) throw new Error("setup");
+      await Promise.all([
+        store.rotateRefreshToken({ refreshToken: r1.body.refresh_token, clientId: fx.clientId, resource: RESOURCE }),
+        store.rotateRefreshToken({ refreshToken: first.body.refresh_token, clientId: fx.clientId, resource: RESOURCE }),
+      ]);
+      const [g] = await client<{ revoked_reason: string | null }[]>`select revoked_reason from mcp_grants where id = ${fx.grantId}`;
+      expect(g.revoked_reason).toBe("refresh_reuse");
+      expect(await client`select 1 from mcp_tokens where grant_id = ${fx.grantId} and revoked_at is null`).toHaveLength(0);
+    }
   });
 });
 

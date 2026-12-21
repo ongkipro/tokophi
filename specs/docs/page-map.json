@@ -2084,6 +2084,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mcp/oauth-http.test.ts",
             "apps/admin/lib/mcp/oauth-routes.test.ts"
           ],
           "whatItIs": "Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset."
@@ -2103,7 +2104,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/mcp/oauth-http.test.ts"
+          ],
           "whatItIs": "Seller MCP OAuth dynamic client registration (RFC 7591, public clients only); 10/hour per IP, fail-closed; 404 while MCP_ISSUER is unset."
         },
         {
@@ -2122,6 +2125,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/mcp/oauth-http.test.ts",
             "apps/admin/lib/mcp/oauth-routes.test.ts"
           ],
           "whatItIs": "Seller MCP OAuth token endpoint: authorization_code with PKCE S256, refresh_token with rotation and reuse revocation; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset."

@@ -34,8 +34,6 @@ export function pkceS256Matches(verifier: string | null | undefined, challenge: 
   return computed.length === expected.length && timingSafeEqual(computed, expected);
 }
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
 function parseUrl(v: string): URL | null {
   try {
     return new URL(v);
@@ -44,8 +42,20 @@ function parseUrl(v: string): URL | null {
   }
 }
 
-function isLoopbackHttp(u: URL): boolean {
-  return u.protocol === "http:" && LOOPBACK_HOSTS.has(u.hostname);
+/**
+ * An http loopback redirect, read from the RAW string (never from a parsed URL: WHATWG parsing normalises dot
+ * segments, empty `?`/`#`, case, IPv4 shorthand like `2130706433` and stray whitespace, and every one of those
+ * would let a different string "match"). Groups: host, optional port, the rest (path + query). No `#`, no `@`,
+ * no whitespace anywhere.
+ */
+const LOOPBACK_RAW = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?(\/[^#@\s]*)$/;
+
+/** The loopback URI with its port removed, or null when it is not a raw http loopback URI. */
+function loopbackWithoutPort(v: string): string | null {
+  const m = LOOPBACK_RAW.exec(v);
+  if (!m) return null;
+  if (m[3].split(/[?]/)[0].split("/").some((seg) => seg === "." || seg === "..")) return null;
+  return `http://${m[1]}${m[3]}`;
 }
 
 /**
@@ -59,28 +69,22 @@ function isLoopbackHttp(u: URL): boolean {
 export function redirectUriAllowed(registered: readonly string[], presented: string | null | undefined): boolean {
   if (typeof presented !== "string" || presented.length === 0) return false;
   if (registered.includes(presented)) return true;
-  const p = parseUrl(presented);
-  if (!p || !isLoopbackHttp(p) || p.hash) return false;
-  return registered.some((r) => {
-    const u = parseUrl(r);
-    return (
-      !!u &&
-      isLoopbackHttp(u) &&
-      u.hostname === p.hostname &&
-      u.pathname === p.pathname &&
-      u.search === p.search &&
-      !u.username &&
-      !p.username
-    );
-  });
+  const p = loopbackWithoutPort(presented);
+  if (!p) return false;
+  return registered.some((r) => loopbackWithoutPort(r) === p);
 }
 
-/** A redirect URI a client may register: https, or http on a loopback host; no fragment, no userinfo. */
+/**
+ * A redirect URI a client may register: https, or a raw http loopback URI; no `#` (even empty), no userinfo,
+ * no whitespace, and already in canonical form (`new URL(v).href === v`), so the stored string is exactly the
+ * string a later exact match compares against.
+ */
 export function redirectUriRegistrable(v: unknown): v is string {
-  if (typeof v !== "string" || v.length > 2000) return false;
+  if (typeof v !== "string" || v.length > 2000 || v.includes("#") || /\s/.test(v)) return false;
+  if (loopbackWithoutPort(v) !== null) return parseUrl(v)?.href === v;
   const u = parseUrl(v);
-  if (!u || u.hash || u.username || u.password) return false;
-  return u.protocol === "https:" || isLoopbackHttp(u);
+  if (!u || u.protocol !== "https:" || u.username || u.password) return false;
+  return u.href === v;
 }
 
 export type DcrInput = { name: string; redirectUris: string[] };

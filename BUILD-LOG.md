@@ -7520,4 +7520,12 @@ Verification:
     - Both metadata documents served correctly.
     - DCR 201, and a bad redirect gets `invalid_redirect_uri`.
     - Token: `invalid_grant` with `no-store` for a bad code, 400 for JSON, `unsupported_grant_type` for `password`; OPTIONS 204.
+- **Independent review round 1 (`ai-ask review claude`, diff-only; owner-approved route): CHANGES REQUIRED, every finding fixed.** The output was truncated locally, so the identical review was re-run once to recover finding 1; both runs reported the same findings.
+  1. Dormant OPTIONS answered 204 → every handler, OPTIONS included, now opens with `issuerOr404()` + its early return.
+  2. An empty or missing `resource` skipped the audience check → it is now required (`invalid_request`, the code is not spent).
+  3. A refresh-reuse revocation racing a rotation could leave fresh tokens alive → `liveGrant` locks the grant `FOR UPDATE` before any token write, in the same grant → token order as `revokeGrant`.
+  4. Loopback redirect matching normalised through `URL` → now a raw-string comparison where only the port may differ; registration stores canonical strings only (no `#`, whitespace or userinfo).
+  5. Vacuous tests → new `oauth-http.test.ts` (route handlers: dormant 404 for every verb, form-only token endpoint, `no-store`); refresh tests for a revoked grant with live tokens, an idle grant, an expired token, and a wrong/empty resource; 3-way concurrent code exchange; 8 rounds of a reuse-vs-rotation race; a tighter guard covering OPTIONS, the early return, and any MCP path literal in the middleware.
+  - Proven red by mutation: no `FOR UPDATE` → race test red; no idle predicate → 2 red; read-then-write code spend → concurrency red; ungated OPTIONS → 5 red; no `no-store` → 1 red. All restored (`cmp` identical).
+  - `test:db` 358 files / 3,125 tests; lint 0 errors.
   - `test:db` 357 files / 3,113 tests (green after the page-map regen and three reasoned `x-tokophi-route-exemptions` in `specs/openapi/admin-api.yaml`); `tsc` 0; lint 0 errors.

@@ -42,5 +42,7 @@ export async function POST(req: Request) {
 }
 
 export function OPTIONS() {
+  const r = issuerOr404();
+  if ("response" in r) return r.response;
   return preflight();
 }
