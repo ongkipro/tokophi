@@ -75,7 +75,10 @@ export function mergeShared(cur: Window, shared: Window, windowMs: number, now: 
 // an outage; `rate-limit.test.ts` pins the strict list so widening it is a deliberate edit.
 export type BackendFailureMode = "open" | "closed";
 
-const STRICT_BUCKETS = new Set(["login", "signup"]);
+// Seller MCP (plan §4.8): the OAuth token and registration endpoints read the database on the next line too
+// (`mcp_auth_codes` / `mcp_tokens` / `mcp_clients`), so the login argument applies unchanged — and a token
+// endpoint is a credential grind surface exactly like a login form.
+const STRICT_BUCKETS = new Set(["login", "signup", "mcp_token", "mcp_register"]);
 
 export function bucketOf(key: string): string {
   const i = key.indexOf(":");

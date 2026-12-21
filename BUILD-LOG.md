@@ -7492,3 +7492,45 @@ Verification:
   - `npm run test:db` 354 files / 3,078 tests; `tsc` db + admin 0.
 - **Not applied to `tokophi` (local) or production.** It reaches production with the deploy after merge.
 - **Independent review** (owner-approved route `ai-ask review claude`, diff-only, `packages/db` only, 27 KB): **APPROVE**. Its three non-blocking coverage notes were closed: INSERT refused into `mcp_auth_codes`, the symmetric revoked pair, and a duplicate `code_hash`. 7 tests green.
+
+### [2026-12-21 08:43 UTC] — MCP-3a Seller MCP OAuth core · Main Session
+
+- **Scope:** SELLER-MCP step MCP-3, first half (plan §4.1, §3 "shape inside the admin app"). Dormant until `MCP_ISSUER` is set; it is not set in production.
+  - `MCP_ISSUER` is one variable that is both the switch and the issuer origin, so nothing is derived from the Host header. It replaces the plan's `MCP_ENABLED`.
+  - RFC 9728 and RFC 8414 metadata. `client_id_metadata_document_supported: false` until CIMD lands in MCP-3b.
+  - DCR (public clients only).
+  - `/oauth/token`, form-urlencoded:
+    - Code exchange: the code is spent by ONE conditional update, then client, redirect_uri, resource, PKCE S256 and grant liveness are checked.
+    - Refresh: rotation, and a replaced token being presented again revokes the grant (`refresh_reuse`). A grant idle for 90 days is refused.
+  - `/mcp` is a 401 placeholder carrying `resource_metadata`.
+  - The middleware exempts these paths by exact match only (`lib/mcp/public-paths.ts`).
+  - `mcp_token` and `mcp_register` were added to the fail-closed rate-limit buckets.
+- **Files:**
+  - `apps/admin/lib/mcp/{config,oauth,oauth-store,http,metadata,public-paths}.ts` and `app/mcp`, `app/oauth/{token,register}`, `app/.well-known/oauth-*` routes.
+  - `middleware.ts`, `lib/env-health.ts` (`MCP_ISSUER`), `packages/lib/src/rate-limit.ts` (+test).
+  - Tests: `lib/mcp/{oauth,oauth-store,oauth-routes}.test.ts`.
+  - Docs: `scripts/page-descriptions.json` + PAGE_MAP, SECURITY.md §1, CODE_MAP, TASKS, plan.
+- **Verification:**
+  - Pure tests include the RFC 7636 Appendix B vector.
+  - DB tests on ai-testdb: code single-use, every post-spend check, rotation, reuse revokes the grant and all its tokens, revoked and idle grants refused.
+  - Source guards were proven red on mutated copies inside the test.
+  - Dev server dormant (no `MCP_ISSUER`): every route 404, `/oauth/authorize` 307 to login.
+  - Dev server with `MCP_ISSUER=http://localhost:3253`, exercised with curl:
+    - `/mcp` 401 with `WWW-Authenticate: Bearer resource_metadata=…/.well-known/oauth-protected-resource/mcp`.
+    - Both metadata documents served correctly.
+    - DCR 201, and a bad redirect gets `invalid_redirect_uri`.
+    - Token: `invalid_grant` with `no-store` for a bad code, 400 for JSON, `unsupported_grant_type` for `password`; OPTIONS 204.
+- **Independent review round 1 (`ai-ask review claude`, diff-only; owner-approved route): CHANGES REQUIRED, every finding fixed.** The output was truncated locally, so the identical review was re-run once to recover finding 1; both runs reported the same findings.
+  1. Dormant OPTIONS answered 204 → every handler, OPTIONS included, now opens with `issuerOr404()` + its early return.
+  2. An empty or missing `resource` skipped the audience check → it is now required (`invalid_request`, the code is not spent).
+  3. A refresh-reuse revocation racing a rotation could leave fresh tokens alive → `liveGrant` locks the grant `FOR UPDATE` before any token write, in the same grant → token order as `revokeGrant`.
+  4. Loopback redirect matching normalised through `URL` → now a raw-string comparison where only the port may differ; registration stores canonical strings only (no `#`, whitespace or userinfo).
+  5. Vacuous tests → new `oauth-http.test.ts` (route handlers: dormant 404 for every verb, form-only token endpoint, `no-store`); refresh tests for a revoked grant with live tokens, an idle grant, an expired token, and a wrong/empty resource; 3-way concurrent code exchange; 8 rounds of a reuse-vs-rotation race; a tighter guard covering OPTIONS, the early return, and any MCP path literal in the middleware.
+  - Proven red by mutation: no `FOR UPDATE` → race test red; no idle predicate → 2 red; read-then-write code spend → concurrency red; ungated OPTIONS → 5 red; no `no-store` → 1 red. All restored (`cmp` identical).
+  - `test:db` 358 files / 3,125 tests; lint 0 errors.
+- **Review round 2 (diff-only, delta of the round-1 fixes): CHANGES REQUIRED, fixed.** Contract 1–3 were verified OK by the reviewer.
+  1. Loopback port accepted `:99999` / `:00080` → the port must be 1–65535 with no leading zero.
+  2. The JSON-refusal HTTP test was vacuous → it now sends a complete form body as JSON, asserts `invalid_request`, asserts the store is never called, and asserts `no-store` on `unsupported_grant_type`.
+  3. The race test was probabilistic → a deterministic test holds the grant row lock on a second connection and asserts that rotation blocks until release. Red 3/3 without `FOR UPDATE`; the content-type and port mutations are red as well; all restored (`cmp`).
+  - `test:db` 358 files / 3,126 tests green; lint 0 errors.
+  - `test:db` 357 files / 3,113 tests (green after the page-map regen and three reasoned `x-tokophi-route-exemptions` in `specs/openapi/admin-api.yaml`); `tsc` 0; lint 0 errors.
