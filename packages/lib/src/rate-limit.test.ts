@@ -76,7 +76,13 @@ describe("bucketOf — the key's first segment decides the policy", () => {
 // is an availability decision (an order endpoint that fails closed refuses real sales for a fault
 // that is ours). Either direction has to break a test, or it will happen by accident.
 describe("onBackendFailure — the strict list, pinned in both directions", () => {
-  const closed = ["login:admin:1.2.3.4", "login:platform:9.9.9.9", "signup:admin:1.2.3.4"];
+  const closed = [
+    "login:admin:1.2.3.4",
+    "login:platform:9.9.9.9",
+    "signup:admin:1.2.3.4",
+    "mcp_token:1.2.3.4",
+    "mcp_register:1.2.3.4",
+  ];
   const open = [
     "order:1.2.3.4", // refusing this costs a real shopper a real sale
     "ongkir:1.2.3.4",

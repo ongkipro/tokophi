@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 63 | 4 | 25 |
+| Seller (merchant panel) | 63 | 4 | 28 |
 | Super Admin (platform control plane) | 16 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-63 pages · 4 layouts · 25 API routes
+63 pages · 4 layouts · 28 API routes
 
 ### Pages
 
@@ -161,7 +161,10 @@
 | `/api/public/promo` | Voucher check for the checkout (deliberately specific error copy). | OPTIONS POST | `apps/admin/app/api/public/promo/route.ts` | `public-body` `rate-limit` | ✓ | — |
 | `/api/uploads/[name]` | Serves merchant uploads with `?w=` resizing. | GET | `apps/admin/app/api/uploads/[name]/route.ts` | — |  | `apps/admin/lib/image-content.test.ts` |
 | `/impersonate/exit` | Ends an impersonation session and logs it. | GET | `apps/admin/app/impersonate/exit/route.ts` | `session` |  | — |
-| `/impersonate` | One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator. | GET | `apps/admin/app/impersonate/route.ts` | — |  | `apps/admin/lib/impersonation.test.ts` `packages/lib/src/session-cookie.test.ts` |
+| `/impersonate` | One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator. | GET | `apps/admin/app/impersonate/route.ts` | — |  | `apps/admin/lib/impersonation.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` `packages/lib/src/session-cookie.test.ts` |
+| `/mcp` | Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset. | POST GET OPTIONS | `apps/admin/app/mcp/route.ts` | — |  | `apps/admin/lib/mcp/oauth-routes.test.ts` |
+| `/oauth/register` | Seller MCP OAuth dynamic client registration (RFC 7591, public clients only); 10/hour per IP, fail-closed; 404 while MCP_ISSUER is unset. | POST OPTIONS | `apps/admin/app/oauth/register/route.ts` | — |  | — |
+| `/oauth/token` | Seller MCP OAuth token endpoint: authorization_code with PKCE S256, refresh_token with rotation and reuse revocation; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset. | POST OPTIONS | `apps/admin/app/oauth/token/route.ts` | — |  | `apps/admin/lib/mcp/oauth-routes.test.ts` |
 
 ## Super Admin (platform control plane) — `apps/super-admin`
 

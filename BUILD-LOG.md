@@ -7492,3 +7492,32 @@ Verification:
   - `npm run test:db` 354 files / 3,078 tests; `tsc` db + admin 0.
 - **Not applied to `tokophi` (local) or production.** It reaches production with the deploy after merge.
 - **Independent review** (owner-approved route `ai-ask review claude`, diff-only, `packages/db` only, 27 KB): **APPROVE**. Its three non-blocking coverage notes were closed: INSERT refused into `mcp_auth_codes`, the symmetric revoked pair, and a duplicate `code_hash`. 7 tests green.
+
+### [2026-12-21 08:43 UTC] — MCP-3a Seller MCP OAuth core · Main Session
+
+- **Scope:** SELLER-MCP step MCP-3, first half (plan §4.1, §3 "shape inside the admin app"). Dormant until `MCP_ISSUER` is set; it is not set in production.
+  - `MCP_ISSUER` is one variable that is both the switch and the issuer origin, so nothing is derived from the Host header. It replaces the plan's `MCP_ENABLED`.
+  - RFC 9728 and RFC 8414 metadata. `client_id_metadata_document_supported: false` until CIMD lands in MCP-3b.
+  - DCR (public clients only).
+  - `/oauth/token`, form-urlencoded:
+    - Code exchange: the code is spent by ONE conditional update, then client, redirect_uri, resource, PKCE S256 and grant liveness are checked.
+    - Refresh: rotation, and a replaced token being presented again revokes the grant (`refresh_reuse`). A grant idle for 90 days is refused.
+  - `/mcp` is a 401 placeholder carrying `resource_metadata`.
+  - The middleware exempts these paths by exact match only (`lib/mcp/public-paths.ts`).
+  - `mcp_token` and `mcp_register` were added to the fail-closed rate-limit buckets.
+- **Files:**
+  - `apps/admin/lib/mcp/{config,oauth,oauth-store,http,metadata,public-paths}.ts` and `app/mcp`, `app/oauth/{token,register}`, `app/.well-known/oauth-*` routes.
+  - `middleware.ts`, `lib/env-health.ts` (`MCP_ISSUER`), `packages/lib/src/rate-limit.ts` (+test).
+  - Tests: `lib/mcp/{oauth,oauth-store,oauth-routes}.test.ts`.
+  - Docs: `scripts/page-descriptions.json` + PAGE_MAP, SECURITY.md §1, CODE_MAP, TASKS, plan.
+- **Verification:**
+  - Pure tests include the RFC 7636 Appendix B vector.
+  - DB tests on ai-testdb: code single-use, every post-spend check, rotation, reuse revokes the grant and all its tokens, revoked and idle grants refused.
+  - Source guards were proven red on mutated copies inside the test.
+  - Dev server dormant (no `MCP_ISSUER`): every route 404, `/oauth/authorize` 307 to login.
+  - Dev server with `MCP_ISSUER=http://localhost:3253`, exercised with curl:
+    - `/mcp` 401 with `WWW-Authenticate: Bearer resource_metadata=…/.well-known/oauth-protected-resource/mcp`.
+    - Both metadata documents served correctly.
+    - DCR 201, and a bad redirect gets `invalid_redirect_uri`.
+    - Token: `invalid_grant` with `no-store` for a bad code, 400 for JSON, `unsupported_grant_type` for `password`; OPTIONS 204.
+  - `test:db` 357 files / 3,113 tests (green after the page-map regen and three reasoned `x-tokophi-route-exemptions` in `specs/openapi/admin-api.yaml`); `tsc` 0; lint 0 errors.

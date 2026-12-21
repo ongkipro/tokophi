@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { authSecretBytes } from "@tokophi/lib/secret";
+import { MCP_PUBLIC_PATHS } from "@/lib/mcp/public-paths";
 
 // Edge-safe: only verifies the session JWT (no DB). Password check happens in the
 // signIn server action (Node runtime). `secret` is lazy (throws in prod if AUTH_SECRET is unset,
@@ -39,6 +40,8 @@ export async function middleware(req: NextRequest) {
   // order to name the operator in the audit line. A `startsWith` here would exempt it, and the exit
   // would then log nothing. (Same class as the `/tema` prefix that ate its own index page.)
   const isImpersonate = pathname === "/impersonate";
+  // Seller MCP OAuth/metadata/endpoint: no cookie by design; each route 404s itself while MCP is dormant.
+  if (MCP_PUBLIC_PATHS.has(pathname)) return noRobots(NextResponse.next());
   if (!valid && !isLogin && !isDaftar && !isGoogleAuth && !isImpersonate) {
     if (pathname.startsWith("/api/public/") || pathname.startsWith("/api/cron/")) {
       // Public & Cron APIs handle their own secret/public gates inside handlers

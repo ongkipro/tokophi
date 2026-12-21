@@ -352,6 +352,18 @@ components:
 # public routes (`/api/public/*`) are documented in storefront-api.yaml, not exempted.
 x-tokophi-route-exemptions:
   - app: apps/admin
+    path: /mcp
+    methods: [GET, POST, OPTIONS]
+    reason: Seller MCP endpoint (ADR 0024). Its contract is the MCP specification (2025-11-25, Streamable HTTP), not an OpenAPI operation; until MCP-4 it only answers 401 with the RFC 9728 resource_metadata pointer. Dormant (404) while MCP_ISSUER is unset. Documented in the Panduan + SECURITY.md (MCP-7).
+  - app: apps/admin
+    path: /oauth/token
+    methods: [POST, OPTIONS]
+    reason: OAuth 2.1 token endpoint for Seller MCP; its contract is RFC 6749 §3.2 / OAuth 2.1 + PKCE (RFC 7636), advertised by /.well-known/oauth-authorization-server. Form-urlencoded, public clients, fail-closed rate limit. Dormant (404) while MCP_ISSUER is unset.
+  - app: apps/admin
+    path: /oauth/register
+    methods: [POST, OPTIONS]
+    reason: OAuth dynamic client registration (RFC 7591) for Seller MCP, public clients only, advertised by /.well-known/oauth-authorization-server. A client row grants nothing until a Seller consents. Fail-closed rate limit. Dormant (404) while MCP_ISSUER is unset.
+  - app: apps/admin
     path: /api/csp-report
     methods: [POST]
     reason: Browser CSP Report-Only receiver (`report-uri` of the policy in `@tokophi/lib/csp`); the body shape is the browser's, not ours. Logs one query-stripped line, writes nothing, capped body. Internal. Session-gated.

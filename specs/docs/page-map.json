@@ -2023,6 +2023,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/impersonation.test.ts",
+            "apps/admin/lib/mcp/oauth-routes.test.ts",
             "packages/lib/src/session-cookie.test.ts"
           ],
           "whatItIs": "One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator."
@@ -2065,6 +2066,65 @@
             "packages/lib/src/no-published-credentials.test.ts"
           ],
           "whatItIs": "Seller login (rate-limited per IP + per account; no published credentials)."
+        },
+        {
+          "url": "/mcp",
+          "kind": "api",
+          "methods": [
+            "POST",
+            "GET",
+            "OPTIONS"
+          ],
+          "file": "apps/admin/app/mcp/route.ts",
+          "clients": [],
+          "data": [],
+          "actions": [],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [
+            "apps/admin/lib/mcp/oauth-routes.test.ts"
+          ],
+          "whatItIs": "Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset."
+        },
+        {
+          "url": "/oauth/register",
+          "kind": "api",
+          "methods": [
+            "POST",
+            "OPTIONS"
+          ],
+          "file": "apps/admin/app/oauth/register/route.ts",
+          "clients": [],
+          "data": [],
+          "actions": [],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "Seller MCP OAuth dynamic client registration (RFC 7591, public clients only); 10/hour per IP, fail-closed; 404 while MCP_ISSUER is unset."
+        },
+        {
+          "url": "/oauth/token",
+          "kind": "api",
+          "methods": [
+            "POST",
+            "OPTIONS"
+          ],
+          "file": "apps/admin/app/oauth/token/route.ts",
+          "clients": [],
+          "data": [],
+          "actions": [],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [
+            "apps/admin/lib/mcp/oauth-routes.test.ts"
+          ],
+          "whatItIs": "Seller MCP OAuth token endpoint: authorization_code with PKCE S256, refresh_token with rotation and reuse revocation; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset."
         }
       ]
     },
