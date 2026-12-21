@@ -420,7 +420,15 @@ suite("/mcp route", () => {
   it("a present but malformed Authorization header is invalid_token, not a plain challenge", async () => {
     process.env.MCP_ISSUER = ISS;
     const { POST } = await import("../../app/mcp/route");
-    for (const authorization of ["Bearer bad token", "Bearer invalid!token", "Basic dXNlcjpwYXNz", "Bearer"]) {
+    for (const authorization of [
+      "Bearer bad token",
+      "Bearer invalid!token",
+      "Basic dXNlcjpwYXNz",
+      "Bearer",
+      // Well-formed but unknown — including values that look like the parser's own outcome names.
+      "Bearer absent",
+      "Bearer malformed",
+    ]) {
       const res = await POST(new Request(RESOURCE, { method: "POST", headers: { authorization }, body: "{}" }));
       expect(res.status, authorization).toBe(401);
       expect(res.headers.get("www-authenticate"), authorization).toContain('error="invalid_token"');

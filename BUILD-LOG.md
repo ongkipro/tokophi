@@ -7649,3 +7649,9 @@ Verification:
     - the 2FA race harness in `account-credentials.test.ts` also proxies transactions (the race it simulates is unchanged and still red→green).
   - Mutations, 5 of 5 red: length instead of bytes, a malformed bearer getting a plain challenge, consent ignoring 2FA, the action claiming mfa, plain `JSON.stringify`.
   - `test:db` 365 files / 3,222 tests; tsc 0; lint 0 errors.
+- **Review round 1b (delta re-review, re-run once with owner approval after a timeout): CHANGES REQUIRED, fixed.**
+  1. `bearerToken` returned sentinel strings, so `Authorization: Bearer absent` read as "no header" → it now returns a tagged union (`{kind:"absent"|"malformed"|"token"}`).
+  2. `await res.text()` sat outside the SDK `try` → the SDK body is read inside it; a stream error mid-body is our 500 (`mcp-route-errors.test.ts`, SDK stubbed).
+  - Both mutations red. The other delta items (byte cap, atomic 2FA revoke, consent row lock, bigint) were verified OK by the reviewer.
+  - `test:db` 366 files / 3,224 tests; tsc 0; lint 0 errors.
+  - These two fixes were not sent to a third review pass (narrow, mutation-proven).

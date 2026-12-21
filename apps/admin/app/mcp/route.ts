@@ -62,11 +62,13 @@ function challenge(issuer: string, invalid: boolean): Response {
 /**
  * `Authorization: Bearer <token>` (scheme case-insensitive, RFC 6750 §2.1). `absent` when there is no header (the
  * client has not authenticated yet → plain challenge); `malformed` when there is one we cannot use (→ invalid_token).
+ * A tagged union, never sentinel strings: `Bearer absent` is a well-formed token and must be resolved like any other.
  */
-export function bearerToken(header: string | null): string | "absent" | "malformed" {
-  if (header === null) return "absent";
+export type BearerResult = { kind: "absent" } | { kind: "malformed" } | { kind: "token"; token: string };
+export function bearerToken(header: string | null): BearerResult {
+  if (header === null) return { kind: "absent" };
   const m = header.match(/^Bearer[ ]+([A-Za-z0-9\-._~+/]+=*)$/i);
-  return m ? m[1] : "malformed";
+  return m ? { kind: "token", token: m[1] } : { kind: "malformed" };
 }
 
 /**
@@ -117,9 +119,10 @@ export async function POST(req: Request) {
 
   if (!originAllowed(req.headers.get("origin"), issuer)) return respond(403, rpcError(-32600, "Forbidden origin"));
 
-  const token = bearerToken(req.headers.get("authorization"));
-  if (token === "absent") return challenge(issuer, false);
-  if (token === "malformed") return challenge(issuer, true);
+  const bearer = bearerToken(req.headers.get("authorization"));
+  if (bearer.kind === "absent") return challenge(issuer, false);
+  if (bearer.kind === "malformed") return challenge(issuer, true);
+  const { token } = bearer;
   const who = await resolveMcpPrincipal(token, issuer);
   if (!who.ok) {
     console.warn(
@@ -171,16 +174,17 @@ export async function POST(req: Request) {
 
   const started = Date.now();
   let res: Response;
+  let out: string;
   try {
     res = await handler.fetch(req, {
       parsedBody,
       authInfo: { token, clientId: p.clientId, scopes: p.scopes, expiresAt: p.expiresAt, extra: { principal: p } },
     });
+    out = await res.text(); // the SDK's body is a stream: it can fail after fetch() resolved
   } catch (e) {
     console.error(`[mcp] handler failed (grant ${p.grantId}):`, e);
     return respond(500, rpcError(-32603, "Internal error"));
   }
-  const out = await res.text();
   const method = (parsedBody as { method?: unknown })?.method;
   const tool = method === "tools/call" ? (parsedBody as { params?: { name?: unknown } }).params?.name : undefined;
   // One line per call: who, what, outcome, cost. Never the arguments, never the result.
