@@ -41,6 +41,14 @@ describe("isPublicAddress", () => {
       "::1",
       "::ffff:127.0.0.1",
       "::ffff:8.8.8.8", // mapped addresses are refused wholesale
+      "::ffff:0:7f00:1", // SIIT IPv4-translated 127.0.0.1
+      "::7f00:1", // deprecated IPv4-compatible 127.0.0.1
+      "::a9fe:a9fe", // IPv4-compatible link-local
+      "fec0::1", // deprecated site-local
+      "3fff::1", // documentation (RFC 9637)
+      "5f00::1", // SRv6 SIDs
+      "100:0:0:1::1", // dummy prefix
+      "2001:0:4136:e378::1", // Teredo
       "64:ff9b::a00:1",
       "2001:db8::1",
       "2002:a00:1::1",
@@ -112,19 +120,44 @@ describe("publicOnlyLookup", () => {
     expect(await run(list, true)).toEqual({ err: null, a: list, f: undefined });
     expect(await run(list, false)).toEqual({ err: null, a: "8.8.8.8", f: 4 });
   });
+  it("narrows to the requested family only AFTER checking every address", async () => {
+    const list = [{ address: "2606:4700:4700::1111", family: 6 }, { address: "8.8.8.8", family: 4 }];
+    const r = await new Promise<{ a?: unknown; f?: number }>((resolve) =>
+      publicOnlyLookup(fake(list))("x.example", { family: 4 }, (_e, a, f) => resolve({ a, f })),
+    );
+    expect(r).toEqual({ a: "8.8.8.8", f: 4 });
+    const mixed = [{ address: "8.8.8.8", family: 4 }, { address: "fd00::1", family: 6 }];
+    const m = await new Promise<NodeJS.ErrnoException | null>((resolve) =>
+      publicOnlyLookup(fake(mixed))("x.example", { family: 4 }, (e) => resolve(e)),
+    );
+    expect(m?.code).toBe("ESPECIALUSE"); // the private AAAA still refuses an IPv4-only connect
+  });
   it("a real https request to localhost is refused inside lookup, before connecting", async () => {
     await expect(cimdGet(new URL("https://localhost/meta"))).rejects.toMatchObject({ code: "ESPECIALUSE" });
+  });
+  it("a direct cimdGet to an IP-literal host is refused (Node would skip lookup)", async () => {
+    for (const u of ["https://127.0.0.1/meta", "https://[::1]/meta", "https://169.254.169.254/latest/meta-data/"]) {
+      await expect(cimdGet(new URL(u)), u).rejects.toMatchObject({ code: "ESPECIALUSE" });
+    }
   });
 });
 
 describe("cimdGet against a real local server", () => {
   let server: Server;
   let base: string;
+  const drips: import("node:http").ServerResponse[] = [];
   beforeAll(async () => {
     server = createServer((req, res) => {
       if (req.url === "/redirect") {
         res.writeHead(302, { location: "http://127.0.0.1:1/elsewhere" });
         return res.end();
+      }
+      if (req.url === "/redirect-drip") {
+        // A redirect whose body never ends: must not keep the socket (or the 5 s budget) alive.
+        res.writeHead(302, { location: "http://127.0.0.1:1/elsewhere" });
+        res.write("x");
+        drips.push(res);
+        return;
       }
       if (req.url === "/big") {
         res.writeHead(200, { "content-type": "application/json" });
@@ -153,6 +186,11 @@ describe("cimdGet against a real local server", () => {
   it("does NOT follow a redirect", async () => {
     expect(await get("/redirect")).toMatchObject({ status: 302, body: "" });
   });
+  it("drops the socket of a non-200 response instead of draining an endless body", async () => {
+    expect(await get("/redirect-drip")).toMatchObject({ status: 302, body: "" });
+    const res = drips.at(-1)!;
+    await vi.waitFor(() => expect(res.socket?.destroyed ?? true).toBe(true), { timeout: 2_000 });
+  });
   it("cuts off a body over 5 KB", async () => {
     await expect(get("/big")).rejects.toThrow(/5 KB/);
   });
@@ -175,6 +213,11 @@ describe("resolveCimdClient", () => {
     JSON.stringify({ client_id: ID, client_name: "Asisten Uji", redirect_uris: ["https://client.example/cb"], token_endpoint_auth_method: "none", ...over });
   const fetcher = (r: Partial<CimdResponse>) => async () => ({ status: 200, contentType: "application/json", body: doc(), ...r });
 
+  it("accepts application/json with parameters and +json suffixes", async () => {
+    for (const contentType of ["application/json; charset=utf-8", "Application/JSON", "application/oauth-client+json"]) {
+      expect((await resolveCimdClient(ID, fetcher({ contentType }))).ok, contentType).toBe(true);
+    }
+  });
   it("accepts a valid self-describing document", async () => {
     expect(await resolveCimdClient(ID, fetcher({}))).toEqual({
       ok: true,
@@ -185,6 +228,8 @@ describe("resolveCimdClient", () => {
     const cases: [string, Partial<CimdResponse> | (() => Promise<CimdResponse>)][] = [
       ["redirect", { status: 302, body: "" }],
       ["not json type", { contentType: "text/html" }],
+      ["json only as a parameter", { contentType: "text/html; profile=json" }],
+      ["json as a subtype word", { contentType: "text/json-ish" }],
       ["not json body", { body: "<html>" }],
       ["array", { body: "[]" }],
       ["other client_id", { body: doc({ client_id: "https://evil.example/meta" }) }],

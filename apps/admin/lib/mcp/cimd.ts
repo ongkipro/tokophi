@@ -31,17 +31,18 @@ export const CIMD_TIMEOUT_MS = 5_000;
  * the translation/tunnel prefixes that can carry an embedded private IPv4 address. Refusing a few rarely-used
  * global ranges with them is the safe direction.
  */
-// TWO lists, one per family, on purpose: Node's BlockList matches an IPv4 address against IPv6 rules through its
-// IPv4-mapped form, so one shared list holding `::ffff:0:0/96` refused EVERY IPv4 address (caught by
-// cimd.test.ts — 8.8.8.8 came back "not public").
+// IPv4: a denylist of the special-use ranges. IPv6: an ALLOWLIST — only Global Unicast (2000::/3) minus its
+// non-global sub-blocks. An IPv6 denylist is open-ended (IPv4-compatible `::a.b.c.d`, SIIT `::ffff:0:a.b.c.d`,
+// deprecated site-local, every unassigned block…); everything outside 2000::/3 is refused, so those cannot slip by.
+// Separate lists per family on purpose: Node's BlockList matches an IPv4 address against IPv6 rules through its
+// IPv4-mapped form, so mixing families in one list misclassifies (a list holding `::ffff:0:0/96` refused 8.8.8.8).
 const SPECIAL_V4 = new BlockList();
-const SPECIAL_V6 = new BlockList();
 for (const [net, prefix] of [
   ["0.0.0.0", 8], // "this network"
   ["10.0.0.0", 8], // private
   ["100.64.0.0", 10], // CGNAT
   ["127.0.0.0", 8], // loopback
-  ["169.254.0.0", 16], // link-local — includes the cloud metadata address 169.254.169.254
+  ["169.254.0.0", 16], // link-local — includes the cloud metadata service
   ["172.16.0.0", 12], // private
   ["192.0.0.0", 24], // IETF protocol assignments
   ["192.0.2.0", 24], // documentation
@@ -55,18 +56,14 @@ for (const [net, prefix] of [
 ] as const) {
   SPECIAL_V4.addSubnet(net, prefix, "ipv4");
 }
+const GLOBAL_V6 = new BlockList();
+GLOBAL_V6.addSubnet("2000::", 3, "ipv6");
+const SPECIAL_V6 = new BlockList();
 for (const [net, prefix] of [
-  ["::", 127], // unspecified + loopback
-  ["::ffff:0:0", 96], // IPv4-mapped — would smuggle any IPv4 past the IPv4 list
-  ["64:ff9b::", 96], // NAT64
-  ["64:ff9b:1::", 48], // local-use NAT64
-  ["100::", 64], // discard
   ["2001::", 23], // IETF protocol assignments (Teredo included)
   ["2001:db8::", 32], // documentation
   ["2002::", 16], // 6to4 — embeds an IPv4 address
-  ["fc00::", 7], // unique local
-  ["fe80::", 10], // link-local
-  ["ff00::", 8], // multicast
+  ["3fff::", 20], // documentation (RFC 9637)
 ] as const) {
   SPECIAL_V6.addSubnet(net, prefix, "ipv6");
 }
@@ -75,7 +72,8 @@ for (const [net, prefix] of [
 export function isPublicAddress(address: string): boolean {
   const family = isIP(address);
   if (family === 0) return false;
-  return family === 4 ? !SPECIAL_V4.check(address, "ipv4") : !SPECIAL_V6.check(address, "ipv6");
+  if (family === 4) return !SPECIAL_V4.check(address, "ipv4");
+  return GLOBAL_V6.check(address, "ipv6") && !SPECIAL_V6.check(address, "ipv6");
 }
 
 /** The client_id as a fetchable CIMD URL, or null when it is not one we will fetch. */
@@ -109,8 +107,14 @@ export function publicOnlyLookup(resolve: typeof dnsLookup = dnsLookup): LookupF
       if (list.length === 0 || list.some((a) => !isPublicAddress(a.address))) {
         return cb(Object.assign(new Error(`refused: ${hostname} resolves to a non-public address`), { code: "ESPECIALUSE" }));
       }
-      if (options.all) return cb(null, list);
-      return cb(null, list[0].address, list[0].family);
+      // Every address was checked above; only now narrow to the family the socket asked for.
+      const fam = options.family === 4 || options.family === 6 ? options.family : 0;
+      const usable = fam ? list.filter((a) => a.family === fam) : list;
+      if (usable.length === 0) {
+        return cb(Object.assign(new Error(`${hostname} has no IPv${fam} address`), { code: "ENOTFOUND" }));
+      }
+      if (options.all) return cb(null, usable);
+      return cb(null, usable[0].address, usable[0].family);
     });
   };
 }
@@ -127,6 +131,11 @@ export function cimdGet(
   deps: { request?: (url: URL, opts: RequestOptions, cb: (res: import("node:http").IncomingMessage) => void) => import("node:http").ClientRequest; lookup?: LookupFunction } = {},
 ): Promise<CimdResponse> {
   const doRequest = deps.request ?? httpsRequest;
+  // Node connects to an IP-literal host WITHOUT calling `lookup`, so the address check would never run. Refused
+  // here as well as in `parseCimdClientId`, so a direct caller cannot skip it. (Tests inject their own transport.)
+  if (!deps.request && isIP(url.hostname.replace(/^\[|\]$/g, "")) !== 0) {
+    return Promise.reject(Object.assign(new Error("refused: an IP-literal host skips the address check"), { code: "ESPECIALUSE" }));
+  }
   return new Promise((resolve, reject) => {
     // Settle exactly once: after an over-size or timeout abort, a late `end` must not resolve a truncated body.
     let settled = false;
@@ -146,9 +155,13 @@ export function cimdGet(
       (res) => {
         const status = res.statusCode ?? 0;
         const contentType = String(res.headers["content-type"] ?? "");
+        res.on("error", (e) => fail(e)); // before any early return: an unhandled response error crashes the process
         if (status !== 200) {
-          res.resume();
-          return done(() => resolve({ status, contentType, body: "" }));
+          // A redirect or error body is never read: settle and drop the socket, so a slow or endless body cannot
+          // outlive the 5 s / 5 KB bounds.
+          done(() => resolve({ status, contentType, body: "" }));
+          req.destroy();
+          return;
         }
         let size = 0;
         const chunks: Buffer[] = [];
@@ -158,7 +171,6 @@ export function cimdGet(
           chunks.push(chunk);
         });
         res.on("end", () => done(() => resolve({ status, contentType, body: Buffer.concat(chunks).toString("utf8") })));
-        res.on("error", (e) => fail(e));
       },
     );
     const timer = setTimeout(() => fail(new Error("client metadata document timed out")), CIMD_TIMEOUT_MS);
@@ -184,7 +196,10 @@ export async function resolveCimdClient(
     return { ok: false, reason: `fetch failed: ${(e as Error).message}` };
   }
   if (res.status !== 200) return { ok: false, reason: `status ${res.status} (redirects are not followed)` };
-  if (!/\bjson\b/i.test(res.contentType)) return { ok: false, reason: `content-type ${res.contentType || "(none)"}` };
+  const mediaType = res.contentType.split(";")[0].trim().toLowerCase();
+  if (!/^application\/([a-z0-9.+-]+\+)?json$/.test(mediaType)) {
+    return { ok: false, reason: `content-type ${res.contentType || "(none)"}` };
+  }
   let doc: unknown;
   try {
     doc = JSON.parse(res.body);

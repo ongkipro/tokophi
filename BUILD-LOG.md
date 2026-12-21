@@ -7609,3 +7609,9 @@ Verification:
   - Mutations, 6 of 6 red: IP literal allowed, any-public lookup, the link-local range removed, the self-id check removed, the dcr overwrite allowed, the stale fallback.
   - Live smoke run of the production path against public hosts (DNS, TLS, a 404 refused, a large body cut at 5 KB).
   - `tsc` 0; lint 0 errors; `test:db` 362 files / 3,180 tests (the hygiene guard caught an IP literal in SECURITY.md, which was reworded).
+- **Review round 1 (`ai-ask review claude`): CHANGES REQUIRED, fixed.**
+  1. A non-200 response was drained with no byte or time bound, and no response `error` listener was attached → the error listener is attached first, and the socket is dropped on non-200.
+  2. The IPv6 denylist let IPv4-compatible, SIIT, site-local, RFC 9637/SRv6/dummy and unassigned space through → IPv6 is now an ALLOWLIST: 2000::/3 minus its non-global sub-blocks.
+  3. Code standards: the media type is parsed exactly (`application/json` or `+json`); `cimdGet` refuses an IP literal itself; the lookup narrows to the requested family only after checking every address.
+  - The 5 mutations are red.
+  - `test:db` 362 files / 3,184 tests; lint 0 errors.
