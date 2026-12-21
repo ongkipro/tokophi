@@ -7459,3 +7459,11 @@ Verification:
 - **Disk:** owner approved ("sekalian bersihkan cache"). With no `coolify-helper` running: `sudo docker builder prune -f --max-used-space 8GB` (41.9 GB cache → 9.8 GB, 32.1 GB reclaimed) + `sudo apt-get clean`; 68 % → 35 %. No image or volume removed. Cause: two builds in 30 min; the hourly L1b cleanup skips while a deploy runs and only removes cache older than 24 h below 70 %.
 - **#638 FIN-REPORT-1220** `f6c8d171` — Coolify `rzfmwep4aoovwqdzcahh0lsc` finished 18:19 UTC; `admin` healthy on the `f6c8d171…` image, `migrate` Exited (0); production `drizzle.__drizzle_migrations` = **144**, `order_line_items.unit_cost_idr` = bigint; probe exit 0, disk 40 %.
 - **#637** (Seller MCP plan, docs only) merged as `44b775fd`; no deploy needed.
+
+### [2026-12-21 03:16 UTC] — MCP-1 independent review (R3) · Main Session
+
+- **Owner approved** an independent review ("Ya, review dulu"). Route: `ai-ask review claude` (AGY CLI Neon High), diff-only (`git diff -w`, 29.6 KB), neutral contract.
+- **Round 1: CHANGES REQUIRED** (4): `billingStateRows` ran the owner-pool discount read inside the caller's tenant txn → replaced by `billingForStore(storeId)` + `storeBillingRow(db, storeId)`; vacuous `customerDetailRows` test; `productDetailRows` filter hidden behind RLS; five Rows halves untested → all covered.
+- **Round 2 (delta only): CHANGES REQUIRED** (1): `orderDetailRows` comment over-claimed coverage → narrowed, and the RLS-only order lookup is now pinned.
+- **Mutation proofs:** removing `products.store_id = storeId` from `productDetailRows` → red at rows-seam.test.ts:100; adding a store filter to the order lookup → red at :123; both restored.
+- **Verification:** `npm run test:db` 353 files / 3,071 tests; `tsc` 0; lint 0 errors.
