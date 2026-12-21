@@ -278,7 +278,13 @@ export async function getOrderDetail(
   return withCurrentTenant((db, storeId) => orderDetailRows(db, storeId, number));
 }
 
-/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). storeId feeds the explicit store filters the query already had; RLS is the net, the WHERE is the rule. */
+/**
+ * The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1).
+ * ⚠️ The ORDER lookup by number has no store filter and never had one (same as `origin/main`): RLS
+ * alone scopes it, so this MUST run inside `withTenant(storeId)` for that same `storeId`. `storeId`
+ * feeds only the explicit filters the sub-reads already had (affiliate, payouts, store settings).
+ * `rows-seam.test.ts` pins both facts.
+ */
 export async function orderDetailRows(db: Tx, storeId: string, number: string): Promise<OrderDetail | null> {
   // Human service name for the label — same lateral lookup `bulk-shipping.ts` makes; NULL when
   // the courier/service no longer resolves (a platform-disabled courier must not hide the order).

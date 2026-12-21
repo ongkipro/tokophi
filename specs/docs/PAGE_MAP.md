@@ -335,7 +335,7 @@
 | `analytics.ts` | `SERIES_DAYS` `dailyStatsRows` `getCategorySales` `getChannelSalesDaily` `getCustomerMix` `getDailyStats` `getHourlyStats` `getOrderStats` `getProductSalesDaily` `getRegionSales` `hourlyStatsRows` `productSalesDailyRows` |
 | `areas.ts` | `areaById` `kelurahanForDistrict` `kelurahanWithKaIdForDistrict` `mengantarDestination` `pickMengantarLiveArea` `provinceForDistrict` `resolveArea` `resolveDestinationKelurahan` `resolveMengantarDestinationFallback` `searchAreaLocal` |
 | `articles.ts` | `getArticle` `getArticles` `getBlogs` |
-| `billing.ts` | `billingStateRows` `getBilling` `getFaktur` `getMyInvoices` `getOwedCodeDiscount` |
+| `billing.ts` | `billingForStore` `getBilling` `getFaktur` `getMyInvoices` `getOwedCodeDiscount` `storeBillingRow` |
 | `bulk-labels.ts` | `bulkLabels` `getBulkLabels` |
 | `bulk-shipping.ts` | `getBulkShipping` |
 | `chat.ts` | `canReadChat` `getMessagesSince` `getThread` `getThreads` `getUnreadTotal` `requireChatRead` |

@@ -4091,11 +4091,12 @@
       {
         "module": "billing.ts",
         "exports": [
-          "billingStateRows",
+          "billingForStore",
           "getBilling",
           "getFaktur",
           "getMyInvoices",
-          "getOwedCodeDiscount"
+          "getOwedCodeDiscount",
+          "storeBillingRow"
         ]
       },
       {

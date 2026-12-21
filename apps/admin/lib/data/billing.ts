@@ -3,7 +3,7 @@ import { db, schema } from "@tokophi/db";
 import { desc, eq } from "drizzle-orm";
 import { computeBilling, type BillingState } from "@tokophi/lib/billing";
 import { owedCodeDiscount, type OwedCodeDiscount } from "@tokophi/db/subscription-invoice";
-import { withCurrentTenant, type Tx } from "@/lib/tenant";
+import { withCurrentTenant, withTenant, type Tx } from "@/lib/tenant";
 import { getSession } from "@/lib/auth";
 
 // Current store's subscription state (trial/active/past_due/suspended + countdown + next amount).
@@ -15,17 +15,22 @@ export async function getBilling(): Promise<BillingState | null> {
 }
 
 /**
- * The same `computeBilling` result as `getBilling()`, for an explicit `storeId` on a caller-supplied
- * tenant transaction (MCP-1: a bearer-token caller has no cookie). Same select, same function.
+ * The same `computeBilling` result as `getBilling()`, for an explicit `storeId` (MCP-1: a bearer-token
+ * caller has no cookie). Same two halves in the same order: the `stores` read inside ITS OWN tenant
+ * transaction, then `billingFromRow` after that transaction has closed. Never call `billingFromRow`
+ * inside a caller's open transaction: for an unpaid store it reads the signup-code discount through
+ * the OWNER pool, which would hold the tenant connection while waiting for a second one and read
+ * committed state the caller's transaction cannot see (review of PR #639).
  */
-export async function billingStateRows(db: Tx, storeId: string): Promise<BillingState | null> {
-  const row = await storeBillingRow(db, storeId);
+export async function billingForStore(storeId: string): Promise<BillingState | null> {
+  const row = await withTenant(storeId, (db) => storeBillingRow(db, storeId));
   return row ? billingFromRow(row) : null;
 }
 
 type StoreBillingSelect = NonNullable<Awaited<ReturnType<typeof storeBillingRow>>>;
 
-async function storeBillingRow(db: Tx, storeId: string) {
+/** The tenant-transaction half: one `stores` row by id (explicit WHERE; policy 0058 is the net). */
+export async function storeBillingRow(db: Tx, storeId: string) {
   const [s] = await db
     .select({
       trialEndsAt: schema.stores.trialEndsAt,
