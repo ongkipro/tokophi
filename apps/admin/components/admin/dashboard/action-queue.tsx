@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Truck, ShoppingBag, PackageX, Star, LifeBuoy, Wallet, Landmark, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, Truck, ShoppingBag, PackageX, Star, LifeBuoy, Wallet, Landmark, type LucideIcon, ListTodo } from "lucide-react";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { Widget } from "@tokophi/ui/admin/widget";
 import { cn } from "@tokophi/ui/lib/utils";
@@ -57,7 +57,7 @@ export function ActionQueue({ items, stuck }: { items: QueueItem[]; stuck: Stuck
   // What needs a hand first; finished rows sink. Stable within each half, so the order is predictable.
   const sorted = [...items.filter((i) => i.count > 0), ...items.filter((i) => i.count === 0)];
   return (
-    <Widget
+    <Widget icon={ListTodo}
       id="antrian-kerja"
       title="Antrian Kerja"
       // tabular-nums: the total drops as the seller works through the queue.

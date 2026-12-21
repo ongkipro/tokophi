@@ -260,7 +260,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <PageHeader icon={ShoppingCart}
         title="Keranjang Ditinggal"
         desc="Checkout yang berhenti di tengah jalan. Yang meninggalkan nomor WhatsApp masih bisa diselamatkan."
       />

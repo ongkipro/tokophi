@@ -3,6 +3,7 @@ import { CHAT_ENABLED } from "@tokophi/lib/features";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { canReadChat, getThread, getThreads } from "@/lib/data/chat";
 import { ObrolanClient } from "./obrolan-client";
+import { MessageSquare } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function ObrolanPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Obrolan" desc="Pesan dari pembeli di toko online — balas langsung dari sini." />
+      <PageHeader icon={MessageSquare} title="Obrolan" desc="Pesan dari pembeli di toko online — balas langsung dari sini." />
       <ObrolanClient threads={threads} thread={thread} />
     </div>
   );

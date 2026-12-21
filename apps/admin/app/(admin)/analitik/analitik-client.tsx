@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Wallet, ShoppingBag, Users, Receipt, Download } from "lucide-react";
+import { Wallet, ShoppingBag, Users, Receipt, Download, BarChart3, ChartLine, Tags, ChartPie, Flame, Gauge, Funnel, MapPin, MonitorSmartphone } from "lucide-react";
 import type { DayPoint, Product } from "@/lib/types/domain";
 import { Button } from "@tokophi/ui/button";
 import { Widget } from "@tokophi/ui/admin/widget";
@@ -98,7 +98,7 @@ export function AnalitikClient({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Analitik" desc="Laporan mendalam performa toko.">
+      <PageHeader icon={BarChart3} title="Analitik" desc="Laporan mendalam performa toko.">
         <DateRangeSwitcher value={range} onChange={setRange} days={days} />
         <Button
           variant="outline"
@@ -118,7 +118,7 @@ export function AnalitikClient({
           neither of them was tabular: measured 1440px, all-1 vs all-8, the money moved 29,67px and the
           delta 10,92px, so the "·" between them landed somewhere new on each click. Its twin on the
           dashboard (`dashboard-client.tsx`) carries `tabular-nums` for the same reason. */}
-      <Widget
+      <Widget icon={ChartLine}
         id="tren-penjualan"
         title="Tren Penjualan"
         note={<span className="tabular-nums">Total {IDR(s.sales.value)} · {pct(s.sales.delta)} vs {s.compareLabel}</span>}
@@ -137,7 +137,7 @@ export function AnalitikClient({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* COD-FIN-1206 D7: line-item totals are BEFORE the order-level voucher, so these bars add up to more
             than the Penjualan/Hak Seller figures above. Say so instead of letting them look inconsistent. */}
-        <Widget id="penjualan-kategori" title="Penjualan per Kategori" note="Harga barang sebelum diskon voucher pesanan · semua pesanan">
+        <Widget icon={Tags} id="penjualan-kategori" title="Penjualan per Kategori" note="Harga barang sebelum diskon voucher pesanan · semua pesanan">
             {categories.length ? (
               <CategoryChart data={categories} />
             ) : (
@@ -145,7 +145,7 @@ export function AnalitikClient({
             )}
         </Widget>
 
-        <Widget id="sumber-penjualan" title="Sumber Penjualan" note={`Channel yang tercatat di tiap pesanan · ${rangeLabel(range)}`}>
+        <Widget icon={ChartPie} id="sumber-penjualan" title="Sumber Penjualan" note={`Channel yang tercatat di tiap pesanan · ${rangeLabel(range)}`}>
             {channelSlices.length ? (
               <ChannelChart data={channelSlices} />
             ) : (
@@ -156,7 +156,7 @@ export function AnalitikClient({
 
       {/* Top products + summary */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Widget id="produk-terlaris" title="Produk Terlaris" note={`Harga barang sebelum diskon voucher pesanan · ${rangeLabel(range)}`}>
+        <Widget icon={Flame} id="produk-terlaris" title="Produk Terlaris" note={`Harga barang sebelum diskon voucher pesanan · ${rangeLabel(range)}`}>
             {topProducts.length ? (
               <TopProducts items={topProducts} />
             ) : (
@@ -164,7 +164,7 @@ export function AnalitikClient({
             )}
         </Widget>
 
-        <Widget id="ringkasan" title="Ringkasan" note="Dihitung dari pesanan toko ini (di luar pesanan batal)">
+        <Widget icon={Gauge} id="ringkasan" title="Ringkasan" note="Dihitung dari pesanan toko ini (di luar pesanan batal)">
             {stats.orders === 0 ? (
               <EmptyState text="Belum ada pesanan." />
             ) : (
@@ -188,7 +188,7 @@ export function AnalitikClient({
       </div>
 
       {/* Funnel konversi — counted from analytics_events */}
-      <Widget id="funnel-konversi" title="Funnel Konversi" note={`Dihitung dari event kunjungan storefront · ${rangeLabel(range)}`}>
+      <Widget icon={Funnel} id="funnel-konversi" title="Funnel Konversi" note={`Dihitung dari event kunjungan storefront · ${rangeLabel(range)}`}>
           {!steps ? (
             <EmptyState text="Belum ada data kunjungan — funnel muncul setelah storefront Anda menerima pengunjung." />
           ) : (
@@ -232,7 +232,7 @@ export function AnalitikClient({
 
       {/* Wilayah + perangkat/pelanggan */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Widget id="penjualan-wilayah" title="Penjualan per Wilayah" note="Kota pengiriman dengan penjualan tertinggi · semua pesanan" className="lg:col-span-2">
+        <Widget icon={MapPin} id="penjualan-wilayah" title="Penjualan per Wilayah" note="Kota pengiriman dengan penjualan tertinggi · semua pesanan" className="lg:col-span-2">
             {regions.length ? (
               <ul className="space-y-3">
                 {regions.map((r) => (
@@ -250,7 +250,7 @@ export function AnalitikClient({
             )}
         </Widget>
 
-        <Widget id="perangkat-pelanggan" title="Perangkat & Pelanggan" note={`Sesi kunjungan · ${rangeLabel(range)}`} className="lg:col-span-1" bodyClassName="space-y-3">
+        <Widget icon={MonitorSmartphone} id="perangkat-pelanggan" title="Perangkat & Pelanggan" note={`Sesi kunjungan · ${rangeLabel(range)}`} className="lg:col-span-1" bodyClassName="space-y-3">
             {!deviceSplit ? (
               <EmptyState text="Belum ada data kunjungan." />
             ) : (

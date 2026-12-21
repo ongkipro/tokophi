@@ -55,7 +55,7 @@ export function ProfilClient({ profile }: { profile: Profile }) {
       {/* edit + shortcuts */}
       <div className="space-y-4 lg:col-span-2">
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><User className="size-4 text-muted-foreground" /> Informasi akun</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><User aria-hidden className="size-4" /> Informasi akun</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="pf-name">Nama</Label>

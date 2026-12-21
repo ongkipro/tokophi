@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Minus, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Search, X, ShoppingBag, CreditCardIcon, MapPinIcon, PackageIcon, ReceiptTextIcon, UserRoundIcon } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
@@ -138,7 +138,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
 
   return (
     <div>
-      <PageHeader title="Buat pesanan" desc="Untuk pesanan yang masuk lewat WhatsApp atau langsung di toko. Harga, ongkir, dan stok dihitung sama seperti pesanan dari toko online.">
+      <PageHeader icon={ShoppingBag} title="Buat pesanan" desc="Untuk pesanan yang masuk lewat WhatsApp atau langsung di toko. Harga, ongkir, dan stok dihitung sama seperti pesanan dari toko online.">
         <Button variant="outline" nativeButton={false} className="gap-2" render={<Link href="/pesanan" />}>
           <ArrowLeft className="size-4" aria-hidden /> Kembali
         </Button>
@@ -148,7 +148,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
         <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Produk</CardTitle>
+              <CardTitle><PackageIcon aria-hidden />Produk</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <div className="relative">
@@ -220,7 +220,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
 
           <Card>
             <CardHeader>
-              <CardTitle>Pembeli</CardTitle>
+              <CardTitle><UserRoundIcon aria-hidden />Pembeli</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
@@ -240,7 +240,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
 
           <Card>
             <CardHeader>
-              <CardTitle>Alamat pengiriman</CardTitle>
+              <CardTitle><MapPinIcon aria-hidden />Alamat pengiriman</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid min-w-0 gap-2">
@@ -286,7 +286,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
 
           <Card>
             <CardHeader>
-              <CardTitle>Pembayaran dan pengiriman</CardTitle>
+              <CardTitle><CreditCardIcon aria-hidden />Pembayaran dan pengiriman</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div role="radiogroup" aria-label="Metode pembayaran" className="inline-flex w-fit rounded-lg border p-0.5">
@@ -333,7 +333,7 @@ export function ManualOrderClient({ variants }: { variants: SellableVariant[] })
         <div className="lg:sticky lg:top-20 lg:self-start">
           <Card>
             <CardHeader>
-              <CardTitle>Ringkasan</CardTitle>
+              <CardTitle><ReceiptTextIcon aria-hidden />Ringkasan</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 text-sm">
               <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 tabular-nums">

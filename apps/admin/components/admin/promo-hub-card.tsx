@@ -38,7 +38,7 @@ export function PromoHubCard({ initial }: { initial: PromoHubConfig }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <LayoutTemplate className="size-4 text-muted-foreground" /> Halaman Promo
+          <LayoutTemplate aria-hidden className="size-4" /> Halaman Promo
         </CardTitle>
         <CardDescription>
           Atur banner halaman <Link href="/promo" className="font-medium text-primary underline-offset-2 hover:underline" target="_blank" rel="noreferrer">/promo <ExternalLink className="inline size-3" /></Link> — tempat semua promo (flash sale, voucher, gratis ongkir) tampil dalam satu halaman.

@@ -8,6 +8,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { useCan } from "@/components/admin/permissions";
 import { getReturnWindow, saveReturnWindow } from "@/lib/actions/retur";
+import { RotateCcwIcon } from "lucide-react";
 
 export function ReturCard() {
   const canWrite = useCan("settings:write");
@@ -36,7 +37,7 @@ export function ReturCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Kebijakan retur</CardTitle>
+        <CardTitle><RotateCcwIcon aria-hidden />Kebijakan retur</CardTitle>
         <CardDescription>
           Berapa hari kerja setelah barang diterima toko Anda menerima pengajuan retur. Angka ini ditampilkan ke pembeli di akun TokoΦ mereka pada pesanan yang sudah dikirim.
         </CardDescription>

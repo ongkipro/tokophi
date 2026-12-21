@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet, ShoppingBag, CreditCard, Landmark } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Widget } from "@tokophi/ui/admin/widget";
@@ -73,7 +73,7 @@ function discountOf(r: ReportRow) {
 
 function BreakdownTable({ title, rows }: { title: string; rows: { key: string; label: string; orders: number; total: number; entitlement: number }[] }) {
   return (
-    <Widget id={`laporan-${title.toLowerCase().replace(/\s+/g, "-")}`} title={title} note="Pesanan yang sudah dibayar">
+    <Widget icon={title.startsWith("Per metode") ? CreditCard : Landmark} id={`laporan-${title.toLowerCase().replace(/\s+/g, "-")}`} title={title} note="Pesanan yang sudah dibayar">
       {rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Belum ada pesanan dibayar pada periode ini.</p>
       ) : (
@@ -126,7 +126,7 @@ export default async function LaporanTransaksiPage({
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <PageHeader icon={FileSpreadsheet}
         title="Laporan Transaksi"
         desc="Rincian uang setiap pesanan: yang dibayar pembeli, hak Seller, potongan, komisi affiliate, dan HPP."
       >
@@ -191,7 +191,7 @@ export default async function LaporanTransaksiPage({
         <BreakdownTable title="Per tujuan dana" rows={byDestination} />
       </div>
 
-      <Widget id="laporan-pesanan" title="Pesanan" note={`${num(report.total)} pesanan · ${periodLabel}`} bodyClassName="p-0">
+      <Widget icon={ShoppingBag} id="laporan-pesanan" title="Pesanan" note={`${num(report.total)} pesanan · ${periodLabel}`} bodyClassName="p-0">
         {report.total === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">Belum ada pesanan pada periode ini.</p>
         ) : (

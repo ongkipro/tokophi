@@ -9,6 +9,7 @@ import { Label } from "@tokophi/ui/label";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import { useCan } from "@/components/admin/permissions";
 import { getTaxSettings, saveTaxSettings } from "@/lib/actions/tax";
+import { ReceiptIcon } from "lucide-react";
 
 export function PajakCard() {
   const canWrite = useCan("settings:write");
@@ -40,7 +41,7 @@ export function PajakCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pajak</CardTitle>
+        <CardTitle><ReceiptIcon aria-hidden />Pajak</CardTitle>
         <CardDescription>Atur penerapan Pajak Pertambahan Nilai (PPN) pada pesanan.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">

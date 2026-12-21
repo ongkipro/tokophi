@@ -10,6 +10,8 @@ import {
   Pencil,
   Trash2,
   Newspaper,
+  List,
+  Tag,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -152,7 +154,7 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
       {/* The "Kelola blog" dropdown was removed: it had no backend (this app has ONE blog, not many),
           its category items duplicated the filter Tabs below, and "Buat blog baru" duplicated "Tambah
           artikel". Every item in it was a dead no-op. */}
-      <PageHeader title="Blog" desc="Tulis artikel dan kelola blog toko Anda.">
+      <PageHeader icon={Newspaper} title="Blog" desc="Tulis artikel dan kelola blog toko Anda.">
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/blog/baru" />}>
             <Plus />
@@ -170,6 +172,7 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList className="w-max">
             <TabsTrigger value="all">
+              <List aria-hidden />
               Semua
               <Badge variant="secondary" className="ml-1 tabular-nums">
                 {num(counts.all)}
@@ -177,6 +180,7 @@ export function BlogClient({ posts, blogs }: { posts: BlogPost[]; blogs: string[
             </TabsTrigger>
             {blogs.map((c) => (
               <TabsTrigger key={c} value={c}>
+                <Tag aria-hidden />
                 {c}
                 <Badge variant="secondary" className="ml-1 tabular-nums">
                   {num(counts[c] ?? 0)}

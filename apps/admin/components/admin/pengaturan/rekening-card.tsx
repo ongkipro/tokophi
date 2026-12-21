@@ -79,7 +79,7 @@ export function RekeningCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Landmark className="size-4 text-muted-foreground" /> Rekening untuk menerima transfer pembeli
+          <Landmark aria-hidden className="size-4" /> Rekening untuk menerima transfer pembeli
         </CardTitle>
         <CardDescription>
           Pembeli yang memilih Transfer Bank di checkout akan mentransfer langsung ke rekening ini tanpa biaya admin.

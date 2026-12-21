@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { toast } from "sonner";
-import { Download, Settings2, Plug } from "lucide-react";
+import { Download, Settings2, Plug, Megaphone, ChartPieIcon, HeartPulseIcon } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
@@ -79,7 +79,7 @@ function SalesByChannel({ channels, status }: { channels: AdChannelStatus[]; sta
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Penjualan per saluran</CardTitle>
+        <CardTitle><ChartPieIcon aria-hidden />Penjualan per saluran</CardTitle>
         <p className="text-xs text-muted-foreground">
           Dari pesanan toko Anda (tanpa yang dibatalkan). Belanja iklan dan ROAS hanya ada di platform iklannya.
         </p>
@@ -176,7 +176,7 @@ function EngineHealth({ engine, status }: { engine: EngineSummary; status: Track
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Kesehatan konversi</CardTitle>
+        <CardTitle><HeartPulseIcon aria-hidden />Kesehatan konversi</CardTitle>
         <p className="text-xs text-muted-foreground">
           7 hari terakhir: {num(engine.webOrders)} pesanan web toko Anda, dan berapa yang terkirim lewat server ke setiap
           platform.
@@ -261,7 +261,7 @@ export function PemasaranClient({
 }) {
   return (
     <>
-      <PageHeader title="Pemasaran" desc="Hubungkan platform iklan dan lihat penjualan dari setiap saluran.">
+      <PageHeader icon={Megaphone} title="Pemasaran" desc="Hubungkan platform iklan dan lihat penjualan dari setiap saluran.">
         <Button
           variant="outline"
           onClick={() => {

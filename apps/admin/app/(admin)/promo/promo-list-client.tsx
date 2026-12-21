@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Rocket, Pencil, ExternalLink, Copy, Check, Code2, Plus, CircleCheck, CirclePause } from "lucide-react";
+import { Rocket, Pencil, ExternalLink, Copy, Check, Code2, Plus, CircleCheck, CirclePause, PanelsTopLeft } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -67,7 +67,7 @@ export function PromoListClient({ rows, landings }: { rows: PromoListRow[]; land
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageHeader icon={PanelsTopLeft}
         title="Landing Page"
         desc="Ubah satu produk jadi halaman pesanan langsung (COD) — form, ongkir otomatis, dan checkout dalam satu halaman untuk dibagikan lewat iklan."
       />

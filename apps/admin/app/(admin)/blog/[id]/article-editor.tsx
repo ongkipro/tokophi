@@ -11,7 +11,7 @@ import { uploadMedia, getMedia } from "@/lib/actions/media";
 import { useCan } from "@/components/admin/permissions";
 import { useStoreHost, useStoreName } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
-import { ArrowLeft, ImageUp, ChevronDown, Newspaper, Trash2 } from "lucide-react";
+import { ArrowLeft, ImageUp, ChevronDown, Newspaper, Trash2, EyeIcon, ImageIcon, SearchIcon, TagsIcon } from "lucide-react";
 
 import type { BlogPost } from "@/lib/types/domain";
 import type { BlogRef } from "@/lib/data/articles";
@@ -256,7 +256,7 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
           {/* SEO */}
           <Card>
             <CardHeader>
-              <CardTitle>Pratinjau mesin pencari</CardTitle>
+              <CardTitle><SearchIcon aria-hidden />Pratinjau mesin pencari</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {/* Google preview */}
@@ -328,7 +328,7 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
           {/* Visibilitas */}
           <Card>
             <CardHeader>
-              <CardTitle>Visibilitas</CardTitle>
+              <CardTitle><EyeIcon aria-hidden />Visibilitas</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
@@ -350,7 +350,7 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
           {/* Organisasi */}
           <Card>
             <CardHeader>
-              <CardTitle>Organisasi</CardTitle>
+              <CardTitle><TagsIcon aria-hidden />Organisasi</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid gap-2">
@@ -399,7 +399,7 @@ export function ArticleEditor({ post, blogs }: { post?: BlogPost; blogs: BlogRef
               media library like every other image, converted to WebP by the one pipeline. */}
           <Card>
             <CardHeader>
-              <CardTitle>Gambar unggulan</CardTitle>
+              <CardTitle><ImageIcon aria-hidden />Gambar unggulan</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {imageUrl ? (

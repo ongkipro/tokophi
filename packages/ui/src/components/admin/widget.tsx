@@ -12,6 +12,7 @@ import { cn } from "../../lib/utils";
  */
 export function Widget({
   title,
+  icon: Icon,
   note,
   action,
   children,
@@ -20,6 +21,8 @@ export function Widget({
   bodyClassName,
 }: {
   title: string;
+  /** A glyph for what the panel is about, in the brand colour beside the title (no tile behind it). */
+  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   note?: React.ReactNode;
   action?: React.ReactNode;
   children: React.ReactNode;
@@ -31,7 +34,10 @@ export function Widget({
     <section data-slot="widget" aria-labelledby={`${id}-title`} className={cn("flex min-w-0 flex-col gap-4 rounded-lg bg-card p-4 sm:p-5", className)}>
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-48">
-          <h2 id={`${id}-title`} className="text-base text-balance leading-6 font-semibold">{title}</h2>
+          <h2 id={`${id}-title`} className="flex items-start gap-2 text-base text-balance leading-6 font-semibold">
+            {Icon && <Icon aria-hidden className="mt-1 size-4 shrink-0 text-primary" />}
+            <span className="min-w-0">{title}</span>
+          </h2>
           {note != null && <p className="mt-0.5 text-sm text-muted-foreground">{note}</p>}
         </div>
         {action != null && <div className="shrink-0">{action}</div>}

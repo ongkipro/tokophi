@@ -10,7 +10,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertCircle, Check, CirclePause, Coins, Copy, Download, Loader2, MessageCircle, Pencil, Plus, RotateCcw, Save, Settings, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
+import { AlertCircle, Check, CirclePause, Coins, Copy, Download, Loader2, MessageCircle, Pencil, Plus, RotateCcw, Save, Settings, Trash2, UserCheck, UserPlus, Users, UserX, Handshake, HandshakeIcon, PercentIcon } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
@@ -73,7 +73,7 @@ export function AffiliateClient({ program }: { program: AffiliateProgram }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Affiliate" desc="Reseller & kreator mempromosikan toko Anda dengan kode atau link. Komisi dihitung otomatis; Anda mentransfernya sendiri lalu menandainya dibayar.">
+      <PageHeader icon={Handshake} title="Affiliate" desc="Reseller & kreator mempromosikan toko Anda dengan kode atau link. Komisi dihitung otomatis; Anda mentransfernya sendiri lalu menandainya dibayar.">
         <AddAffiliateDialog />
       </PageHeader>
 
@@ -639,7 +639,7 @@ function SettingsCard({ program }: { program: AffiliateProgram }) {
   return (
     <Card className="max-w-3xl">
       <CardHeader>
-        <CardTitle>Program affiliate</CardTitle>
+        <CardTitle><HandshakeIcon aria-hidden />Program affiliate</CardTitle>
         <CardDescription>
           Halaman pendaftaran: <span className="break-all font-mono">https://{program.storeHost}/affiliate</span>
         </CardDescription>
@@ -693,7 +693,7 @@ function ProductRatesCard({ program }: { program: AffiliateProgram }) {
   return (
     <Card className="max-w-3xl">
       <CardHeader>
-        <CardTitle>Komisi per produk</CardTitle>
+        <CardTitle><PercentIcon aria-hidden />Komisi per produk</CardTitle>
         <CardDescription>
           Produk tanpa pengaturan memakai komisi standar ({formatRateBps(program.settings.rateBps)}). Isi 0 untuk produk tanpa komisi.
         </CardDescription>

@@ -213,7 +213,7 @@ export function FollowupClient({ followups, templates }: { followups: Followup[]
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <PageHeader icon={Send}
         title="Follow-up WhatsApp"
         desc="Tindak lanjuti pelanggan otomatis via WhatsApp — keranjang, pembayaran, pasca-beli, dan repeat order."
       />

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   Download, MoreHorizontal, Plus, Eye, XCircle, AlertTriangle, Handshake,
   CircleCheck, Columns3, List, PackageCheck, RotateCcw, Rows3, Table2, Truck, Wallet, type LucideIcon,
+  ShoppingBag,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -215,7 +216,7 @@ export function PesananClient({
         onConfirm={() => confirm && advance(confirm.o, confirm.to, MOVE_DONE[confirm.to])}
         pending={pending}
       />
-      <PageHeader title="Pesanan Saya">
+      <PageHeader icon={ShoppingBag} title="Pesanan Saya">
         <ViewSwitch options={viewOptions} current={view} LinkComponent={Link} />
         {canWrite && (
           <Button nativeButton={false} className="gap-2" render={<Link href="/pesanan/baru" />}>
@@ -574,6 +575,6 @@ function cancelCopy(o: OrderBoardRow | undefined): string {
 
 function OrderEmptyState({ tab, hasOrders, filtered }: { tab: OrderTab; hasOrders: boolean; filtered: boolean }) {
   if (filtered) return <EmptyState kind="filter" title="Tidak ada pesanan yang cocok" desc="Ubah pencarian atau filter untuk melihat hasil lain." />;
-  if (!hasOrders) return <EmptyState kind="kosong" title="Belum ada pesanan" desc="Pesanan dari toko Anda akan muncul di sini." />;
+  if (!hasOrders) return <EmptyState kind="kosong" icon={ShoppingBag} title="Belum ada pesanan" desc="Pesanan dari toko Anda akan muncul di sini." />;
   return <EmptyState kind="filter" title={tab === "belum_bayar" ? "Tidak ada pesanan menunggu pembayaran" : "Tidak ada pesanan di tab ini"} />;
 }

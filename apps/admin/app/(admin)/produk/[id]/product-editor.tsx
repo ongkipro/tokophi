@@ -23,6 +23,11 @@ import {
   Boxes,
   ShoppingCart,
   Copy,
+  BanknoteIcon,
+  BoxesIcon,
+  SearchIcon,
+  SwatchBookIcon,
+  TruckIcon,
 } from "lucide-react";
 import { type Product } from "@/lib/types/domain";
 import { toast } from "sonner";
@@ -855,7 +860,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
           {/* Harga */}
           <Card>
             <CardHeader>
-              <CardTitle>Harga</CardTitle>
+              <CardTitle><BanknoteIcon aria-hidden />Harga</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-3">
@@ -936,7 +941,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
           {/* Inventaris */}
           <Card>
             <CardHeader>
-              <CardTitle>Inventaris</CardTitle>
+              <CardTitle><BoxesIcon aria-hidden />Inventaris</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {/* ⚠️ These three fields belong to the IMPLICIT DEFAULT variant, so once a product has
@@ -1027,7 +1032,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
           {/* Varian */}
           <Card>
             <CardHeader>
-              <CardTitle>Varian</CardTitle>
+              <CardTitle><SwatchBookIcon aria-hidden />Varian</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
@@ -1183,7 +1188,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
           {/* Pengiriman */}
           <Card>
             <CardHeader>
-              <CardTitle>Pengiriman</CardTitle>
+              <CardTitle><TruckIcon aria-hidden />Pengiriman</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {/* REMOVED: a "Produk fisik" Switch — see the note beside the `weight` state. It wrote
@@ -1231,7 +1236,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
           {/* SEO */}
           <Card>
             <CardHeader>
-              <CardTitle>Tampilan di mesin pencari</CardTitle>
+              <CardTitle><SearchIcon aria-hidden />Tampilan di mesin pencari</CardTitle>
               <CardAction>
                 <Button type="button" variant="ghost" size="sm" aria-expanded={seoOpen} aria-controls="seo-fields" onClick={() => setSeoOpen((v) => !v)}>
                   {seoOpen ? "Tutup" : <><Pencil /> Ubah</>}

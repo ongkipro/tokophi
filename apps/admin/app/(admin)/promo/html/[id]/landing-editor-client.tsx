@@ -4,7 +4,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Copy, Check, ExternalLink, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Check, ExternalLink, Trash2, PanelsTopLeft, CodeIcon, SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -94,7 +94,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
         <Link href="/promo" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Landing Page
         </Link>
-        <PageHeader
+        <PageHeader icon={PanelsTopLeft}
           title={editor.id ? editor.title || "Landing HTML" : "Buat Landing HTML"}
           desc="Tempel HTML desain sendiri, pilih produk untuk checkout. Form order otomatis muncul di bawah halaman."
         />
@@ -132,7 +132,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Pengaturan</CardTitle>
+          <CardTitle><SettingsIcon aria-hidden />Pengaturan</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2">
@@ -185,7 +185,7 @@ export function LandingEditorClient({ editor }: { editor: LandingEditor }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>HTML Landing</CardTitle>
+          <CardTitle><CodeIcon aria-hidden />HTML Landing</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <Textarea

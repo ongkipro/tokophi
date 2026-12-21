@@ -15,7 +15,9 @@ export function AkunNav() {
   return (
     <div className="flex flex-wrap gap-1 rounded-lg bg-muted/60 p-1">
       {TABS.map((t) => {
-        const active = pathname === t.href || pathname.startsWith(t.href + "/");
+        // The Seller runs under /store/<slug>/…, so the path ENDS with the tab's href; an exact match
+        // never held and no tab ever looked selected.
+        const active = pathname.endsWith(t.href) || pathname.includes(t.href + "/");
         return (
           <Link
             key={t.href}
@@ -26,7 +28,7 @@ export function AkunNav() {
               active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <t.icon className="size-4" />
+            <t.icon aria-hidden className="size-4" />
             {t.label}
           </Link>
         );

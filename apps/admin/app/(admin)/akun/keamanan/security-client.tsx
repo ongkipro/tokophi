@@ -33,7 +33,7 @@ export function SecurityClient({ email, twoFactor, recoveryLeft }: { email: stri
       {/* change password */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><KeyRound className="size-4 text-muted-foreground" /> Ubah Kata Sandi</CardTitle>
+          <CardTitle className="flex items-center gap-2"><KeyRound aria-hidden className="size-4" /> Ubah Kata Sandi</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1.5">

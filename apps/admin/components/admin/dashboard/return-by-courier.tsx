@@ -1,5 +1,5 @@
 import { courierName } from "@tokophi/lib/couriers";
-import { ShieldCheck, TriangleAlert } from "lucide-react";
+import { ShieldCheck, TriangleAlert, RotateCcw } from "lucide-react";
 import { Widget } from "@tokophi/ui/admin/widget";
 import { cn } from "@tokophi/ui/lib/utils";
 import { num, share } from "@tokophi/lib/format";
@@ -40,7 +40,7 @@ export const unattributedNote = (n: number) =>
 
 export function ReturnByCourier({ returns: r }: { returns: ReturnSummary }) {
   return (
-    <Widget
+    <Widget icon={RotateCcw}
       id="retur-per-kurir"
       title="Retur per Kurir"
       note={r.codShipped > 0 ? "Bandingkan retur COD vs non-COD" : "Dari paket yang sudah dikirim"}

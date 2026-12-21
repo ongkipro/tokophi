@@ -7,7 +7,10 @@ import { BILLING, subscriptionCharge } from "@tokophi/lib/billing";
 import { getSubscriptionPpnEnabled } from "@/lib/data/platform-finance";
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
-import { CheckCircle2, Sparkles, Receipt, Printer } from "lucide-react";
+import { CheckCircle2, Sparkles, Receipt, Printer, ReceiptText, CircleCheck, Clock3, TriangleAlert, type LucideIcon } from "lucide-react";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import type { StatusTone } from "@tokophi/ui/admin/status-tones";
+import { BILLING_TONE } from "@/components/admin/keuangan/board-status";
 import { PaySubscription } from "@/components/admin/pengaturan/pay-subscription";
 
 export const dynamic = "force-dynamic";
@@ -42,11 +45,14 @@ export default async function LanggananPage() {
   const st = bill && lockedByUs
     ? { label: bill.label, variant: bill.pendingApproval ? STATUS.trial.variant : STATUS.suspended.variant }
     : st0;
-  const INV_STATUS: Record<string, { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
-    dibayar: { label: "Lunas", variant: "success" },
-    menunggu: { label: "Menunggu", variant: "warning" },
-    gagal: { label: "Gagal", variant: "destructive" },
+  // Glyph + word, never colour alone (the shared status vocabulary, UI-POLISH-1221).
+  const INV_STATUS: Record<string, { label: string; tone: StatusTone; icon: LucideIcon }> = {
+    dibayar: { label: "Lunas", tone: "good", icon: CircleCheck },
+    menunggu: { label: "Menunggu", tone: "warn", icon: Clock3 },
+    gagal: { label: "Gagal", tone: "bad", icon: TriangleAlert },
   };
+  // The plan's cell takes the tone of what LOCKED the store when we did (same rule as `st` above).
+  const planTone = bill ? (lockedByUs ? (bill.pendingApproval ? BILLING_TONE.trial : BILLING_TONE.suspended) : BILLING_TONE[bill.status]) : null;
   // A comp (Task 8.26, migration 0113) is a Rp0 invoice already `dibayar` — the STATUS badge says
   // "Lunas" truthfully (nothing is owed) but the kind is a gift, not a payment, so the Jenis column
   // says so. The cycle is READ from the row (ADR 0020): guessing it from the amount broke the moment
@@ -59,22 +65,22 @@ export default async function LanggananPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Paket {BILLING.PLAN_NAME}</CardTitle>
-            <Badge variant={bill ? st.variant : "secondary"}>{bill ? st.label : "—"}</Badge>
+            <CardTitle className="flex items-center gap-2"><Sparkles aria-hidden className="size-4 text-primary" /> Paket {BILLING.PLAN_NAME}</CardTitle>
+            {bill && planTone ? <StatusCell tone={planTone.tone} icon={planTone.icon} weight="soft">{st.label}</StatusCell> : <Badge variant="secondary">—</Badge>}
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">Satu paket, <span className="font-medium text-foreground">semua fitur terbuka</span> — tanpa batasan tingkat.</p>
             {bill && (
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border p-3">
+                <div className="rounded-lg bg-muted/60 p-3">
                   <p className="text-xs text-muted-foreground">Status</p>
                   <p className="mt-0.5 font-medium">{st.label}</p>
                 </div>
-                <div className="rounded-lg border p-3">
+                <div className="rounded-lg bg-muted/60 p-3">
                   <p className="text-xs text-muted-foreground">{bill.status === "trial" ? "Sisa uji coba" : bill.status === "active" ? "Perpanjang dalam" : "Tenggat"}</p>
                   <p className="mt-0.5 font-medium tabular-nums">{bill.status === "suspended" ? NO_FIGURE : `${bill.daysLeft} hari`}</p>
                 </div>
-                <div className="rounded-lg border p-3">
+                <div className="rounded-lg bg-muted/60 p-3">
                   <p className="text-xs text-muted-foreground">Tagihan berikutnya</p>
                   <p className="mt-0.5 font-medium tabular-nums">{IDR(subscriptionCharge(bill.nextAmount, ppnOn).total)}</p>
                   {bill.codeDiscountIdr > 0 && (
@@ -110,7 +116,7 @@ export default async function LanggananPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Rincian harga</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><ReceiptText aria-hidden className="size-4 text-primary" /> Rincian harga</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             <Row label="Uji coba gratis" value={`${BILLING.TRIAL_DAYS} hari`} />
             <Row label="Bulanan" value={`${IDR(BILLING.MONTHLY_IDR)}/bln`} />
@@ -137,7 +143,7 @@ export default async function LanggananPage() {
       {/* payment history + invoices */}
       <Card>
         <CardHeader className="flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2"><Receipt className="size-4 text-muted-foreground" /> Riwayat pembayaran</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Receipt aria-hidden className="size-4 text-primary" /> Riwayat pembayaran</CardTitle>
           <span className="text-sm text-muted-foreground">Total dibayar: <span className="font-semibold tabular-nums text-foreground">{IDR(paidTotal)}</span>{paidTax > 0 && <span className="text-xs"> (termasuk PPN {IDR(paidTax)})</span>}</span>
         </CardHeader>
         <CardContent className="p-0">
@@ -147,14 +153,14 @@ export default async function LanggananPage() {
             <div>
               {/* each invoice row is a link → its full invoice page (pay if unpaid, print if paid) */}
               <div className="hidden border-b px-6 py-2 text-xs text-muted-foreground sm:grid sm:grid-cols-[1.3fr_1fr_1fr_0.9fr_1fr_auto] sm:gap-2">
-                <span>No. Faktur</span><span>Jenis</span><span className="text-right">Jumlah</span><span>Status</span><span>Tanggal</span><span className="w-16 text-right">Aksi</span>
+                <span>No. Faktur</span><span>Jenis</span><span className="text-right">Jumlah</span><span className="sm:pl-3">Status</span><span>Tanggal</span><span className="w-16 text-right">Aksi</span>
               </div>
               {invoices.map((inv) => (
                 <Link key={inv.number} href={`/faktur/${inv.number}`} className="grid grid-cols-2 gap-x-2 gap-y-1 border-b px-6 py-3 text-sm transition-colors last:border-0 hover:bg-muted/40 sm:grid-cols-[1.3fr_1fr_1fr_0.9fr_1fr_auto] sm:items-center">
                   <span className="font-mono text-xs">{inv.number}</span>
                   <span className="text-right text-muted-foreground sm:text-left">{jenis(inv)}</span>
                   <span className="text-right tabular-nums">{IDR(inv.amount)}</span>
-                  <span><Badge variant={INV_STATUS[inv.status].variant}>{INV_STATUS[inv.status].label}</Badge></span>
+                  <span className="sm:pl-3"><StatusCell tone={INV_STATUS[inv.status].tone} icon={INV_STATUS[inv.status].icon} weight="soft">{INV_STATUS[inv.status].label}</StatusCell></span>
                   {/* A COLUMN of dates: 14,64–17,77px apart row to row, so the issue dates never
                       lined up under each other. */}
                   <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{new Date(inv.issuedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>

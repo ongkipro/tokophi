@@ -364,7 +364,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <PageHeader icon={Users}
         title="Pelanggan"
         desc="Kelola data pelanggan dan segmen mereka."
       >

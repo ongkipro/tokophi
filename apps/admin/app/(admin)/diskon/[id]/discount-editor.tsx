@@ -5,7 +5,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Percent, Tag, Truck, Dice5, Trash2 } from "lucide-react";
+import { ArrowLeft, Percent, Tag, Truck, Dice5, Trash2, CalendarDaysIcon, CircleDotIcon, EyeIcon } from "lucide-react";
 import { toast } from "sonner";
 import { createDiscount, updateDiscount, deleteDiscount, type DiscountInput } from "@/lib/actions/discounts";
 import { useCan } from "@/components/admin/permissions";
@@ -300,7 +300,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
           {/* Jadwal */}
           <Card>
             <CardHeader>
-              <CardTitle>Periode</CardTitle>
+              <CardTitle><CalendarDaysIcon aria-hidden />Periode</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               <Label htmlFor="periode">Berakhir dalam (hari)</Label>
@@ -332,7 +332,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
           {/* Status */}
           <Card>
             <CardHeader>
-              <CardTitle>Status</CardTitle>
+              <CardTitle><CircleDotIcon aria-hidden />Status</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <div className="inline-flex rounded-md border border-input p-0.5">
@@ -399,7 +399,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
           {/* Ringkasan / preview */}
           <Card>
             <CardHeader>
-              <CardTitle>Pratinjau</CardTitle>
+              <CardTitle><EyeIcon aria-hidden />Pratinjau</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3">

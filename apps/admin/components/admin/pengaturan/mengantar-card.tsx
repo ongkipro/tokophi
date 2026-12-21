@@ -82,7 +82,7 @@ export function MengantarCard() {
     <Card data-mengantar-card={state}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Truck className="size-4 text-muted-foreground" /> Akun Mengantar
+          <Truck aria-hidden className="size-4" /> Akun Mengantar
           <Badge variant={meta.variant}>{meta.label}</Badge>
         </CardTitle>
         <CardDescription>

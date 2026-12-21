@@ -2,6 +2,7 @@ import { getMediaPage } from "@/lib/actions/media";
 import { clampMediaPage, MEDIA_PAGE_SIZE } from "@/lib/media-page";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { FilesClient } from "./files-client";
+import { FolderOpen } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
   if (page !== wanted) ({ items, total } = await getMediaPage({ offset: (page - 1) * MEDIA_PAGE_SIZE, limit: MEDIA_PAGE_SIZE }));
   return (
     <div className="space-y-6">
-      <PageHeader title="Files" desc="Pustaka media toko — semua gambar diunggah di sini, otomatis dikonversi ke WebP." />
+      <PageHeader icon={FolderOpen} title="Files" desc="Pustaka media toko — semua gambar diunggah di sini, otomatis dikonversi ke WebP." />
       <FilesClient media={items} total={total} page={page} pageSize={MEDIA_PAGE_SIZE} />
     </div>
   );

@@ -6,6 +6,7 @@ import * as React from "react";
 import {
   Users, TrendingUp, TrendingDown, Plus, MoreHorizontal,
   Crown, UserPlus, Sparkles, MapPin, AlertTriangle, Pencil, Trash2, Save,
+  Layers,
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
@@ -138,7 +139,7 @@ function SegmentCard({ segment }: { segment: CustSegment }) {
   return (
     <Card className="gap-3 p-4">
       <div className="flex items-start justify-between gap-2">
-        <Icon aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
+        <Icon aria-hidden className="mt-1 size-5 shrink-0 text-primary" />
         <SegmentActions segment={segment} />
       </div>
 
@@ -233,7 +234,7 @@ export function SegmenClient({ segments }: { segments: CustSegment[] }) {
 
   return (
     <div>
-      <PageHeader title="Segmen" desc="Kelompokkan pelanggan berdasarkan perilaku belanja mereka.">
+      <PageHeader icon={Layers} title="Segmen" desc="Kelompokkan pelanggan berdasarkan perilaku belanja mereka.">
         {canWrite && (
           <Button onClick={() => setCreateOpen(true)}>
             <Plus /> Buat segmen
