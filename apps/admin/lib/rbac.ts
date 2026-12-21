@@ -1,6 +1,6 @@
 import "server-only";
 import { getSession, type Session } from "@/lib/auth";
-import { can, type Capability } from "@/lib/rbac-policy";
+import { can, type Capability, type Role } from "@/lib/rbac-policy";
 import { getBilling } from "@/lib/data/billing";
 import { logImpersonation } from "@/lib/impersonation";
 import { gateDigest } from "@/lib/gate-error";
@@ -44,10 +44,21 @@ export class SuspendedError extends Error {
 // `allowSuspended` opts a capability out of the read-only/suspension check — used only by
 // Bantuan (support tickets): a suspended store must still be able to contact us, since that
 // is how it asks for help with the billing problem that suspended it.
+/**
+ * The role half of the gate, with no cookie and no I/O (MCP-1). `requireCapability` below calls it for
+ * the cookie session, and a bearer-token caller (the Seller MCP layer) calls it for its own principal,
+ * so the two can never drift into two answers to "may this role do this?". Throws `ForbiddenError`
+ * when there is no principal or its role lacks `cap`. `rbac-check.test.ts` pins the call below.
+ * Billing (`SuspendedError`) and the impersonation audit stay in `requireCapability`: they are I/O.
+ */
+export function checkCapability(principal: { role: Role | string } | null | undefined, cap: Capability): asserts principal is { role: Role | string } {
+  if (!principal) throw new ForbiddenError(cap);
+  if (!can(principal.role, cap)) throw new ForbiddenError(cap);
+}
+
 export async function requireCapability(cap: Capability, opts?: { allowSuspended?: boolean }): Promise<Session> {
   const session = await getSession();
-  if (!session) throw new ForbiddenError(cap);
-  if (!can(session.role, cap)) throw new ForbiddenError(cap);
+  checkCapability(session, cap);
   // subscription enforcement: past the grace period → read-only, block all writes.
   // (Paying re-activates via the langganan flow, which does not go through requireCapability.)
   if (!opts?.allowSuspended) {

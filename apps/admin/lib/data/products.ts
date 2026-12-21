@@ -88,75 +88,78 @@ function toProduct(r: {
 }
 
 export async function getProducts(): Promise<Product[]> {
-  return withCurrentTenant(async (db, storeId) => {
-    const locationId = await defaultLocationId(db, storeId);
-    // list shows the "from" price (min variant) + TOTAL stock across all variants
-    const rows = await db
-      .select({
-        id: schema.products.id,
-        name: schema.products.title,
-        handle: schema.products.handle,
-        number: schema.products.number,
-        emoji: schema.products.emoji,
-        status: schema.products.status,
-        category: schema.products.category,
-        productType: schema.products.productType, // Kategori otomatis preview reads it (lib/collection-rules.ts)
-        unitsSold: schema.products.unitsSold,
-        createdAt: schema.products.createdAt,
-        googleCategoryPath: schema.products.googleCategoryPath, // functionally dependent on products.id (grouped) — no aggregate needed
-        price: sql<number>`coalesce(min(${schema.productVariants.priceIdr}), 0)`.mapWith(Number),
-        stock: sql<number>`coalesce(sum(${schema.inventoryLevels.available}), 0)`.mapWith(Number),
-        // TRUE if ANY variant has no weight_grams — the checkout then prices that parcel with the 500g
-        // fallback (lib/shipping-weight.ts), which can be wrong. Surfaced on the list so the fallback is
-        // visible, not silent.
-        weightMissing: sql<boolean>`bool_or(${schema.productVariants.weightGrams} is null)`,
-        image: schema.productMedia.url,
-      })
-      .from(schema.products)
-      .leftJoin(schema.productVariants, and(
-        eq(schema.productVariants.productId, schema.products.id),
-        eq(schema.productVariants.storeId, storeId),
-      ))
-      .leftJoin(schema.inventoryLevels, locationId
-        ? and(eq(schema.inventoryLevels.variantId, schema.productVariants.id), eq(schema.inventoryLevels.locationId, locationId))
-        : sql`1=0`)
-      .leftJoin(schema.productMedia, and(eq(schema.productMedia.productId, schema.products.id), eq(schema.productMedia.position, 0)))
-      .where(and(eq(schema.products.storeId, storeId), ne(schema.products.status, "archived")))
-      .groupBy(schema.products.id, schema.productMedia.url)
-      .orderBy(desc(schema.products.createdAt));
-    const productIds = rows.map((row) => row.id);
-    const variants = productIds.length === 0 ? [] : await db
-      .select({
-        id: schema.productVariants.id,
-        productId: schema.productVariants.productId,
-        option1: schema.productVariants.option1,
-        option2: schema.productVariants.option2,
-        option3: schema.productVariants.option3,
-        sku: schema.productVariants.sku,
-        price: schema.productVariants.priceIdr,
-        stock: schema.inventoryLevels.available,
-      })
-      .from(schema.productVariants)
-      .leftJoin(schema.inventoryLevels, locationId
-        ? and(eq(schema.inventoryLevels.variantId, schema.productVariants.id), eq(schema.inventoryLevels.locationId, locationId))
-        : sql`1=0`)
-      .where(and(
-        inArray(schema.productVariants.productId, productIds),
-        eq(schema.productVariants.storeId, storeId),
-      ))
-      .orderBy(schema.productVariants.position);
+  return withCurrentTenant((db, storeId) => productListRows(db, storeId));
+}
 
-    const variantsByProduct = new Map<string, Product["variants"]>();
-    for (const variant of variants) {
-      const rows = variantsByProduct.get(variant.productId) ?? [];
-      rows.push({ ...variant, stock: variant.stock ?? 0 });
-      variantsByProduct.set(variant.productId, rows);
-    }
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). storeId feeds the explicit store filters the query already had; RLS is the net, the WHERE is the rule. */
+export async function productListRows(db: Tx, storeId: string): Promise<Product[]> {
+  const locationId = await defaultLocationId(db, storeId);
+  // list shows the "from" price (min variant) + TOTAL stock across all variants
+  const rows = await db
+    .select({
+      id: schema.products.id,
+      name: schema.products.title,
+      handle: schema.products.handle,
+      number: schema.products.number,
+      emoji: schema.products.emoji,
+      status: schema.products.status,
+      category: schema.products.category,
+      productType: schema.products.productType, // Kategori otomatis preview reads it (lib/collection-rules.ts)
+      unitsSold: schema.products.unitsSold,
+      createdAt: schema.products.createdAt,
+      googleCategoryPath: schema.products.googleCategoryPath, // functionally dependent on products.id (grouped) — no aggregate needed
+      price: sql<number>`coalesce(min(${schema.productVariants.priceIdr}), 0)`.mapWith(Number),
+      stock: sql<number>`coalesce(sum(${schema.inventoryLevels.available}), 0)`.mapWith(Number),
+      // TRUE if ANY variant has no weight_grams — the checkout then prices that parcel with the 500g
+      // fallback (lib/shipping-weight.ts), which can be wrong. Surfaced on the list so the fallback is
+      // visible, not silent.
+      weightMissing: sql<boolean>`bool_or(${schema.productVariants.weightGrams} is null)`,
+      image: schema.productMedia.url,
+    })
+    .from(schema.products)
+    .leftJoin(schema.productVariants, and(
+      eq(schema.productVariants.productId, schema.products.id),
+      eq(schema.productVariants.storeId, storeId),
+    ))
+    .leftJoin(schema.inventoryLevels, locationId
+      ? and(eq(schema.inventoryLevels.variantId, schema.productVariants.id), eq(schema.inventoryLevels.locationId, locationId))
+      : sql`1=0`)
+    .leftJoin(schema.productMedia, and(eq(schema.productMedia.productId, schema.products.id), eq(schema.productMedia.position, 0)))
+    .where(and(eq(schema.products.storeId, storeId), ne(schema.products.status, "archived")))
+    .groupBy(schema.products.id, schema.productMedia.url)
+    .orderBy(desc(schema.products.createdAt));
+  const productIds = rows.map((row) => row.id);
+  const variants = productIds.length === 0 ? [] : await db
+    .select({
+      id: schema.productVariants.id,
+      productId: schema.productVariants.productId,
+      option1: schema.productVariants.option1,
+      option2: schema.productVariants.option2,
+      option3: schema.productVariants.option3,
+      sku: schema.productVariants.sku,
+      price: schema.productVariants.priceIdr,
+      stock: schema.inventoryLevels.available,
+    })
+    .from(schema.productVariants)
+    .leftJoin(schema.inventoryLevels, locationId
+      ? and(eq(schema.inventoryLevels.variantId, schema.productVariants.id), eq(schema.inventoryLevels.locationId, locationId))
+      : sql`1=0`)
+    .where(and(
+      inArray(schema.productVariants.productId, productIds),
+      eq(schema.productVariants.storeId, storeId),
+    ))
+    .orderBy(schema.productVariants.position);
 
-    return rows.map((row) => {
-      const productVariants = variantsByProduct.get(row.id) ?? [];
-      return { ...toProduct(row), hasVariants: productVariants.length > 1, variants: productVariants };
-    });
+  const variantsByProduct = new Map<string, Product["variants"]>();
+  for (const variant of variants) {
+    const rows = variantsByProduct.get(variant.productId) ?? [];
+    rows.push({ ...variant, stock: variant.stock ?? 0 });
+    variantsByProduct.set(variant.productId, rows);
+  }
+
+  return rows.map((row) => {
+    const productVariants = variantsByProduct.get(row.id) ?? [];
+    return { ...toProduct(row), hasVariants: productVariants.length > 1, variants: productVariants };
   });
 }
 
@@ -172,19 +175,24 @@ export async function getProducts(): Promise<Product[]> {
  * this is precisely the query where "the WHERE is the rule and the policy is only the net" has to hold.
  */
 export async function resolveProductIdByNumber(number: number): Promise<string | null> {
+  // Same guard as the Rows half, kept here so a bad URL still opens no transaction at all.
+  if (!Number.isInteger(number) || number <= 0 || number > 2_147_483_647) return null;
+  return withCurrentTenant((db, storeId) => productIdByNumberRows(db, storeId, number));
+}
+
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). storeId feeds the explicit store filters the query already had; RLS is the net, the WHERE is the rule. */
+export async function productIdByNumberRows(db: Tx, storeId: string, number: number): Promise<string | null> {
   // ⚠️ The UPPER bound is not decoration. `products.number` is `integer`, and Postgres answers a
   // larger literal with 22003 ("out of range") — a different error class from the 22P02 the route's
   // shape test guards, and it throws from inside the render, i.e. a 500 rather than a 404. A merchant
   // fat-fingering `/produk/10422222222` is all it takes.
   if (!Number.isInteger(number) || number <= 0 || number > 2_147_483_647) return null;
-  return withCurrentTenant(async (db, storeId) => {
-    const [row] = await db
-      .select({ id: schema.products.id })
-      .from(schema.products)
-      .where(and(eq(schema.products.storeId, storeId), eq(schema.products.number, number)))
-      .limit(1);
-    return row?.id ?? null;
-  });
+  const [row] = await db
+    .select({ id: schema.products.id })
+    .from(schema.products)
+    .where(and(eq(schema.products.storeId, storeId), eq(schema.products.number, number)))
+    .limit(1);
+  return row?.id ?? null;
 }
 
 /** The store's OWN category vocabulary for the editor's suggestions: every label its products already
@@ -213,92 +221,95 @@ export async function productNumberById(id: string): Promise<number | null> {
 }
 
 export async function getProduct(id: string): Promise<Product | null> {
-  return withCurrentTenant(async (db, storeId) => {
-    const locationId = await defaultLocationId(db, storeId);
-    const rows = await base(db, storeId, locationId)
-      .where(and(eq(schema.products.id, id), eq(schema.products.storeId, storeId)))
-      .limit(1);
-    if (!rows[0]) return null;
-    const media = await db
-      .select({ id: schema.productMedia.id, url: schema.productMedia.url })
-      .from(schema.productMedia)
-      .where(eq(schema.productMedia.productId, id))
-      .orderBy(schema.productMedia.position);
+  return withCurrentTenant((db, storeId) => productDetailRows(db, storeId, id));
+}
 
-    const [prod] = await db
-      .select({
-        hasVariants: schema.products.hasVariants,
-        lengthCm: schema.products.lengthCm,
-        widthCm: schema.products.widthCm,
-        heightCm: schema.products.heightCm,
-      })
-      .from(schema.products)
-      .where(and(eq(schema.products.id, id), eq(schema.products.storeId, storeId)))
-      .limit(1);
+/** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). storeId feeds the explicit store filters the query already had; RLS is the net, the WHERE is the rule. */
+export async function productDetailRows(db: Tx, storeId: string, id: string): Promise<Product | null> {
+  const locationId = await defaultLocationId(db, storeId);
+  const rows = await base(db, storeId, locationId)
+    .where(and(eq(schema.products.id, id), eq(schema.products.storeId, storeId)))
+    .limit(1);
+  if (!rows[0]) return null;
+  const media = await db
+    .select({ id: schema.productMedia.id, url: schema.productMedia.url })
+    .from(schema.productMedia)
+    .where(eq(schema.productMedia.productId, id))
+    .orderBy(schema.productMedia.position);
 
-    // option definitions (names, in order) + every variant with its option values + stock
-    const optionRows = await db
-      .select({ name: schema.productOptions.name, position: schema.productOptions.position })
-      .from(schema.productOptions)
-      .where(eq(schema.productOptions.productId, id))
-      .orderBy(schema.productOptions.position);
-    const variantRows = await db
-      .select({
-        id: schema.productVariants.id,
-        option1: schema.productVariants.option1,
-        option2: schema.productVariants.option2,
-        option3: schema.productVariants.option3,
-        sku: schema.productVariants.sku,
-        price: schema.productVariants.priceIdr,
-        position: schema.productVariants.position,
-        weightGrams: schema.productVariants.weightGrams,
-        stock: schema.inventoryLevels.available,
-      })
-      .from(schema.productVariants)
-      .leftJoin(schema.inventoryLevels, locationId
-        ? and(eq(schema.inventoryLevels.variantId, schema.productVariants.id), eq(schema.inventoryLevels.locationId, locationId))
-        : sql`1=0`)
-      .where(and(eq(schema.productVariants.productId, id), eq(schema.productVariants.storeId, storeId)))
-      .orderBy(schema.productVariants.position);
+  const [prod] = await db
+    .select({
+      hasVariants: schema.products.hasVariants,
+      lengthCm: schema.products.lengthCm,
+      widthCm: schema.products.widthCm,
+      heightCm: schema.products.heightCm,
+    })
+    .from(schema.products)
+    .where(and(eq(schema.products.id, id), eq(schema.products.storeId, storeId)))
+    .limit(1);
 
-    const variants = variantRows.map((v) => ({ id: v.id, option1: v.option1, option2: v.option2, option3: v.option3, sku: v.sku, price: v.price, stock: v.stock ?? 0 }));
-    // per-option distinct values, derived from the variants (preserve first-seen order)
-    const options = optionRows.map((o, i) => {
-      const key = (`option${i + 1}`) as "option1" | "option2" | "option3";
-      const seen = new Set<string>();
-      const values: string[] = [];
-      for (const v of variants) {
-        const val = v[key];
-        if (val && !seen.has(val)) { seen.add(val); values.push(val); }
-      }
-      return { name: o.name, values };
-    });
+  // option definitions (names, in order) + every variant with its option values + stock
+  const optionRows = await db
+    .select({ name: schema.productOptions.name, position: schema.productOptions.position })
+    .from(schema.productOptions)
+    .where(eq(schema.productOptions.productId, id))
+    .orderBy(schema.productOptions.position);
+  const variantRows = await db
+    .select({
+      id: schema.productVariants.id,
+      option1: schema.productVariants.option1,
+      option2: schema.productVariants.option2,
+      option3: schema.productVariants.option3,
+      sku: schema.productVariants.sku,
+      price: schema.productVariants.priceIdr,
+      position: schema.productVariants.position,
+      weightGrams: schema.productVariants.weightGrams,
+      stock: schema.inventoryLevels.available,
+    })
+    .from(schema.productVariants)
+    .leftJoin(schema.inventoryLevels, locationId
+      ? and(eq(schema.inventoryLevels.variantId, schema.productVariants.id), eq(schema.inventoryLevels.locationId, locationId))
+      : sql`1=0`)
+    .where(and(eq(schema.productVariants.productId, id), eq(schema.productVariants.storeId, storeId)))
+    .orderBy(schema.productVariants.position);
 
-    const defaultVariant = variantRows.slice().sort((a, b) => a.position - b.position)[0];
-    return {
-      ...toProduct(rows[0]), media, hasVariants: prod?.hasVariants ?? false, options, variants,
-      weightGrams: defaultVariant?.weightGrams ?? null,
-      lengthCm: prod?.lengthCm ?? null,
-      widthCm: prod?.widthCm ?? null,
-      heightCm: prod?.heightCm ?? null,
-      // real values so the editor stops re-seeding fabricated defaults on reopen
-      description: rows[0].description ?? "",
-      shortDescription: rows[0].shortDescription ?? "",
-      productType: rows[0].productType ?? "",
-      vendor: rows[0].vendor ?? "",
-      seoTitle: rows[0].seoTitle ?? "",
-      seoDesc: rows[0].seoDesc ?? "",
-      googleCategoryId: rows[0].googleCategoryId ?? null,
-      googleCategoryPath: rows[0].googleCategoryPath ?? "",
-      gender: rows[0].gender ?? "",
-      ageGroup: rows[0].ageGroup ?? "",
-      material: rows[0].material ?? "",
-      compareAt: rows[0].compareAt ?? null,
-      cost: rows[0].cost ?? null,
-      sku: rows[0].sku ?? "",
-      barcode: rows[0].barcode ?? "",
-    };
+  const variants = variantRows.map((v) => ({ id: v.id, option1: v.option1, option2: v.option2, option3: v.option3, sku: v.sku, price: v.price, stock: v.stock ?? 0 }));
+  // per-option distinct values, derived from the variants (preserve first-seen order)
+  const options = optionRows.map((o, i) => {
+    const key = (`option${i + 1}`) as "option1" | "option2" | "option3";
+    const seen = new Set<string>();
+    const values: string[] = [];
+    for (const v of variants) {
+      const val = v[key];
+      if (val && !seen.has(val)) { seen.add(val); values.push(val); }
+    }
+    return { name: o.name, values };
   });
+
+  const defaultVariant = variantRows.slice().sort((a, b) => a.position - b.position)[0];
+  return {
+    ...toProduct(rows[0]), media, hasVariants: prod?.hasVariants ?? false, options, variants,
+    weightGrams: defaultVariant?.weightGrams ?? null,
+    lengthCm: prod?.lengthCm ?? null,
+    widthCm: prod?.widthCm ?? null,
+    heightCm: prod?.heightCm ?? null,
+    // real values so the editor stops re-seeding fabricated defaults on reopen
+    description: rows[0].description ?? "",
+    shortDescription: rows[0].shortDescription ?? "",
+    productType: rows[0].productType ?? "",
+    vendor: rows[0].vendor ?? "",
+    seoTitle: rows[0].seoTitle ?? "",
+    seoDesc: rows[0].seoDesc ?? "",
+    googleCategoryId: rows[0].googleCategoryId ?? null,
+    googleCategoryPath: rows[0].googleCategoryPath ?? "",
+    gender: rows[0].gender ?? "",
+    ageGroup: rows[0].ageGroup ?? "",
+    material: rows[0].material ?? "",
+    compareAt: rows[0].compareAt ?? null,
+    cost: rows[0].cost ?? null,
+    sku: rows[0].sku ?? "",
+    barcode: rows[0].barcode ?? "",
+  };
 }
 
 /**

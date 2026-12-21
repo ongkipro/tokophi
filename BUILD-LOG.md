@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-21 01:10 UTC] — SELLER-MCP / MCP-1 seam (refactor only, uncommitted) · Subagent (mcp-seam worktree)
+- **Scope:** make the phase-1 Seller reads and the capability check callable without a cookie, so a later bearer-token MCP layer reuses the panel's code. No MCP server, OAuth, route, migration, SQL, return shape, action or capability change.
+- **RBAC:** `apps/admin/lib/rbac.ts` gains pure `checkCapability(principal, cap)` (throws `ForbiddenError`; assertion-typed); `requireCapability` now calls it instead of its own `can(...)`. Billing + impersonation audit stay in `requireCapability`.
+- **Billing:** `lib/data/billing.ts` `billingStateRows(db, storeId)`; `getBilling()` and it share `storeBillingRow` + `billingFromRow` (the owed-code read still runs after the tenant txn closes on the cookie path).
+- **Splits (wrapper unchanged → new half):** `orders.ts` `getOrderList`→`orderListRows(db, params)`, `getDashboardOrderCounts`→`dashboardOrderCountRows(db)`, `getPerluDikirimCount`→`perluDikirimCountRows(db)`; `order-detail.ts` `getOrderDetail`→`orderDetailRows(db, storeId, number)`; `products.ts` `getProducts`→`productListRows(db, storeId)`, `getProduct`→`productDetailRows(db, storeId, id)`, `resolveProductIdByNumber`→`productIdByNumberRows(db, storeId, number)`; `customers.ts` `getCustomers`→`customerListRows(db, {limit, offset})`, `getCustomer`→`customerDetailRows(db, id)`; `analytics.ts` `getProductSalesDaily`→`productSalesDailyRows(db)` (feeds `getTopProducts`). Halves whose query had no explicit store filter take no `storeId` (RLS-only, like the existing `ticketRows(db)`); no filter was added or removed. Reused as-is: `support.ts` `ticketRows`/`ticketDetail` (keep `SELLER_VISIBLE`), `finance.ts` `financeSummaryRows`/`earningsRows`, `analytics.ts` `dailyStatsRows`; `dashboard.ts` `getSummary`/`getTopProducts` are already pure; `store.ts` getters already take `storeId`.
+- **Files:** `apps/admin/lib/rbac.ts`, `apps/admin/lib/data/{billing,orders,order-detail,products,customers,analytics}.ts`, new `apps/admin/lib/rbac-check.test.ts`, new `apps/admin/lib/data/rows-seam.test.ts`, regenerated `specs/docs/PAGE_MAP.md` + `specs/docs/page-map.json`.
+- **Verification:** `npx tsc -p apps/admin --noEmit` 0 errors; `npm run lint -w @tokophi/admin` 0 errors (14 pre-existing warnings, none in touched files); `npm run test:db` on fresh ai-testdb `seam3_test` 353 files / 3,071 tests passed (baseline 351 / 3,066); `npm run build:admin` passed. Mutation proofs on copies (restored): `requireCapability` with its own `can()` / with the `checkCapability` call commented out / `checkCapability` without `can` → pin red (3/3); `products` copy without the explicit `store_id` filters → seam DB test red; `billing` copy without `where id = storeId` → billing DB test red. Browser spot-check of Pesanan/Produk/Pelanggan NOT done (coordinator).
+- **Found:** `stores` IS under RLS since 0058 (keyed on `id`): from store B's txn, store A's row is invisible. The comments in `billing.ts`/`tenant.ts` saying `relrowsecurity = false` are stale (left as is, out of scope).
+
 ### [2026-12-20 17:05 UTC] — FIN-REPORT-1220 Laporan Transaksi + HPP snapshot · Subagent (finance-report worktree)
 - **Spec:** `specs/docs/tasks/2026-12-20-finance-report.md` (benchmark, per-order money map buyer/seller/affiliate, reconciliation identities, Super Admin monitor design, owner decisions §G).
 - **Migration `0143_order_line_unit_cost`** (hand-written, idempotent, commented, no backfill): `order_line_items.unit_cost_idr bigint NULL`; mirrored in `schema.ts`; written by `/api/public/order` from the same `product_variants` row that prices the line (no price/total/validation change).
@@ -7443,6 +7452,21 @@ Verification:
 - **Decision:** `/mcp` route inside `apps/admin`, TokoΦ as its own OAuth 2.1 server, opaque hash-only tokens bound to one store + one `store_users` row, role re-read per call, impersonation cannot mint a grant; phase 1 read-only with masked PII.
 - **Verification:** docs only; next free ADR number checked against `origin/main` (0024). Unverified points (SDK major version, ChatGPT client setup, legal) are marked in the plan's §10.
 
+### [2026-12-20 18:28 UTC] — DEPLOY #635, #636, #638 + production disk cleanup · Main Session
+
+- **#635 SUPPORT-CENTER** `55d98cc4` — Coolify `rzzwptlh6rifsmms3kukoqon` finished 17:24 UTC; `ops/tokophi-probe.sh` exit 0.
+- **#636 SALDO-REMOVAL** `2fe74db0` — Coolify `qin7wv4dezljtzneyrmsnjek` finished 17:50 UTC; probe: all HTTP/DB checks OK, disk FAIL (68 %, threshold 65 %).
+- **Disk:** owner approved ("sekalian bersihkan cache"). With no `coolify-helper` running: `sudo docker builder prune -f --max-used-space 8GB` (41.9 GB cache → 9.8 GB, 32.1 GB reclaimed) + `sudo apt-get clean`; 68 % → 35 %. No image or volume removed. Cause: two builds in 30 min; the hourly L1b cleanup skips while a deploy runs and only removes cache older than 24 h below 70 %.
+- **#638 FIN-REPORT-1220** `f6c8d171` — Coolify `rzfmwep4aoovwqdzcahh0lsc` finished 18:19 UTC; `admin` healthy on the `f6c8d171…` image, `migrate` Exited (0); production `drizzle.__drizzle_migrations` = **144**, `order_line_items.unit_cost_idr` = bigint; probe exit 0, disk 40 %.
+- **#637** (Seller MCP plan, docs only) merged as `44b775fd`; no deploy needed.
+
+### [2026-12-21 03:16 UTC] — MCP-1 independent review (R3) · Main Session
+
+- **Owner approved** an independent review ("Ya, review dulu"). Route: `ai-ask review claude` (AGY CLI Neon High), diff-only (`git diff -w`, 29.6 KB), neutral contract.
+- **Round 1: CHANGES REQUIRED** (4): `billingStateRows` ran the owner-pool discount read inside the caller's tenant txn → replaced by `billingForStore(storeId)` + `storeBillingRow(db, storeId)`; vacuous `customerDetailRows` test; `productDetailRows` filter hidden behind RLS; five Rows halves untested → all covered.
+- **Round 2 (delta only): CHANGES REQUIRED** (1): `orderDetailRows` comment over-claimed coverage → narrowed, and the RLS-only order lookup is now pinned.
+- **Mutation proofs:** removing `products.store_id = storeId` from `productDetailRows` → red at rows-seam.test.ts:100; adding a store filter to the order lookup → red at :123; both restored.
+- **Verification:** `npm run test:db` 353 files / 3,071 tests; `tsc` 0; lint 0 errors.
 ### [2026-12-21 10:30 UTC] — UI-POLISH-1221 · Seller panel: page and section icons, glyphs on every status, fewer lines · Main Session (agent)
 
 - **Owner:** "review uiux -> banyak yang masih polos, tanpa icon, kurang hidup, kurang visual color, boleh pakai border jika di perlukan namun tidak spaming atau mengangu, pengunaan icon di beberapa halaman juga belum sempurna … seperti monday.com … ini di admin dashbord".
