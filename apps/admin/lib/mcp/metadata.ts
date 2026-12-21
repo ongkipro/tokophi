@@ -18,8 +18,8 @@ export function protectedResourceMetadata(issuer: string) {
  * RFC 8414 authorization-server metadata. `code_challenge_methods_supported` is REQUIRED by the MCP spec (a client
  * MUST refuse to proceed without it). Public clients only (`none`).
  *
- * `client_id_metadata_document_supported` stays false until the CIMD fetcher ships (MCP-3c): Claude picks CIMD
- * only when this is true AND `none` is listed, and otherwise falls back to dynamic registration, which works now.
+ * `client_id_metadata_document_supported`: CIMD clients are fetched by the consent page (lib/mcp/cimd.ts, MCP-3c).
+ * Claude picks CIMD only when this is true AND `none` is listed; dynamic registration stays available as well.
  * `authorization_response_iss_parameter_supported`: the consent redirect carries `iss` (RFC 9207), which ChatGPT
  * relies on to tell authorization servers apart.
  */
@@ -37,6 +37,6 @@ export function authorizationServerMetadata(issuer: string) {
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     scopes_supported: [...MCP_READ_SCOPES],
-    client_id_metadata_document_supported: false,
+    client_id_metadata_document_supported: true,
   };
 }

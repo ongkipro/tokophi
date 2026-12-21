@@ -8,6 +8,8 @@ import { listMemberships } from "@/lib/store-selection";
 import { MCP_SCOPE_LABEL, mcpIssuer } from "@/lib/mcp/config";
 import { AUTHORIZE_PARAMS, IMPERSONATION_REFUSAL, redirectHost, validateAuthorize, type ParamValue } from "@/lib/mcp/authorize";
 import { findClient } from "@/lib/mcp/consent-store";
+import { parseCimdClientId } from "@/lib/mcp/cimd";
+import { rateLimit } from "@tokophi/lib/cache";
 import { decideMcpAuthorization } from "@/lib/actions/mcp-consent";
 
 /**
@@ -47,7 +49,13 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Se
   if (!session) redirect("/api/auth/signout");
   if (session.imp) return <Refusal title="Tidak bisa dari sesi ini" text={IMPERSONATION_REFUSAL} />;
 
-  const client = await findClient(get("client_id"));
+  // A CIMD client is fetched from its own URL here (lib/mcp/cimd.ts). The outbound fetch is session-gated and
+  // capped per Seller, so the page cannot be used to make this server request arbitrary URLs in bulk.
+  const cimd = parseCimdClientId(get("client_id")) !== null;
+  if (cimd && !rateLimit(`mcp_cimd:${session.userId}`, 20, 60_000).ok) {
+    return <Refusal title="Terlalu banyak percobaan" text="Tunggu satu menit, lalu mulai lagi dari asisten AI Anda." />;
+  }
+  const client = await findClient(get("client_id"), { fetchCimd: cimd });
   const verdict = validateAuthorize(raw, client, issuer);
   if (verdict.kind === "fatal") return <Refusal title="Permintaan tidak valid" text={verdict.message} />;
   if (verdict.kind === "redirect") redirect(verdict.url);

@@ -123,6 +123,8 @@ describe("enabled", () => {
       revocation_endpoint: `${ISS}/oauth/revoke`,
       revocation_endpoint_auth_methods_supported: ["none"],
       authorization_response_iss_parameter_supported: true,
+      client_id_metadata_document_supported: true,
+      token_endpoint_auth_methods_supported: ["none"],
     });
   });
 

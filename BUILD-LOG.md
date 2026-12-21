@@ -7594,3 +7594,24 @@ Verification:
   - The 3 mutations are red: Files filtered first, the page collapsing repeats, the session read before the dormant check.
   - `test:db` 361 files / 3,163 tests; lint 0 errors.
   - `test:db` 361 files / 3,154 tests green. Two guards were caught on the way and fixed: `rounded-xl` (admin contract) and raw `amber-*` palette classes (palette ratchet). `tsc` 0; lint 0 errors.
+
+### [2026-12-21 11:40 UTC] — MCP-3c Seller MCP CIMD client fetch (dormant) · Main Session
+- **Scope:** SELLER-MCP MCP-3c (plan §4.1). Branch `feat/seller-mcp-cimd`.
+- **Files:** `apps/admin/lib/mcp/cimd.ts` (new) + `cimd.test.ts` (new), `lib/mcp/consent-store.ts` (`findClient` gains `{ fetchCimd, resolve }`), `consent-store.test.ts`, `app/oauth/authorize/page.tsx` (fetches CIMD clients, 20 per minute per Seller), `lib/mcp/metadata.ts` (`client_id_metadata_document_supported: true`), `oauth-http.test.ts`; docs TASKS, SECURITY, CODE_MAP, the MCP plan, PAGE_MAP.
+- **What:**
+  - A CIMD `client_id` is fetched only if it is https, on the default port, a dotted DNS name (IP literals refused, because Node skips `lookup` for them), with a path, no userinfo or fragment, and canonical.
+  - The socket's own `lookup` refuses unless EVERY resolved address is public (special-use v4 and v6 ranges in two per-family `BlockList`s), so the address that is checked is the address that is connected.
+  - Redirects are not followed; the body is capped at 5 KB; the request times out after 5 s; the promise settles once.
+  - The document must carry `client_id` equal to its URL and a `client_name`, and pass the dynamic-registration rules.
+  - Only the consent page fetches, then upserts the client as `kind = cimd`, never over a `dcr` row. A failed fetch refuses and never falls back to the stored row. The approve action and the token endpoint read the stored row.
+- **Found while testing:** a single `BlockList` holding `::ffff:0:0/96` refused every IPv4 address (Node matches IPv4 against IPv6 rules via the mapped form) → split into two lists.
+- **Checks:**
+  - Mutations, 6 of 6 red: IP literal allowed, any-public lookup, the link-local range removed, the self-id check removed, the dcr overwrite allowed, the stale fallback.
+  - Live smoke run of the production path against public hosts (DNS, TLS, a 404 refused, a large body cut at 5 KB).
+  - `tsc` 0; lint 0 errors; `test:db` 362 files / 3,180 tests (the hygiene guard caught an IP literal in SECURITY.md, which was reworded).
+- **Review round 1 (`ai-ask review claude`): CHANGES REQUIRED, fixed.**
+  1. A non-200 response was drained with no byte or time bound, and no response `error` listener was attached → the error listener is attached first, and the socket is dropped on non-200.
+  2. The IPv6 denylist let IPv4-compatible, SIIT, site-local, RFC 9637/SRv6/dummy and unassigned space through → IPv6 is now an ALLOWLIST: 2000::/3 minus its non-global sub-blocks.
+  3. Code standards: the media type is parsed exactly (`application/json` or `+json`); `cimdGet` refuses an IP literal itself; the lookup narrows to the requested family only after checking every address.
+  - The 5 mutations are red.
+  - `test:db` 362 files / 3,184 tests; lint 0 errors.

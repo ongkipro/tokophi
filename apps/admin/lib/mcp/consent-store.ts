@@ -4,6 +4,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { CODE_TTL_S, type McpScope } from "./config";
 import { newSecret, sha256Hex } from "./oauth";
 import type { AuthorizeClient } from "./authorize";
+import { parseCimdClientId, resolveCimdClient, type CimdResult } from "./cimd";
 
 /**
  * Seller MCP — what the consent screen reads and writes (plan §4.5, §4.7). OWNER POOL, like the rest of
@@ -14,8 +15,36 @@ import type { AuthorizeClient } from "./authorize";
 type Db = typeof db;
 const { mcpClients: C, mcpGrants: G, mcpAuthCodes: K, mcpTokens: T } = schema;
 
-export async function findClient(clientId: string | null, d: Db = db): Promise<AuthorizeClient | null> {
+/**
+ * The client behind a `client_id`. A dynamically registered client is read from `mcp_clients`. A CIMD client
+ * (`client_id` is an https URL) is FETCHED when `fetchCimd` is set — the consent page does, so what the Seller
+ * approves is the document as it is now — and upserted, so the approve action and the token endpoint, which
+ * never fetch, read the same row. A failed fetch is a refusal (null), never a fallback to a stale row.
+ */
+export async function findClient(
+  clientId: string | null,
+  opts: { fetchCimd?: boolean; resolve?: (id: string) => Promise<CimdResult> } = {},
+  d: Db = db,
+): Promise<AuthorizeClient | null> {
   if (!clientId) return null;
+  if (opts.fetchCimd && parseCimdClientId(clientId)) {
+    const r = await (opts.resolve ?? resolveCimdClient)(clientId);
+    if (!r.ok) {
+      console.warn(`[mcp] CIMD client refused (${clientId}): ${r.reason}`);
+      return null;
+    }
+    const [row] = await d
+      .insert(C)
+      .values({ clientId, kind: "cimd", name: r.client.name, redirectUris: r.client.redirectUris })
+      .onConflictDoUpdate({
+        target: C.clientId,
+        set: { name: r.client.name, redirectUris: r.client.redirectUris },
+        // Never let a document overwrite a registered (`dcr`) client; their ids cannot collide, this makes it certain.
+        setWhere: eq(C.kind, "cimd"),
+      })
+      .returning({ clientId: C.clientId, name: C.name, redirectUris: C.redirectUris });
+    return row ?? null;
+  }
   const [c] = await d
     .select({ clientId: C.clientId, name: C.name, redirectUris: C.redirectUris })
     .from(C)
