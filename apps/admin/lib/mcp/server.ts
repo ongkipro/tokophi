@@ -1,29 +1,17 @@
 import "server-only";
 import { McpServer } from "@modelcontextprotocol/server";
-import type { z } from "zod";
 import { can } from "@/lib/rbac-policy";
 import { ForbiddenError } from "@/lib/rbac";
-import type { Tx } from "@/lib/tenant";
-import type { McpScope } from "./config";
 import { McpScopeError, mcpGate } from "./gate";
 import type { McpPrincipal } from "./principal-rule";
+import { MAX_RESULT_BYTES } from "./redact";
+import type { McpTool } from "./tool";
+import { ORDER_TOOLS } from "./tools/orders";
 
-/**
- * One Seller MCP tool. A tool never sees a store id from its input: it gets the tenant transaction and the
- * principal, both derived from the token (plan §4.2). The tool-contract test (MCP-5) pins every tool's shape.
- */
-export type McpTool = {
-  name: string;
-  title: string;
-  description: string;
-  /** The capability AND the OAuth scope the call needs (scopes are capability names). */
-  capability: McpScope;
-  inputSchema: z.ZodObject;
-  run: (args: Record<string, unknown>, tx: Tx, principal: McpPrincipal) => Promise<unknown>;
-};
+export type { McpTool } from "./tool";
 
-/** Phase-1 tools land in MCP-5. Empty until then: the endpoint authenticates and answers, and exposes nothing. */
-export const MCP_TOOLS: readonly McpTool[] = [];
+/** Every tool the endpoint offers (plan §5.1). Each is pinned by `tool-contract.test.ts`. */
+export const MCP_TOOLS: readonly McpTool[] = [...ORDER_TOOLS];
 
 /** May this connection call the tool? Role AND grant scope — the same two checks `mcpGate` repeats at call time. */
 export function toolVisible(principal: McpPrincipal, tool: McpTool): boolean {
@@ -39,6 +27,18 @@ const SERVER_INFO = { name: "tokophi-seller", version: "1.0.0" };
 export function toJsonText(value: unknown): string {
   const safe = (v: bigint) => v <= BigInt(Number.MAX_SAFE_INTEGER) && v >= BigInt(Number.MIN_SAFE_INTEGER);
   return JSON.stringify(value ?? null, (_k, v) => (typeof v === "bigint" ? (safe(v) ? Number(v) : v.toString()) : v));
+}
+
+/**
+ * A tool's value as the MCP result. Over `MAX_RESULT_BYTES` (UTF-8) it is refused WHOLE — never truncated into
+ * invalid or misleading JSON — with a sentence the model can act on.
+ */
+export function toolResult(out: unknown): { isError?: true; content: { type: "text"; text: string }[] } {
+  const text = toJsonText(out);
+  if (Buffer.byteLength(text, "utf8") > MAX_RESULT_BYTES) {
+    return { isError: true, content: [{ type: "text", text: "Hasil terlalu besar. Persempit filter atau kurangi `limit`." }] };
+  }
+  return { content: [{ type: "text", text }] };
 }
 
 /**
@@ -61,10 +61,7 @@ export function buildMcpServer(principal: McpPrincipal, tools: readonly McpTool[
       },
       async (args: Record<string, unknown>) => {
         try {
-          const out = await mcpGate(principal, tool.capability, (tx) => tool.run(args, tx, principal));
-          return {
-            content: [{ type: "text" as const, text: toJsonText(out) }],
-          };
+          return toolResult(await mcpGate(principal, tool.capability, (tx) => tool.run(args, tx, principal)));
         } catch (e) {
           if (e instanceof ForbiddenError || e instanceof McpScopeError) {
             return {

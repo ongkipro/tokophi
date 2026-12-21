@@ -21,7 +21,8 @@ const ADMIN = join(__dirname, "..", "..");
 const MCP_DIR = __dirname;
 
 const mcpSources = () =>
-  readdirSync(MCP_DIR)
+  // Recursive: tools live in lib/mcp/tools/, and a guard that skips a directory is a guard with a hole.
+  (readdirSync(MCP_DIR, { recursive: true }) as string[])
     .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
     .map((f) => join(MCP_DIR, f))
     .concat([join(ADMIN, "app/mcp/route.ts")])
@@ -48,6 +49,30 @@ export function gatedToolCalls(code: string): { registers: number; runs: number;
       ) ?? []
     ).length,
   };
+}
+
+/**
+ * Values a file imports from `@/lib/data/*` that are NOT tenant-transaction (`…Rows`) functions. The plain getters
+ * there (`getOrderList`, …) read the COOKIE tenant through `withCurrentTenant`; an MCP tool must take the token's
+ * transaction instead. Type-only imports are fine. Reads import TEXT (module paths are string literals).
+ */
+export function cookieDataImports(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']@\/lib\/data\/[^"']+["']/g)) {
+    if (m[1]) continue;
+    for (const raw of m[2].split(",")) {
+      const name = raw.trim();
+      if (!name || name.startsWith("type ")) continue;
+      const local = name.split(/\s+as\s+/)[0].trim();
+      if (!/Rows$/.test(local)) out.push(local);
+    }
+  }
+  return out;
+}
+
+/** The registered handler hands the gated value to `toolResult` (the 32 KB ceiling), never straight to the client. */
+export function resultThroughCeiling(code: string): boolean {
+  return /\breturn\s+toolResult\s*\(\s*await\s+mcpGate\s*\(\s*principal\s*,\s*tool\s*\.\s*capability\s*,/.test(code);
 }
 
 export function writesOrders(code: string): boolean {
@@ -86,6 +111,15 @@ describe("MCP-4 source guards", () => {
     }
   });
 
+  it("tools read through the token's transaction (…Rows), never a cookie-tenant getter from lib/data", () => {
+    for (const f of mcpSources()) expect(cookieDataImports(f.sqlText), f.name).toEqual([]);
+  });
+
+  it("every tool result passes the 32 KB ceiling", () => {
+    const server = mcpSources().find((f) => f.name === "lib/mcp/server.ts")!;
+    expect(resultThroughCeiling(server.code)).toBe(true);
+  });
+
   it("nothing under lib/mcp writes orders", () => {
     for (const f of mcpSources()) expect(writesOrders(f.sqlText), f.name).toBe(false);
   });
@@ -113,6 +147,14 @@ describe("MCP-4 guards are proven red on mutated copies", () => {
     expect(gatedToolCalls(twoRuns).runs).toBe(2);
 
     expect(writesOrders(textWithoutComments(`await tx.update(schema.orders).set({ status: "batal" })`))).toBe(true);
+
+    expect(cookieDataImports(`import { getOrderList, orderListRows } from "@/lib/data/orders";`)).toEqual(["getOrderList"]);
+    expect(cookieDataImports(`import { getOrderDetail as g } from "@/lib/data/order-detail";`)).toEqual(["getOrderDetail"]);
+    expect(cookieDataImports(`import type { OrderDetail } from "@/lib/data/order-detail";`)).toEqual([]);
+    expect(cookieDataImports(`import { type OrderTab, orderListRows } from "@/lib/data/orders";`)).toEqual([]);
+    const bypass = server.replace(/return\s+toolResult\s*\(/, "return wrap (");
+    expect(bypass).not.toBe(server);
+    expect(resultThroughCeiling(bypass)).toBe(false);
     expect(writesOrders(textWithoutComments("await tx.execute(sql`update orders set status = 'batal'`)"))).toBe(true);
     expect(writesOrders(textWithoutComments(`await tx.select().from(schema.orders)`))).toBe(false);
     expect(writesOrders(textWithoutComments(`// update orders set status — not code`))).toBe(false);

@@ -7655,3 +7655,26 @@ Verification:
   - Both mutations red. The other delta items (byte cap, atomic 2FA revoke, consent row lock, bigint) were verified OK by the reviewer.
   - `test:db` 366 files / 3,224 tests; tsc 0; lint 0 errors.
   - These two fixes were not sent to a third review pass (narrow, mutation-proven).
+
+## 2026-12-21 11:55 UTC — Main Session — SELLER-MCP MCP-5a (output hygiene + order read tools)
+- **Files**
+  - New: `apps/admin/lib/mcp/{redact.ts, tool.ts, tools/orders.ts}`.
+  - Changed: `apps/admin/lib/mcp/server.ts` (`MCP_TOOLS`, `toolResult`).
+  - Tests: `redact.test.ts`, `tool-contract.test.ts`, `tools-orders.test.ts` (DB), `mcp-guards.test.ts` (recursive scan, two new rules).
+  - Docs: `specs/docs/TASKS.md`, `specs/docs/CODE_MAP.md`.
+- **What**
+  - Three tools, each returning an explicit projection, so a field added to a Seller view type does not reach a model by accident:
+    - `tokophi_list_orders` — tabs/search/courier/method filters, `limit` ≤ 25;
+    - `tokophi_get_order`;
+    - `tokophi_order_counts`.
+  - Buyer text (first name, street, the courier's problem note, the return reason) goes out as `{untrusted:{source,text}}`, with control, bidi and zero-width characters stripped and a 500-character cap; every tool that can return it carries the fixed note.
+  - Masking: phone and email masked; street only with `customers:read`; no VA, bank account or full name.
+  - A result over 32 KB (UTF-8) is refused whole.
+- **Guards**
+  - `mcp-guards` now scans `lib/mcp` recursively; before this it did not see a subdirectory.
+  - Tools may import only `…Rows` values from `lib/data`, never a cookie-tenant getter.
+  - The handler must pass through `toolResult`.
+  - The tool contract, iterated over `MCP_TOOLS`, pins: read scope; no tenant- or identity-like input key; strict schema; the note present when `untrusted` can be returned.
+- **Proof**
+  - 11 mutations red: list leaks address, street without the scope, full buyer name, raw phone, bidi not stripped, missing note, tenant-like input, ceiling counting characters, handler bypassing the ceiling (×2 guard shapes), cookie getter imported.
+  - `test:db` 369 files / 3,252 tests; tsc 0; lint 0 errors.
