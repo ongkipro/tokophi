@@ -79,10 +79,15 @@ export async function setup2FA(): Promise<{ ok: boolean; qr?: string; secret?: s
 export async function enable2FA(code: string): Promise<{ ok: boolean; recoveryCodes?: string[]; error?: string }> {
   const session = await ownSession();
   if (typeof session === "string") return { ok: false, error: session };
-  const r = await confirmEnrolment(db, "seller", session.userId, code);
+  // Enrolment and the end of the person's AI connections commit TOGETHER (Seller MCP plan §4.2): a connection made
+  // on the password alone must not outlive the switch to 2FA, and a failed revocation rolls the enrolment back
+  // instead of leaving 2FA on beside a live password-only grant. Each grant keeps its audit line.
+  const r = await db.transaction(async (tx) => {
+    const done = await confirmEnrolment(tx, "seller", session.userId, code);
+    if (done.ok) await revokeUserGrants(session.userId, "second_factor", tx as unknown as typeof db);
+    return done;
+  });
   if (r.ok) {
-    // An AI connection made on the password alone ends too (Seller MCP plan §4.2), each with its audit line.
-    await revokeUserGrants(session.userId, "second_factor");
     // Enrolling ends every session that did not prove the factor (`getSession`) — including this tab,
     // unless it is handed one that did: the code above just proved it.
     // `iat` is KEPT from the session that made this request: a password reset that landed while it ran

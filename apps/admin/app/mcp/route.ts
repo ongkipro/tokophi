@@ -59,10 +59,36 @@ function challenge(issuer: string, invalid: boolean): Response {
   );
 }
 
-/** `Authorization: Bearer <token>` (scheme case-insensitive, RFC 6750 §2.1); null when absent or malformed. */
-export function bearerToken(header: string | null): string | null {
-  const m = header?.match(/^Bearer[ ]+([A-Za-z0-9\-._~+/]+=*)$/i);
-  return m ? m[1] : null;
+/**
+ * `Authorization: Bearer <token>` (scheme case-insensitive, RFC 6750 §2.1). `absent` when there is no header (the
+ * client has not authenticated yet → plain challenge); `malformed` when there is one we cannot use (→ invalid_token).
+ */
+export function bearerToken(header: string | null): string | "absent" | "malformed" {
+  if (header === null) return "absent";
+  const m = header.match(/^Bearer[ ]+([A-Za-z0-9\-._~+/]+=*)$/i);
+  return m ? m[1] : "malformed";
+}
+
+/**
+ * The body as text, refused past `max` BYTES: counted on the wire while streaming, so neither a missing/false
+ * `Content-Length` (chunked) nor multi-byte characters can carry more than `max` into memory. null = too large.
+ */
+export async function readBounded(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
 /** The Origin header is absent (server-to-server clients) or exactly ours; anything else is refused (DNS rebinding). */
@@ -92,7 +118,8 @@ export async function POST(req: Request) {
   if (!originAllowed(req.headers.get("origin"), issuer)) return respond(403, rpcError(-32600, "Forbidden origin"));
 
   const token = bearerToken(req.headers.get("authorization"));
-  if (!token) return challenge(issuer, false);
+  if (token === "absent") return challenge(issuer, false);
+  if (token === "malformed") return challenge(issuer, true);
   const who = await resolveMcpPrincipal(token, issuer);
   if (!who.ok) {
     console.warn(
@@ -122,15 +149,17 @@ export async function POST(req: Request) {
         }),
       );
       return respond(429, rpcError(-32000, "Too many requests"), {
-        "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)),
+        "Retry-After": String(Math.max(1, Math.ceil(rl.retryAfterMs / 1000))),
       });
     }
   }
 
-  const declared = Number(req.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY) return respond(413, rpcError(-32600, "Request body too large"));
-  const text = await req.text();
-  if (text.length > MAX_BODY) return respond(413, rpcError(-32600, "Request body too large"));
+  const declared = req.headers.get("content-length");
+  if (declared !== null && !(/^\d+$/.test(declared) && Number(declared) <= MAX_BODY)) {
+    return respond(413, rpcError(-32600, "Request body too large"));
+  }
+  const text = await readBounded(req, MAX_BODY);
+  if (text === null) return respond(413, rpcError(-32600, "Request body too large"));
   let parsedBody: unknown;
   try {
     parsedBody = JSON.parse(text);
@@ -141,16 +170,16 @@ export async function POST(req: Request) {
   void touchGrant(p.grantId).catch((e) => console.error("[mcp] touchGrant failed:", e));
 
   const started = Date.now();
-  const res = await handler.fetch(req, {
-    parsedBody,
-    authInfo: {
-      token,
-      clientId: p.clientId,
-      scopes: p.scopes,
-      expiresAt: p.expiresAt,
-      extra: { principal: p },
-    },
-  });
+  let res: Response;
+  try {
+    res = await handler.fetch(req, {
+      parsedBody,
+      authInfo: { token, clientId: p.clientId, scopes: p.scopes, expiresAt: p.expiresAt, extra: { principal: p } },
+    });
+  } catch (e) {
+    console.error(`[mcp] handler failed (grant ${p.grantId}):`, e);
+    return respond(500, rpcError(-32603, "Internal error"));
+  }
   const out = await res.text();
   const method = (parsedBody as { method?: unknown })?.method;
   const tool = method === "tools/call" ? (parsedBody as { params?: { name?: unknown } }).params?.name : undefined;
@@ -165,7 +194,7 @@ export async function POST(req: Request) {
       method: typeof method === "string" ? method : null,
       tool: typeof tool === "string" ? tool : null,
       ms: Date.now() - started,
-      bytes: out.length,
+      bytes: Buffer.byteLength(out, "utf8"),
     }),
   );
   const headers = new Headers(res.headers);

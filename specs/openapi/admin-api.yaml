@@ -353,8 +353,8 @@ components:
 x-tokophi-route-exemptions:
   - app: apps/admin
     path: /mcp
-    methods: [GET, POST, OPTIONS]
-    reason: Seller MCP endpoint (ADR 0024). Its contract is the MCP specification (2025-11-25, Streamable HTTP), not an OpenAPI operation; until MCP-4 it only answers 401 with the RFC 9728 resource_metadata pointer. Dormant (404) while MCP_ISSUER is unset. Documented in the Panduan + SECURITY.md (MCP-7).
+    methods: [GET, POST, DELETE, OPTIONS]
+    reason: Seller MCP endpoint (ADR 0024). Its contract is the MCP specification (2026-07-28 Streamable HTTP, plus the 2025 initialize era via the SDK's stateless fallback), not an OpenAPI operation. POST needs an OAuth bearer token (401 + RFC 9728 resource_metadata pointer otherwise); GET and DELETE answer 405 (no server stream, no sessions). Dormant (404) while MCP_ISSUER is unset. Documented in the Panduan + SECURITY.md (MCP-7).
   - app: apps/admin
     path: /oauth/token
     methods: [POST, OPTIONS]

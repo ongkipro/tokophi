@@ -57,8 +57,9 @@ export function writesOrders(code: string): boolean {
   );
 }
 
+/** Enrolment and revocation share ONE transaction: `confirmEnrolment(tx, …)` then, on success, `revokeUserGrants(…, tx)`. */
 export function enrolmentRevokesGrants(code: string): boolean {
-  return /export\s+async\s+function\s+enable2FA[\s\S]*?if\s*\(\s*r\s*\.\s*ok\s*\)\s*\{\s*await\s+revokeUserGrants\s*\(\s*session\s*\.\s*userId\s*,\s*"second_factor"\s*\)/.test(
+  return /export\s+async\s+function\s+enable2FA[\s\S]*?\bdb\s*\.\s*transaction\s*\(\s*async\s*\(\s*tx\s*\)\s*=>\s*\{\s*const\s+done\s*=\s*await\s+confirmEnrolment\s*\(\s*tx\s*,[^;]*;\s*if\s*\(\s*done\s*\.\s*ok\s*\)\s*await\s+revokeUserGrants\s*\(\s*session\s*\.\s*userId\s*,\s*"second_factor"\s*,\s*tx\b/.test(
     code,
   );
 }
@@ -117,11 +118,13 @@ describe("MCP-4 guards are proven red on mutated copies", () => {
     expect(writesOrders(textWithoutComments(`// update orders set status — not code`))).toBe(false);
 
     const security = codeOnly(readFileSync(join(ADMIN, "lib/actions/security.ts"), "utf8"));
-    const dropped = security.replace(
-      /await\s+revokeUserGrants\s*\(\s*session\s*\.\s*userId\s*,\s*"second_factor"\s*\)\s*;/,
-      "",
-    );
+    const call = /await\s+revokeUserGrants\s*\(\s*session\s*\.\s*userId\s*,\s*"second_factor"\s*,\s*tx[^;]*;/;
+    const dropped = security.replace(call, ";");
     expect(dropped).not.toBe(security);
     expect(enrolmentRevokesGrants(dropped)).toBe(false);
+    // Outside the enrolment's transaction (the review-1 finding): no longer atomic → red.
+    const detached = security.replace(call, 'await revokeUserGrants ( session . userId , "second_factor" ) ;');
+    expect(detached).not.toBe(security);
+    expect(enrolmentRevokesGrants(detached)).toBe(false);
   });
 });

@@ -7639,3 +7639,13 @@ Verification:
     - the 61st call in a minute is 429.
   - Source guards: no cookie, session or tenant read under `lib/mcp`/`app/mcp`; one `registerTool` site, whose only `tool.run` sits inside `mcpGate`; no `orders` write; `enable2FA` → `revokeUserGrants`.
   - 10 mutations red; the 1 mutation that survived at first (the membership join not bound to the grant's store) was then made red by a new test.
+- **Review round 1 (`ai-ask review claude`): CHANGES REQUIRED, fixed.**
+  1. The 64 KB cap counted UTF-16 units and buffered unbounded chunked bodies → the body is streamed with a BYTE counter and cancelled past the cap; a non-numeric `Content-Length` is refused.
+  2. A malformed `Authorization` header got a plain challenge → `error="invalid_token"`.
+  3. 2FA enrolment and grant revocation were not atomic → `enable2FA` runs `confirmEnrolment` + `revokeUserGrants` in ONE transaction (`revokeUserGrants` is itself all-or-nothing, grant rows locked first). `approveAuthorization` re-reads `totp_enabled` under a row lock and refuses a consent from a session that has not proved the factor (`sessionMfa`), so a consent racing an enrolment is either revoked or refused.
+  4. Code standards: `users` is now an inner join (fail closed); tool results go through `toJsonText` (bigint IDR → number, or a string past the safe range; undefined → null); `Retry-After` ≥ 1; log bytes counted as UTF-8; a throwing SDK handler returns a 500 with our headers.
+  - Collateral:
+    - the `/mcp` OpenAPI exemption now lists DELETE;
+    - the 2FA race harness in `account-credentials.test.ts` also proxies transactions (the race it simulates is unchanged and still red→green).
+  - Mutations, 5 of 5 red: length instead of bytes, a malformed bearer getting a plain challenge, consent ignoring 2FA, the action claiming mfa, plain `JSON.stringify`.
+  - `test:db` 365 files / 3,222 tests; tsc 0; lint 0 errors.

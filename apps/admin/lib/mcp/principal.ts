@@ -39,7 +39,7 @@ export async function resolveMcpPrincipal(token: string, issuer: string, d: Db =
     .innerJoin(G, eq(G.id, T.grantId))
     .innerJoin(C, eq(C.id, G.clientId))
     .leftJoin(SU, and(eq(SU.storeId, G.storeId), eq(SU.userId, G.userId)))
-    .leftJoin(U, eq(U.id, G.userId))
+    .innerJoin(U, eq(U.id, G.userId)) // a grant with no user row is refused, never read as "password never changed"
     .where(eq(T.tokenHash, sha256Hex(token)))
     .limit(1);
   return decidePrincipal(row as PrincipalRow | undefined, issuer, new Date(), can);

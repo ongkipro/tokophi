@@ -182,9 +182,15 @@ describe("decideMcpAuthorization", () => {
     expect(`${to.origin}${to.pathname}`).toBe(FIELDS.redirect_uri);
     expect(Object.fromEntries(to.searchParams)).toEqual({ code: "the-code", state: "st-1", iss: ISS });
     expect(m.approve).toHaveBeenCalledTimes(1);
-    expect(m.approve.mock.calls[0][0]).toMatchObject({ storeId: STORE, userId: "u1", scopes: ["orders:read"] });
+    expect(m.approve.mock.calls[0][0]).toMatchObject({ storeId: STORE, userId: "u1", scopes: ["orders:read"], sessionMfa: false });
     // The membership is looked up for THIS user and the SUBMITTED store, not the session's current store.
     expect(m.resolve).toHaveBeenCalledWith("u1", STORE);
+  });
+
+  it("passes whether THIS session proved a second factor (the store re-checks it under a row lock)", async () => {
+    m.session = { ...m.session, mfa: true };
+    await act(form({ decision: "approve", store_id: STORE, grant: ["orders:read"] }));
+    expect(m.approve.mock.calls[0][0]).toMatchObject({ sessionMfa: true });
   });
 
   it("the submitted store is the one checked, even when it differs from the session's store", async () => {

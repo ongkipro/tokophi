@@ -226,12 +226,20 @@ export async function revokeGrant(grantId: string, reason: RevokeReason, d: Db =
 /**
  * End every live connection this person holds, in every store — e.g. when they enrol a second factor (a grant made
  * on a password alone must not outlive the switch to 2FA, the same rule `sessionHoldsSecondFactor` applies to
- * browser sessions). One `revokeGrant` per grant, so each gets its own audit line. Returns how many were ended.
+ * browser sessions). ALL OR NOTHING: one transaction (a savepoint inside a caller's), grant rows locked first as the
+ * file's lock order requires, one `revokeGrant` per grant so each keeps its audit line. Pass the caller's transaction
+ * to make it atomic with the change that triggered it (`enable2FA`). Returns how many were ended.
  */
 export async function revokeUserGrants(userId: string, reason: RevokeReason, d: Db = db): Promise<number> {
-  const live = await d.select({ id: G.id }).from(G).where(and(eq(G.userId, userId), isNull(G.revokedAt)));
-  for (const g of live) await revokeGrant(g.id, reason, d, userId);
-  return live.length;
+  return d.transaction(async (tx) => {
+    const live = await tx
+      .select({ id: G.id })
+      .from(G)
+      .where(and(eq(G.userId, userId), isNull(G.revokedAt)))
+      .for("update");
+    for (const g of live) await revokeGrant(g.id, reason, tx as unknown as Db, userId);
+    return live.length;
+  });
 }
 
 /**

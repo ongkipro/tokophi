@@ -26,10 +26,17 @@ const h = vi.hoisted(() => ({
   beforeUpdate: null as null | (() => Promise<void>),
 }));
 
-/** `db` whose next `update(...)` first runs `h.beforeUpdate` (drizzle builders are lazy until awaited). */
+/**
+ * `db` whose next `update(...)` first runs `h.beforeUpdate` (drizzle builders are lazy until awaited). A transaction
+ * opened on it hands out a racing `tx` too — `enable2FA` enrols inside one (MCP-4: atomic with the AI-grant revoke).
+ */
 function racing(real: PostgresJsDatabase): PostgresJsDatabase {
   return new Proxy(real, {
     get(target, prop, receiver) {
+      if (prop === "transaction") {
+        return (fn: (tx: PostgresJsDatabase) => Promise<unknown>, cfg?: Parameters<PostgresJsDatabase["transaction"]>[1]) =>
+          target.transaction((tx) => fn(racing(tx as unknown as PostgresJsDatabase)), cfg);
+      }
       if (prop !== "update" || !h.beforeUpdate) return Reflect.get(target, prop, receiver);
       return (...args: Parameters<PostgresJsDatabase["update"]>) => {
         const builder = target.update(...args);

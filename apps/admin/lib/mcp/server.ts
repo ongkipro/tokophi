@@ -33,6 +33,15 @@ export function toolVisible(principal: McpPrincipal, tool: McpTool): boolean {
 const SERVER_INFO = { name: "tokophi-seller", version: "1.0.0" };
 
 /**
+ * A tool result as JSON text. Money columns are `bigint` (IDR), which `JSON.stringify` refuses: a safe-integer
+ * bigint becomes a number, anything larger a string (never silently rounded). `undefined` becomes `null`.
+ */
+export function toJsonText(value: unknown): string {
+  const safe = (v: bigint) => v <= BigInt(Number.MAX_SAFE_INTEGER) && v >= BigInt(Number.MIN_SAFE_INTEGER);
+  return JSON.stringify(value ?? null, (_k, v) => (typeof v === "bigint" ? (safe(v) ? Number(v) : v.toString()) : v));
+}
+
+/**
  * A fresh server for ONE request (stateless; plan §3). Only the tools this principal may call are registered, so a
  * model never sees a tool it would be refused; each handler still runs behind `mcpGate`, so a hidden tool reached
  * anyway is refused the same way. A refusal is a tool error the model can read; anything else is logged and
@@ -54,7 +63,7 @@ export function buildMcpServer(principal: McpPrincipal, tools: readonly McpTool[
         try {
           const out = await mcpGate(principal, tool.capability, (tx) => tool.run(args, tx, principal));
           return {
-            content: [{ type: "text" as const, text: JSON.stringify(out) }],
+            content: [{ type: "text" as const, text: toJsonText(out) }],
           };
         } catch (e) {
           if (e instanceof ForbiddenError || e instanceof McpScopeError) {

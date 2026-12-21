@@ -172,6 +172,16 @@ suite("resolveMcpPrincipal (real rows)", () => {
   });
 });
 
+describe("toJsonText", () => {
+  it("serialises bigint money as a number (safe) or a string (unsafe), and undefined as null", async () => {
+    const { toJsonText } = await import("./server");
+    expect(toJsonText({ total: BigInt(178500), huge: BigInt(2) ** BigInt(60), none: undefined })).toBe(
+      '{"total":178500,"huge":"1152921504606846976"}',
+    );
+    expect(toJsonText(undefined)).toBe("null");
+  });
+});
+
 suite("revokeUserGrants (2FA enrolment)", () => {
   it("ends every live grant the person holds, in every store, with one audit line each", async () => {
     const w = await world();
@@ -233,7 +243,7 @@ suite("mcpGate + tool visibility (real RLS)", () => {
       const [me] = await tx.execute<{ who: string }>(sql`select current_user as who`);
       const byStore = await tx.execute(sql`select id from orders where store_id = ${storeB}`);
       const byId = await tx.execute(sql`select id from orders where id = ${orderId}`);
-      return { who: me.who, byStore: byStore.length, byId: byId.length };
+      return { who: me.who, byStore: byStore.length, byId: byId.length, totalIdr: BigInt(178500) };
     },
   });
   const money: import("./server").McpTool = {
@@ -261,6 +271,7 @@ suite("mcpGate + tool visibility (real RLS)", () => {
       who: "tokophi_app",
       byStore: 0,
       byId: 0,
+      totalIdr: 178500, // bigint money crosses as a number (toJsonText), not a serialisation error
     });
     expect(h.tenants).toEqual([w.storeA]);
   });
@@ -404,6 +415,46 @@ suite("/mcp route", () => {
     expect(modern.status, JSON.stringify(body)).toBe(200);
     expect(body.result?.supportedVersions).toContain("2026-07-28");
     expect(modern.headers.get("mcp-session-id")).toBeNull();
+  });
+
+  it("a present but malformed Authorization header is invalid_token, not a plain challenge", async () => {
+    process.env.MCP_ISSUER = ISS;
+    const { POST } = await import("../../app/mcp/route");
+    for (const authorization of ["Bearer bad token", "Bearer invalid!token", "Basic dXNlcjpwYXNz", "Bearer"]) {
+      const res = await POST(new Request(RESOURCE, { method: "POST", headers: { authorization }, body: "{}" }));
+      expect(res.status, authorization).toBe(401);
+      expect(res.headers.get("www-authenticate"), authorization).toContain('error="invalid_token"');
+    }
+  });
+
+  it("the 64 KB cap counts BYTES on the wire: multi-byte text and a chunked body with no length are refused", async () => {
+    process.env.MCP_ISSUER = ISS;
+    const w = await world();
+    const { POST } = await import("../../app/mcp/route");
+    const auth = { authorization: `Bearer ${w.access}`, "content-type": "application/json" };
+    // 30 000 characters, 90 000 bytes: under the cap by length, over it by bytes.
+    const wide = JSON.stringify({ ...INIT, params: { ...INIT.params, pad: "€".repeat(30_000) } });
+    expect(wide.length).toBeLessThan(64 * 1024);
+    expect((await POST(new Request(RESOURCE, { method: "POST", headers: auth, body: wide }))).status).toBe(413);
+    // A stream with no Content-Length that never stops: refused once it passes the cap, not read to the end.
+    let pulled = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        c.enqueue(new Uint8Array(16 * 1024).fill(0x20));
+      },
+    });
+    const chunked = new Request(RESOURCE, {
+      method: "POST",
+      headers: auth,
+      body: endless,
+      duplex: "half",
+    } as RequestInit);
+    expect((await POST(chunked)).status).toBe(413);
+    expect(pulled).toBeLessThan(10);
+    // A Content-Length that is not a plain number is refused before reading.
+    const lying = new Request(RESOURCE, { method: "POST", headers: { ...auth, "content-length": "1e9" }, body: "{}" });
+    expect([400, 413]).toContain((await POST(lying)).status);
   });
 
   it("GET and DELETE are 405 when enabled; a non-JSON body is 400", async () => {
