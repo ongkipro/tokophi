@@ -19,10 +19,18 @@ const m = vi.hoisted(() => ({
   membership: null as null | { storeId: string; name: string; slug: string; role: string },
   approve: vi.fn(async (_x: Record<string, unknown>) => "the-code"),
   resolve: vi.fn(),
+  sessionReads: vi.fn(),
+  clientReads: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/auth", () => ({ getSession: async () => m.session }));
+vi.mock("@/lib/auth", () => ({
+  getSession: async () => {
+    m.sessionReads();
+    return m.session;
+  },
+}));
 vi.mock("@/lib/store-selection", () => ({
+  listMemberships: async () => (m.membership ? [m.membership] : []),
   resolveMembership: async (userId: string, storeId: string) => {
     m.resolve(userId, storeId);
     return m.membership;
@@ -39,8 +47,10 @@ vi.mock("@/lib/rbac-policy", async (importOriginal) => {
   };
 });
 vi.mock("@/lib/mcp/consent-store", () => ({
-  findClient: async (id: string | null) =>
-    id === "dcr_x" ? { clientId: "dcr_x", name: "Claude", redirectUris: ["https://claude.ai/api/mcp/auth_callback"] } : null,
+  findClient: async (id: string | null) => {
+    m.clientReads(id);
+    return id === "dcr_x" ? { clientId: "dcr_x", name: "Claude", redirectUris: ["https://claude.ai/api/mcp/auth_callback"] } : null;
+  },
   approveAuthorization: m.approve,
 }));
 
@@ -82,6 +92,8 @@ beforeEach(() => {
   m.membership = { storeId: STORE, name: "Toko", slug: "toko", role: "owner" };
   m.approve.mockClear();
   m.resolve.mockClear();
+  m.sessionReads.mockClear();
+  m.clientReads.mockClear();
 });
 afterEach(() => {
   delete process.env.MCP_ISSUER;
@@ -119,15 +131,48 @@ describe("middleware", () => {
   });
 });
 
-describe("consent page while dormant", () => {
-  it("/oauth/authorize is a 404 before it reads the session or the client", async () => {
+type PageParams = Record<string, string | string[] | undefined>;
+/** Render the page; a thrown redirect/404 comes back as its digest, a render as the returned element. */
+async function page(params: PageParams): Promise<{ digest: string } | { element: { props: Record<string, unknown> } }> {
+  const { default: Page } = await import("../../app/oauth/authorize/page");
+  try {
+    return { element: (await Page({ searchParams: Promise.resolve(params) })) as { props: Record<string, unknown> } };
+  } catch (e) {
+    const digest = (e as { digest?: string }).digest;
+    if (typeof digest === "string") return { digest };
+    throw e;
+  }
+}
+
+describe("consent page", () => {
+  it("while dormant: a 404 before it reads the session or the client — signed in or not", async () => {
     delete process.env.MCP_ISSUER;
-    const { default: Page } = await import("../../app/oauth/authorize/page");
-    const err = await Page({ searchParams: Promise.resolve({ ...FIELDS }) }).then(
-      () => null,
-      (e: { digest?: string }) => e,
-    );
-    expect(err?.digest ?? "").toMatch(/404/);
+    for (const session of [m.session, null]) {
+      m.session = session;
+      const r = await page({ ...FIELDS });
+      expect("digest" in r && r.digest).toMatch(/404/);
+    }
+    expect(m.sessionReads).not.toHaveBeenCalled();
+    expect(m.clientReads).not.toHaveBeenCalled();
+  });
+
+  it("enabled: a repeated scope or state redirects invalid_request to the client (never widens to all scopes)", async () => {
+    for (const repeated of [{ scope: ["bogus:write", "admin:all"] }, { scope: ["orders:read", "orders:read"] }, { state: ["a", "b"] }] as PageParams[]) {
+      const r = await page({ ...FIELDS, ...repeated });
+      if (!("digest" in r)) throw new Error(`rendered instead of redirecting for ${JSON.stringify(repeated)}`);
+      const to = new URL(r.digest.split(";")[2]);
+      expect(`${to.origin}${to.pathname}`).toBe(FIELDS.redirect_uri);
+      expect(to.searchParams.get("error")).toBe("invalid_request");
+      expect(to.searchParams.get("iss")).toBe(ISS);
+    }
+  });
+
+  it("enabled: a repeated client_id or redirect_uri renders the error page and does not redirect", async () => {
+    for (const repeated of [{ client_id: ["dcr_x", "dcr_x"] }, { redirect_uri: [FIELDS.redirect_uri, "https://evil.example/cb"] }] as PageParams[]) {
+      const r = await page({ ...FIELDS, ...repeated });
+      if (!("element" in r)) throw new Error(`redirected for ${JSON.stringify(repeated)}: ${r.digest}`);
+      expect(r.element.props.title).toBe("Permintaan tidak valid");
+    }
   });
 });
 
@@ -161,6 +206,20 @@ describe("decideMcpAuthorization", () => {
     f.append("scope", "customers:read");
     const to = new URL(await act(f));
     expect(to.searchParams.get("error")).toBe("invalid_request");
+    expect(m.approve).not.toHaveBeenCalled();
+  });
+
+  it("a File smuggled under a parameter name (multipart) counts — it is never dropped to 'once' or 'absent'", async () => {
+    const blob = () => new File(["x"], "x.txt");
+    // String + File: would collapse to the string if Files were filtered out first.
+    const twice = form({ decision: "approve", store_id: STORE, grant: ["orders:read"] });
+    twice.append("scope", blob());
+    expect(new URL(await act(twice)).searchParams.get("error")).toBe("invalid_request");
+    // Only Files: would collapse to "absent" = every read scope.
+    const only = form({ decision: "approve", store_id: STORE, grant: ["orders:read"] });
+    only.delete("scope");
+    only.append("scope", blob());
+    expect(new URL(await act(only)).searchParams.get("error")).toBe("invalid_request");
     expect(m.approve).not.toHaveBeenCalled();
   });
 

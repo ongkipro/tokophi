@@ -7587,4 +7587,10 @@ Verification:
   - Also added: a dormant 404 test for the page.
   - All 8 mutations are red: repeats ignored, no `isUuid`, session store instead of the submitted store, no role narrowing, user/store/client scope dropped from the replace, no dormant check.
   - `test:db` 361 files / 3,160 tests; lint 0 errors.
+- **Review round 2 (fix delta): CHANGES REQUIRED, fixed.** The reviewer verified `validateAuthorize`'s repeat rules, the membership/role tests, and the replacement scoping.
+  1. The action filtered `File` entries before counting, so a multipart form could collapse a repeat. Every entry is now counted, and a non-string value is refused like a repeat.
+  2. The dormant test did not pin the order → it now asserts that the session and client reads are never called, signed in or not.
+  3. The page's GET wiring was untested while enabled → repeated scope/state redirect with `invalid_request`; repeated client_id/redirect_uri render the error page.
+  - The 3 mutations are red: Files filtered first, the page collapsing repeats, the session read before the dormant check.
+  - `test:db` 361 files / 3,163 tests; lint 0 errors.
   - `test:db` 361 files / 3,154 tests green. Two guards were caught on the way and fixed: `rounded-xl` (admin contract) and raw `amber-*` palette classes (palette ratchet). `tsc` 0; lint 0 errors.

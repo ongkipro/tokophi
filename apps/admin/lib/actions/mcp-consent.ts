@@ -6,7 +6,7 @@ import { can } from "@/lib/rbac-policy";
 import { isUuid } from "@/lib/uuid";
 import { resolveMembership } from "@/lib/store-selection";
 import { mcpIssuer } from "@/lib/mcp/config";
-import { AUTHORIZE_PARAMS, IMPERSONATION_REFUSAL, authorizeRedirect, validateAuthorize } from "@/lib/mcp/authorize";
+import { AUTHORIZE_PARAMS, IMPERSONATION_REFUSAL, authorizeRedirect, validateAuthorize, type ParamValue } from "@/lib/mcp/authorize";
 import { approveAuthorization, findClient } from "@/lib/mcp/consent-store";
 import { MCP_AUTHORIZE_PATH } from "@/lib/mcp/resume";
 
@@ -28,9 +28,14 @@ export async function decideMcpAuthorization(formData: FormData): Promise<void> 
   if (!session) redirect("/api/auth/signout");
   if (session.imp) throw new Error(IMPERSONATION_REFUSAL);
 
-  const raw = (name: string) => {
-    const all = formData.getAll(name).filter((v): v is string => typeof v === "string");
-    return all.length === 0 ? null : all.length === 1 ? all[0] : all;
+  // Count EVERY entry before narrowing: a multipart form can carry a File under any name, and dropping it first
+  // would turn "sent twice" into "sent once" (or into "absent", which for `scope` means every read scope). A
+  // non-string value is malformed, so it is reported like a repeat — `validateAuthorize` then refuses it.
+  const raw = (name: string): ParamValue => {
+    const all = formData.getAll(name);
+    if (all.length === 0) return null;
+    if (all.length === 1 && typeof all[0] === "string") return all[0];
+    return all.map((v) => (typeof v === "string" ? v : ""));
   };
   const get = (name: string) => {
     const v = raw(name);
