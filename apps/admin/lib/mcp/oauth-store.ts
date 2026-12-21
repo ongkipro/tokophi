@@ -188,16 +188,59 @@ export async function rotateRefreshToken(x: RefreshExchange, d: Db = db): Promis
 }
 
 /** End a grant and every token under it. Idempotent: an already-revoked grant keeps its first reason. */
-export async function revokeGrant(
-  grantId: string,
-  reason: "seller" | "platform" | "refresh_reuse" | "password_changed" | "member_removed" | "second_factor",
-  d: Db = db,
-): Promise<void> {
+export type RevokeReason = "seller" | "platform" | "refresh_reuse" | "password_changed" | "member_removed" | "second_factor";
+
+const REVOKE_REASON_TEXT: Record<RevokeReason, string> = {
+  seller: "diputus oleh Seller",
+  platform: "dicabut oleh tim TokoΦ",
+  refresh_reuse: "token lama dipakai ulang, koneksi dicabut otomatis",
+  password_changed: "kata sandi diganti",
+  member_removed: "anggota dikeluarkan dari toko",
+  second_factor: "verifikasi 2 langkah diaktifkan",
+};
+
+/**
+ * End a grant and every token under it, and write the audit line (plan §4.7) — in ONE transaction, grant row
+ * first (the lock order in the file header). The audit line reports what the UPDATE actually did: a grant that
+ * was already revoked writes nothing.
+ */
+export async function revokeGrant(grantId: string, reason: RevokeReason, d: Db = db, revokedBy: string | null = null): Promise<void> {
   await d.transaction(async (tx) => {
-    await tx
+    const [done] = await tx
       .update(G)
-      .set({ revokedAt: sql`now()`, revokedReason: reason })
-      .where(and(eq(G.id, grantId), isNull(G.revokedAt)));
+      .set({ revokedAt: sql`now()`, revokedReason: reason, revokedBy })
+      .where(and(eq(G.id, grantId), isNull(G.revokedAt)))
+      .returning({ storeId: G.storeId, clientId: G.clientId });
     await tx.update(T).set({ revokedAt: sql`now()` }).where(and(eq(T.grantId, grantId), isNull(T.revokedAt)));
+    if (done) {
+      const [c] = await tx.select({ name: C.name }).from(C).where(eq(C.id, done.clientId));
+      await tx.insert(schema.platformActivity).values({
+        kind: "admin",
+        storeId: done.storeId,
+        text: `Koneksi asisten AI "${c?.name ?? "?"}" berakhir: ${REVOKE_REASON_TEXT[reason]}.`,
+      });
+    }
   });
+}
+
+/**
+ * RFC 7009 revocation for a public client. Only a token issued to `clientId` is touched; anything else
+ * (unknown, foreign, already revoked) is silently a no-op — the endpoint answers 200 either way, so it is no
+ * oracle. A refresh token ends the whole grant (its access tokens included, RFC 7009 §2.1); an access token
+ * ends only itself.
+ */
+export async function revokeToken(x: { token: string | null; clientId: string | null }, d: Db = db): Promise<void> {
+  if (!present(x.token) || !present(x.clientId)) return;
+  const [row] = await d
+    .select({ id: T.id, kind: T.kind, grantId: T.grantId, clientId: C.clientId })
+    .from(T)
+    .innerJoin(G, eq(G.id, T.grantId))
+    .innerJoin(C, eq(C.id, G.clientId))
+    .where(eq(T.tokenHash, sha256Hex(x.token)));
+  if (!row || row.clientId !== x.clientId) return;
+  if (row.kind === "refresh") {
+    await revokeGrant(row.grantId, "seller", d);
+    return;
+  }
+  await d.update(T).set({ revokedAt: sql`now()` }).where(and(eq(T.id, row.id), isNull(T.revokedAt)));
 }

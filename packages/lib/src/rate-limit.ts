@@ -78,7 +78,7 @@ export type BackendFailureMode = "open" | "closed";
 // Seller MCP (plan §4.8): the OAuth token and registration endpoints read the database on the next line too
 // (`mcp_auth_codes` / `mcp_tokens` / `mcp_clients`), so the login argument applies unchanged — and a token
 // endpoint is a credential grind surface exactly like a login form.
-const STRICT_BUCKETS = new Set(["login", "signup", "mcp_token", "mcp_register"]);
+const STRICT_BUCKETS = new Set(["login", "signup", "mcp_token", "mcp_register", "mcp_revoke"]);
 
 export function bucketOf(key: string): string {
   const i = key.indexOf(":");

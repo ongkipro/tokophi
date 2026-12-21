@@ -44,7 +44,17 @@ export type Capability =
   // account publishes, on the shop's origin, on the checkout page — the same class of power as
   // `landing:html`, held by whoever controls that GTM account. Owner-only and DELIBERATELY NOT
   // `integrations:write`, which `advertiser` holds for pixel ids (ids that run only the vendor's code).
-  | "integrations:script";
+  | "integrations:script"
+  // Seller MCP (ADR 0024, plan §4.4). `mcp:connect` = may connect an AI assistant to the store at all
+  // (owner + admin, Q1). The five READ capabilities are the OAuth scopes of the same names: an MCP token
+  // can do something only when the role holds the capability AND the grant holds the scope, so a scope
+  // only ever NARROWS the role. Nothing in the panel reads them yet — the panel's own reads are unchanged.
+  | "mcp:connect"
+  | "orders:read"
+  | "catalog:read"
+  | "customers:read" // PII — names, cities; phone numbers masked by the tools
+  | "finance:read" // money — the transaction report
+  | "support:read";
 
 // ⚠️ ADDING A CAPABILITY HERE GRANTS IT TO `admin` BY DEFAULT — see the `admin` row below, which is
 // built by SUBTRACTION. `apps/admin/lib/rbac-census.test.ts` holds a `Record<Capability, …>` naming
@@ -71,6 +81,12 @@ export const ALL_CAPABILITIES: Capability[] = [
   "landing:html",
   "plugins:manage",
   "integrations:script",
+  "mcp:connect",
+  "orders:read",
+  "catalog:read",
+  "customers:read",
+  "finance:read",
+  "support:read",
 ];
 
 // Who can do what.
@@ -105,8 +121,13 @@ export const ROLE_CAPS: Record<Role, readonly Capability[]> = {
     // business reading customer conversations.
     "chat:read",
     "chat:write",
+    // MCP reads (plan §4.4) — what this role already sees in the panel. Without `mcp:connect` a staff
+    // member cannot create a connection in phase 1 (Q1); the reads are classified now so the matrix is
+    // complete when that decision changes.
+    "orders:read",
+    "customers:read",
   ],
-  gudang: ["inventory:write", "purchases:write", "support:write"],
+  gudang: ["inventory:write", "purchases:write", "support:write", "catalog:read"],
   // Advertiser (2026-08-24): the marketing hire. `integrations:write` is DELIBERATE — configuring
   // pixels/CAPI/feeds IS this role's job, so the owner-only stance on that capability becomes
   // "owner and the role hired for it". No settings, no orders, no landing:html (the raw-markup
@@ -119,6 +140,7 @@ export const ROLE_CAPS: Record<Role, readonly Capability[]> = {
     "media:write",
     "integrations:write",
     "support:write",
+    "catalog:read",
   ],
   // Customer service (2026-08-24): the service desk. Orders (status moves), customers, CRM
   // follow-ups, and the shopper chat — and nothing that changes what the shop sells or charges.
@@ -129,6 +151,8 @@ export const ROLE_CAPS: Record<Role, readonly Capability[]> = {
     "chat:read",
     "chat:write",
     "support:write",
+    "orders:read",
+    "customers:read",
   ],
 };
 

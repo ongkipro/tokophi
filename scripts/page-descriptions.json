@@ -64,6 +64,8 @@
     "admin:/login": "Seller login (rate-limited per IP + per account; no published credentials).",
     "admin:/mcp": "Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset.",
     "admin:/oauth/register": "Seller MCP OAuth dynamic client registration (RFC 7591, public clients only); 10/hour per IP, fail-closed; 404 while MCP_ISSUER is unset.",
+    "admin:/oauth/authorize": "Seller MCP consent screen: a signed-in Owner/Admin picks the store and the read scopes an AI assistant gets; refuses impersonation; 404 while MCP_ISSUER is unset.",
+    "admin:/oauth/revoke": "Seller MCP OAuth token revocation (RFC 7009): always 200, a refresh token ends the connection; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset.",
     "admin:/oauth/token": "Seller MCP OAuth token endpoint: authorization_code with PKCE S256, refresh_token with rotation and reuse revocation; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset.",
     "admin:/api/admin/labels": "Renders 100×150 mm shipping labels (Code 128) for orders that already have a real AWB; prints the courier's sorting code above the barcode (always drawn for SPX/ID Express/J&T/J&T Cargo) and returns `missingSortingCode`.",
     "admin:/api/admin/notifications": "Seller notification feed (incoming orders + standing tasks), re-read by the bell every 45 s; 401 without a session",

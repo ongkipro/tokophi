@@ -61,6 +61,14 @@ const CENSUS: Record<Capability, Holder> = {
   // A seller GTM container (0140): arbitrary script on the shop's origin, checkout included — same class
   // as landing:html. NOT folded into integrations:write — `advertiser` holds that one.
   "integrations:script": "owner-only",
+  // Seller MCP (ADR 0024 Q1): owner + admin may connect an assistant; the reads are the OAuth scopes and
+  // only narrow what the role already sees.
+  "mcp:connect": "admin-too",
+  "orders:read": "admin-too",
+  "catalog:read": "admin-too",
+  "customers:read": "admin-too",
+  "finance:read": "admin-too",
+  "support:read": "admin-too",
 };
 
 const ROLES: Role[] = ["owner", "admin", "staff", "gudang"];
@@ -96,6 +104,17 @@ describe("the admin capability census", () => {
   it("integrations:script reaches the owner and NO other role — advertiser and cs included", () => {
     const holders = (Object.keys(ROLE_CAPS) as Role[]).filter((r) => can(r, "integrations:script"));
     expect(holders).toEqual(["owner"]);
+  });
+
+  it("mcp:connect reaches owner and admin and NO other role (ADR 0024 Q1)", () => {
+    const holders = (Object.keys(ROLE_CAPS) as Role[]).filter((r) => can(r, "mcp:connect"));
+    expect(holders).toEqual(["owner", "admin"]);
+  });
+
+  it("finance:read and support:read reach owner and admin only (plan §4.4)", () => {
+    for (const cap of ["finance:read", "support:read"] as const) {
+      expect((Object.keys(ROLE_CAPS) as Role[]).filter((r) => can(r, cap)), cap).toEqual(["owner", "admin"]);
+    }
   });
 
   it("owner holds every capability, so a missing union entry locks everyone out instead", () => {

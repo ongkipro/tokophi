@@ -6,6 +6,7 @@ import { consumeSecondFactor } from "@tokophi/db/second-factor";
 import { PENDING_2FA_COOKIE, readPending2FA } from "@/lib/second-factor-pending";
 import { clearFailedLogins, failedLoginLocked, rateLimit, recordFailedLogin } from "@tokophi/lib/cache";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
+import { MCP_RESUME_COOKIE, resumeTarget } from "@/lib/mcp/resume";
 import { db, schema } from "@tokophi/db";
 import { and, eq, isNull } from "drizzle-orm";
 
@@ -129,8 +130,16 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   // ⚠️ This site also carried its own `60 * 60 * 24 * 7` while `SESSION_MAX_AGE` sat exported two
   // imports up — the drift a hand-written options object always produces, and the reason the flags
   // are a module now.
-  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
-  redirect(row.slug ? `/store/${row.slug}` : "/");
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
+  redirect(takeResume(jar) ?? (row.slug ? `/store/${row.slug}` : "/"));
+}
+
+/** A parked Seller MCP consent request (lib/mcp/resume.ts), consumed once — or null for the usual landing. */
+function takeResume(jar: Awaited<ReturnType<typeof cookies>>): string | null {
+  const target = resumeTarget(jar.get(MCP_RESUME_COOKIE)?.value);
+  if (target) jar.delete(MCP_RESUME_COOKIE);
+  return target;
 }
 
 export type SecondFactorState = { error?: string };
@@ -190,7 +199,7 @@ export async function completeSecondFactor(_prev: SecondFactorState, formData: F
   const token = await signSession({ userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? "", mfa: true });
   jar.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   jar.delete(PENDING_2FA_COOKIE);
-  redirect(row.slug ? `/store/${row.slug}` : "/");
+  redirect(takeResume(jar) ?? (row.slug ? `/store/${row.slug}` : "/"));
 }
 
 export async function signOut(): Promise<void> {

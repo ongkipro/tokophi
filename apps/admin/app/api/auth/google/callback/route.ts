@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from "@/lib/auth";
 import { OAUTH_SIGNUP_CODE_COOKIE, OAUTH_STATE_COOKIE, exchangeCode, googleConfig } from "@/lib/google";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
+import { MCP_RESUME_COOKIE, resumeTarget } from "@/lib/mcp/resume";
 import { PENDING_2FA_COOKIE, PENDING_2FA_MAX_AGE, signPending2FA } from "@/lib/second-factor-pending";
 import { ProvisionConflictError, ProvisionInputError, SignupCodeError, provisionStore, signupOpen } from "@/lib/provision";
 
@@ -134,7 +135,10 @@ export async function GET(req: NextRequest) {
   }
 
   const token = await signSession(session);
-  const res = redirectTo(slug ? `/store/${slug}` : "/");
+  // A parked Seller MCP consent request wins over the usual landing (lib/mcp/resume.ts).
+  const resume = resumeTarget(req.cookies.get(MCP_RESUME_COOKIE)?.value);
+  const res = redirectTo(resume ?? (slug ? `/store/${slug}` : "/"));
+  if (resume) res.cookies.delete(MCP_RESUME_COOKIE);
   res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   res.cookies.delete(OAUTH_STATE_COOKIE);
   res.cookies.delete(OAUTH_SIGNUP_CODE_COOKIE);

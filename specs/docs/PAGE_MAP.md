@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 63 | 4 | 28 |
+| Seller (merchant panel) | 64 | 4 | 29 |
 | Super Admin (platform control plane) | 16 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-63 pages · 4 layouts · 28 API routes
+64 pages · 4 layouts · 29 API routes
 
 ### Pages
 
@@ -110,7 +110,7 @@
 | `/pesanan/[id]` | Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service without exceeding buyer-charged shipping (SOM-6a: no ledger debit), label, tracking. | page | `apps/admin/app/(admin)/pesanan/[id]/page.tsx` | `order-detail.tsx` | `order-detail` `orders` | `mengantar` `orders` `payments` `plugins` `shipping` `transfer-payment` | `tenant` | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` |
 | `/pesanan/baru` | 'Buat pesanan' — the Seller records a WhatsApp or counter order; written by the same handler as a storefront order (server price, re-quoted ongkir, stock lock), channel `other`, no conversion event. | page | `apps/admin/app/(admin)/pesanan/baru/page.tsx` | `manual-order-client.tsx` | `manual-order` | `manual-order` | — | — | ✓ | — |
 | `/pesanan/massal` | 'Pesanan massal' — bulk booking with the service the shopper paid for, bulk labels, 'sudah/belum dicetak'. | page | `apps/admin/app/(admin)/pesanan/massal/page.tsx` | `massal-client.tsx` | `bulk-shipping` | `bulk-shipping` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
-| `/pesanan` | 'Pesanan' — orders list with status tabs; URL params validated before any enum cast. | page | `apps/admin/app/(admin)/pesanan/page.tsx` | `pesanan-client.tsx` | `orders` `returns` | `orders` | — | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/data/action-queue.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` `test/pagination-keyboard.test.ts` |
+| `/pesanan` | 'Pesanan' — orders list with status tabs; URL params validated before any enum cast. | page | `apps/admin/app/(admin)/pesanan/page.tsx` | `pesanan-client.tsx` | `orders` `returns` | `orders` | — | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/data/action-queue.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` `test/pagination-keyboard.test.ts` |
 | `/plugin/[id]` | One plugin's own page (PLUG-NAV-2, 2026-12-19): its Aktif switch, 'Hapus koneksi', and its connection + settings — Kelola CRM's credential, abandoned-cart switch and 7-day send summary; AutoLaris Payment Gateway's per-seller API key, channel sync and checkout channels. Linked from the sidebar as a child of Plugin only while the plugin is active. Unknown id = 404. `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/[id]/page.tsx` | — | — | — | — | — |  | — |
 | `/plugin` | 'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — the LIST only: every compiled-in first-party plugin with this store's state, its Aktif switch and a 'Pengaturan' link. Switching one on opens `/plugin/<id>`. Nothing is typed here (PLUG-NAV-2, 2026-12-19). `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/plugins/payment-hooks.test.ts` |
 | `/produk/[id]` | Product editor — variants grid, media (upload/drag), dimensions (they price ongkir), taxonomy. | page | `apps/admin/app/(admin)/produk/[id]/page.tsx` | `archive-product.tsx` `product-editor-dialogs.tsx` `product-editor.tsx` `taxonomy-field.tsx` | `products` | `media` `products` `purchases` `taxonomy` | — | — | ✓ | `apps/admin/lib/form-labels.test.tsx` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/product-text.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
@@ -131,7 +131,8 @@
 | `/daftar` | Self-serve store sign-up → review queue in Super Admin. | page | `apps/admin/app/daftar/page.tsx` | `daftar-form.tsx` `google-button.tsx` | — | `register` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mengantar-consent.test.ts` |
 | `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | `print-button.tsx` | `billing` | `billing` | `session` | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/layout.tsx` | — | — | — | — | — |  | — |
-| `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/oauth/authorize` | Seller MCP consent screen: a signed-in Owner/Admin picks the store and the read scopes an AI assistant gets; refuses impersonation; 404 while MCP_ISSUER is unset. | page | `apps/admin/app/oauth/authorize/page.tsx` | — | — | `mcp-consent` | `session` | — | ✓ | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 
 ### API routes
 
@@ -164,6 +165,7 @@
 | `/impersonate` | One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator. | GET | `apps/admin/app/impersonate/route.ts` | — |  | `apps/admin/lib/impersonation.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` `packages/lib/src/session-cookie.test.ts` |
 | `/mcp` | Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset. | POST GET OPTIONS | `apps/admin/app/mcp/route.ts` | — |  | `apps/admin/lib/mcp/oauth-http.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 | `/oauth/register` | Seller MCP OAuth dynamic client registration (RFC 7591, public clients only); 10/hour per IP, fail-closed; 404 while MCP_ISSUER is unset. | POST OPTIONS | `apps/admin/app/oauth/register/route.ts` | — |  | `apps/admin/lib/mcp/oauth-http.test.ts` |
+| `/oauth/revoke` | Seller MCP OAuth token revocation (RFC 7009): always 200, a refresh token ends the connection; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset. | POST OPTIONS | `apps/admin/app/oauth/revoke/route.ts` | — |  | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-http.test.ts` |
 | `/oauth/token` | Seller MCP OAuth token endpoint: authorization_code with PKCE S256, refresh_token with rotation and reuse revocation; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset. | POST OPTIONS | `apps/admin/app/oauth/token/route.ts` | — |  | `apps/admin/lib/mcp/oauth-http.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 
 ## Super Admin (platform control plane) — `apps/super-admin`
@@ -401,6 +403,7 @@
 | `inventory.ts` | `updateStock` |
 | `landing.ts` | `deleteLanding` `saveLanding` |
 | `manual-order.ts` | `createManualOrder` `quoteManualOrder` `searchManualOrderAreas` |
+| `mcp-consent.ts` | `decideMcpAuthorization` |
 | `media.ts` | `deleteMedia` `deleteProductImage` `getMedia` `getMediaPage` `uploadMedia` `uploadProductImage` |
 | `mengantar.ts` | `connectMengantar` `getMengantarCard` `getMengantarDashboardNotice` `getShippingViaMengantar` `payMengantarShipping` `rotateMengantarKey` `saveMengantarEmailAndConnect` |
 | `menus.ts` | `createMenu` `saveMenu` |

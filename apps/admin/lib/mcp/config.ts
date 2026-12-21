@@ -15,6 +15,15 @@
 export const MCP_READ_SCOPES = ["orders:read", "catalog:read", "customers:read", "finance:read", "support:read"] as const;
 export type McpScope = (typeof MCP_READ_SCOPES)[number];
 
+/** What each scope lets the assistant see, in the Seller's words — the consent screen's checkbox labels. */
+export const MCP_SCOPE_LABEL: Record<McpScope, { title: string; detail: string }> = {
+  "orders:read": { title: "Lihat pesanan", detail: "Daftar dan detail pesanan, status, pembayaran, dan pengiriman." },
+  "catalog:read": { title: "Lihat produk dan stok", detail: "Produk, varian, harga, dan jumlah stok." },
+  "customers:read": { title: "Lihat data pelanggan", detail: "Nama dan kota pelanggan; nomor HP disamarkan." },
+  "finance:read": { title: "Lihat laporan keuangan", detail: "Laporan transaksi penjualan, ongkir, diskon, dan biaya." },
+  "support:read": { title: "Lihat tiket bantuan", detail: "Tiket bantuan toko ke tim TokoΦ beserta balasannya." },
+};
+
 /** Owner decision Q4 (2026-12-21): access 1 h, refresh 30 d rotating, grant idle-expires after 90 d. Code 60 s. */
 export const ACCESS_TTL_S = 60 * 60;
 export const REFRESH_TTL_S = 30 * 24 * 60 * 60;

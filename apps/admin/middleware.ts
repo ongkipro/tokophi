@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { authSecretBytes } from "@tokophi/lib/secret";
+import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { MCP_PUBLIC_PATHS } from "@/lib/mcp/public-paths";
+import { MCP_AUTHORIZE_PATH, MCP_RESUME_COOKIE, MCP_RESUME_MAX_AGE, resumeValue } from "@/lib/mcp/resume";
+import { mcpIssuer } from "@/lib/mcp/config";
 
 // Edge-safe: only verifies the session JWT (no DB). Password check happens in the
 // signIn server action (Node runtime). `secret` is lazy (throws in prod if AUTH_SECRET is unset,
@@ -48,7 +51,14 @@ export async function middleware(req: NextRequest) {
     } else if (pathname.startsWith("/api/")) {
       return noRobots(NextResponse.json({ error: "Unauthorized" }, { status: 401 }));
     } else {
-      return noRobots(NextResponse.redirect(new URL("/login", req.url)));
+      const res = NextResponse.redirect(new URL("/login", req.url));
+      // Seller MCP consent: park the authorize query so sign-in can come back to it (lib/mcp/resume.ts).
+      // The consent page itself stays BEHIND this gate — it is never exempt.
+      if (pathname === MCP_AUTHORIZE_PATH && mcpIssuer()) {
+        const v = resumeValue(req.nextUrl.search);
+        if (v) res.cookies.set(MCP_RESUME_COOKIE, v, sessionCookieOptions(MCP_RESUME_MAX_AGE));
+      }
+      return noRobots(res);
     }
   }
   if (valid && (isLogin || isDaftar)) {

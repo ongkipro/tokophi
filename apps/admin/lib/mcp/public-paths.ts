@@ -8,6 +8,7 @@ export const MCP_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/mcp",
   "/oauth/token",
   "/oauth/register",
+  "/oauth/revoke",
   "/.well-known/oauth-protected-resource",
   "/.well-known/oauth-protected-resource/mcp",
   "/.well-known/oauth-authorization-server",
