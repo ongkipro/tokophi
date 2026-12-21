@@ -83,6 +83,10 @@ describe("redirect URI matching", () => {
       expect(redirectUriAllowed(reg, bad), JSON.stringify(bad)).toBe(false);
     }
     expect(redirectUriAllowed(["http://127.0.0.1/callback"], "http://2130706433:3118/callback")).toBe(false); // IPv4 shorthand
+    for (const port of ["99999", "65536", "00080", "0", "00000"]) {
+      expect(redirectUriAllowed(reg, `http://localhost:${port}/callback`), port).toBe(false);
+    }
+    expect(redirectUriAllowed(reg, "http://localhost:65535/callback")).toBe(true);
     expect(redirectUriAllowed(["http://[::1]/cb"], "http://[::1]:5000/cb")).toBe(true);
     expect(redirectUriAllowed(["http://localhost/cb?x=1"], "http://localhost:5000/cb?x=1")).toBe(true);
     expect(redirectUriAllowed(["http://localhost/cb?x=1"], "http://localhost:5000/cb?x=2")).toBe(false);

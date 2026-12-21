@@ -241,7 +241,46 @@ suite("refresh_token rotation and reuse detection", () => {
     expect((await refresh(f.rt, f.fx.clientId)).ok).toBe(true);
   });
 
-  it("a reuse racing a legitimate rotation never leaves a live token under the revoked grant", async () => {
+  it("rotation WAITS while another transaction holds the grant row (lock grant before any token write)", async () => {
+    // Deterministic proof of the lock order: a second connection takes the grant's row lock (what revokeGrant's
+    // first UPDATE does), and the rotation must not complete until it is released. Without `FOR UPDATE` in
+    // liveGrant the rotation would finish — and mint tokens — while the revocation is mid-flight.
+    const fx = await fixture();
+    const first = await exchange(fx);
+    if (!first.ok) throw new Error("setup");
+    const holder = postgres(URL!, { max: 1 });
+    try {
+      let release!: () => void;
+      const released = new Promise<void>((r) => (release = r));
+      let locked!: () => void;
+      const isLocked = new Promise<void>((r) => (locked = r));
+      const held = holder.begin(async (tx) => {
+        await tx`select id from mcp_grants where id = ${fx.grantId} for update`;
+        locked();
+        await released;
+        await tx`update mcp_grants set revoked_at = now(), revoked_reason = 'seller' where id = ${fx.grantId}`;
+        await tx`update mcp_tokens set revoked_at = now() where grant_id = ${fx.grantId} and revoked_at is null`;
+      });
+      await isLocked;
+      let settled = false;
+      const rotation = store
+        .rotateRefreshToken({ refreshToken: first.body.refresh_token, clientId: fx.clientId, resource: RESOURCE })
+        .then((r) => {
+          settled = true;
+          return r;
+        });
+      await new Promise((r) => setTimeout(r, 400));
+      expect(settled, "rotation must block on the grant row lock").toBe(false);
+      release();
+      await held;
+      expect(await rotation).toMatchObject({ ok: false, error: "invalid_grant" });
+      expect(await client`select 1 from mcp_tokens where grant_id = ${fx.grantId} and revoked_at is null`).toHaveLength(0);
+    } finally {
+      await holder.end();
+    }
+  });
+
+  it("smoke: a reuse racing a legitimate rotation never leaves a live token under the revoked grant", async () => {
     for (let i = 0; i < 8; i++) {
       const fx = await fixture();
       const first = await exchange(fx);

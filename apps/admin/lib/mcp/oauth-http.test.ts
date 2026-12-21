@@ -77,12 +77,20 @@ describe("enabled", () => {
   it("the token endpoint refuses JSON and unknown grants, always with Cache-Control: no-store", async () => {
     process.env.MCP_ISSUER = ISS;
     const { POST } = await ROUTES["/oauth/token"]();
-    const asJson = await POST(req("/oauth/token", "POST", { body: "{}", headers: { "content-type": "application/json" } }));
+    const store = await import("./oauth-store");
+    const exchange = vi.mocked(store.exchangeAuthorizationCode);
+    exchange.mockClear();
+    // A complete, well-formed FORM body sent as JSON: refused for its content type alone, the store never called.
+    const formBody = "grant_type=authorization_code&code=c&code_verifier=v&redirect_uri=r&client_id=i&resource=x";
+    const asJson = await POST(req("/oauth/token", "POST", { body: formBody, headers: { "content-type": "application/json" } }));
     expect(asJson.status).toBe(400);
+    expect(await asJson.json()).toMatchObject({ error: "invalid_request" });
     expect(asJson.headers.get("cache-control")).toBe("no-store");
+    expect(exchange).not.toHaveBeenCalled();
     const form = { "content-type": "application/x-www-form-urlencoded" };
     const pw = await POST(req("/oauth/token", "POST", { body: "grant_type=password", headers: form }));
     expect(await pw.json()).toMatchObject({ error: "unsupported_grant_type" });
+    expect(pw.headers.get("cache-control")).toBe("no-store");
     const code = await POST(req("/oauth/token", "POST", { body: "grant_type=authorization_code&code=x", headers: form }));
     expect(code.status).toBe(400);
     expect(await code.json()).toMatchObject({ error: "invalid_grant" });

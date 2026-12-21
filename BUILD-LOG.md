@@ -7528,4 +7528,9 @@ Verification:
   5. Vacuous tests → new `oauth-http.test.ts` (route handlers: dormant 404 for every verb, form-only token endpoint, `no-store`); refresh tests for a revoked grant with live tokens, an idle grant, an expired token, and a wrong/empty resource; 3-way concurrent code exchange; 8 rounds of a reuse-vs-rotation race; a tighter guard covering OPTIONS, the early return, and any MCP path literal in the middleware.
   - Proven red by mutation: no `FOR UPDATE` → race test red; no idle predicate → 2 red; read-then-write code spend → concurrency red; ungated OPTIONS → 5 red; no `no-store` → 1 red. All restored (`cmp` identical).
   - `test:db` 358 files / 3,125 tests; lint 0 errors.
+- **Review round 2 (diff-only, delta of the round-1 fixes): CHANGES REQUIRED, fixed.** Contract 1–3 were verified OK by the reviewer.
+  1. Loopback port accepted `:99999` / `:00080` → the port must be 1–65535 with no leading zero.
+  2. The JSON-refusal HTTP test was vacuous → it now sends a complete form body as JSON, asserts `invalid_request`, asserts the store is never called, and asserts `no-store` on `unsupported_grant_type`.
+  3. The race test was probabilistic → a deterministic test holds the grant row lock on a second connection and asserts that rotation blocks until release. Red 3/3 without `FOR UPDATE`; the content-type and port mutations are red as well; all restored (`cmp`).
+  - `test:db` 358 files / 3,126 tests green; lint 0 errors.
   - `test:db` 357 files / 3,113 tests (green after the page-map regen and three reasoned `x-tokophi-route-exemptions` in `specs/openapi/admin-api.yaml`); `tsc` 0; lint 0 errors.

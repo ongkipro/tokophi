@@ -48,12 +48,14 @@ function parseUrl(v: string): URL | null {
  * would let a different string "match"). Groups: host, optional port, the rest (path + query). No `#`, no `@`,
  * no whitespace anywhere.
  */
-const LOOPBACK_RAW = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?(\/[^#@\s]*)$/;
+const LOOPBACK_RAW = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::([1-9]\d{0,4}))?(\/[^#@\s]*)$/;
 
 /** The loopback URI with its port removed, or null when it is not a raw http loopback URI. */
 function loopbackWithoutPort(v: string): string | null {
   const m = LOOPBACK_RAW.exec(v);
   if (!m) return null;
+  // A real, canonical port: 1–65535 with no leading zero (`:00080` would normalise away in a URL parser).
+  if (m[2] !== undefined && Number(m[2]) > 65535) return null;
   if (m[3].split(/[?]/)[0].split("/").some((seg) => seg === "." || seg === "..")) return null;
   return `http://${m[1]}${m[3]}`;
 }
