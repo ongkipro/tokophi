@@ -117,7 +117,10 @@ suite("MCP-1 Rows halves are scoped to one store (real Postgres, under RLS)", ()
       // SAME storeId the transaction was opened with (documented on `orderDetailRows`).
       expect(await orderDetail.orderDetailRows(T(tx), b.storeId, a.orderNumber)).toBeNull();
       expect(await orderDetail.orderDetailRows(T(tx), a.storeId, a.orderNumber)).toBeNull();
-      expect(await orderDetail.orderDetailRows(T(tx), b.storeId, b.orderNumber)).not.toBeNull();
+      expect((await orderDetail.orderDetailRows(T(tx), b.storeId, b.orderNumber))?.lines[0]?.title).toBe("Produk Toko B");
+      // Pins "no store filter on the order lookup": under B's tenant, A's storeId still finds B's order.
+      // If someone adds `orders.store_id = storeId`, this goes red — and the caller contract changes.
+      expect((await orderDetail.orderDetailRows(T(tx), a.storeId, b.orderNumber))?.lines[0]?.title).toBe("Produk Toko B");
 
       const sold = (await analytics.productSalesDailyRows(T(tx))).map((r) => r.name);
       expect(sold).toEqual(["Produk Toko B"]);

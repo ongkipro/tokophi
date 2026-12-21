@@ -283,7 +283,8 @@ export async function getOrderDetail(
  * ⚠️ The ORDER lookup by number has no store filter and never had one (same as `origin/main`): RLS
  * alone scopes it, so this MUST run inside `withTenant(storeId)` for that same `storeId`. `storeId`
  * feeds only the explicit filters the sub-reads already had (affiliate, payouts, store settings).
- * `rows-seam.test.ts` pins both facts.
+ * `rows-seam.test.ts` pins the first fact (B's order is returned even when A's storeId is passed, and
+ * A's order is invisible from B's tenant); the sub-read filters are not covered there.
  */
 export async function orderDetailRows(db: Tx, storeId: string, number: string): Promise<OrderDetail | null> {
   // Human service name for the label — same lateral lookup `bulk-shipping.ts` makes; NULL when
