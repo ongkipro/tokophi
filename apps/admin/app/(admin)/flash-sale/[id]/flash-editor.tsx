@@ -5,7 +5,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Trash2, Zap, Loader2 } from "lucide-react";
+import { ArrowLeft, Trash2, Zap, Loader2, ZapIcon } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { IDR } from "@tokophi/lib/format";
@@ -137,7 +137,7 @@ export function FlashEditor({
           <ArrowLeft /> Flash Sale
         </Button>
       </div>
-      <PageHeader
+      <PageHeader icon={Zap}
         title={isNew ? "Flash Sale Baru" : "Edit Flash Sale"}
         desc="Turunkan harga produk pilihan untuk jangka waktu tertentu. Harga otomatis kembali normal setelah periode berakhir."
       />
@@ -177,7 +177,7 @@ export function FlashEditor({
         {/* Products */}
         <Card>
           <CardHeader>
-            <CardTitle>Produk &amp; Harga Promo</CardTitle>
+            <CardTitle><ZapIcon aria-hidden />Produk &amp; Harga Promo</CardTitle>
             <CardDescription>
               Centang produk, lalu isi harga promonya. {selectedCount > 0 && <span className="font-medium text-foreground">{selectedCount} produk dipilih.</span>}
             </CardDescription>

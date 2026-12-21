@@ -26,6 +26,11 @@ import {
   MessageCircle,
   Phone,
   RefreshCw,
+  CreditCardIcon,
+  HistoryIcon,
+  PackageIcon,
+  TruckIcon,
+  UsersIcon,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -865,7 +870,7 @@ export function OrderDetail({
           {/* Item pesanan */}
           <Card>
             <CardHeader>
-              <CardTitle>Item pesanan</CardTitle>
+              <CardTitle><PackageIcon aria-hidden />Item pesanan</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
@@ -1003,7 +1008,7 @@ export function OrderDetail({
           {/* Linimasa */}
           <Card>
             <CardHeader>
-              <CardTitle>Linimasa</CardTitle>
+              <CardTitle><HistoryIcon aria-hidden />Linimasa</CardTitle>
             </CardHeader>
             <CardContent>
               {returned ? (
@@ -1112,7 +1117,7 @@ export function OrderDetail({
           {/* Pelanggan */}
           <Card>
             <CardHeader>
-              <CardTitle>Pelanggan</CardTitle>
+              <CardTitle><UsersIcon aria-hidden />Pelanggan</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center gap-3">
@@ -1152,7 +1157,7 @@ export function OrderDetail({
           {/* Pengiriman */}
           <Card>
             <CardHeader>
-              <CardTitle>Pengiriman</CardTitle>
+              <CardTitle><TruckIcon aria-hidden />Pengiriman</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {/* THE STUCK PARCEL, at the top of the card the seller opens to answer "where is it?".
@@ -1392,7 +1397,7 @@ export function OrderDetail({
           {/* Pembayaran */}
           <Card>
             <CardHeader>
-              <CardTitle>Pembayaran</CardTitle>
+              <CardTitle><CreditCardIcon aria-hidden />Pembayaran</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center justify-between gap-2">

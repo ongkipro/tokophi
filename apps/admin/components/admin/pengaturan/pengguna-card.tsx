@@ -2,7 +2,7 @@
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
-import { UserPlus, MoreHorizontal, Copy, Check } from "lucide-react";
+import { UserPlus, MoreHorizontal, Copy, Check, UsersIcon } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
@@ -74,7 +74,7 @@ export function PenggunaCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pengguna &amp; Peran</CardTitle>
+        <CardTitle><UsersIcon aria-hidden />Pengguna &amp; Peran</CardTitle>
         <CardDescription>Kelola anggota tim yang memiliki akses ke dasbor toko.</CardDescription>
         {canManage && (
           <CardAction>

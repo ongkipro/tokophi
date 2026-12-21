@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Download, Truck, Landmark, ArrowRight, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { Download, Truck, Landmark, ArrowRight, ArrowUpRight, ArrowDownRight, LayoutDashboard, ChartLine, Activity as ActivityIcon, ShoppingBag, Flame, ChartPie, ClipboardCheck } from "lucide-react";
 import { Alert } from "@tokophi/ui/alert";
 import { Button } from "@tokophi/ui/button";
 import { DateRangeSwitcher } from "@/components/admin/date-range-switcher";
@@ -100,7 +100,10 @@ export function DashboardClient({
       {/* header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <div className="flex items-center gap-2.5">
+            <LayoutDashboard aria-hidden className="size-6 shrink-0 text-primary" />
+            <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          </div>
           <p className="text-sm text-muted-foreground">
             Halo{ownerName ? ` ${ownerName.split(" ")[0]}` : ""}, ini yang perlu dikerjakan di <span className="font-medium text-foreground">{storeName ?? "toko Anda"}</span> hari ini.
           </p>
@@ -163,7 +166,7 @@ export function DashboardClient({
             ⚠️ `share()`, not `toFixed(1)`, for Konversi below: it is a part of a whole, and the local
             copy printed an ASCII decimal POINT in an id-ID panel. It is not `pct()` either: that one
             stamps a sign, and this figure is not a change. */}
-        <Widget
+        <Widget icon={ChartLine}
           id="grafik-penjualan"
           title={`Grafik Penjualan · ${rangeLabel(range)}`}
           note={
@@ -197,14 +200,14 @@ export function DashboardClient({
           <div className="lg:min-h-0 lg:flex-1"><SalesChart points={points} fill /></div>
         </Widget>
 
-        <Widget id="aktivitas-langsung" title="Aktivitas Langsung" className="lg:col-span-1">
+        <Widget icon={ActivityIcon} id="aktivitas-langsung" title="Aktivitas Langsung" className="lg:col-span-1">
           <LiveActivity items={getActivities(activities)} />
         </Widget>
       </div>
 
       {/* orders + top products */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Widget
+        <Widget icon={ShoppingBag}
           id="pesanan-terbaru"
           title="Pesanan Terbaru"
           className="lg:col-span-2"
@@ -218,7 +221,7 @@ export function DashboardClient({
           <RecentOrders orders={getRecentOrders(orders, 6)} />
         </Widget>
 
-        <Widget id="produk-terlaris" title="Produk Terlaris" note={rangeLabel(range)} className="lg:col-span-1">
+        <Widget icon={Flame} id="produk-terlaris" title="Produk Terlaris" note={rangeLabel(range)} className="lg:col-span-1">
           {topProducts.length
             ? <TopProducts items={topProducts} />
             : <p className="py-8 text-center text-sm text-muted-foreground">Belum ada penjualan pada periode ini.</p>}
@@ -227,13 +230,13 @@ export function DashboardClient({
 
       {/* channels + status + returns */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Widget id="sumber-penjualan" title="Sumber Penjualan" note={rangeLabel(range)}>
+        <Widget icon={ChartPie} id="sumber-penjualan" title="Sumber Penjualan" note={rangeLabel(range)}>
           {channelSlices.length
             ? <ChannelChart data={channelSlices} />
             : <p className="py-8 text-center text-sm text-muted-foreground">Belum ada pesanan pada periode ini.</p>}
         </Widget>
 
-        <Widget id="status-pesanan" title="Status Pesanan" note={`Seluruh pesanan · ${num(orderTotals.total)}`}>
+        <Widget icon={ClipboardCheck} id="status-pesanan" title="Status Pesanan" note={`Seluruh pesanan · ${num(orderTotals.total)}`}>
           {/* Each state is a segment AND a legend row; a row links to the tab that lists exactly that
               state. `baru` and `diproses` have no tab of their own (the tabs split them by payment),
               so they are shown and not linked rather than linked to a list that says something else. */}

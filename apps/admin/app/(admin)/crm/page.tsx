@@ -8,6 +8,8 @@ import {
   Repeat,
   CheckCircle2,
   BadgeCheck,
+  MessagesSquare,
+  SquareKanban,
 } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { Widget } from "@tokophi/ui/admin/widget";
@@ -98,7 +100,7 @@ export default async function CrmPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <PageHeader icon={MessagesSquare}
         title="CRM"
         desc="Kelola prospek dan follow-up pelanggan lewat WhatsApp."
       >
@@ -121,7 +123,7 @@ export default async function CrmPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <Widget
+        <Widget icon={Send}
           id="followup-hari-ini"
           title="Perlu follow-up hari ini"
           note={<span className="tabular-nums">{num(dueToday.length)} prospek menunggu dihubungi</span>}
@@ -204,7 +206,7 @@ export default async function CrmPage() {
 
         {/* Each stage is a segment AND a legend row; the row opens the pipeline board at that stage's
             column (an anchor, not a filter: the board has no per-stage filter). */}
-        <Widget
+        <Widget icon={SquareKanban}
           id="pipeline-ringkas"
           title="Pipeline ringkas"
           note="Sebaran prospek per tahap · nilai estimasi"

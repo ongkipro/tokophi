@@ -4,6 +4,7 @@ import * as React from "react";
 import type { FormConfig } from "@tokophi/lib/form-config";
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
 import { Switch } from "@tokophi/ui/switch";
+import { TextCursorInputIcon } from "lucide-react";
 
 // Toggles for the OPTIONAL order-form elements, shared by the product-promo and custom-HTML editors.
 // The 4 core COD fields are listed as always-on (they can't be hidden without breaking a COD order).
@@ -30,7 +31,7 @@ export function FormFieldsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Field Form</CardTitle>
+        <CardTitle><TextCursorInputIcon aria-hidden />Field Form</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">

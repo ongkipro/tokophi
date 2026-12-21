@@ -13,6 +13,7 @@ import {
   Store,
   ShieldCheck,
   Handshake,
+  Settings,
 } from "lucide-react"
 
 import { PageHeader } from "@tokophi/ui/admin/page-header"
@@ -101,7 +102,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
 
   return (
     <div>
-      <PageHeader
+      <PageHeader icon={Settings}
         title="Pengaturan"
         desc="Kelola profil toko, pembayaran, pengiriman, dan pengguna."
       />

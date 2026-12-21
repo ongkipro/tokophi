@@ -2,7 +2,7 @@
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, MessagesSquareIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { useCan } from "@/components/admin/permissions";
@@ -41,7 +41,7 @@ export function KelolaOrderPanel({ orderNumber }: { orderNumber: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Kelola CRM</CardTitle>
+        <CardTitle><MessagesSquareIcon aria-hidden />Kelola CRM</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="break-words">{status}</p>

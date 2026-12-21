@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import {
   Plus,MoreHorizontal, Pencil, ExternalLink, Trash2,
   Zap, Hand, FolderTree, CircleCheck, FilePen,
+  Tags,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -132,7 +133,7 @@ export function KategoriClient({ collections, storefrontBase }: { collections: C
 
   return (
     <div>
-      <PageHeader title="Kategori" desc="Kelompokkan produk supaya pembeli mudah menemukannya di toko.">
+      <PageHeader icon={Tags} title="Kategori" desc="Kelompokkan produk supaya pembeli mudah menemukannya di toko.">
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/produk/kategori/baru" />}>
             <Plus /> Buat kategori

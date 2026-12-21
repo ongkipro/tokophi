@@ -5,7 +5,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, LayoutTemplate, MoreHorizontal, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Check, ChevronDown, LayoutTemplate, MoreHorizontal, Pencil, Plus, Star, Trash2, Palette, House, Tags, Package, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { TemplateAssignment, TemplateSummary, TemplateType } from "@/lib/data/theme";
 import {
@@ -60,20 +60,23 @@ type Props = {
   storeTheme: unknown;
 };
 
-const TABS: { key: TemplateType; label: string; desc: string }[] = [
+const TABS: { key: TemplateType; label: string; desc: string; icon: LucideIcon }[] = [
   {
     key: "homepage",
     label: "Beranda",
+    icon: House,
     desc: "Halaman depan toko. Template bertanda Default adalah yang tampil di storefront.",
   },
   {
     key: "category",
     label: "Kategori",
+    icon: Tags,
     desc: "Variasi tata letak halaman kategori — tetapkan per kategori. Kategori tanpa penetapan memakai template Default.",
   },
   {
     key: "product",
     label: "Produk",
+    icon: Package,
     desc: "Variasi tata letak halaman produk — tetapkan per produk. Produk tanpa penetapan memakai template Default.",
   },
 ];
@@ -117,7 +120,7 @@ export function TemaClient({ templates, collections, products, brandColor, galle
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageHeader icon={Palette}
         title="Tema Toko"
         desc="Susun tampilan storefront dengan drag & drop — beranda, kategori, dan produk."
       >
@@ -144,6 +147,7 @@ export function TemaClient({ templates, collections, products, brandColor, galle
         <TabsList>
           {TABS.map((t) => (
             <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
+              <t.icon aria-hidden />
               {t.label}
               <span className="text-xs text-muted-foreground tabular-nums">
                 {templates.filter((x) => x.type === t.key).length}

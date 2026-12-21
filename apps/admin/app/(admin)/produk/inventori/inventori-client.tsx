@@ -225,7 +225,7 @@ export function InventoriClient({
 
   return (
     <div>
-      <PageHeader
+      <PageHeader icon={Boxes}
         title="Inventori"
         desc="Pantau dan sesuaikan stok produk Anda."
       >

@@ -6,6 +6,7 @@ import * as React from "react";
 import {
   Plus, MoreHorizontal, Pencil, Copy, Trash2, MessageSquare,
   ShoppingCart, CreditCard, PackageCheck, Star, Repeat, Megaphone, Check, Loader2, Save,
+  MessageSquareText,
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
@@ -300,7 +301,7 @@ export function TemplateClient({ templates }: { templates: WaTemplate[] }) {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader icon={MessageSquareText}
         title="Template WhatsApp"
         desc="Pesan siap-pakai untuk follow-up dan broadcast ke pelanggan."
       >

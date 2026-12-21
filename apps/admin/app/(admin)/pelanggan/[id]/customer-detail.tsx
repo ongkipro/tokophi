@@ -20,6 +20,12 @@ import {
   Plus,
   Save,
   X,
+  ActivityIcon,
+  LayersIcon,
+  MapPinIcon,
+  PhoneIcon,
+  ShoppingBagIcon,
+  TagIcon,
 } from "lucide-react";
 
 import type { CustomerOrder, CustomerRow } from "@/lib/data/customers";
@@ -217,7 +223,7 @@ export function CustomerDetail({
           {/* recent orders */}
           <Card className="gap-0 py-0">
             <CardHeader className="px-5 py-4">
-              <CardTitle className="text-base">Pesanan terakhir</CardTitle>
+              <CardTitle className="text-base"><ShoppingBagIcon aria-hidden />Pesanan terakhir</CardTitle>
             </CardHeader>
             {recentOrders.length > 0 ? (
               <Table>
@@ -267,7 +273,7 @@ export function CustomerDetail({
           {/* activity */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Aktivitas</CardTitle>
+              <CardTitle className="text-base"><ActivityIcon aria-hidden />Aktivitas</CardTitle>
             </CardHeader>
             <CardContent>
               <ol className="relative space-y-6">
@@ -299,7 +305,7 @@ export function CustomerDetail({
           {/* contact */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Kontak</CardTitle>
+              <CardTitle className="text-base"><PhoneIcon aria-hidden />Kontak</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center gap-2.5">
@@ -334,7 +340,7 @@ export function CustomerDetail({
           {/* shipping address — only what we actually store (no street/postal column yet) */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Alamat pengiriman</CardTitle>
+              <CardTitle className="text-base"><MapPinIcon aria-hidden />Alamat pengiriman</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1 text-sm">
               <div className="font-medium">{customer.name}</div>
@@ -357,7 +363,7 @@ export function CustomerDetail({
           {/* tags + notes */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Tag</CardTitle>
+              <CardTitle className="text-base"><TagIcon aria-hidden />Tag</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex flex-wrap gap-1.5">
@@ -431,7 +437,7 @@ export function CustomerDetail({
           {/* segment + account */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Segmen</CardTitle>
+              <CardTitle className="text-base"><LayersIcon aria-hidden />Segmen</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">

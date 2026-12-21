@@ -16,6 +16,7 @@ import {
   IndentDecrease,
   CornerDownRight,
   ListPlus,
+  ListTree,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -652,7 +653,7 @@ export function NavigasiClient({ menus: initialMenus }: { menus: NavMenu[] }) {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader icon={ListTree}
         title="Navigasi"
         desc="Atur menu yang tampil di header dan footer toko Anda."
       >

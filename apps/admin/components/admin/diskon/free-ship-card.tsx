@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@toko
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Switch } from "@tokophi/ui/switch";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Save, TruckIcon } from "lucide-react";
 import { IDR } from "@tokophi/lib/format";
 import { useCan } from "@/components/admin/permissions";
 import { getFreeShip, setFreeShip } from "@/lib/actions/shipping";
@@ -42,7 +42,7 @@ export function FreeShipCard() {
   return (
     <Card className="mb-5">
       <CardHeader>
-        <CardTitle>Gratis ongkir otomatis</CardTitle>
+        <CardTitle><TruckIcon aria-hidden />Gratis ongkir otomatis</CardTitle>
         <CardDescription>Ongkir jadi Rp0 di checkout saat belanja mencapai batas, tanpa kode voucher.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-end gap-4">

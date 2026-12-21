@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ReceiptText, Wallet } from "lucide-react";
+import { ArrowRight, ReceiptText, Wallet, ArrowRightLeft, Sparkles } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { Widget } from "@tokophi/ui/admin/widget";
@@ -38,7 +38,7 @@ export default async function KeuanganPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Keuangan" desc="Ringkasan uang toko — 30 hari terakhir." />
+      <PageHeader icon={Wallet} title="Keuangan" desc="Ringkasan uang toko — 30 hari terakhir." />
 
       {/* The two numbers a seller opens this page for (owner 2026-12-06): everything the buyers paid that
           reaches the seller (gross Hak Seller — goods, ongkir and COD fee on Mengantar orders), and what is
@@ -67,7 +67,7 @@ export default async function KeuanganPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Widget
+        <Widget icon={ArrowRightLeft}
           id="arah-omzet"
           title="Ke mana omzet pergi"
           note="Perkiraan, 30 hari · pesanan dibayar"
@@ -92,7 +92,7 @@ export default async function KeuanganPage() {
         {/* Money that flows the OTHER way — what the seller owes us. A different kind of money, so it is
             its own widget rather than being mixed into the earnings above. */}
         {f.billing && billingTone && (
-          <Widget
+          <Widget icon={Sparkles}
             id="langganan"
             title="Langganan TokoΦ"
             note={

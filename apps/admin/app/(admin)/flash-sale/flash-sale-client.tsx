@@ -94,7 +94,7 @@ export function FlashSaleClient({ sales }: { sales: FlashSaleRow[] }) {
 
   return (
     <div>
-      <PageHeader title="Flash Sale" desc="Turunkan harga produk pilihan untuk waktu terbatas — harga otomatis kembali normal setelah periode berakhir.">
+      <PageHeader icon={Zap} title="Flash Sale" desc="Turunkan harga produk pilihan untuk waktu terbatas — harga otomatis kembali normal setelah periode berakhir.">
         {sales.length > 0 && <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />}
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/flash-sale/baru" />}>

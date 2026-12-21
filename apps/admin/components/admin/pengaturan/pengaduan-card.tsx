@@ -9,6 +9,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { useCan } from "@/components/admin/permissions";
 import { getComplaintService, saveComplaintService } from "@/lib/actions/pengaduan";
+import { ShieldCheckIcon } from "lucide-react";
 
 export function PengaduanCard() {
   const canWrite = useCan("settings:write");
@@ -39,7 +40,7 @@ export function PengaduanCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Layanan pengaduan</CardTitle>
+        <CardTitle><ShieldCheckIcon aria-hidden />Layanan pengaduan</CardTitle>
         <CardDescription>
           Pembeli mengajukan retur atau komplain lewat WhatsApp toko Anda dari akun TokoΦ mereka. Di sini Anda menetapkan dalam berapa hari kerja komplain diselesaikan.
         </CardDescription>

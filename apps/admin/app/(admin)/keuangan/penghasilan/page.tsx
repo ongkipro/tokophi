@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, TrendingUp, CalendarDays, ChartPie } from "lucide-react";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Widget } from "@tokophi/ui/admin/widget";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
@@ -47,7 +47,7 @@ export default async function PenghasilanPage({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Penghasilan" desc="Omzet dan hasil bersih dari pesanan yang sudah dibayar." />
+      <PageHeader icon={TrendingUp} title="Penghasilan" desc="Omzet dan hasil bersih dari pesanan yang sudah dibayar." />
 
       <PeriodTabs span={span} preset={preset} today={today} />
       {mismatches.length > 0 && (
@@ -82,7 +82,7 @@ export default async function PenghasilanPage({
         Omzet sudah termasuk ongkir {IDR(shipping)} dan biaya COD yang dibayar pembeli. Potongan = ongkir kurir + biaya COD + biaya admin pembayaran.
       </p>
 
-      <Widget id="penghasilan-harian" title="Penghasilan harian" note="Omzet per hari dari pesanan yang sudah dibayar.">
+      <Widget icon={CalendarDays} id="penghasilan-harian" title="Penghasilan harian" note="Omzet per hari dari pesanan yang sudah dibayar.">
         {activeDays === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
             Belum ada penjualan pada periode ini.
@@ -107,7 +107,7 @@ export default async function PenghasilanPage({
       </Widget>
 
       {channels.length > 0 && (
-        <Widget id="sumber-penjualan" title="Sumber penjualan" note="Dari mana pesanan datang, dihitung per pesanan — bukan perkiraan.">
+        <Widget icon={ChartPie} id="sumber-penjualan" title="Sumber penjualan" note="Dari mana pesanan datang, dihitung per pesanan — bukan perkiraan.">
           <ChannelChart data={channels} />
         </Widget>
       )}

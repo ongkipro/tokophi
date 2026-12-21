@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Bell, Play, ShoppingBag, Volume2 } from "lucide-react";
+import { Bell, Play, ShoppingBag, Volume2, BellIcon } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Label } from "@tokophi/ui/label";
@@ -34,7 +34,7 @@ export function NotificationSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Notifikasi</CardTitle>
+        <CardTitle><BellIcon aria-hidden />Notifikasi</CardTitle>
         <CardDescription>
           Lonceng di kanan atas menampilkan pesanan masuk dan hal yang perlu ditindak, diperbarui kira-kira tiap 45 detik selama tab ini terbuka.
         </CardDescription>

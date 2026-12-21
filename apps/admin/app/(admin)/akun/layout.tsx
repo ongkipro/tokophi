@@ -1,12 +1,11 @@
+import { CircleUser } from "lucide-react";
+import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { AkunNav } from "./akun-nav";
 
 export default function AkunLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Akun</h1>
-        <p className="text-sm text-muted-foreground">Kelola profil, keamanan, dan langganan Anda.</p>
-      </div>
+      <PageHeader icon={CircleUser} title="Akun" desc="Kelola profil, keamanan, dan langganan Anda." />
       <AkunNav />
       {children}
     </div>

@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, PauseCircle, Settings2, ShieldAlert } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, PauseCircle, Settings2, ShieldAlert, Link2Icon, PlugIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Alert, AlertDescription } from "@tokophi/ui/alert";
@@ -75,7 +75,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Plugin</CardTitle>
+          <CardTitle><PlugIcon aria-hidden />Plugin</CardTitle>
           <CardDescription>Hanya Pemilik toko yang dapat mengaktifkan plugin dan menyambungkan akunnya.</CardDescription>
         </CardHeader>
       </Card>
@@ -97,7 +97,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Plugin</CardTitle>
+          <CardTitle><PlugIcon aria-hidden />Plugin</CardTitle>
           <CardDescription>Daftar plugin gagal dimuat. Muat ulang halaman ini.</CardDescription>
         </CardHeader>
       </Card>
@@ -232,7 +232,7 @@ export function PluginCard({ view = "list" }: { view?: string }) {
       {view === "kelola" && kelolaMeta?.enabled && (
         <Card>
           <CardHeader>
-            <CardTitle>Koneksi</CardTitle>
+            <CardTitle><Link2Icon aria-hidden />Koneksi</CardTitle>
             <CardDescription>
               Setiap pesanan COD dikirim ke Penjualan Kelola begitu dibuat; pesanan prabayar dikirim setelah lunas (paling
               lambat sekitar 15 menit). Status pesanan tetap diatur di TokoΦ.

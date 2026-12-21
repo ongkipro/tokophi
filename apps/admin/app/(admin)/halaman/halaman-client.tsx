@@ -139,7 +139,7 @@ export function HalamanClient({ pages }: { pages: CmsPage[] }) {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader icon={FileText}
         title="Halaman"
         desc="Kelola halaman statis toko seperti Tentang Kami, Kontak, dan Kebijakan."
       >

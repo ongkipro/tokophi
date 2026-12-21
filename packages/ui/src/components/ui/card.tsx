@@ -89,7 +89,10 @@ function CardTitle({
     <Heading
       data-slot="card-title"
       className={cn(
-        "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
+        // A glyph leading the title is one size and the brand colour on every card (UI-POLISH-1221:
+        // the same slot was muted on one screen, primary on the next, foreground at 20px on a third).
+        // A glyph that sets its own `text-*` keeps it — that colour is a state (warning, paused).
+        "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm has-[>svg]:flex has-[>svg]:items-center has-[>svg]:gap-2 [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-4 [&>svg:not([class*='text-'])]:text-primary",
         className
       )}
       {...props}

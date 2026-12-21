@@ -4,7 +4,7 @@ import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
 import { getAccountCustomers } from "@/lib/data/customers";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, UserCheck, UserCheckIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { num, timeAgo } from "@tokophi/lib/format";
 
@@ -22,7 +22,7 @@ export default async function AkunPembeliPage() {
   const saved = rows.reduce((s, r) => s + r.savedOrders, 0);
   return (
     <div>
-      <PageHeader
+      <PageHeader icon={UserCheck}
         title="Akun Pembeli"
         desc="Pelanggan yang menyimpan pesanan dari toko Anda ke Akun TokoΦ mereka, untuk memantau status dan resi sendiri."
       />
@@ -34,7 +34,7 @@ export default async function AkunPembeliPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Pelanggan dengan Akun TokoΦ</CardTitle>
+          <CardTitle className="text-base"><UserCheckIcon aria-hidden />Pelanggan dengan Akun TokoΦ</CardTitle>
           <CardDescription>
             Belanja tetap tidak pernah mewajibkan akun. Setelah checkout, pembeli boleh menyimpan pesanannya ke akun dan
             menyetujui toko Anda ditampilkan di sana. Toko hanya melihat pesanan miliknya sendiri — bukan email, perangkat,

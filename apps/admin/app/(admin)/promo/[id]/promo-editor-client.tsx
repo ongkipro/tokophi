@@ -4,7 +4,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Plus, X, Copy, Check, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowLeft, Plus, X, Copy, Check, ExternalLink, Sparkles, PanelsTopLeft, BadgeCheckIcon, FileTextIcon, PenLineIcon, TargetIcon, TimerIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -90,7 +90,7 @@ export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; 
         <Link href="/promo" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Landing Page
         </Link>
-        <PageHeader title={editor.name} desc="Atur halaman pesanan langsung (COD) untuk produk ini." />
+        <PageHeader icon={PanelsTopLeft} title={editor.name} desc="Atur halaman pesanan langsung (COD) untuk produk ini." />
       </div>
 
       {/* share link */}
@@ -150,7 +150,7 @@ export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; 
       {/* content overrides */}
       <Card>
         <CardHeader>
-          <CardTitle>Konten</CardTitle>
+          <CardTitle><FileTextIcon aria-hidden />Konten</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-1.5">
@@ -197,7 +197,7 @@ export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; 
       {/* Manfaat Utama */}
       <Card>
         <CardHeader>
-          <CardTitle>Manfaat Utama</CardTitle>
+          <CardTitle><BadgeCheckIcon aria-hidden />Manfaat Utama</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {cfg.benefits.map((b, i) => (
@@ -228,7 +228,7 @@ export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; 
       {/* Ideal Untuk (chips) */}
       <Card>
         <CardHeader>
-          <CardTitle>Ideal Untuk</CardTitle>
+          <CardTitle><TargetIcon aria-hidden />Ideal Untuk</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -273,7 +273,7 @@ export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; 
       {/* Copywriting (long-form, AI-generated) */}
       <Card>
         <CardHeader>
-          <CardTitle>Copywriting</CardTitle>
+          <CardTitle><PenLineIcon aria-hidden />Copywriting</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-1.5">
@@ -383,7 +383,7 @@ export function PromoEditorClient({ editor, aiEnabled }: { editor: PromoEditor; 
       {/* Urgensi */}
       <Card>
         <CardHeader>
-          <CardTitle>Urgensi</CardTitle>
+          <CardTitle><TimerIcon aria-hidden />Urgensi</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-1.5">

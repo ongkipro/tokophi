@@ -7,6 +7,7 @@ import {
   Plus, MoreHorizontal, Eye, PackageCheck, XCircle, Undo2,
   PackageOpen, ChevronDown, Trash2, FilePen, Send, PackageMinus, List,
   Rows3, Table2, type LucideIcon,
+  ClipboardList,
 } from "lucide-react";
 
 import Link from "next/link";
@@ -337,7 +338,7 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
 
   return (
     <div>
-      <PageHeader title="Pembelian" desc="Kelola pesanan pembelian stok ke pemasok.">
+      <PageHeader icon={ClipboardList} title="Pembelian" desc="Kelola pesanan pembelian stok ke pemasok.">
         <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />
         <CreateOrderDialog products={products} />
       </PageHeader>

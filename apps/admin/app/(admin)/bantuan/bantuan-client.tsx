@@ -15,7 +15,7 @@ import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@tokophi/ui/dialog";
 import { DateRangePicker, type PickedRange } from "@tokophi/ui/admin/date-range-picker";
 import { cn } from "@tokophi/ui/lib/utils";
-import { Plus, LifeBuoy, ChevronRight, BookOpen } from "lucide-react";
+import { Plus, LifeBuoy, ChevronRight, BookOpen, List, type LucideIcon } from "lucide-react";
 import { createTicket } from "@/lib/actions/support";
 import type { TicketRow } from "@/lib/data/support";
 import { useCan } from "@/components/admin/permissions";
@@ -26,11 +26,13 @@ import { TicketStatus, TICKET_UI } from "./ticket-status";
 import { PANDUAN_URL } from "@/components/admin/panduan-card";
 
 type Tab = "semua" | "open" | "answered" | "closed";
-const TABS: { key: Tab; label: string }[] = [
-  { key: "semua", label: "Semua" },
-  { key: "open", label: TICKET_UI.open.label },
-  { key: "answered", label: TICKET_UI.answered.label },
-  { key: "closed", label: TICKET_UI.closed.label },
+// Each tab carries its state's glyph (the same one its row cell shows); "Semua" is the List glyph,
+// as on Pesanan, Diskon and Pembelian.
+const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
+  { key: "semua", label: "Semua", icon: List },
+  { key: "open", label: TICKET_UI.open.label, icon: TICKET_UI.open.icon },
+  { key: "answered", label: TICKET_UI.answered.label, icon: TICKET_UI.answered.icon },
+  { key: "closed", label: TICKET_UI.closed.label, icon: TICKET_UI.closed.icon },
 ];
 
 export function BantuanClient({ tickets, today }: { tickets: TicketRow[]; today: string }) {
@@ -68,6 +70,7 @@ export function BantuanClient({ tickets, today }: { tickets: TicketRow[]; today:
               <TabsList className="w-max">
                 {TABS.map((t) => (
                   <TabsTrigger key={t.key} value={t.key} className="gap-1.5 px-2.5 max-md:min-h-11">
+                    <t.icon aria-hidden />
                     {t.label}
                     <span className="rounded-full bg-muted-foreground/15 px-1.5 py-px text-xs font-medium tabular-nums text-muted-foreground">{count(t.key)}</span>
                   </TabsTrigger>

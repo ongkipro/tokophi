@@ -21,6 +21,7 @@ import {
   Rows3,
   Table2,
   type LucideIcon,
+  TicketPercent,
 } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -271,7 +272,7 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
   );
   return (
     <div>
-      <PageHeader title="Diskon" desc="Kelola kode promo dan diskon otomatis.">
+      <PageHeader icon={TicketPercent} title="Diskon" desc="Kelola kode promo dan diskon otomatis.">
         <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />
         {canWrite && (
           <Button nativeButton={false} render={<Link href="/diskon/baru" />}>

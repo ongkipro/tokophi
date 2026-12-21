@@ -17,6 +17,7 @@ import {
   Loader2,
   Save,
   type LucideIcon,
+  SquareKanban,
 } from "lucide-react";
 import { BoardColumns } from "@tokophi/ui/admin/board-columns";
 import { BoardGroup } from "@tokophi/ui/admin/board-group";
@@ -121,7 +122,7 @@ export function PipelineClient({ leads: LEADS, templates }: { leads: Lead[]; tem
 
   return (
     <div>
-      <PageHeader
+      <PageHeader icon={SquareKanban}
         title="Pipeline"
         desc="Pantau prospek dari chat pertama sampai closing."
       >

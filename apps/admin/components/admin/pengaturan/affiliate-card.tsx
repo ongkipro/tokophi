@@ -10,6 +10,7 @@ import { Button } from "@tokophi/ui/button";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import { useCan } from "@/components/admin/permissions";
 import { getAffiliateProgramEnabled, setAffiliateProgramEnabled } from "@/lib/actions/affiliates";
+import { HandshakeIcon } from "lucide-react";
 
 export function AffiliateCard() {
   const canWrite = useCan("affiliates:write");
@@ -34,7 +35,7 @@ export function AffiliateCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Program affiliate</CardTitle>
+        <CardTitle><HandshakeIcon aria-hidden />Program affiliate</CardTitle>
         <CardDescription>
           Reseller dan kreator mempromosikan toko Anda dengan kode atau link. Komisi dicatat otomatis dari pesanan; Anda
           mentransfernya sendiri (di luar TokoΦ) lalu menandainya dibayar.

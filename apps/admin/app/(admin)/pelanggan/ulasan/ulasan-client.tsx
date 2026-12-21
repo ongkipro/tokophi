@@ -123,7 +123,7 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <PageHeader icon={Star}
         title="Ulasan"
         desc="Kelola ulasan produk dari pelanggan Anda."
       />

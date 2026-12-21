@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Loader2, Megaphone, CodeIcon, MegaphoneIcon } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
@@ -88,7 +88,7 @@ export function PlatformSettings({
     return (
       <div className="max-w-3xl">
         {back}
-        <PageHeader title={page.title} desc={page.desc} />
+        <PageHeader icon={Megaphone} title={page.title} desc={page.desc} />
         {/* The roles' names as Pengaturan → Pengguna shows them. `integrations:write` is held by the owner and
             the advertiser (rbac-policy.ts); the old tab said "hanya Pemilik", which sent an Advertiser looking
             for permission they already had. */}
@@ -196,7 +196,7 @@ function SettingsForm({ platform, cfg, health, adsServer }: { platform: Tracking
 
   return (
     <>
-      <PageHeader title={page.title} desc={page.desc}>
+      <PageHeader icon={Megaphone} title={page.title} desc={page.desc}>
         {live ? (
           <StatusCell tone="good">{serverLive ? "Pixel + server aktif" : "Aktif"}</StatusCell>
         ) : (
@@ -232,7 +232,7 @@ function SettingsForm({ platform, cfg, health, adsServer }: { platform: Tracking
         {isGoogle && (
           <Card id="google-ads" className="scroll-mt-20">
             <CardHeader>
-              <CardTitle className="text-base">Google Ads</CardTitle>
+              <CardTitle className="text-base"><MegaphoneIcon aria-hidden />Google Ads</CardTitle>
               <CardDescription>
                 Ambil dari Google Ads → Tujuan → Konversi → pilih konversi pembelian → Tag (gabungan ID konversi dan label).
               </CardDescription>
@@ -251,7 +251,7 @@ function SettingsForm({ platform, cfg, health, adsServer }: { platform: Tracking
         {isGoogle && (
           <Card id="google-tag-manager" className="scroll-mt-20">
             <CardHeader>
-              <CardTitle className="text-base">Google Tag Manager</CardTitle>
+              <CardTitle className="text-base"><CodeIcon aria-hidden />Google Tag Manager</CardTitle>
               <CardDescription>
                 Opsional, untuk tag lain seperti Hotjar atau Microsoft Clarity. Ambil dari Google Tag Manager → Workspace → ID container.
               </CardDescription>

@@ -296,7 +296,7 @@ export function ProdukClient({ products, archivedCount, nowTs }: { products: Pro
 
   return (
     <div>
-      <PageHeader title="Produk" desc="Kelola katalog, stok, dan status produk.">
+      <PageHeader icon={Package} title="Produk" desc="Kelola katalog, stok, dan status produk.">
         <ViewSwitch LinkComponent={Link} current={view} options={(Object.keys(VIEW_META) as ViewKey[]).map((key) => ({ key, ...VIEW_META[key], href: viewHref(key) }))} />
         {/* CSV import (2026-12-19): drafts only, one default variant per row. Rules in lib/product-import.ts. */}
         {canWrite && <ImportProductsDialog />}

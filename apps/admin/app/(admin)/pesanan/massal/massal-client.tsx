@@ -2,10 +2,10 @@
 import * as React from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Printer, PackageCheck, RefreshCw, Loader2, Info } from "lucide-react";
+import { Printer, PackageCheck, RefreshCw, Loader2, Info, Truck, Package, Boxes, CircleDashed, Clock3, CircleCheck } from "lucide-react";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
-import { Badge } from "@tokophi/ui/badge";
 import { Checkbox } from "@tokophi/ui/checkbox";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@tokophi/ui/table";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -182,7 +182,7 @@ export function MassalClient({ data, filters }: { data: BulkShippingResult; filt
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Pengiriman Massal" desc="Booking, ambil resi, dan cetak label thermal untuk banyak pesanan sekaligus." />
+      <PageHeader icon={Truck} title="Pengiriman Massal" desc="Booking, ambil resi, dan cetak label thermal untuk banyak pesanan sekaligus." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -343,13 +343,19 @@ function ServiceCell({ r }: { r: BulkOrderRow }) {
     </div>
   );
 }
+// Glyph + word on the shared status vocabulary (UI-POLISH-1221). These were outline badges: a
+// bordered box in three columns of every row, with "Menunggu resi" told apart by colour alone.
 const IsiCell = ({ r }: { r: BulkOrderRow }) =>
-  r.isBundle ? <Badge variant="secondary">Bundling · {r.itemCount}</Badge> : <Badge variant="outline" className="text-muted-foreground">Bijian</Badge>;
+  r.isBundle
+    ? <StatusCell tone="info" weight="soft" icon={Boxes}>Bundling · {r.itemCount}</StatusCell>
+    : <StatusCell tone="neutral" weight="soft" icon={Package}>Bijian</StatusCell>;
 
 function ResiCell({ r }: { r: BulkOrderRow }) {
-  if (r.awb) return <Badge className="bg-success/10 font-mono text-success">{r.awb}</Badge>;
-  if (r.kaOrderId) return <Badge className="bg-warning/10 text-warning">Menunggu resi</Badge>;
-  return <Badge variant="outline" className="text-muted-foreground">Belum dibooking</Badge>;
+  if (r.awb) return <StatusCell tone="good" weight="soft" icon={CircleCheck} className="font-mono">{r.awb}</StatusCell>;
+  if (r.kaOrderId) return <StatusCell tone="warn" weight="soft" icon={Clock3}>Menunggu resi</StatusCell>;
+  return <StatusCell tone="neutral" weight="soft" icon={CircleDashed}>Belum dibooking</StatusCell>;
 }
 const CetakCell = ({ r }: { r: BulkOrderRow }) =>
-  r.printedAt ? <Badge variant="secondary">Sudah</Badge> : <Badge variant="outline" className="text-muted-foreground">Belum</Badge>;
+  r.printedAt
+    ? <StatusCell tone="good" weight="soft" icon={Printer}>Sudah</StatusCell>
+    : <StatusCell tone="neutral" weight="soft" icon={CircleDashed}>Belum</StatusCell>;

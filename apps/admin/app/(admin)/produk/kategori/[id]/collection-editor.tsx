@@ -20,6 +20,11 @@ import {
   Search,
   Hand,
   Zap,
+  EyeIcon,
+  ImageIcon,
+  PackageIcon,
+  SearchIcon,
+  TagsIcon,
 } from "lucide-react";
 
 import { type CollectionDetail, type Product } from "@/lib/types/domain";
@@ -389,7 +394,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
           {/* Jenis kategori */}
           <Card>
             <CardHeader>
-              <CardTitle>Jenis kategori</CardTitle>
+              <CardTitle><TagsIcon aria-hidden />Jenis kategori</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <button
@@ -569,7 +574,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
           {/* Produk */}
           <Card>
             <CardHeader>
-              <CardTitle>Produk</CardTitle>
+              <CardTitle><PackageIcon aria-hidden />Produk</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               {type === "manual" ? (
@@ -677,7 +682,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
           {/* SEO */}
           <Card>
             <CardHeader>
-              <CardTitle>Pratinjau mesin pencari</CardTitle>
+              <CardTitle><SearchIcon aria-hidden />Pratinjau mesin pencari</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="max-w-2xl rounded-lg border bg-muted/30 p-3">
@@ -748,7 +753,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
           {/* Publikasikan */}
           <Card>
             <CardHeader>
-              <CardTitle>Publikasikan</CardTitle>
+              <CardTitle><EyeIcon aria-hidden />Publikasikan</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
@@ -772,7 +777,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
           {/* Gambar kategori */}
           <Card>
             <CardHeader>
-              <CardTitle>Gambar kategori</CardTitle>
+              <CardTitle><ImageIcon aria-hidden />Gambar kategori</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               {imageUrl ? (

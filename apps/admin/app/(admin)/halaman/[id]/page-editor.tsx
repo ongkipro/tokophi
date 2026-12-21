@@ -10,7 +10,7 @@ import { createPage, updatePage, deletePage, type PageInput } from "@/lib/action
 import { useCan } from "@/components/admin/permissions";
 import { useStoreHost } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
-import { ArrowLeft, Globe, Trash2 } from "lucide-react";
+import { ArrowLeft, Globe, Trash2, EyeIcon, SearchIcon } from "lucide-react";
 
 import {
   Card,
@@ -229,7 +229,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
           {/* SEO */}
           <Card>
             <CardHeader>
-              <CardTitle>Pratinjau mesin pencari</CardTitle>
+              <CardTitle><SearchIcon aria-hidden />Pratinjau mesin pencari</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {/* Google-style preview */}
@@ -311,7 +311,7 @@ export function PageEditor({ page }: { page?: CmsPage }) {
           {/* Visibilitas */}
           <Card>
             <CardHeader>
-              <CardTitle>Visibilitas</CardTitle>
+              <CardTitle><EyeIcon aria-hidden />Visibilitas</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <div className="inline-flex rounded-md border border-input p-0.5">
