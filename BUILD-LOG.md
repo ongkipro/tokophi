@@ -7704,3 +7704,16 @@ Verification:
 - **Deploy #645 (MCP-4)** finished 12:03 UTC.
   - Probe exit 0, all endpoints dormant (404), disk 62%.
   - `docker builder prune` was refused: the `ops` user has no Docker socket. Nothing was removed.
+
+## 2026-12-21 13:30 UTC — Main Session — SELLER-MCP MCP-5b (catalogue + customer read tools)
+- **Files**
+  - New: `apps/admin/lib/mcp/tools/{catalog,customers}.ts`, `tools-catalog-customers.test.ts` (DB).
+  - Changed: `server.ts` (`MCP_TOOLS`), `mcp-guards.test.ts` (SCREAMING_CASE constants from `lib/data` allowed: they read nothing).
+  - Docs: `specs/docs/TASKS.md`, `specs/docs/CODE_MAP.md`.
+- **What**
+  - `tokophi_list_products` and `tokophi_get_product` (`catalog:read`): no cost/HPP; stock filters use the dashboard's `LOW_STOCK`; the catalog number is resolved in the TOKEN's store, and store B's product with the same number is never returned.
+  - `tokophi_list_customers` and `tokophi_get_customer` (`customers:read`): the name goes out as `untrusted` (bidi stripped); phone and email masked; no address, notes or tags; another store's customer id → `found:false`.
+  - Filters run in memory over the same lists the screens use, marked `// lazy:` with the upgrade path.
+- **Proof**
+  - Mutations, 6 of 6 red: cost leaks, stock filter ignored, raw name, raw phone plus notes, missing note, a tool with no DB suite.
+  - `test:db` 370 files / 3,268 tests; tsc 0; lint 0 errors.

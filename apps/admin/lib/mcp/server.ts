@@ -6,12 +6,14 @@ import { McpScopeError, mcpGate } from "./gate";
 import type { McpPrincipal } from "./principal-rule";
 import { MAX_RESULT_BYTES } from "./redact";
 import type { McpTool } from "./tool";
+import { CATALOG_TOOLS } from "./tools/catalog";
+import { CUSTOMER_TOOLS } from "./tools/customers";
 import { ORDER_TOOLS } from "./tools/orders";
 
 export type { McpTool } from "./tool";
 
 /** Every tool the endpoint offers (plan §5.1). Each is pinned by `tool-contract.test.ts`. */
-export const MCP_TOOLS: readonly McpTool[] = [...ORDER_TOOLS];
+export const MCP_TOOLS: readonly McpTool[] = [...ORDER_TOOLS, ...CATALOG_TOOLS, ...CUSTOMER_TOOLS];
 
 /** May this connection call the tool? Role AND grant scope — the same two checks `mcpGate` repeats at call time. */
 export function toolVisible(principal: McpPrincipal, tool: McpTool): boolean {
