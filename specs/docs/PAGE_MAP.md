@@ -132,7 +132,7 @@
 | `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | `print-button.tsx` | `billing` | `billing` | `session` | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/layout.tsx` | — | — | — | — | — |  | — |
 | `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
-| `/oauth/authorize` | Seller MCP consent screen: a signed-in Owner/Admin picks the store and the read scopes an AI assistant gets; refuses impersonation; 404 while MCP_ISSUER is unset. | page | `apps/admin/app/oauth/authorize/page.tsx` | — | — | `mcp-consent` | `session` | — | ✓ | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
+| `/oauth/authorize` | Seller MCP consent screen: a signed-in Owner/Admin picks the store and the read scopes an AI assistant gets; refuses impersonation; 404 while MCP_ISSUER is unset. | page | `apps/admin/app/oauth/authorize/page.tsx` | — | — | `mcp-consent` | `session` `rate-limit` | — | ✓ | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 
 ### API routes
 

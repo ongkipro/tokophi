@@ -2102,7 +2102,8 @@
             "mcp-consent"
           ],
           "gate": [
-            "session"
+            "session",
+            "rate-limit"
           ],
           "clientGates": [],
           "dynamic": true,

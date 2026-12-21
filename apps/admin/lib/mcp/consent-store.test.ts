@@ -159,6 +159,51 @@ suite("approveAuthorization", () => {
   });
 });
 
+suite("findClient — CIMD (MCP-3c)", () => {
+  const ok = (id: string, name: string, uris = [REDIRECT]) => async () => ({ ok: true as const, client: { clientId: id, name, redirectUris: uris } });
+  const cimdId = () => `https://client-${randomUUID()}.example/oauth/metadata.json`;
+  const cleanup = async (id: string) => {
+    const [row] = await client<{ id: string }[]>`select id from mcp_clients where client_id = ${id}`;
+    if (row) created.clients.push(row.id);
+  };
+
+  it("fetches, stores as kind cimd, and refreshes name + redirects on the next consent", async () => {
+    const id = cimdId();
+    expect(await consent.findClient(id, { fetchCimd: true, resolve: ok(id, "Satu") })).toEqual({ clientId: id, name: "Satu", redirectUris: [REDIRECT] });
+    await cleanup(id);
+    const again = await consent.findClient(id, { fetchCimd: true, resolve: ok(id, "Dua", ["https://client.example/new"]) });
+    expect(again).toEqual({ clientId: id, name: "Dua", redirectUris: ["https://client.example/new"] });
+    const rows = await client<{ kind: string }[]>`select kind from mcp_clients where client_id = ${id}`;
+    expect(rows).toEqual([{ kind: "cimd" }]);
+    // Without fetchCimd (the approve action, the token endpoint) the stored row is read, nothing is fetched.
+    const never = vi.fn();
+    expect(await consent.findClient(id, { resolve: never })).toMatchObject({ name: "Dua" });
+    expect(never).not.toHaveBeenCalled();
+  });
+
+  it("a failed fetch refuses — it never falls back to the stored row", async () => {
+    const id = cimdId();
+    await consent.findClient(id, { fetchCimd: true, resolve: ok(id, "Lama") });
+    await cleanup(id);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await consent.findClient(id, { fetchCimd: true, resolve: async () => ({ ok: false, reason: "status 500" }) })).toBeNull();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("never overwrites a registered (dcr) client that happens to share the id", async () => {
+    const id = cimdId();
+    const [c] = await client<{ id: string }[]>`
+      insert into mcp_clients (client_id, kind, name, redirect_uris) values (${id}, 'dcr', 'Terdaftar', ${[REDIRECT]}) returning id`;
+    created.clients.push(c.id);
+    expect(await consent.findClient(id, { fetchCimd: true, resolve: ok(id, "Penyusup", ["https://evil.example/cb"]) })).toBeNull();
+    const [row] = await client<{ name: string; kind: string }[]>`select name, kind from mcp_clients where id = ${c.id}`;
+    expect(row).toEqual({ name: "Terdaftar", kind: "dcr" });
+  });
+});
+
 suite("revokeToken (RFC 7009)", () => {
   async function connected() {
     const w = await world();
