@@ -16,7 +16,7 @@ const PERIOD = z.union([z.literal(7), z.literal(30), z.literal(90)]);
 
 /** Percent change, or null when there is nothing to compare against (`Kpi.delta` rule). */
 export function deltaPct(now: number, prev: number): number | null {
-  return prev === 0 ? null : Math.round(((now - prev) / prev) * 1000) / 10;
+  return prev === 0 ? null : Math.round(((now - prev) / prev) * 1000) / 10 || 0; // `|| 0`: never -0
 }
 
 const salesInput = z.object({ days: PERIOD.optional().describe("7, 30 or 90 WIB days ending today; default 30") }).strict();
@@ -33,9 +33,11 @@ export const salesReport: McpTool = {
   inputSchema: salesInput,
   async run(args, tx) {
     const days = (args as z.infer<typeof salesInput>).days ?? 30;
-    const series = await dailyStatsRows(tx); // dense, ends today
+    // Dense, ends today, 2 × days + 1 rows: the current window AND a complete previous one of the same length.
+    const series = await dailyStatsRows(tx, days * 2);
     const cur = series.slice(-days);
     const prev = series.slice(-days * 2, -days);
+    if (cur.length !== days || prev.length !== days) throw new Error(`sales series too short: ${series.length} rows`);
     const sum = (rows: typeof series, k: "sales" | "orders" | "uncollected" | "visitors") =>
       rows.reduce((n, r) => n + r[k], 0);
     const sales = sum(cur, "sales");

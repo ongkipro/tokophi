@@ -77,6 +77,19 @@ async function world() {
     (${sA}, ${"RA1-" + n}, 'selesai', 'dibayar', 100000, 100000, now()),
     (${sA}, ${"RA2-" + n}, 'selesai', 'dibayar', 50000, 50000, now()),
     (${sB}, ${"RB1-" + n}, 'selesai', 'dibayar', 9000000, 9000000, now())`;
+  return { sA, sB, n, ...(await tickets(sA, sB)) };
+}
+
+/** Store A plus history: 95 days ago (inside the previous 90-day window) and an UNPAID order today. */
+async function worldWithHistory() {
+  const w = await world();
+  await client`insert into orders (store_id, number, status, financial_status, subtotal_idr, total_idr, placed_at) values
+    (${w.sA}, ${"RH1-" + w.n}, 'selesai', 'dibayar', 40000, 40000, now() - interval '95 days'),
+    (${w.sA}, ${"RU1-" + w.n}, 'baru', 'pending', 30000, 30000, now())`;
+  return w;
+}
+
+async function tickets(sA: string, sB: string) {
   const [tA] = await client<{ id: string }[]>`
     insert into support_tickets (store_id, subject, status, category) values (${sA}, ${"Ongkir\u202E salah"}, 'answered', 'pengiriman') returning id`;
   const [tB] = await client<{ id: string }[]>`
@@ -85,7 +98,7 @@ async function world() {
     (${tA.id}, ${sA}, 'merchant', 'Ongkir ke Bandung kemahalan', false, now() - interval '2 minutes'),
     (${tA.id}, ${sA}, 'platform', 'CATATAN INTERNAL: seller ini sering komplain', true, now() - interval '1 minute'),
     (${tA.id}, ${sA}, 'platform', ${"Sudah kami cek\u200B, tarif benar"}, false, now())`;
-  return { sA, sB, tA: tA.id, tB: tB.id };
+  return { tA: tA.id, tB: tB.id };
 }
 
 const principal = (storeId: string, scopes: string[]): McpPrincipal => ({
@@ -125,6 +138,7 @@ describe("deltaPct", () => {
     expect(deltaPct(0, 100)).toBe(-100);
     expect(deltaPct(150, 100)).toBe(50);
     expect(deltaPct(1, 3)).toBe(-66.7);
+    expect(Object.is(deltaPct(99999, 100000), 0)).toBe(true); // never -0
   });
 });
 
@@ -137,6 +151,38 @@ suite("tokophi_sales_report", () => {
     expect(r).toMatchObject({ days: 7, sales_idr: expected, orders: 2, sales_change_pct: null, orders_change_pct: null });
     expect((r.daily as unknown[]).length).toBe(7);
     expect(r.sales_idr).toBeLessThan(9000000);
+  });
+});
+
+suite("tokophi_sales_report — 90 days against a complete previous 90", () => {
+  it("the previous window reaches 180 days back; unpaid sales count as uncollected, not in finance", async () => {
+    const w = await worldWithHistory();
+    const p = principal(w.sA, ["finance:read"]);
+    const r = await call(reports.salesReport, p, { days: 90 });
+    expect((r.daily as unknown[]).length).toBe(90);
+    expect(r.previous).toMatchObject({ orders: 1 });
+    expect((r.previous as { sales_idr: number }).sales_idr).toBeGreaterThan(0);
+    expect(r.sales_change_pct).not.toBeNull();
+    expect(r.orders).toBe(3); // two paid + one unpaid, all today
+    expect(r.uncollected_idr).toBeGreaterThan(0);
+    const f = await call(reports.financeSummary, p, { days: 90 });
+    expect(f.orders).toBe(2); // collected only
+    expect(f.previous_revenue_idr).toBeGreaterThan(0);
+    expect(r.sales_idr).toBe((f.revenue_idr as number) + (r.uncollected_idr as number));
+  });
+});
+
+describe("inputs are strict and bounded", () => {
+  it("refuses unknown keys, out-of-range windows and limits, and non-uuid ids", async () => {
+    const r = await import("./tools/reports");
+    const s = await import("./tools/support");
+    for (const bad of [{ days: 14 }, { days: 7, store: "x" }]) {
+      expect(r.salesReport.inputSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(r.financeSummary.inputSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+    for (const bad of [{ limit: 0 }, { limit: 26 }, { limit: 1.5 }, { status: "spam" }, { x: 1 }])
+      expect(s.listSupportTickets.inputSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    expect(s.getSupportTicket.inputSchema.safeParse({ id: "1" }).success).toBe(false);
   });
 });
 
@@ -178,6 +224,18 @@ suite("tokophi_get_support_ticket", () => {
       ["platform", "Sudah kami cek, tarif benar"],
     ]);
     expect(JSON.stringify(r)).not.toMatch(/INTERNAL|komplain/);
+    expect(r).toMatchObject({ total_messages: 2, truncated: false });
     expect(await call(support.getSupportTicket, p, { id: w.tB })).toEqual({ found: false, id: w.tB });
+  });
+
+  it("a thread longer than 30 says so: total_messages + truncated, keeping the latest 30", async () => {
+    const w = await world();
+    await client`insert into support_messages (ticket_id, store_id, sender, body, created_at)
+      select ${w.tA}, ${w.sA}, 'merchant', 'pesan ' || g, now() + g * interval '1 second' from generate_series(1, 31) g`;
+    const r = await call(support.getSupportTicket, principal(w.sA, ["support:read"]), { id: w.tA });
+    expect(r).toMatchObject({ total_messages: 33, truncated: true });
+    const msgs = r.messages as { body: { untrusted: { text: string } } }[];
+    expect(msgs).toHaveLength(30);
+    expect(msgs.at(-1)!.body.untrusted.text).toBe("pesan 31");
   });
 });

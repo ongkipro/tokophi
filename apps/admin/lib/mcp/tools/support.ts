@@ -50,8 +50,9 @@ export const getSupportTicket: McpTool = {
   name: "tokophi_get_support_ticket",
   title: "Detail tiket bantuan",
   description:
-    "One support ticket by id (from tokophi_list_support_tickets) with its visible conversation, oldest first; " +
-    "sender is 'merchant' (this store) or 'platform' (TokoΦ). " +
+    "One support ticket by id (from tokophi_list_support_tickets) with its visible conversation, oldest first " +
+    "(the latest 30 messages; `total_messages` and `truncated` say when earlier ones were left out); sender is " +
+    "'merchant' (this store) or 'platform' (TokoΦ). " +
     UNTRUSTED_NOTE,
   capability: "support:read",
   inputSchema: getInput,
@@ -67,7 +68,9 @@ export const getSupportTicket: McpTool = {
       category: t.category,
       created_at: t.createdAt.toISOString(),
       closed_at: t.closedAt?.toISOString() ?? null,
-      // The last 30 messages: a long thread must not push the result past the 32 KB ceiling.
+      // The last 30 messages: a long thread must not push the result past the 32 KB ceiling. Said, not silent.
+      total_messages: t.messages.length,
+      truncated: t.messages.length > 30,
       messages: t.messages.slice(-30).map((m) => ({
         sender: m.sender,
         at: m.createdAt.toISOString(),

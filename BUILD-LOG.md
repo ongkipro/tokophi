@@ -7748,3 +7748,12 @@ Verification:
   - The sales and finance figures equal the owner's own read of `order_seller_entitlements` for store A, and store B's Rp9 juta order never appears.
   - Mutations, 6 of 6 red: delta 0 instead of null, window off by one, internal note visible, body not cleaned, status filter inverted (red after a test was added — it first survived).
   - `test:db` 371 files / 3,286 tests; tsc 0; lint 0 errors.
+- **Review round 1 (`ai-ask review claude`): CHANGES REQUIRED, all fixed.**
+  - Contract: the 90-day report sliced its previous period out of a 120-row series, so it compared 90 days against 30 → `dailyStatsRows(db, spanDays = SERIES_DAYS)`. The new argument defaults to the old value; the tool asks for 2 × days and throws if either window is short. `getDailyStats` now wraps it explicitly (`withCurrentTenant` passes `storeId` second, so a bare pass would read it as the span; tsc refuses that).
+  - Code standards:
+    - `get_support_ticket` reports `total_messages` + `truncated` instead of dropping older messages silently;
+    - `deltaPct` never returns -0;
+    - strict/bounded input tests;
+    - a 90-day test with history 95 days ago, and an unpaid order showing `sales = finance revenue + uncollected`.
+  - Mutations red: series not widened, -0, truncated hard-coded.
+  - `test:db` 371 files / 3,289 tests; tsc 0; lint 0 errors.
