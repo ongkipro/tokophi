@@ -7757,3 +7757,11 @@ Verification:
     - a 90-day test with history 95 days ago, and an unpaid order showing `sales = finance revenue + uncollected`.
   - Mutations red: series not widened, -0, truncated hard-coded.
   - `test:db` 371 files / 3,289 tests; tsc 0; lint 0 errors.
+
+## 2026-12-22 — Main Session — SELLER-MCP checkpoint (deploy 5a, disk blocker)
+- PR #646 (MCP-5a) merged as `68a5a8d2`; Coolify deployment `masbqfh0cceghwzdzzbfoh6e` finished at 14:49 UTC.
+- Production checks: `POST /mcp`, `/.well-known/oauth-protected-resource` and `POST /oauth/token` → 404; `/oauth/authorize` → 307; `/login` → 200.
+- `ops/tokophi-probe.sh` exit 1, disk only: 67% used, 29 GB free.
+- The owner's `docker builder prune -af` reclaimed 0 B, so build cache is not what fills the disk.
+- Merging #647 (MCP-5b) is held until root cleanup brings the disk under 65%. SSH from the workstation currently times out after its IP changed.
+- MCP-5c stays on its branch until #647 merges; review fixes are in `6418f60e`.

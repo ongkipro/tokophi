@@ -2,11 +2,12 @@
 
 > **2026-12-21 — Production = `f6c8d171`** (PR #638). Probe exit 0 after each of today's three deploys (#635, #636, #638). Before #638 the disk had reached 68 % from build cache (probe FAIL threshold 65 %); `sudo docker builder prune -f --max-used-space 8GB` + `apt-get clean` with the deploy queue empty freed 32.1 GB → 35 % (volumes untouched), 40 % after the #638 build. **SELLER-MCP:** plan + ADR 0024 Accepted (PR #637, docs); MCP-1 seam on `feat/seller-mcp-seam`.
 >
-> **NEXT VERIFIED ACTION (SELLER-MCP, 2026-12-21 13:45 UTC):**
-> 1. Confirm the owner has pruned the build cache: `ssh tokophi-new-ops 'df -h /'` must be well under 65%.
-> 2. `gh pr merge 646 --merge`, then wait for the Coolify deploy.
-> 3. Run `TOKOPHI_SSH_TARGET=tokophi-new-ops ops/tokophi-probe.sh` (exit 0) and confirm `curl -X POST https://app.tokophi.com/mcp` returns 404.
-> 4. Open the PR for `feat/seller-mcp-read-tools-b` (MCP-5b; review round 1 fixed in `134ee1a6`).
+> **NEXT VERIFIED ACTION (SELLER-MCP, 2026-12-22):**
+> **Blocked on the VPS disk.** After the MCP-5a deploy (#646, finished 2026-12-21 14:49 UTC) the probe FAILs on disk: 67% used, 29 GB free (limit 65%). Everything else passed, and the MCP endpoints are still dormant (`POST /mcp` 404, `/oauth/authorize` 307). `docker builder prune -af` reclaimed 0 B, because old images fill the disk, not build cache. SSH from the owner workstation now times out (its dynamic IP changed; the firewall allowlist needs the new address).
+> 1. Restore SSH. Have root run `/usr/local/bin/tokophi-docker-cleanup.sh`. Confirm `df -h /` is under 65%. Do not deploy before that.
+> 2. `gh pr merge 647 --merge` (MCP-5b, CI green), wait for the Coolify deploy, then probe (exit 0) and confirm `POST /mcp` is 404.
+> 3. Rebase `feat/seller-mcp-read-tools-c` onto main and open the MCP-5c PR (review round 1 fixed in `6418f60e`).
+> 4. Then MCP-6 (Pengaturan → Asisten AI).
 >
 > **2026-12-21 12:03 UTC — SELLER-MCP MCP-4 DEPLOYED, DORMANT.**
 > - **PR #645** (`3f5400e3`, Coolify `w4h6mvstiizsnta1tnhi82bj`): the `/mcp` endpoint, `resolveMcpPrincipal`, `mcpGate`.
