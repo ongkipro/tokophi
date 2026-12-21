@@ -2815,6 +2815,96 @@ export const supportMessages = pgTable("support_messages", {
   index("support_messages_author_user_idx").on(t.authorUserId),
 ]);
 
+// ---------- Seller MCP (0144, ADR 0024) ----------
+// OAuth 2.1 for the Seller MCP endpoint. Tokens are opaque; only sha256 is stored. CHECK constraints
+// (kind, S256, revoked_reason, cardinality) live in the migration only, like every other check here.
+// mcp_clients / mcp_auth_codes / mcp_tokens: RLS on with NO policy (owner pool only).
+// mcp_grants: store-scoped, `tenant_isolation`.
+export const mcpClients = pgTable("mcp_clients", {
+  id: pk(),
+  /** CIMD metadata URL (kind `cimd`) or a random id from dynamic registration (kind `dcr`). */
+  clientId: text().notNull().unique(),
+  kind: text().notNull(), // cimd | dcr
+  name: text().notNull(),
+  /** Exact-match list; 1–20 entries. */
+  redirectUris: text().array().notNull(),
+  createdAt: createdAt(),
+  lastUsedAt: ts(),
+});
+export const mcpGrants = pgTable(
+  "mcp_grants",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientId: uuid()
+      .notNull()
+      .references(() => mcpClients.id, { onDelete: "cascade" }),
+    /** OAuth scopes = capability names (`orders:read`, …). Narrows the role, never widens it. */
+    scopes: text().array().notNull(),
+    /** RFC 8707 audience (the MCP endpoint URL), checked on every call. */
+    resource: text().notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: ts(),
+    revokedAt: ts(),
+    revokedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    /** seller | platform | refresh_reuse | password_changed | member_removed | second_factor — set with revokedAt. */
+    revokedReason: text(),
+  },
+  (t) => [
+    uniqueIndex("mcp_grants_one_live_per_client")
+      .on(t.storeId, t.userId, t.clientId)
+      .where(sql`${t.revokedAt} is null`),
+    index("mcp_grants_store_idx").on(t.storeId),
+    index("mcp_grants_user_idx").on(t.userId),
+    index("mcp_grants_client_idx").on(t.clientId),
+    index("mcp_grants_revoked_by_idx").on(t.revokedBy),
+  ],
+);
+export const mcpAuthCodes = pgTable(
+  "mcp_auth_codes",
+  {
+    id: pk(),
+    /** sha256 hex of the authorization code; the code itself is never stored. */
+    codeHash: text().notNull().unique(),
+    grantId: uuid()
+      .notNull()
+      .references(() => mcpGrants.id, { onDelete: "cascade" }),
+    codeChallenge: text().notNull(),
+    codeChallengeMethod: text().notNull().default("S256"),
+    redirectUri: text().notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: ts(),
+  },
+  (t) => [index("mcp_auth_codes_grant_idx").on(t.grantId)],
+);
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    id: pk(),
+    /** sha256 hex of the opaque bearer token; the token itself is never stored. */
+    tokenHash: text().notNull().unique(),
+    grantId: uuid()
+      .notNull()
+      .references(() => mcpGrants.id, { onDelete: "cascade" }),
+    kind: text().notNull(), // access | refresh
+    createdAt: createdAt(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    revokedAt: ts(),
+    /** The refresh token that replaced this one; presenting a replaced token revokes the grant. */
+    replacedBy: uuid().references((): AnyPgColumn => mcpTokens.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index("mcp_tokens_grant_idx").on(t.grantId),
+    index("mcp_tokens_replaced_by_idx").on(t.replacedBy),
+  ],
+);
+
 // ---------- shopper ⇄ merchant chat, "Obrolan" (migration 0043 — specs/docs/CHAT_SPEC.md) ----------
 //
 // A SECOND message axis, deliberately NOT support_tickets widened (DECISION 1): the other party
@@ -2955,3 +3045,7 @@ export type NewConversation = typeof conversations.$inferInsert;
 export type ConversationMessage = typeof conversationMessages.$inferSelect;
 export type NewConversationMessage = typeof conversationMessages.$inferInsert;
 export type RateLimitCounter = typeof rateLimitCounters.$inferSelect;
+export type McpClient = typeof mcpClients.$inferSelect;
+export type McpGrant = typeof mcpGrants.$inferSelect;
+export type McpAuthCode = typeof mcpAuthCodes.$inferSelect;
+export type McpToken = typeof mcpTokens.$inferSelect;

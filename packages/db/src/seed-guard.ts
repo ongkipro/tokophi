@@ -89,6 +89,9 @@ export const IRREPLACEABLE: Loss[] = [
   },
   { table: "affiliates", what: "affiliate programme members — their codes, bank details and the merchant's approvals" },
   { table: "affiliate_accounts", what: "affiliate sign-ins (affiliate.tokophi.com) — the affiliate must sign up again and be re-invited to every store" },
+  // 0144 / ADR 0024: Seller MCP. Clients, codes and tokens are not listed — a client re-registers and a token is
+  // re-issued by the next sign-in; the grant is the seller's own consent and cannot be re-derived.
+  { table: "mcp_grants", what: "AI assistant connections (Seller MCP) — every seller must reconnect their assistant and tick its scopes again" },
 ];
 
 /** One `Loss` that this database actually holds rows for. */

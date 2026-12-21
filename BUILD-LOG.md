@@ -7477,3 +7477,17 @@ Verification:
 - **Files:** `packages/ui/src/components/{admin/page-header,admin/widget,ui/card}.tsx`; 70 files under `apps/admin/app/(admin)/**` and `apps/admin/components/admin/**` (git status).
 - **Verification:** before/after screenshots at 1440 + 390 for every route (scratchpad `uip/`); overflow ≤ 0 everywhere; console errors on changed routes are only `/uploads` image 404s (the DB clone has no media volume), 0 other errors/pageerrors; `tsc` admin, super-admin, ui 0 errors; `npm run lint -w @tokophi/admin` 0 errors (14 pre-existing warnings); `npm run test:db` on fresh `uip1` **351 files / 3,066 tests passed**; `npm run build:admin` ok.
 - **Not done (needs data/behaviour, or out of scope):** `/pelanggan/akun` and `/obrolan` 404 by design (dormant / CHAT off); Flash Sale shows the "Halaman Promo" card above its own page title (layout order change, left for owner); analytics local empty states left text-only (store has data, not visible); KPI tiles keep no icon (contract).
+
+### [2026-12-21 07:58 UTC] — MCP-2 Seller MCP schema (migration 0144) · Main Session
+
+- **Scope:** SELLER-MCP step MCP-2 (plan §4.1, ADR 0024). Migration `0144_seller_mcp`, hand-written and idempotent.
+  - `mcp_grants`: store-scoped, `tenant_isolation`. One live grant per (store, user, client) via the partial unique index `mcp_grants_one_live_per_client`. `revoked_at` and `revoked_reason` are always set together. The role is not stored on the grant.
+  - `mcp_clients`, `mcp_auth_codes` (PKCE S256 only) and `mcp_tokens` (access/refresh, sha256 only, `replaced_by` chain): RLS enabled with no policy, so `tokophi_app` sees 0 rows. Codes and tokens cascade with their grant.
+- **Files:** `packages/db/drizzle/0144_seller_mcp.sql`, `drizzle/meta/_journal.json`, `src/schema.ts`, `src/mcp-rls.test.ts`, `src/schema-indexes.test.ts`, `src/seed-guard.ts`; docs AGENTS.md, SCHEMA.md, CODE_MAP.md, STATUS.md, TASKS.md, plan.
+- **Verification:**
+  - Migration applied to a throwaway clone of the local DB (`mcp_mig`), then re-run raw: exit 0, every statement skipped as existing.
+  - `verify-rls` ✅ (store-scoped tables 64, RLS on 63; `platform_activity` excluded). `verify-migrations` ✅ (145).
+  - `mcp-rls.test.ts`: 7 tests green.
+  - Proven red: a permissive policy on `mcp_tokens` plus RLS disabled on `mcp_grants` → 4 isolation tests red; dropping the partial unique index and two CHECKs → 2 invariant tests red. The mutated DBs were dropped.
+  - `npm run test:db` 354 files / 3,078 tests; `tsc` db + admin 0.
+- **Not applied to `tokophi` (local) or production.** It reaches production with the deploy after merge.

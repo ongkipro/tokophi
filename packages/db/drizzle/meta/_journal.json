@@ -1009,6 +1009,13 @@
       "when": 1787863876000,
       "tag": "0143_order_line_unit_cost",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1787950276000,
+      "tag": "0144_seller_mcp",
+      "breakpoints": true
     }
   ]
 }
