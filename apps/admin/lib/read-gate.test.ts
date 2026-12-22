@@ -43,7 +43,7 @@ describe("role gate on buyer and money pages", () => {
   });
   it("the printable commission invoice refuses the role before it reads", () => {
     const src = textWithoutComments(readFileSync(join(ROOT, "../invoice-komisi/[id]/page.tsx"), "utf8"));
-    const refusal = src.search(/if\s*\(\s*!\s*\(\s*await\s+mayRead\s*\(\s*"finance:read"\s*\)\s*\)\s*return\b/);
+    const refusal = src.search(/if\s*\(\s*!\s*\(\s*await\s+mayRead\s*\(\s*"finance:read"\s*\)\s*\)\s*\)\s*return\b/);
     expect(refusal).toBeGreaterThan(0);
     expect(refusal).toBeLessThan(src.search(/await\s+getAffiliateInvoice\s*\(/));
   });

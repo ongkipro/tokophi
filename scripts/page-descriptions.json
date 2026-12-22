@@ -63,6 +63,7 @@
     "admin:/lupa-sandi": "Request a Seller password reset link by email; same answer for known and unknown addresses.",
     "admin:/daftar": "Self-serve store sign-up → review queue in Super Admin.",
     "admin:/faktur/[number]": "Printable subscription invoice (renders the STORED tax).",
+    "admin:/invoice-komisi/[id]": "Invoice Komisi — printable list of the orders one affiliate brought in a period and the commission owed (finance:read, no buyer data).",
     "admin:/login": "Seller login (rate-limited per IP + per account; no published credentials).",
     "admin:/mcp": "Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset.",
     "admin:/oauth/register": "Seller MCP OAuth dynamic client registration (RFC 7591, public clients only); 10/hour per IP, fail-closed; 404 while MCP_ISSUER is unset.",
