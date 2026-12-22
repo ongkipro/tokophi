@@ -130,16 +130,17 @@ function assertWriteAllowed(fn: string, opts: MgCallOptions | undefined): void {
 type Envelope = Record<string, unknown> & { success?: unknown; data?: unknown; message?: unknown };
 type Raw = { ok: true; body: Envelope; httpStatus: number } | { ok: false; error: string; httpStatus: number; code?: string };
 
-type Body = { json: unknown } | { form: Record<string, string> };
+type Body = { json: unknown } | { form: Record<string, string> } | { file: FormData };
 
-const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
-const num = (v: unknown): number | null => {
+export const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+export const num = (v: unknown): number | null => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   return Number.isFinite(n) ? n : null;
 };
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
-async function mg(
+/** The one HTTP path to a seller account. Exported for `./mengantar-ticket` only; everyone else calls a named function. */
+export async function mg(
   method: "GET" | "POST" | "DELETE",
   path: string,
   opts: MgCallOptions | undefined,
@@ -156,13 +157,15 @@ async function mg(
   const doFetch = opts?.fetch ?? globalThis.fetch;
 
   const headers: Record<string, string> = { Accept: "application/json", "x-client-source": "directCall", ...(extra?.headers ?? {}) };
-  let payload: string | undefined;
+  let payload: string | FormData | undefined;
   if (body && "json" in body) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body.json);
   } else if (body && "form" in body) {
     headers["Content-Type"] = "application/x-www-form-urlencoded";
     payload = new URLSearchParams(body.form).toString();
+  } else if (body) {
+    payload = body.file; // fetch writes the multipart boundary itself
   }
 
   const controller = new AbortController();
@@ -225,8 +228,8 @@ async function mg(
   return { ok: true, body: env, httpStatus: res.status };
 }
 
-const fail = <T>(r: { error: string; httpStatus: number; code?: string }): MgResult<T> => ({ ok: false, error: r.error, httpStatus: r.httpStatus, ...(r.code ? { code: r.code } : {}) });
-const refuse = <T>(error: string): MgResult<T> => ({ ok: false, error, httpStatus: 0 });
+export const fail = <T>(r: { error: string; httpStatus: number; code?: string }): MgResult<T> => ({ ok: false, error: r.error, httpStatus: r.httpStatus, ...(r.code ? { code: r.code } : {}) });
+export const refuse = <T>(error: string): MgResult<T> => ({ ok: false, error, httpStatus: 0 });
 
 // ─── Areas & pickup addresses ───────────────────────────────────────────────────────────────────
 
@@ -970,7 +973,27 @@ export type MgTracking = {
   outcome: MgOutcome | null;
   /** `date` is Mengantar's `DD-MM-YYYY HH:mm` WIB string, untouched. */
   histories: { date: string; desc: string }[];
+  /** Proof-of-delivery photos / videos. `proofHistory` is filled only by an ORDER_ID lookup; JNE puts `proofUrl` on its history. */
+  proofs: MgProof[];
 };
+
+/** `at` = ISO time, or Mengantar's `DD-MM-YYYY HH:mm` WIB string for a JNE history row. */
+export type MgProof = { photo: string | null; video: string | null; status: string | null; at: string | null };
+
+/** A link a seller's browser may open: https only, so a provider value can never become `javascript:` or `data:`. */
+export const httpsUrl = (v: unknown): string | null => {
+  const s = str(v);
+  return s && URL.canParse(s) && new URL(s).protocol === "https:" ? s : null;
+};
+
+function parseProofs(r: Record<string, unknown>): MgProof[] {
+  const rows = (v: unknown) => (Array.isArray(v) ? v : []).filter(isObj);
+  const all = [
+    ...rows(r.proofHistory).map((p) => ({ photo: httpsUrl(p.photo), video: httpsUrl(p.video), status: str(p.status), at: str(p.date) })),
+    ...rows(r.history).map((h) => ({ photo: httpsUrl(h.proofUrl), video: null, status: "DELIVERED", at: str(h.date) })),
+  ].filter((p) => p.photo || p.video);
+  return all.filter((p, i) => all.findIndex((q) => q.photo === p.photo && q.video === p.video) === i);
+}
 
 /**
  * Parse one `GET /order` row. `statusCategory` decides when present (reference M14 — `status`
@@ -992,6 +1015,7 @@ export function parseMgTracking(row: unknown): MgTracking {
     flags,
     outcome: (category ? outcomeFromMengantar(category) : null) ?? outcomeFromMengantar(r.status),
     histories: (Array.isArray(r.history) ? r.history : []).filter(isObj).map((h) => ({ date: str(h.date) ?? "", desc: str(h.desc) ?? "" })),
+    proofs: parseProofs(r),
   };
 }
 

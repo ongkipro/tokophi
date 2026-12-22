@@ -13,6 +13,8 @@
     "./features": "./src/features.ts",
     "./mengantar": "./src/mengantar.ts",
     "./redact": "./src/redact.ts",
+    "./mengantar-ticket": "./src/mengantar-ticket.ts",
+    "./courier-ticket": "./src/courier-ticket.ts",
     "./mengantar-partner": "./src/mengantar-partner.ts",
     "./mengantar-partner-share": "./src/mengantar-partner-share.ts",
     "./mengantar-webhook": "./src/mengantar-webhook.ts",

@@ -72,6 +72,7 @@ const PAGE_ALIASES: Record<string, string> = {
   "/pesanan?tab=perlu_dikirim": "order dikemas packing resi",
   "/pesanan/massal": "bulk cetak label resi",
   "/pesanan?tab=pengembalian": "retur refund batal komplain",
+  "/pesanan/tiket": "klaim paket hilang rusak macet komplain kurir mengantar",
   "/keuangan": "uang omzet pendapatan",
   "/keuangan/penghasilan": "pendapatan income",
   "/keuangan/laporan": "laporan transaksi pembukuan hpp margin modal ppn csv export",

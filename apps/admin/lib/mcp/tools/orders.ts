@@ -132,6 +132,7 @@ export const getOrder: McpTool = {
         subtotal_idr: d.money.subtotal,
         discount_idr: d.money.discount,
         shipping_idr: d.money.shipping,
+        cod_fee_idr: d.money.codFee,
         tax_idr: d.money.tax,
         tax_inclusive: d.money.taxInclusive,
         total_idr: d.money.total,

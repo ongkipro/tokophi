@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 67 | 4 | 29 |
+| Seller (merchant panel) | 68 | 4 | 29 |
 | Super Admin (platform control plane) | 17 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 12 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-67 pages · 4 layouts · 29 API routes
+68 pages · 4 layouts · 29 API routes
 
 ### Pages
 
@@ -111,6 +111,7 @@
 | `/pesanan/baru` | 'Buat pesanan' — the Seller records a WhatsApp or counter order; written by the same handler as a storefront order (server price, re-quoted ongkir, stock lock), channel `other`, no conversion event. | page | `apps/admin/app/(admin)/pesanan/baru/page.tsx` | `manual-order-client.tsx` | `manual-order` | `manual-order` | — | — | ✓ | — |
 | `/pesanan/massal` | 'Pesanan massal' — bulk booking with the service the shopper paid for, bulk labels, 'sudah/belum dicetak'. | page | `apps/admin/app/(admin)/pesanan/massal/page.tsx` | `massal-client.tsx` | `bulk-shipping` | `bulk-shipping` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/pesanan` | 'Pesanan' — orders list with status tabs; URL params validated before any enum cast. | page | `apps/admin/app/(admin)/pesanan/page.tsx` | `pesanan-client.tsx` | `orders` `returns` | `orders` | — | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/data/action-queue.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` `test/pagination-keyboard.test.ts` |
+| `/pesanan/tiket` | 'Tiket Kurir' — the store's Mengantar tickets and claims, read live; a row opens its order's conversation. No table of ours. | page | `apps/admin/app/(admin)/pesanan/tiket/page.tsx` | `ticket-list.tsx` | — | — | `session` | — | ✓ | — |
 | `/plugin/[id]` | One plugin's own page (PLUG-NAV-2, 2026-12-19): its Aktif switch, 'Hapus koneksi', and its connection + settings — Kelola CRM's credential, abandoned-cart switch and 7-day send summary; AutoLaris Payment Gateway's per-seller API key, channel sync and checkout channels. Linked from the sidebar as a child of Plugin only while the plugin is active. Unknown id = 404. `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/[id]/page.tsx` | — | — | — | — | — |  | — |
 | `/plugin` | 'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — the LIST only: every compiled-in first-party plugin with this store's state, its Aktif switch and a 'Pengaturan' link. Switching one on opens `/plugin/<id>`. Nothing is typed here (PLUG-NAV-2, 2026-12-19). `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/plugins/payment-hooks.test.ts` `apps/admin/lib/search-model.test.ts` |
 | `/produk/[id]` | Product editor — variants grid, media (upload/drag), dimensions (they price ongkir), taxonomy. | page | `apps/admin/app/(admin)/produk/[id]/page.tsx` | `archive-product.tsx` `product-editor-dialogs.tsx` `product-editor.tsx` `taxonomy-field.tsx` | `products` | `media` `products` `purchases` `taxonomy` | — | — | ✓ | `apps/admin/lib/form-labels.test.tsx` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/product-text.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
@@ -410,6 +411,7 @@
 | `chat.ts` | `markThreadRead` `pollChat` `sendReply` |
 | `checkout.ts` | `recordCartContact` |
 | `collections.ts` | `createCollection` `deleteCollection` `updateCollection` |
+| `courier-ticket.ts` | `createCourierTicket` `loadCourierCare` `loadCourierTicket` `replyCourierTicket` `uploadCourierPhoto` |
 | `crm.ts` | `createLead` `createWaTemplate` `deleteLead` `deleteWaTemplate` `setFollowupStatus` `setLeadStage` `updateWaTemplate` |
 | `customers.ts` | `createCustomer` `deleteCustomer` `updateCustomer` |
 | `discounts.ts` | `createDiscount` `deleteDiscount` `updateDiscount` |

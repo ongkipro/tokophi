@@ -33,6 +33,16 @@
 >   rest) is refused at `/api/public/order`, even when the platform cap is 0.
 > - 503 `IDEMPOTENCY_UNAVAILABLE` on `POST /order` is a known no-op; every other 5xx stays outcome-unknown.
 
+> **2026-12-22 delivery proof + courier tickets (COURIER-CARE-1222):** TokoΦ now calls the Ticket API and reads
+> `proofHistory`. `apps/admin/lib/courier-care.ts` is the one server path:
+> - Read LIVE from the store's own account; no table, no copy. The waybill comes from OUR order row, never the browser,
+>   and a ticket is shown only when its waybill is that order's.
+> - 🔴 A reply is NOT idempotent at the provider: an unreadable answer means "maybe sent". The screen re-reads the
+>   conversation and keeps the draft; never add an automatic retry. Creating is safe to repeat.
+> - A failed read is an error on the screen, never "belum ada tiket".
+> - The bell count never waits for the provider: last known value, refreshed behind at most every 5 minutes per store.
+> - Attachments are public links at the provider: photos only, redrawn in the browser (which drops the location data).
+
 ## Core Shipping & Quoting Rules
 
 - **`apps/admin/lib/shipping-quote.ts` is the ONE place a shipping PRICE is produced.** `/api/public/ongkir`

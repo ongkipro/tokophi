@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-22 — COURIER-CARE-1222 (not deployed yet).** 🟢 Delivery photos and courier tickets are read live from the store's Mengantar account; nothing is stored. 🟡 Tested with mocked HTTP and a stubbed provider in a browser, never against the real Ticket API. 🟢 The order page total now includes the COD fee the buyer pays (169 of 352 orders in the production copy showed a false "tidak cocok").
+
 > **2026-12-22 15:25 UTC — Production = `1f721c76`** (#653–#659). Suite 396 files / 3,522 tests; 151 migrations; probe exit 0; disk 43 %. 🟡 The demo store's orders, affiliates and commissions are SEEDED (`demo:refresh`, 60 days, current money model), except 5 real checkouts. 🟡 The Mengantar changes of #659 were tested against mocked HTTP only.
 
 > **2026-12-22 09:11 UTC — Production = `18ab28f2`** (#649 affiliate reset + #650 MCP-5c, dormant: `/mcp` answers 404). Earlier today: `a0de33f2` (#648) and `2d5cf2d6` (#647). Probe exit 0 after all three; every web container healthy; migrations 145 → 150 (`0145`–`0149`); order and store counts unchanged; a database dump was taken just before. Disk 41 % after three builds. Order email to buyers is OFF for every store. 🟡 No real email delivery has been confirmed yet (owner test: "Kirim contoh ke email saya" and `/lupa-sandi`). Next: MCP-6.

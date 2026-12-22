@@ -38,6 +38,8 @@ export type OrderMoney = {
   subtotal: number;
   discount: number;
   shipping: number;
+  /** COD fee the buyer pays, inside `total` (Mengantar orders, 0135). */
+  codFee: number;
   tax: number;
   /** True when PPN is already inside `subtotal` (inclusive) — then it must NOT be added to the total. */
   taxInclusive: boolean;
@@ -45,7 +47,7 @@ export type OrderMoney = {
   total: number;
   /** Σ order_line_items.total_idr — shown next to `subtotal` when they disagree. */
   lineSum: number;
-  /** subtotal - discount + shipping + tax; compared against `total`. */
+  /** subtotal - discount + shipping + codFee + tax; compared against `total`. */
   computedTotal: number;
   /** True when the stored total or subtotal does not reconcile with the real rows. */
   mismatch: boolean;
@@ -66,6 +68,8 @@ export type OrderFinancialBreakdown = {
 };
 
 export type OrderShipment = {
+  /** Booked with Mengantar and has a waybill: delivery photos and courier tickets can be read. */
+  courierCare: boolean;
   /** orders.courier — NULL unless a shipment was booked (KiriminAja). */
   courier: string | null;
   /** orders.service_type (0053) — the raw type code the shopper paid for. */
@@ -378,25 +382,6 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
   }));
 
   const lineSum = lines.reduce((s, l) => s + l.total, 0);
-  // Inclusive PPN is already INSIDE the subtotal (it does not add to the total); exclusive PPN adds
-  // on top. There is no stored mode flag, so infer it from the numbers: if the total is explained
-  // WITHOUT adding tax, the tax was inclusive. Otherwise the reconciliation double-counted it and
-  // every inclusive order showed a false "tidak cocok" warning.
-  const base = o.subtotal - o.discount + o.shipping;
-  const taxInclusive = o.tax > 0 && base === o.total;
-  const computedTotal = taxInclusive ? base : base + o.tax;
-  const money: OrderMoney = {
-    subtotal: o.subtotal,
-    discount: o.discount,
-    shipping: o.shipping,
-    tax: o.tax,
-    taxInclusive,
-    total: o.total,
-    lineSum,
-    computedTotal,
-    mismatch: lineSum !== o.subtotal || computedTotal !== o.total,
-  };
-
   let buyer: OrderBuyer | null = null;
   // ── The parcel's address is the ORDER's, not the customer's ──────────────────────────────────
   // This used to read `customer_addresses` exclusively, and the comment above said "there is no
@@ -606,9 +591,32 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
   // 169 of 219 demo orders showed a different Hak Seller here than on Keuangan (audit 2026-12-06).
   const [entitlement] = (await db.execute(sql`
     select seller_entitlement_idr::bigint as v, goods_proceeds_idr::bigint as goods,
-           shipping_deduction_est_idr::bigint as ship, cod_deduction_est_idr::bigint as cod, net_est_idr::bigint as net
+           shipping_deduction_est_idr::bigint as ship, cod_deduction_est_idr::bigint as cod, net_est_idr::bigint as net,
+           cod_fee_pass_through_idr::bigint as "codFee"
       from order_seller_entitlements where order_id = ${o.id}
-  `)) as unknown as { v: string | number; goods: string | number; ship: string | number; cod: string | number; net: string | number }[];
+  `)) as unknown as { v: string | number; goods: string | number; ship: string | number; cod: string | number; net: string | number; codFee: string | number }[];
+  // Inclusive PPN is already INSIDE the subtotal (it does not add to the total); exclusive PPN adds
+  // on top. There is no stored mode flag, so infer it from the numbers: if the total is explained
+  // WITHOUT adding tax, the tax was inclusive. Otherwise the reconciliation double-counted it and
+  // every inclusive order showed a false "tidak cocok" warning.
+  // A COD fee the buyer pays is part of the total too (0135); leaving it out flagged every such order.
+  const codFee = Number(entitlement?.codFee ?? 0);
+  const base = o.subtotal - o.discount + o.shipping + codFee;
+  const taxInclusive = o.tax > 0 && base === o.total;
+  const computedTotal = taxInclusive ? base : base + o.tax;
+  const money: OrderMoney = {
+    subtotal: o.subtotal,
+    discount: o.discount,
+    shipping: o.shipping,
+    codFee,
+    tax: o.tax,
+    taxInclusive,
+    total: o.total,
+    lineSum,
+    computedTotal,
+    mismatch: lineSum !== o.subtotal || computedTotal !== o.total,
+  };
+
   // Legacy (no snapshot) goods = subtotal − discount, from the view — not o.total, which carried ongkir.
   const goodsProceeds = Number(financial?.goodsProceedsIdr ?? entitlement?.goods ?? o.total);
   const shippingCharged = Number(financial?.shippingChargedIdr ?? o.shipping);
@@ -688,6 +696,7 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
     lines,
     money,
     shipment: {
+      courierCare: o.shippingProvider === "mengantar" && !!o.mgOrderId && !!o.awb,
       courier: o.courier ?? null,
       serviceType: o.serviceType ?? null,
       serviceName: o.serviceName ?? null,

@@ -34,7 +34,7 @@ type Call = { method: string; path: string; body: unknown; key: string };
 type Handler = (c: Call) => { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }>;
 
 /** A provider stand-in: records every call, answers the read/plumbing endpoints, delegates the rest. */
-function fakeProvider(over: { estimate?: Handler; createOrder?: Handler; cancel?: Handler; track?: Handler; slots?: Handler; pay?: Handler; address?: Handler } = {}) {
+function fakeProvider(over: { estimate?: Handler; createOrder?: Handler; cancel?: Handler; track?: Handler; slots?: Handler; pay?: Handler; address?: Handler; ticket?: Handler } = {}) {
   const calls: Call[] = [];
   let inFlight = 0;
   let maxInFlight = 0;
@@ -67,6 +67,8 @@ function fakeProvider(over: { estimate?: Handler; createOrder?: Handler; cancel?
       out = await (over.pay ?? (() => ({ body: { success: true, data: 1, cnote_no: [] } })))(c);
     } else if (path === "/order" && method === "DELETE") {
       out = await (over.cancel ?? (() => ({ body: { success: true, deletedCount: 1 } })))(c);
+    } else if (path.startsWith("/ticket")) {
+      out = await (over.ticket ?? (() => ({ body: { success: true, data: [] } })))(c);
     } else if (path.startsWith("/order?")) {
       out = await (over.track ?? (() => ({ body: { success: true, data: [] } })))(c);
     } else {
@@ -1051,5 +1053,108 @@ suite("SOM-7b — Mengantar partner share snapshot persisted per booking (real P
     } finally {
       await client`delete from platform_mengantar_shares where id = ${rulePos.id}`;
     }
+  });
+});
+
+suite("courier care — delivery proof and courier tickets come from the order's own account", () => {
+  const row = (awb: string, over: object = {}) => ({ ticketId: `T-${awb}`, type: "order", trackingId: awb, category: "StuckProgress", status: "Replied", ...over });
+  const LONG = "Paket tidak bergerak sejak tiga hari lalu, mohon dicek.";
+  let care: typeof import("./courier-care");
+  beforeAll(async () => {
+    care = await import("./courier-care");
+  });
+  const booked = (s: string, n: string, status = "selesai") => newOrder(s, { status, mg: { id: `m${n}-${runId}`, code: `c${n}-${runId}`, courier: "JNE", awb: `AWB${n}-${runId}` } });
+
+  it("shows proof and tickets, and offers only the types that are still free", async () => {
+    const s = await newStore();
+    const o = await booked(s, "1");
+    const p = fakeProvider({
+      track: () => ({ body: { success: true, data: [{ ORDER_ID: `c1-${runId}`, proofHistory: [{ photo: "https://p.test/1.jpg", date: "2026-12-20T03:00:00Z" }] }] } }),
+      ticket: () => ({ body: { success: true, data: [row(`AWB1-${runId}`), row("SOMEONE-ELSE")] } }),
+    });
+    const r = await care.getCourierCare(s, o.number, { fetch: p.fetch });
+    expect(r.proofs).toHaveLength(1);
+    expect(r.tickets?.map((t) => t.awb)).toEqual([`AWB1-${runId}`]);
+    expect(r.canOpen).toEqual(["damaged"]);
+    expect(new Set(p.calls.map((c) => c.key))).toEqual(new Set([keyOf.get(s)]));
+  });
+
+  it("a failed list is an error, never 'belum ada tiket'", async () => {
+    const s = await newStore();
+    const o = await booked(s, "2");
+    const r = await care.getCourierCare(s, o.number, { fetch: fakeProvider({ ticket: () => ({ status: 500, body: {} }) }).fetch });
+    expect(r).toMatchObject({ tickets: null, canOpen: [] });
+    expect(r.error).toBeTruthy();
+  });
+
+  it("another store cannot reach the order, and a ticket of another parcel is refused", async () => {
+    const [a, b] = [await newStore(), await newStore()];
+    const o = await booked(a, "3");
+    const p = fakeProvider({ ticket: () => ({ body: { success: true, data: { ...row("OTHER"), messages: [] } } }) });
+    const input = { type: "order", category: "RequestHold", message: LONG, attachments: [] };
+    expect((await care.createCourierTicketFor(b, o.number, input, { fetch: p.fetch })).ok).toBe(false);
+    expect((await care.getCourierTicket(b, o.number, "T", { fetch: p.fetch })).ok).toBe(false);
+    expect(p.calls).toHaveLength(0);
+    expect((await care.getCourierTicket(a, o.number, "T", { fetch: p.fetch })).ok).toBe(false);
+  });
+
+  it("creates with the waybill from OUR row; invalid input never reaches the provider", async () => {
+    const s = await newStore();
+    const o = await booked(s, "4", "dikirim");
+    const p = fakeProvider({ ticket: () => ({ body: { success: true, data: {} } }) });
+    const send = (input: object) => care.createCourierTicketFor(s, o.number, { type: "order", message: LONG, attachments: [], ...input }, { fetch: p.fetch });
+    for (const bad of [{}, { category: "Others" }, { category: "RequestHold", message: "pendek" }, { type: "rts" }, { type: "damaged" }, { type: "damaged", packageReceived: true }]) expect((await send(bad)).ok).toBe(false);
+    expect(p.calls).toHaveLength(0);
+    expect(await send({ category: "RequestHold" })).toEqual({ ok: true, late: false });
+    expect(p.calls[0].body).toMatchObject({ trackingId: `AWB4-${runId}`, category: "RequestHold" });
+  });
+
+  it("a reply with an unreadable answer says it may have been sent", async () => {
+    const s = await newStore();
+    const o = await booked(s, "5");
+    const p = fakeProvider({ ticket: () => ({ status: 502, body: {} }) });
+    const r = await care.replyCourierTicketFor(s, o.number, { type: "order", message: "Halo kurir", attachments: [] }, { fetch: p.fetch });
+    expect(r).toMatchObject({ ok: false, code: "UNKNOWN" });
+    expect(p.calls).toHaveLength(1);
+  });
+
+  it("a photo is judged by its bytes, not by its name", async () => {
+    const s = await newStore();
+    const o = await booked(s, "6");
+    const p = fakeProvider({ ticket: () => ({ body: { success: true, data: { url: "https://p.test/x.jpg" } } }) });
+    expect((await care.uploadCourierPhotoFor(s, o.number, new Blob(["<svg onload=1>"], { type: "image/jpeg" }), { fetch: p.fetch })).ok).toBe(false);
+    expect(p.calls).toHaveLength(0);
+    expect(await care.uploadCourierPhotoFor(s, o.number, new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])]), { fetch: p.fetch })).toEqual({ ok: true, url: "https://p.test/x.jpg" });
+  });
+
+  it("the store list links a waybill to the store's own order only", async () => {
+    const [a, b] = [await newStore(), await newStore()];
+    const o = await booked(a, "7");
+    const ticket = () => ({ body: { success: true, total: 2, data: [row(`AWB7-${runId}`), row("OUTSIDE")] } });
+    expect((await care.listCourierTickets(a, { fetch: fakeProvider({ ticket }).fetch })).rows.map((r) => r.orderNumber)).toEqual([o.number, null]);
+    expect((await care.listCourierTickets(b, { fetch: fakeProvider({ ticket }).fetch })).rows.map((r) => r.orderNumber)).toEqual([null, null]);
+    expect(await care.listCourierTickets(await newStore({ connected: false }))).toMatchObject({ connected: false, error: null });
+  });
+
+  it("order page: a COD fee the buyer pays is part of the total, not a mismatch; an unexplained rupiah still is", async () => {
+    const s = await newStore();
+    const o = await newOrder(s, { cod: true });
+    await client`update orders set total_idr = 123000 where id = ${o.id}`;
+    await client`delete from order_financials where order_id = ${o.id}`;
+    await client`insert into order_financials (store_id, order_id, goods_proceeds_idr, shipping_charged_idr, cod_fee_final_idr, order_payable_idr) values (${s}, ${o.id}, 100000, 18000, 5000, 123000)`;
+    const { withTenant } = await import("./tenant");
+    const { orderDetailRows } = await import("./data/order-detail");
+    const money = async () => (await withTenant(s, (tx) => orderDetailRows(tx, s, o.number)))?.money;
+    expect(await money()).toMatchObject({ codFee: 5000, computedTotal: 123000, mismatch: false });
+    await client`update orders set total_idr = 123001 where id = ${o.id}`;
+    expect(await money()).toMatchObject({ mismatch: true });
+  });
+
+  it("the bell count answers at once and refreshes behind", async () => {
+    const s = await newStore();
+    const p = fakeProvider({ ticket: () => ({ body: { success: true, data: { order: { byStatus: { Replied: 4 } } } } }) });
+    expect(care.repliedCourierTickets(s, { fetch: p.fetch })).toBe(0);
+    await vi.waitFor(() => expect(care.repliedCourierTickets(s, { fetch: p.fetch })).toBe(4));
+    expect(p.calls).toHaveLength(1);
   });
 });
