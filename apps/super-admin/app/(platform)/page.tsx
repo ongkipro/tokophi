@@ -10,6 +10,7 @@ import {
   UserPlus,
   LifeBuoy,
   DatabaseBackup,
+  LayoutDashboard,
   LayoutList,
   type LucideIcon,
 } from "lucide-react";
@@ -140,7 +141,7 @@ export default async function PlatformDashboard() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Dashboard" desc="Ringkasan performa seluruh platform" />
+      <PageHeader icon={LayoutDashboard} title="Dashboard" desc="Ringkasan performa seluruh platform" />
 
       {/* KPIs */}
       {/* Two rows of three (UI-UNIFY 4a): our money first (MRR · ARR · Diterima), then operations

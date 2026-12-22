@@ -1,6 +1,6 @@
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
-import { Wallet, TrendingUp, Receipt, ShoppingBag, Truck, CreditCard, Database, Server, Cpu, MemoryStick, CircleCheck, CircleAlert, CircleHelp, MapPin, Timer } from "lucide-react";
+import { BarChart3, Wallet, TrendingUp, Receipt, ShoppingBag, Truck, CreditCard, Database, Server, Cpu, MemoryStick, CircleCheck, CircleAlert, CircleHelp, MapPin, Timer } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@tokophi/ui/card";
 import { Badge } from "@tokophi/ui/badge";
 import { IDR, num } from "@tokophi/lib/format";
@@ -72,7 +72,7 @@ export default async function AnalitikPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Keuangan & Analitik" desc="Pendapatan langganan, GMV, dan status sistem platform." />
+      <PageHeader icon={BarChart3} title="Keuangan & Analitik" desc="Pendapatan langganan, GMV, dan status sistem platform." />
 
       {/* finance KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

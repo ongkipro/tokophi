@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleDashed, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDashed, Radar, RefreshCw } from "lucide-react";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { getTrackingHealth } from "@/lib/data/tracking-health";
@@ -55,6 +55,7 @@ export default async function PelacakanPage() {
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={Radar}
         title="Pelacakan"
         desc="Kiriman konversi sisi server ke Meta, Google, dan TikTok untuk setiap toko, 7 hari terakhir. Angka dari antrean TokoΦ, bukan dari platform iklannya."
       >

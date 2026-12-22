@@ -53,7 +53,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         getNotificationFeed().catch(() => ({ items: [] })),
       ])
     : [null, null, [], null, 0, 0, [], [], { items: [] }];
-  const navCounts = { perluDikirim: perluDikirim ?? 0, affiliateMenunggu: affiliateMenunggu ?? 0 };
+  const bantuanBelumDibaca = notifFeed.items.find((n) => n.kind === "ticket")?.count ?? 0;
+  const navCounts = {
+    perluDikirim: perluDikirim ?? 0,
+    affiliateMenunggu: affiliateMenunggu ?? 0,
+    bantuanBelumDibaca,
+  };
   // The store's public storefront origin for "Kunjungi storefront" (same helper as the Domain card).
   const storefrontHost = storeSlug ? systemDomainFor(storeSlug) : "";
   // ⚠️ AN OPERATOR SUSPENSION IS NOT A BILL, AND MUST NOT BE DRESSED AS ONE. Telling a merchant we

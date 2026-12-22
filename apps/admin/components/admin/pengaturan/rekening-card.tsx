@@ -123,7 +123,7 @@ export function RekeningCard() {
               <Label htmlFor="rk-an">Nama pemilik rekening</Label>
               <Input id="rk-an" value={bankHolder} onChange={(e) => setBankHolder(e.target.value)} disabled={!canWrite} />
               <p className="text-xs text-muted-foreground">
-                Ditampilkan ke pembeli sebagai nama penerima transfer dan digunakan sebagai tujuan pencairan riwayat saldo.
+                Ditampilkan ke pembeli sebagai nama penerima transfer.
               </p>
             </div>
 

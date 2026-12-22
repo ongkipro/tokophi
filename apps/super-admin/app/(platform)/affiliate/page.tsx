@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Handshake, Search } from "lucide-react";
 import { db } from "@tokophi/db";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
@@ -36,6 +36,7 @@ export default async function AffiliateAccountsPage({ searchParams }: { searchPa
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={Handshake}
         title="Akun Affiliate"
         desc="Akun yang dipakai affiliate untuk masuk ke area affiliate TokoΦ. Reset kata sandi hanya untuk pemilik akun yang menghubungi kami dari email akunnya; kata sandi baru tampil sekali dan semua sesinya dicabut."
       >

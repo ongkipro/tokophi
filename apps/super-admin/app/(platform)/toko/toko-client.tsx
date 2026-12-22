@@ -417,7 +417,7 @@ export function TokoClient({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Toko">
+      <PageHeader icon={StoreIcon} title="Toko">
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger render={<Button className="gap-1.5"><Plus className="size-4" /> Tambah toko</Button>} />
           <DialogContent className="sm:max-w-md">

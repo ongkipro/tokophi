@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Package, ShoppingBag } from "lucide-react";
 import type { NavGroup } from "@/lib/nav";
+import { NAV_GROUPS, navGroupsFor } from "@/lib/nav";
 import {
-  GROUP_CAP, QUICK_ACTIONS, RECENT_CAP, buildNavRows, fold, indexRows, isInternalHref, loadRecents, popularPages, pushRecent, quickActionsFor,
+  GROUP_CAP, QUICK_ACTIONS, RECENT_CAP, buildNavRows, extraPageRows, fold, indexRows, isInternalHref, loadRecents, popularPages, pushRecent, quickActionsFor,
   rank, recentKey, recentRows, resultAnnouncement, scoreRow, searchAllOrdersRow, splitHighlight, tokenize, type Recent, type Row, type SearchItem,
 } from "./search-model";
 
@@ -47,6 +48,45 @@ describe("page rows from the sidebar", () => {
   it("does not list the same page twice", () => {
     const dup: NavGroup[] = [{ items: [{ label: "A", href: "/a", icon: Package }, { label: "A", href: "/a", icon: Package }] }];
     expect(buildNavRows(dup)).toHaveLength(1);
+  });
+  it("deduplicates identical parent/child URLs in NAV_GROUPS while keeping section context", () => {
+    const real = buildNavRows(navGroupsFor("batiknusantara", { buyerAccounts: true, plugins: [{ label: "Kelola CRM", href: "/plugin/kelola" }] }));
+    expect(new Set(real.map((r) => r.href)).size).toBe(real.length);
+    expect(real.find((r) => r.href === "/keuangan")).toMatchObject({ label: "Keuangan", sub: "Ringkasan" });
+    expect(real.find((r) => r.href === "/diskon")).toMatchObject({ label: "Promo", sub: "Voucher" });
+    expect(real.find((r) => r.href === "/plugin")).toMatchObject({ label: "Plugin", sub: "Semua plugin" });
+    expect(rank("voucher", real, []).flat.map((r) => r.href)).toContain("/diskon");
+  });
+  it("includes searchable aliases for Segmen, CRM sub-pages, Akun, Pengaturan sections, and gated Pemasaran platforms", () => {
+    const nav = buildNavRows(NAV_GROUPS);
+    expect(rank("segmen", nav, []).flat.map((r) => r.href)).toContain("/pelanggan/segmen");
+    expect(rank("followup", nav, []).flat.map((r) => r.href)).toContain("/crm/followup");
+    expect(rank("pipeline", nav, []).flat.map((r) => r.href)).toContain("/crm/pipeline");
+    expect(rank("template", nav, []).flat.map((r) => r.href)).toContain("/crm/template");
+
+    const ownerExtras = extraPageRows({ buyerAccounts: true, role: "owner" });
+    const staffExtras = extraPageRows({ buyerAccounts: false, role: "staff" });
+    expect(rank("2fa", staffExtras, []).flat.map((r) => r.href)).toContain("/akun/keamanan");
+    expect(rank("faktur", staffExtras, []).flat.map((r) => r.href)).toContain("/akun/langganan");
+    expect(rank("profil", staffExtras, []).flat.map((r) => r.href)).toContain("/akun/profil");
+    for (const [q, href] of [
+      ["rekening", "/pengaturan?section=rekening"],
+      ["domain", "/pengaturan?section=domain"],
+      ["ppn", "/pengaturan?section=pajak"],
+      ["kurir", "/pengaturan?section=pengiriman"],
+      ["pengguna", "/pengaturan?section=pengguna"],
+    ] as const) {
+      expect(rank(q, ownerExtras, []).flat[0]?.href, q).toBe(href);
+    }
+    expect(ownerExtras.map((r) => r.href)).toContain("/pengaturan?section=pembeli");
+    expect(staffExtras.map((r) => r.href)).not.toContain("/pengaturan?section=pembeli");
+    // Pemasaran sub-pages are gated on integrations:write (owner + advertiser)
+    expect(ownerExtras.map((r) => r.href)).toContain("/pemasaran/meta");
+    expect(ownerExtras.map((r) => r.href)).toContain("/pemasaran/tiktok");
+    expect(ownerExtras.map((r) => r.href)).toContain("/pemasaran/google");
+    expect(extraPageRows({ role: "advertiser" }).map((r) => r.href)).toContain("/pemasaran/meta");
+    expect(staffExtras.map((r) => r.href)).not.toContain("/pemasaran/meta");
+    expect(rank("gtm", ownerExtras, []).flat.map((r) => r.href)).toContain("/pemasaran/google#google-tag-manager");
   });
 });
 
@@ -195,15 +235,16 @@ describe("recent items", () => {
 
 describe("quick actions follow the role", () => {
   const labels = (role?: string) => quickActionsFor(role).map((a) => a.label);
-  it("owner and admin see all of them", () => {
+  it("owner sees all of them; admin and staff see everything except owner-only landing:html", () => {
     expect(labels("owner")).toHaveLength(QUICK_ACTIONS.length);
-    expect(labels("admin")).toHaveLength(QUICK_ACTIONS.length);
+    const nonHtml = QUICK_ACTIONS.filter((a) => a.cap !== "landing:html").map((a) => a.label);
+    expect(labels("admin")).toEqual(nonHtml);
+    expect(labels("staff")).toEqual(nonHtml);
   });
   it("a role without the capability does not see the action", () => {
     expect(labels("gudang")).toEqual(["Pesanan perlu dikirim"]); // inventory/purchases only
-    expect(labels("cs")).toEqual(["Pesanan perlu dikirim", "Pengiriman massal"]); // orders:write, no catalog or promo
-    expect(labels("advertiser")).toEqual(["Buat voucher", "Pesanan perlu dikirim", "Tulis artikel", "Buat flash sale"]); // campaigns, not catalog/orders
-    expect(labels("staff")).toEqual(QUICK_ACTIONS.map((a) => a.label));
+    expect(labels("cs")).toEqual(["Pesanan perlu dikirim", "Buat pesanan manual", "Pengiriman massal"]); // orders:write, no catalog or promo
+    expect(labels("advertiser")).toEqual(["Buat voucher", "Pesanan perlu dikirim", "Tulis artikel", "Buat halaman toko", "Buat flash sale"]); // campaigns/content, not catalog/orders/html
   });
   it("fails closed for a missing or unknown role: only actions that need no capability", () => {
     for (const role of [undefined, "", "hacker"]) expect(labels(role)).toEqual(["Pesanan perlu dikirim"]);

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, MoreHorizontal, CircleCheck, CircleX, Clock3, List, type LucideIcon } from "lucide-react";
+import { Check, CreditCard, MoreHorizontal, CircleCheck, CircleX, Clock3, List, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card, CardTitle } from "@tokophi/ui/card";
@@ -105,7 +105,7 @@ export function PaketClient({ sub, allInvoices, conv, fin }: { sub: SubStats; al
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Paket & Billing" desc="Satu paket, semua fitur. Kelola langganan & tagihan platform." />
+      <PageHeader icon={CreditCard} title="Paket & Billing" desc="Satu paket, semua fitur. Kelola langganan & tagihan platform." />
 
       {/* summary cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

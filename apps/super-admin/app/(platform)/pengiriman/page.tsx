@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Ticket } from "lucide-react";
+import { Ticket, Truck } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
@@ -42,6 +42,7 @@ export default async function PengirimanPage({ searchParams }: { searchParams: P
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={Truck}
         title="Pengiriman"
         desc={`Semua toko mengirim lewat akun Mengantar miliknya sendiri (${env}).`}
       >
