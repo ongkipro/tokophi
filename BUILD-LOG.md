@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### 2026-12-22 09:20 UTC — Hotfix: affiliate dashboard answered 500 in production (AFF-REACT-IS)
+- **Executor:** Main Session (Claude)
+- **Symptom:** `https://affiliate.tokophi.com/` = 500 (`Cannot find module 'react-is'`); `/masuk`, `/daftar` and `/healthz` stayed green, so the container was "healthy" and the deploy check missed it.
+- **Root cause:** the dashboard chart uses `recharts`, which needs `react-is` as a PEER. The Astro images install with `--legacy-peer-deps`, which skips peers; nothing declared it.
+- **Fix:** `packages/ui/package.json` (owner of `recharts`) declares `react-is`; `package-lock.json`. Guard `packages/ui/src/peer-deps.test.ts` (red when the line is dropped). `ops/tokophi-probe.sh` now asks for affiliate `/` and `/masuk`.
+- **Verified:** the image's own production install reproduced twice: before `/`=500, after `/`=302 to sign-in; every other affiliate route unchanged.
+
 ### [2026-12-22 08:24 UTC] — SELLER-MCP MCP-5c merged with `main` (#648) · Main Session
 - Conflict only in the generated page map. `npm run test:db` on the merged tree: 387 files / 3408 tests passed; `tsc` 0 errors; doc checks ok. Independent review round 1 was fixed in `6418f60e`; the fixes themselves were not reviewed again. The MCP endpoint stays dormant.
 ### [2026-12-22 08:09 UTC] — Affiliate reset link in the fragment, theme choice · Main Session
