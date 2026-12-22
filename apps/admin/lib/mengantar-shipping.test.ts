@@ -497,6 +497,26 @@ suite("bookMengantar — the pickup slot comes from the provider's own schedule"
     expect(r.pickupAt).toMatch(/pukul 09[.:]00 WIB$/);
   });
 
+  it("the courier's own open windows decide the slot: a listed slot outside them is skipped; none open → refused, nothing reserved", async () => {
+    const pickupId = `addr-${randomUUID().slice(0, 8)}`;
+    const store = await newStore({ pickupId });
+    const o = await newOrder(store);
+    const in2d = new Date(Date.now() + 2 * 864e5);
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(in2d);
+    const estimate = (start: string, end: string) => () => ({ body: { success: true, data: { JNE: { price: 18000, pickupSchedule: { [day]: [{ start, end }] } } } } });
+    const slots = () => ({ body: { success: true, data: [{ _id: "slot-outside", date: mmddyyyy(in2d), time: "09:00", address: { _id: pickupId } }] } });
+
+    const closed = fakeProvider({ estimate: estimate("19:00", "22:00"), slots });
+    const no = await book(store, o.number, closed.fetch);
+    expect(no).toMatchObject({ ok: false, error: expect.stringMatching(/belum membuka jadwal penjemputan/) });
+    expect(closed.posts()).toHaveLength(0);
+    expect(await bookings(o.id)).toHaveLength(0);
+
+    const open = fakeProvider({ estimate: estimate("14:00", "22:00"), slots });
+    expect((await book(store, o.number, open.fetch)).ok).toBe(true);
+    expect(open.calls.find((c) => c.method === "POST" && c.path === "/time")?.body).toMatchObject({ date: mmddyyyy(in2d), time: "14:00" });
+  });
+
   it("no usable slot listed → creates the earliest one the provider's rule allows", async () => {
     const store = await newStore({ pickupId: `addr-${randomUUID().slice(0, 8)}` });
     const o = await newOrder(store);
@@ -933,6 +953,24 @@ suite("Bayar ongkir — the seller pays from THEIR OWN Mengantar wallet", () => 
     const healthy = fakeProvider();
     expect((await mod.payMengantarUnpaid(b.s, b.o.number, opts(healthy.fetch))).ok).toBe(false);
     expect(healthy.calls).toHaveLength(0);
+  });
+
+  it("the lion/anteraja/pos/spx answer (data { count, cnote_no }) settles as paid", async () => {
+    const { s, o } = await unpaidOrder();
+    const p = fakeProvider({ pay: () => ({ body: { success: true, data: { count: 1, cnote_no: ["SPXID1"] } } }) });
+    expect((await mod.payMengantarUnpaid(s, o.number, opts(p.fetch))).ok).toBe(true);
+    expect((await order(o.id)).mg_is_paid).toBe(true);
+  });
+
+  it("nothing left to pay, or a payment that failed half-way → stays in flight (null) for tracking; a short wallet → payable again", async () => {
+    for (const [code, after] of [["NO_UNPAID_ORDERS", null], ["PAY_UNPAID_FAILED", null], ["INSUFFICIENT_BALANCE", false]] as const) {
+      const { s, o } = await unpaidOrder();
+      const p = fakeProvider({ pay: () => ({ status: 400, body: { success: false, code, message: "x" } }) });
+      const r = await mod.payMengantarUnpaid(s, o.number, opts(p.fetch));
+      expect(r.ok).toBe(false);
+      expect(!!r.pending).toBe(after === null);
+      expect((await order(o.id)).mg_is_paid).toBe(after);
+    }
   });
 
   it("a SHORT pay (fewer paid than claimed) marks NONE paid — all stay in flight for tracking to settle", async () => {

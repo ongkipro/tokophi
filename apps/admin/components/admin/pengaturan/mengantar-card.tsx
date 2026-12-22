@@ -11,6 +11,7 @@ import { Label } from "@tokophi/ui/label";
 import { useCan } from "@/components/admin/permissions";
 import { IDR } from "@tokophi/lib/format";
 import { connectMengantar, getMengantarCard, rotateMengantarKey, saveMengantarEmailAndConnect, type MengantarCardState } from "@/lib/actions/mengantar";
+import { mengantarInvoiceLabel } from "@/lib/mengantar-readiness";
 import { MengantarConsent } from "@/components/admin/mengantar-consent";
 
 // Pengaturan → Pengiriman → "Akun Mengantar" (Mengantar Partner Business API). The store's own Mengantar
@@ -164,9 +165,9 @@ export function MengantarCard() {
                       {card.invoices.map((inv) => (
                         <tr key={inv.id}>
                           <td className="py-1.5 pr-3 font-mono">{inv.code ?? inv.id}</td>
-                          <td className="py-1.5 pr-3 text-muted-foreground">{inv.type ?? "—"}</td>
+                          <td className="py-1.5 pr-3 text-muted-foreground">{mengantarInvoiceLabel(inv.type)}</td>
                           <td className="py-1.5 pr-3">
-                            <Badge variant="outline" className="text-xs">{inv.status ?? "—"}</Badge>
+                            <Badge variant="outline" className="text-xs">{mengantarInvoiceLabel(inv.status)}</Badge>
                           </td>
                           <td className="py-1.5 text-right tabular-nums">{inv.amount == null ? "—" : IDR(inv.amount)}</td>
                         </tr>
