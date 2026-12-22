@@ -72,7 +72,7 @@ DISK_FREE_MIN_GB="${TOKOPHI_PROBE_DISK_FREE_GB:-25}"
 # 10 minutes = 10 missed cron ticks: no longer a blip, either cron is dead or the box is.
 HEARTBEAT_MAX_AGE_S="${TOKOPHI_PROBE_HEARTBEAT_AGE:-600}"
 
-# ── The 5 public surfaces (confirmed against DEPLOY.md, not from memory) ─────────────────────────
+# ── The public surfaces (confirmed against DEPLOY.md, not from memory) ─────────────────────────
 # `rich.tokophi.com` answers 307 — the super-admin middleware redirects an anonymous visitor to
 # /login. That is CORRECT BEHAVIOUR, not a failure; a probe that demanded 200 there would be red
 # forever and would train everyone to ignore it. Format: "<url>|<accepted codes, pipe-separated>".
@@ -82,6 +82,8 @@ SURFACES=(
   "https://rich.tokophi.com|307|200"              # Super Admin — 307 → /login is HEALTHY
   "https://toko.tokophi.com|200"                  # demo storefront (reserved label)
   "https://batiknusantara.tokophi.id|200"        # per-merchant storefront (canonical .id)
+  "https://affiliate.tokophi.com/masuk|200"      # affiliate area, sign-in
+  "https://affiliate.tokophi.com/|302|303"       # affiliate dashboard: redirects a visitor; /healthz stays green when this page is broken
 )
 
 # The DB-touching probe. `op:"search"` needs NO storeSlug — only `op:"rates"` was made fatal on a
