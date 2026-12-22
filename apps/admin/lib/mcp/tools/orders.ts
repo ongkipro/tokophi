@@ -38,8 +38,8 @@ export const listOrders: McpTool = {
     .object({
       tab: z.enum(TAB_VALUES).optional().describe("Default semua"),
       search_by: z.enum(["no", "pembeli", "produk", "resi"]).optional().describe("What `q` matches; default no"),
-      q: z.string().trim().max(100).optional(),
-      courier: z.string().trim().max(40).optional(),
+      q: z.string().max(100).trim().optional(), // max BEFORE trim (zod checks run in order)
+      courier: z.string().max(40).trim().optional(),
       payment_method: z.enum(PAYMENT_METHODS as [string, ...string[]]).optional(),
       page: z.number().int().min(1).max(1000).optional(),
       limit: z.number().int().min(1).max(LIST_MAX).optional().describe(`Rows per page, max ${LIST_MAX}`),

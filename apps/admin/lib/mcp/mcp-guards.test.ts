@@ -207,6 +207,8 @@ describe("MCP-4 guards are proven red on mutated copies", () => {
     expect(bad("const m = await import(`@/lib/data/orders`);")).toHaveLength(1);
     expect(bad(`const m = require(name);`)).toHaveLength(1);
     expect(bad(`import { McpTool } from "../tool"; import { z } from "zod";`)).toEqual([]);
+    expect(bad(`import { LOW_STOCK } from "@/lib/data/dashboard";`)).toEqual(["LOW_STOCK"]); // constants live outside lib/data
+    expect(bad(`import { getOrderList as orderListRows } from "@/lib/data/orders";`)).toEqual(["getOrderList"]); // alias
 
     expect(resultThroughCeiling(server)).toBe(true);
     const bypass = server.replace(/return\s+toolResult\s*\(/, "return wrap (");
