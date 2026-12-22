@@ -30,7 +30,7 @@
 - **Requirement:** `F-K11`
 - **Tracing:** `AUDIT-BACKLOG-1208` Wave 2 (`P1-3`)
 - **Target Files:** `apps/account/src/pages/orders/[number]/index.astro`, `apps/admin/app/api/public/order/route.ts`, `apps/storefront/src/pages/checkout/sukses.astro`, Seller `Tema` preset (`SF-REDESIGN-C` Phase 6–7), `apps/affiliate/src/**`.
-- **Change:** Render `payments.transfer_destination` on unpaid Transfer Bank orders in `apps/account` before `BUYER-ACCOUNT-ENABLE`; enforce server-side `price <= 0` item refusal in `/api/public/order`; complete `SF-REDESIGN-C` Phases 6–7; add `ThemeToggle`, bank edit, `F-A14` flag, and `F-A17` erasure in Affiliate.
+- **Change:** Render `payments.transfer_destination` on unpaid Transfer Bank orders in `apps/account` before `BUYER-ACCOUNT-ENABLE`; enforce server-side `price <= 0` item refusal in `/api/public/order`; complete `SF-REDESIGN-C` Phases 6–7; ~~add `ThemeToggle`~~ (done 2026-12-22), bank edit (owner decision: it changes where money goes), `F-A14` flag, and `F-A17` erasure in Affiliate.
 - **Done when:** Account unpaid transfer instructions display real snapshot data, `price <= 0` orders fail closed, and Affiliate/Storefront browser + vitest checks pass.
 - **Status:** `[~]` **PARTIAL — `apps/account` transfer details (`G-07`) done 2026-12-22 on `feat/polish-integration-1222`; `G-19` Rp0 refusal and `F-A17` affiliate erasure (0146) and `F-A19` affiliate UTM (0147) and `F-A20` affiliate portal redesign (0148) and `G-12` order emails to buyers (0149) and `G-20` segment rules done the same day; the other items are open**.
 
