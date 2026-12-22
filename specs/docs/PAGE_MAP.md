@@ -400,6 +400,7 @@
 |---|---|
 | `affiliates.ts` | `createAffiliate` `eraseAffiliate` `exportAffiliateCommissionsCsv` `getAffiliateProgramEnabled` `inviteAffiliateToAccount` `markAffiliateCommissionsPaid` `markCommissionPaid` `saveAffiliateSettings` `setAffiliateProgramEnabled` `setAffiliateStatus` `setProductAffiliateRate` `updateAffiliate` |
 | `articles.ts` | `createArticle` `deleteArticle` `updateArticle` |
+| `assistants.ts` | `endAssistant` `getAssistants` |
 | `auth.ts` | `completeSecondFactor` `signIn` `signOut` |
 | `billing.ts` | `cancelSubscriptionInvoice` `createSubscriptionPayment` `getInvoicePayment` `getPendingSubscription` |
 | `bulk-shipping.ts` | `bulkFetchResi` `bulkGenerateResi` `markLabelsPrinted` |
@@ -454,14 +455,14 @@
 
 | module | exports |
 |---|---|
-| `actions.ts` | `addStoreUser` `approveStore` `assignTicket` `compStore` `createManualInvoice` `createSignupCode` `createStore` `extendTrial` `impersonateStore` `invitePlatformAdmin` `liftSuspension` `markTicketSeenAdmin` `reconcileMengantarBooking` `removeStoreUser` `replyTicketAdmin` `resetOwnerPassword` `resetPlatformAdmin2fa` `resetPlatformAdminPassword` `resetStoreUser2fa` `resetStoreUserPassword` `retryStoreMengantar` `rotateStoreMengantar` `saveCouriers` `saveGateways` `saveMengantarPartner` `saveMengantarProductionOrigin` `saveMengantarShareRule` `saveMengantarWebhookSecret` `savePaymentChannels` `savePlatformCod` `saveProviderCredentials` `sendPaymentReminder` `setInvoiceStatus` `setSignupCodeActive` `setStoreComped` `setStoreUserRole` `setSubscriptionPpn` `setTicketStatus` `setTicketTriage` `suspendStore` `syncPaymentChannels` `testAutolarisConnection` `testProviderKey` |
+| `actions.ts` | `addStoreUser` `approveStore` `assignTicket` `compStore` `createManualInvoice` `createSignupCode` `createStore` `extendTrial` `impersonateStore` `invitePlatformAdmin` `liftSuspension` `markTicketSeenAdmin` `reconcileMengantarBooking` `removeStoreUser` `replyTicketAdmin` `resetOwnerPassword` `resetPlatformAdmin2fa` `resetPlatformAdminPassword` `resetStoreUser2fa` `resetStoreUserPassword` `retryStoreMengantar` `revokeStoreAssistants` `rotateStoreMengantar` `saveCouriers` `saveGateways` `saveMengantarPartner` `saveMengantarProductionOrigin` `saveMengantarShareRule` `saveMengantarWebhookSecret` `savePaymentChannels` `savePlatformCod` `saveProviderCredentials` `sendPaymentReminder` `setInvoiceStatus` `setSignupCodeActive` `setStoreComped` `setStoreUserRole` `setSubscriptionPpn` `setTicketStatus` `setTicketTriage` `suspendStore` `syncPaymentChannels` `testAutolarisConnection` `testProviderKey` |
 | `activity-log.ts` | `ACTIVITY_KINDS` `ACTIVITY_KIND_LABEL` `LOG_PAGE_SIZE` `logHref` `logPages` `parseLogQuery` |
 | `affiliate-accounts.ts` | `AFFILIATE_LIST_LIMIT` `listAffiliateAccounts` `resetAffiliatePassword` `setAffiliateDisabled` |
 | `backup-health.ts` | `getBackupHealth` |
 | `backup-verdict.ts` | `BACKUP_STALE_MINUTES` `backupVerdict` |
 | `buyer-accounts.ts` | `BUYER_LIST_LIMIT` `BUYER_STATUSES` `SUSPEND_REASON_MIN` `listBuyerAccounts` `setBuyerSuspended` |
 | `comp-invoice.ts` | `buildCompInvoice` |
-| `data.ts` | `getActivity` `getActivityLog` `getConversion` `getCourierCostAbsorbed` `getCouriers` `getFinanceStats` `getGmvByCity` `getInvoices` `getOpenTicketCount` `getPaymentChannels` `getPaymentGateways` `getPendingApprovals` `getPlatform` `getPlatformAdmins` `getPlatformCod` `getPlatformFinance` `getProviderStatus` `getRevenueSeries` `getRiskQueue` `getServerMetrics` `getStatusDistribution` `getStoreActivity` `getStoreBilling` `getStoreBillingIfUncomped` `getStoreById` `getStoreComp` `getStoreInvoices` `getStoreMrr` `getStoreOptions` `getStoreUsers` `getStores` `getSubscriptionStats` `getSystemStatus` `getTicketAdmin` `getTicketInbox` |
+| `data.ts` | `getActivity` `getActivityLog` `getConversion` `getCourierCostAbsorbed` `getCouriers` `getFinanceStats` `getGmvByCity` `getInvoices` `getOpenTicketCount` `getPaymentChannels` `getPaymentGateways` `getPendingApprovals` `getPlatform` `getPlatformAdmins` `getPlatformCod` `getPlatformFinance` `getProviderStatus` `getRevenueSeries` `getRiskQueue` `getServerMetrics` `getStatusDistribution` `getStoreActivity` `getStoreAssistantCount` `getStoreBilling` `getStoreBillingIfUncomped` `getStoreById` `getStoreComp` `getStoreInvoices` `getStoreMrr` `getStoreOptions` `getStoreUsers` `getStores` `getSubscriptionStats` `getSystemStatus` `getTicketAdmin` `getTicketInbox` |
 | `health-types.ts` | `VERDICT_RANK` `checkToneClass` `verdictMeta` |
 | `health.ts` | `getHealthMap` `getStoreHealth` `healthFromSignals` |
 | `list-page.ts` | `UPDATE_LOG_PAGE_SIZE` `filterChanged` `pageSlice` |

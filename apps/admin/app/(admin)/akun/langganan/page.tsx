@@ -64,7 +64,7 @@ export default async function LanggananPage() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><Sparkles aria-hidden className="size-4 text-primary" /> Paket {BILLING.PLAN_NAME}</CardTitle>
             {bill && planTone ? <StatusCell tone={planTone.tone} icon={planTone.icon} weight="soft">{st.label}</StatusCell> : <Badge variant="secondary">—</Badge>}
           </CardHeader>
@@ -142,7 +142,7 @@ export default async function LanggananPage() {
 
       {/* payment history + invoices */}
       <Card>
-        <CardHeader className="flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2"><Receipt aria-hidden className="size-4 text-primary" /> Riwayat pembayaran</CardTitle>
           <span className="text-sm text-muted-foreground">Total dibayar: <span className="font-semibold tabular-nums text-foreground">{IDR(paidTotal)}</span>{paidTax > 0 && <span className="text-xs"> (termasuk PPN {IDR(paidTax)})</span>}</span>
         </CardHeader>

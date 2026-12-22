@@ -1,7 +1,8 @@
 import "server-only";
 import { db, schema } from "@tokophi/db";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
-import { ACCESS_TTL_S, GRANT_IDLE_DAYS, REFRESH_TTL_S } from "./config";
+import { grantIsLive } from "@tokophi/db/mcp-grants";
+import { ACCESS_TTL_S, REFRESH_TTL_S } from "./config";
 import { newSecret, pkceS256Matches, scopeString, sha256Hex, type DcrInput } from "./oauth";
 
 /**
@@ -59,8 +60,7 @@ async function liveGrant(tx: Db, grantId: string) {
     .where(
       and(
         eq(G.id, grantId),
-        isNull(G.revokedAt),
-        sql`coalesce(${G.lastUsedAt}, ${G.createdAt}) > now() - make_interval(days => ${GRANT_IDLE_DAYS})`,
+        grantIsLive(),
       ),
     )
     .for("update", { of: G });
@@ -202,10 +202,10 @@ const REVOKE_REASON_TEXT: Record<RevokeReason, string> = {
 /**
  * End a grant and every token under it, and write the audit line (plan §4.7) — in ONE transaction, grant row
  * first (the lock order in the file header). The audit line reports what the UPDATE actually did: a grant that
- * was already revoked writes nothing.
+ * was already revoked writes nothing, and the answer is false.
  */
-export async function revokeGrant(grantId: string, reason: RevokeReason, d: Db = db, revokedBy: string | null = null): Promise<void> {
-  await d.transaction(async (tx) => {
+export async function revokeGrant(grantId: string, reason: RevokeReason, d: Db = db, revokedBy: string | null = null): Promise<boolean> {
+  return d.transaction(async (tx) => {
     const [done] = await tx
       .update(G)
       .set({ revokedAt: sql`now()`, revokedReason: reason, revokedBy })
@@ -220,6 +220,7 @@ export async function revokeGrant(grantId: string, reason: RevokeReason, d: Db =
         text: `Koneksi asisten AI "${c?.name ?? "?"}" berakhir: ${REVOKE_REASON_TEXT[reason]}.`,
       });
     }
+    return !!done;
   });
 }
 

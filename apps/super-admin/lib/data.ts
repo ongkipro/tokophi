@@ -11,6 +11,7 @@ import { likeContains } from "@tokophi/lib/like";
 import { LOG_PAGE_SIZE, logPages, type LogQuery } from "./activity-log";
 import { type Store, type StoreStatus, type Invoice, type PActivity } from "./types";
 import { computeBilling, storeSegment, type BillingState } from "@tokophi/lib/billing";
+import { grantHasToken, grantIsLive } from "@tokophi/db/mcp-grants";
 import { owedCodeDiscount } from "@tokophi/db/subscription-invoice";
 import { subscriptionKpiBucket } from "./subscription-kpi";
 
@@ -1055,6 +1056,11 @@ export async function getStoreUsers(storeId: string): Promise<StoreUserRow[]> {
     .where(eq(schema.storeUsers.storeId, storeId))
     .orderBy(asc(schema.storeUsers.invitedAt));
   return rows.map((r) => ({ id: r.id, userId: r.userId, name: r.name ?? r.email, email: r.email, role: r.role, twoFactor: r.twoFactor }));
+}
+
+/** Live AI connections of one store (ADR 0024). */
+export async function getStoreAssistantCount(storeId: string): Promise<number> {
+  return db.$count(schema.mcpGrants, and(eq(schema.mcpGrants.storeId, storeId), grantIsLive(), grantHasToken()));
 }
 
 // Per-store audit/activity: rows explicitly tagged with this store_id (operator actions + store events).

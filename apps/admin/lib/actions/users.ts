@@ -1,5 +1,6 @@
 "use server";
 import { db, schema } from "@tokophi/db";
+import { endStoreGrants } from "@tokophi/db/mcp-grants";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { normalizeEmail } from "@tokophi/lib/validate";
@@ -216,8 +217,11 @@ export async function removeStoreUser(userId: string): Promise<{ ok: boolean; er
   if (!row) return { ok: false, error: "Anggota tidak ditemukan." };
   if (row.role === "owner") return { ok: false, error: "Pemilik tidak bisa dikeluarkan." };
   // Delete only the membership — the users row may belong to other stores.
-  await db.delete(schema.storeUsers)
-    .where(and(eq(schema.storeUsers.storeId, storeId), eq(schema.storeUsers.userId, userId)));
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.storeUsers)
+      .where(and(eq(schema.storeUsers.storeId, storeId), eq(schema.storeUsers.userId, userId)));
+    await endStoreGrants(tx, { storeId, userId }, "member_removed");
+  });
   revalidatePath("/pengaturan");
   return { ok: true };
 }
