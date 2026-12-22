@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 05:42 UTC] — ORDER-ZERO-PRICE (G-19, Task 9.3) · Main Session
+- **What:** `/api/public/order` refuses an item whose effective price (variant or live flash sale) is Rp0, before anything is written. `product_variants.price_idr` defaults to 0 and the moved-price check skips a cart that also holds 0, so a product saved without a price could be ordered for the shipping cost alone.
+- **Files:** `apps/admin/app/api/public/order/route.ts`, `route.test.ts`.
+- **Verification:** two real-Postgres cases (variant 0, flash 0) assert the 400, its sentence and an unchanged database; both fail with the guard removed.
+
 ### [2026-12-22 05:41 UTC] — CROSS-SURFACE-ORDER-TEST (G-09, Task 9.10) · Main Session
 - **What:** `test/order-across-surfaces.test.ts` places orders through the real public API (affiliate code + voucher), claims them as a buyer and works them with the real Seller actions. After every step it reads the order as eight reads do (Seller list, detail, Affiliate, transaction report, affiliate ledger and totals, buyer list and detail) and requires one status, total, payment state and commission; the store totals are compared with the Seller Dashboard and Super Admin at the end. Covers transfer, COD, return before and after the commission payout, and cancellation.
 - **Limits:** the session cookie, the courier quote, the area lookup and the COD policy are faked; no real courier, payment or e-mail is involved.

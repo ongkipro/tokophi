@@ -784,6 +784,40 @@ async function stampOf(storeId: string) {
   `;
 }
 
+suite("POST /api/public/order — a Rp0 item is refused, never given away (G-19)", () => {
+  it.each(["variant", "flash"] as const)("%s price 0 → 400 with a sentence, nothing written", async (kind) => {
+    const key = `zero-${kind}`;
+    await addStore(key, { status: "active", approvedAt: new Date(), suspendedAt: null });
+    const { id } = fixtures[key]!;
+    let saleId: string | null = null;
+    if (kind === "variant") await client`update product_variants set price_idr = 0 where store_id = ${id}`;
+    else {
+      const [sale] = await client<{ id: string }[]>`
+        insert into flash_sales (store_id, name, starts_at, ends_at, status)
+        values (${id}, 'Salah harga', now() - interval '1 hour', now() + interval '1 hour', 'aktif') returning id`;
+      saleId = sale.id;
+      await client`insert into flash_sale_items (flash_sale_id, product_id, sale_price_idr)
+        select ${sale.id}, p.id, 0 from products p where p.store_id = ${id}`;
+    }
+    try {
+      const before = await mutationState(id);
+      // The cart holds the same Rp0 the row does, which is exactly the case the moved-price check lets through.
+      const base = orderRequest(key, { ip: kind === "variant" ? "203.0.113.91" : "203.0.113.92" });
+      const body = (await base.clone().json()) as { items: { price: number }[] };
+      body.items[0]!.price = 0;
+      const res = await POST(new Request(base.url, { method: "POST", headers: base.headers, body: JSON.stringify(body) }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ ok: false, field: "items", error: expect.stringContaining("belum diatur oleh toko") });
+      expect(await mutationState(id)).toEqual(before);
+    } finally {
+      if (saleId) {
+        await client`delete from flash_sale_items where flash_sale_id = ${saleId}`;
+        await client`delete from flash_sales where id = ${saleId}`;
+      }
+    }
+  });
+});
+
 suite("POST /api/public/order — Mengantar quote (SHIP-MENGANTAR phase 1)", () => {
   it("stamps shipping_provider + ship_mengantar_area_id from the re-made quote, at OUR price", async () => {
     const f = fixtures.mgPrepaid!;

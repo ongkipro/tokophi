@@ -550,6 +550,15 @@ async function handle(req: Request) {
     const unitPrice =
       flashPrice != null ? Math.min(match.price, flashPrice) : match.price;
 
+    // G-19: `price_idr` defaults to 0, so Rp0 means the seller never set a price, not a gift. The
+    // moved-price check below cannot see it (a cart holding 0 agrees with the row), and the goods would
+    // leave for the shipping cost alone. Refused before anything is written, with a sentence to act on.
+    if (!(unitPrice > 0))
+      return bad(
+        `Harga "${prod.title}" belum diatur oleh toko, jadi belum bisa dipesan. Hapus dari keranjang atau hubungi toko.`,
+        "items",
+      );
+
     // ── THE CART IS REFUSED IF ITS PRICE MOVED ───────────────────────────────────────────────────
     //
     // `i.price` is still NOT trusted to price anything — `unitPrice` above is the only price that
