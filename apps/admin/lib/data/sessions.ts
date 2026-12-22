@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@tokophi/db";
 import { dateTimeShort, timeAgo } from "@tokophi/lib/format";
 import { sessionHoldsSecondFactor } from "@tokophi/lib/second-factor";
@@ -35,9 +35,11 @@ export async function getMySessions(): Promise<SessionRow[] | null> {
     .from(T)
     .innerJoin(schema.users, eq(schema.users.id, T.userId))
     .where(eq(T.userId, me.userId))
-    .orderBy(desc(T.createdAt))
+    // Possibly connected rows first: a long history must never push a live device off the list.
+    .orderBy(desc(sql`${T.revokedAt} is null and ${T.expiresAt} > now()`), desc(T.createdAt))
     .limit(HISTORY_LIMIT);
   const now = Date.now();
+  rows.sort((a, b) => b.s.createdAt.getTime() - a.s.createdAt.getTime());
   return rows.map(({ s, passwordChangedAt, totpEnabled }) => {
     const d = parseDevice(s.userAgent);
     return {

@@ -16,7 +16,7 @@ vi.mock("next/headers", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 import { getSession, signSession, type Session } from "./auth";
-import { renewSession, startSession } from "./session-store";
+import { endCurrentSession, renewSession, startSession } from "./session-store";
 import { endDevice, endOtherDevices } from "./actions/sessions";
 import { getMySessions } from "./data/sessions";
 import { purgeOldSessions, SESSION_RETENTION_DAYS } from "./link-retention";
@@ -56,7 +56,7 @@ const URL = process.env.TEST_DATABASE_URL;
   });
   beforeEach(async () => {
     await c`delete from user_sessions where user_id in (${me.userId}, ${other.userId})`;
-    await c`update users set sessions_valid_after = null, totp_enabled = false where id = ${me.userId}`;
+    await c`update users set sessions_valid_after = null, password_changed_at = null, totp_enabled = false where id = ${me.userId}`;
   });
   afterAll(async () => {
     await c`delete from store_users where store_id = ${me.storeId}`;
@@ -114,6 +114,32 @@ const URL = process.env.TEST_DATABASE_URL;
     expect((await as(await renewSession(s)))!.sid).toBe(s.sid);
     await c`update user_sessions set revoked_at = now() where id = ${s.sid!}`;
     expect(await as(await renewSession(s))).toBeNull();
+  });
+
+  it("switching stores cannot outlive a password change that landed meanwhile", async () => {
+    const s = (await as(await startSession(me, "password")))!;
+    await c`update users set password_hash = 'x:y' where id = ${me.userId}`; // the trigger stamps password_changed_at
+    expect(await as(await renewSession(s, new Date(s.iat! * 1000)))).toBeNull();
+    const src = codeOnly(readFileSync(join(__dirname, "actions/store.ts"), "utf8"));
+    expect(src).toMatch(/session\s*\.\s*iat\s*\?\s*new\s+Date\s*\(\s*session\s*\.\s*iat/);
+  });
+
+  it("signing out ends the row even when the session is already refused", async () => {
+    const t = await startSession(me, "password");
+    const id = await sidOf(t);
+    await c`delete from store_users where user_id = ${me.userId}`;
+    expect(await as(t)).toBeNull();
+    await endCurrentSession();
+    await c`insert into store_users (store_id, user_id, role) values (${me.storeId}, ${me.userId}, 'owner')`;
+    expect((await c`select revoked_at from user_sessions where id = ${id}`)[0].revoked_at).not.toBeNull();
+    expect(await as(t)).toBeNull();
+  });
+
+  it("a live device stays listed behind a long history", async () => {
+    const id = await sidOf(await startSession(me, "password"));
+    await c`update user_sessions set created_at = now() - interval '5 days' where id = ${id}`;
+    await c`insert into user_sessions (user_id, method, expires_at, revoked_at) select ${me.userId}, 'password', now() + interval '7 days', now() from generate_series(1, 60)`;
+    expect((await getMySessions())!.some((r) => r.id === id && r.active)).toBe(true);
   });
 
   it("a session whose row is gone is refused", async () => {

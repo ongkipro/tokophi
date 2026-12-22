@@ -855,7 +855,7 @@ export async function invitePlatformAdmin(input: { name: string; email: string; 
 export async function resetPlatformAdminPassword(adminId: string): Promise<{ ok: boolean; password?: string; email?: string; error?: string }> {
   const gate = await platformGate("owner");
   if (!gate.ok) return gate;
-  if (adminId === gate.admin.adminId) {
+  if (adminId.toLowerCase() === gate.admin.adminId.toLowerCase()) {
     return { ok: false, error: "Untuk akun Anda sendiri, pakai “Ubah kata sandi” — reset di sini akan mengeluarkan Anda." };
   }
   const [target] = await db
@@ -880,7 +880,8 @@ export async function resetPlatformAdminPassword(adminId: string): Promise<{ ok:
 export async function resetPlatformAdmin2fa(adminId: string): Promise<{ ok: boolean; error?: string }> {
   const gate = await platformGate("owner");
   if (!gate.ok) return gate;
-  if (adminId === gate.admin.adminId) return { ok: false, error: "Untuk akun Anda sendiri, pakai halaman Keamanan." };
+  // Postgres matches a uuid in any letter case, so this must too.
+  if (adminId.toLowerCase() === gate.admin.adminId.toLowerCase()) return { ok: false, error: "Untuk akun Anda sendiri, pakai halaman Keamanan." };
   if (!isUuid(adminId)) return { ok: false, error: "Operator tidak ditemukan." };
   const [target] = await db
     .select({ email: schema.platformAdmins.email, role: schema.platformAdmins.role })

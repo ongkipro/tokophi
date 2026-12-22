@@ -14,7 +14,6 @@ export function ReportPeriodPicker({ span, preset, today }: { span: DaySpan; pre
       align="start"
       today={today}
       value={value}
-      note="menurut tanggal pesanan"
       onApply={(v) => {
         if (!v.span) return;
         router.push(`${pathname}?dari=${v.span.from}&sampai=${v.span.to}`, { scroll: false });

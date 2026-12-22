@@ -161,7 +161,6 @@ export function crmEnabled(slug: string | null | undefined): boolean {
 export const BUYER_ACCOUNT_NAV_HREFS: ReadonlySet<string> = new Set(["/pelanggan/akun"]);
 export const BUYER_ACCOUNT_SETTINGS_SECTIONS: ReadonlySet<string> = new Set(["pembeli"]);
 
-/** Whether a Pengaturan section may be shown/opened. */
 /** The read a nav destination needs; the page itself refuses too (`lib/read-gate.tsx`). */
 const NAV_READ: [prefix: string, cap: Capability][] = [
   ["/pesanan", "orders:read"],
@@ -173,12 +172,13 @@ const NAV_READ: [prefix: string, cap: Capability][] = [
 const NAV_READ_OPEN: ReadonlySet<string> = new Set(["/pelanggan/ulasan"]);
 
 export function mayOpen(href: string, role: Role | string | undefined): boolean {
-  if (role === undefined || NAV_READ_OPEN.has(href)) return true;
-  const path = href.split("?")[0];
+  const path = href.split(/[?#]/)[0];
+  if (role === undefined || NAV_READ_OPEN.has(path)) return true;
   const need = NAV_READ.find(([p]) => path === p || path.startsWith(`${p}/`));
   return !need || can(role, need[1]);
 }
 
+/** Whether a Pengaturan section may be shown/opened. */
 export const settingsSectionVisible = (id: string, buyerAccounts: boolean): boolean =>
   buyerAccounts || !BUYER_ACCOUNT_SETTINGS_SECTIONS.has(id);
 

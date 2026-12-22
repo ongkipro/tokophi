@@ -18,27 +18,29 @@ export function SessionsCard({ rows }: { rows: SessionRow[] }) {
   const [ask, setAsk] = React.useState<SessionRow | "others" | null>(null);
   const [all, setAll] = React.useState(false);
   const devices = rows.filter((r) => r.active).sort((a, b) => Number(b.current) - Number(a.current));
-  const others = devices.filter((d) => !d.current).length;
+  // Offered even when no other device is listed: one that signed in before the list existed is ended too.
+  const tracked = devices.some((d) => d.current);
 
-  const confirm = () =>
+  const confirm = () => {
+    if (!ask) return;
     start(async () => {
-      const r = ask === "others" ? await endOtherDevices() : await endDevice((ask as SessionRow).id);
+      const r = ask === "others" ? await endOtherDevices() : await endDevice(ask.id);
       if (r.ok) toast.success(ask === "others" ? "Semua perangkat lain sudah keluar." : "Perangkat sudah keluar.");
       else toast.error(r.error ?? "Gagal.");
       setAsk(null);
     });
+  };
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2"><Laptop aria-hidden className="size-4" /> Perangkat Tersambung</CardTitle>
-          {others > 0 && <Button variant="outline" size="sm" disabled={pending} onClick={() => setAsk("others")}>Keluarkan yang lain</Button>}
+          {tracked && <Button variant="outline" size="sm" disabled={pending} onClick={() => setAsk("others")}>Keluarkan yang lain</Button>}
         </CardHeader>
         <CardContent>
-          {devices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Perangkat ini masuk sebelum pencatatan dimulai. Daftarnya terisi setelah Anda masuk lagi.</p>
-          ) : (
+          {!tracked && <p className="text-sm text-muted-foreground not-last:mb-3">Perangkat ini masuk sebelum pencatatan dimulai. Keluar lalu masuk lagi agar tercatat.</p>}
+          {devices.length > 0 && (
             <ul className="space-y-3">
               {devices.map((d) => {
                 const Icon = d.mobile ? Smartphone : Laptop;

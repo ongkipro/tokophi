@@ -22,6 +22,7 @@ export default async function DashboardPage() {
   const session = await getSession();
   // Recent orders and the live feed name buyers: a role that may not open Pesanan does not receive those rows.
   const seesOrders = !!session && can(session.role, "orders:read");
+  const seesCustomers = !!session && can(session.role, "customers:read");
   const [days, hours, products, orders, orderTotals, reviews, tickets, returns, storeName, activities, channels, productSales, funnel, mengantarNotice, bankTransferNotice, orderCounts] =
     await Promise.all([
       getDailyStats(),
@@ -56,7 +57,7 @@ export default async function DashboardPage() {
       reviews={reviews}
       tickets={tickets}
       returns={returns}
-      activities={seesOrders ? activities : activities.filter((a) => a.kind !== "order" && a.kind !== "signup")}
+      activities={activities.filter((a) => (a.kind !== "order" || seesOrders) && (a.kind !== "signup" || seesCustomers))}
       channels={channels}
       productSales={productSales}
       funnel={funnel}

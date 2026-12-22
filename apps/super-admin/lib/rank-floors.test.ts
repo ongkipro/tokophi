@@ -134,4 +134,10 @@ describe("Super Admin action gates match who may use them", () => {
     const add = actionSource(TEXT, "addStoreUser");
     expect(addRoleChecked(add.replace(/!\s*ADDABLE_STORE_ROLES\s*\.\s*includes\s*\(\s*input\s*\.\s*role\s*\)/, "false"))).toBe(false);
   });
+
+  it("an operator's own row is recognised in any letter case, as Postgres matches it", () => {
+    const own = /adminId\s*\.\s*toLowerCase\s*\(\s*\)\s*===\s*gate\s*\.\s*admin\s*\.\s*adminId\s*\.\s*toLowerCase\s*\(\s*\)/;
+    for (const fn of ["resetPlatformAdminPassword", "resetPlatformAdmin2fa"]) expect(actionSource(TEXT, fn), fn).toMatch(own);
+    expect("if (adminId === gate.admin.adminId) return").not.toMatch(own);
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAV_GROUPS, crmEnabled, navGroupsFor } from "./nav";
+import { NAV_GROUPS, crmEnabled, mayOpen, navGroupsFor } from "./nav";
 
 const hrefs = (groups: typeof NAV_GROUPS) => groups.flatMap((g) => g.items.map((i) => i.href));
 
@@ -82,5 +82,10 @@ describe("role-aware sidebar + Bantuan badge", () => {
   it("carries bantuanBelumDibaca badgeKey on Bantuan", () => {
     const bantuan = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.href === "/bantuan");
     expect(bantuan?.badgeKey).toBe("bantuanBelumDibaca");
+  });
+
+  it("an open route stays open with a query string", () => {
+    expect(mayOpen("/pelanggan/ulasan?tab=baru", "gudang")).toBe(true);
+    expect(mayOpen("/pelanggan?q=a", "gudang")).toBe(false);
   });
 });

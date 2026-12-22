@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@tokophi/db";
-import { SESSION_MAX_AGE, getSession, signSession, type Session } from "@/lib/auth";
+import { SESSION_MAX_AGE, sessionClaims, signSession, type Session } from "@/lib/auth";
 
 /**
  * The server-side half of a Seller session (0150): one `user_sessions` row per sign-in, whose id the cookie
@@ -37,14 +37,15 @@ export async function startSession(s: Session, method: SignInMethod): Promise<st
 
 /**
  * Re-issue the cookie of the SAME device (store switch, password change, 2FA enrolment). It never clears
- * `revoked_at`, so a sign-out that lands meanwhile still wins.
+ * `revoked_at`, so a sign-out that lands meanwhile still wins. Pass the current `iat` unless the person has just
+ * proved the password: a fresh one would outlive a password change that landed during the request.
  */
 export async function renewSession(s: Session, issuedAt?: Date): Promise<string> {
   if (s.sid) {
     await db
       .update(T)
       .set({ mfa: s.mfa === true, expiresAt: expiry(), issuedAt: issuedAt ?? new Date() })
-      .where(and(eq(T.id, s.sid), eq(T.userId, s.userId)));
+      .where(and(eq(T.id, s.sid), eq(T.userId, s.userId), isNull(T.revokedAt)));
   }
   return signSession(s, issuedAt);
 }
@@ -59,9 +60,9 @@ export async function revokeSession(userId: string, id: string): Promise<boolean
   return rows.length > 0;
 }
 
-/** Sign-out: end this device on the server too, so a copy of its cookie stops working. No-op without a live session. */
+/** Sign-out: end this device on the server too, so a copy of its cookie stops working. Works on a session `getSession` already refuses. */
 export async function endCurrentSession(): Promise<void> {
-  const s = await getSession();
+  const s = await sessionClaims();
   if (s?.sid) await revokeSession(s.userId, s.sid);
 }
 

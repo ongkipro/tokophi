@@ -44,14 +44,14 @@ function PopoverContent({
         className={cn(
           "isolate z-50 outline-none",
           // `!` beats the positioner's inline top/left/transform on phones only.
-          mobileSheet && "max-sm:!fixed max-sm:!inset-x-2 max-sm:!top-auto max-sm:!bottom-2 max-sm:!left-2 max-sm:!transform-none"
+          mobileSheet && "max-sm:!fixed max-sm:!inset-x-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!w-full max-sm:!max-w-none max-sm:!transform-none"
         )}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
             "z-50 max-h-(--available-height) max-w-(--available-width) origin-(--transform-origin) overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            mobileSheet && "max-sm:max-h-[calc(100dvh-1rem)] max-sm:max-w-none max-sm:w-full",
+            mobileSheet && "max-sm:max-h-[calc(100dvh-1rem)] max-sm:max-w-none max-sm:w-full max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
             className
           )}
           {...props}

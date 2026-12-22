@@ -90,6 +90,22 @@ export async function signSession(s: Session, issuedAt?: Date, expiresIn: string
 }
 
 /**
+ * The signed claims only, with NO database check: never an authorization answer. For sign-out, which must end
+ * the device's row even when `getSession` already refuses it (removed from the store, for example).
+ */
+export async function sessionClaims(): Promise<Session | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    const claims = payload as unknown as Session;
+    return claims?.userId && claims?.storeId ? claims : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The session, with its MEMBERSHIP RE-CHECKED against the database.
  *
  * ⚠️ It used to return the JWT payload verbatim. `role` and `storeId` are what `requireCapability`
@@ -118,18 +134,9 @@ export async function signSession(s: Session, issuedAt?: Date, expiresIn: string
  * round trip: it is an inner join onto a row this query was already keyed by.
  */
 export async function getSession(): Promise<Session | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  let claims: Session;
-  let iat: number | undefined;
-  try {
-    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
-    claims = payload as unknown as Session;
-    iat = payload.iat;
-  } catch {
-    return null;
-  }
-  if (!claims?.userId || !claims?.storeId) return null;
+  const claims = await sessionClaims();
+  if (!claims) return null;
+  const iat = claims.iat;
   try {
     const [membership] = await db
       .select({

@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 10:19 UTC] — Review fixes for SECURITY-1222 and SELLER-SESSIONS, date picker footer · Main Session
+- **Independent review (Claude CLI via `ai-ask`):** CHANGES REQUIRED on both diffs. Fixed: own-row check ignores letter case (2FA and password reset of an operator); dashboard sign-up feed follows `customers:read`; menu check ignores a query string; landing `PORT`/`HOST` empty values; a store switch keeps the token's `iat`; sign-out ends the row even for a session already refused; live devices are listed first; "Keluarkan yang lain" is offered with one listed device; a revoked row is never renewed.
+- **Not changed, with reason:** dashboard totals stay visible to every role (owner told); `sendMail` already catches every failure; `getSession` already returns the current email; page gates and the journal entry exist and were only left out of the packet. The fixes were not reviewed again.
+- **Date picker (owner):** the footer says only "GMT+7"; the span line and the per-screen notes are gone. Phones get a full-width bottom sheet with 44 px days and two equal buttons.
+
 ### [2026-12-22 09:53 UTC] — SELLER-SESSIONS: sign-in history and connected devices · Main Session
 - **What:** `/akun/keamanan` shows connected devices (end one, or all others) and the sign-in history. Migration `0150` adds `user_sessions` and `users.sessions_valid_after`. The session cookie carries a row id; a revoked or missing row ends it. Signing out ends it on the server too.
 - **Deploy effect:** nobody is signed out. Cookies from before 0150 stay valid until they expire (7 days) and appear in the list after the next sign-in.

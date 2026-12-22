@@ -15,7 +15,6 @@ export function PeriodTabs({ span, preset, today }: { span: DaySpan; preset: Pre
       align="start"
       today={today}
       value={value}
-      note="pesanan yang sudah dibayar"
       onApply={(v) => {
         if (!v.span) return;
         router.push(`${pathname}?dari=${v.span.from}&sampai=${v.span.to}`, { scroll: false });

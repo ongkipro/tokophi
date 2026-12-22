@@ -13,8 +13,8 @@ export const SECURITY_HEADERS = {
 
 process.env.ASTRO_NODE_AUTOSTART = "disabled";
 const { handler } = await import("./dist/server/entry.mjs");
-const port = Number(process.env.PORT ?? 4328);
-const host = process.env.HOST ?? "0.0.0.0";
+const port = Number(process.env.PORT || 4328);
+const host = process.env.HOST || "0.0.0.0";
 http
   .createServer((req, res) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);

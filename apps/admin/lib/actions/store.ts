@@ -44,7 +44,7 @@ export async function switchStore(storeId: string): Promise<SwitchStoreResult> {
     name: session.name,
     ...(session.mfa ? { mfa: true as const } : {}),
     ...(session.sid ? { sid: session.sid } : {}),
-  });
+  }, session.iat ? new Date(session.iat * 1000) : undefined);
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   return { ok: true, slug: membership.slug };
 }
