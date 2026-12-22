@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import { getBulkShipping, type BulkFilters } from "@/lib/data/bulk-shipping";
 import { MassalClient } from "./massal-client";
 
@@ -11,6 +12,8 @@ export default async function PengirimanMassalPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const denied = await readGate("orders:read");
+  if (denied) return denied;
   const sp = await searchParams;
   const filters: BulkFilters = {
     group: sp.group,

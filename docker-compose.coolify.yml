@@ -279,6 +279,9 @@ services:
       # Same key as admin: provider keys saved here and operators' 2FA secrets (0139) are sealed with
       # it. Missing until 2026-12-20 — test/compose-provider-env.test.ts now requires it.
       INTEGRATION_TOKEN_KEY: ${INTEGRATION_TOKEN_KEY:-}
+      # Security notices to operators and Sellers (@tokophi/lib/security-notice); same two values as `admin`.
+      CF_EMAIL_ACCOUNT_ID: ${CF_EMAIL_ACCOUNT_ID:-}
+      CF_EMAIL_TOKEN: ${CF_EMAIL_TOKEN:-}
     expose:
       - "3001"
     healthcheck:

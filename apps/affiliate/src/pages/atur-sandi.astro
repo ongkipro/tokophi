@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import PasswordField from "../components/PasswordField.astro";
 import { db } from "@tokophi/db";
 import { rateLimit } from "@tokophi/lib/cache";
+import { sendSecurityNotice } from "@tokophi/lib/security-notice";
 import { PASSWORD_MIN, resetPassword } from "../data/auth";
 import { clientIp } from "../lib/session";
 
@@ -22,8 +23,10 @@ if (Astro.request.method === "POST") {
     const f = await Astro.request.formData();
     token = String(f.get("t") ?? "");
     const r = await resetPassword(db, token, String(f.get("next") ?? ""));
-    if (r.ok) done = true;
-    else error = { field: r.field, text: r.error };
+    if (r.ok) {
+      done = true;
+      void sendSecurityNotice(r.email, "password", "affiliate");
+    } else error = { field: r.field, text: r.error };
   }
 }
 const live = done || error?.field !== "link";

@@ -1,6 +1,6 @@
 import { createMcpHandler, type McpRequestContext } from "@modelcontextprotocol/server";
 import { rateLimit } from "@tokophi/lib/cache";
-import { CORS, issuerOr404, preflight } from "@/lib/mcp/http";
+import { CORS, issuerOr404, preflight, readBounded } from "@/lib/mcp/http";
 import { resourceMetadataUrl } from "@/lib/mcp/config";
 import { resolveMcpPrincipal, touchGrant, type McpPrincipal } from "@/lib/mcp/principal";
 import { buildMcpServer } from "@/lib/mcp/server";
@@ -69,28 +69,6 @@ export function bearerToken(header: string | null): BearerResult {
   if (header === null) return { kind: "absent" };
   const m = header.match(/^Bearer[ ]+([A-Za-z0-9\-._~+/]+=*)$/i);
   return m ? { kind: "token", token: m[1] } : { kind: "malformed" };
-}
-
-/**
- * The body as text, refused past `max` BYTES: counted on the wire while streaming, so neither a missing/false
- * `Content-Length` (chunked) nor multi-byte characters can carry more than `max` into memory. null = too large.
- */
-export async function readBounded(req: Request, max: number): Promise<string | null> {
-  if (!req.body) return "";
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
 /** The Origin header is absent (server-to-server clients) or exactly ours; anything else is refused (DNS rebinding). */

@@ -8,6 +8,17 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 09:34 UTC] — SECURITY-1222: login, roles, gateway, MCP, headers, dependencies · Main Session
+- **Login:** notice emails for password, 2FA, recovery-code and login-email changes (Seller, Super Admin, affiliate); owner-rank "Reset 2FA" in Super Admin; resetting a password now needs owner rank when the user owns any store.
+- **Roles:** Pesanan, Pelanggan, CRM and Keuangan refuse a role without the matching read capability, before any query. Production has owners only, so nobody loses access today.
+- **Gateway:** the paid callback marks the invoice and extends the period in one transaction; a non-string `status` no longer throws.
+- **MCP / OAuth / Astro:** request bodies are capped while streaming; explicit body limits on the three Astro servers.
+- **Headers:** enforced `base-uri` / `object-src` / framing on every surface (`apps/landing/serve.mjs`, `apps/docs/nginx.conf` are new or changed); `X-Powered-By` removed.
+- **Retention:** spent reset and impersonation links are deleted after 30 days by the billing cron.
+- **Dependencies:** `npm audit fix` without breaking upgrades. Production advisories: 9 moderate, 0 critical; what is left has no forward fix. Two critical ones are in the test runner only.
+- **Verification:** `npm run test:db` 390 files / 3442 tests passed; `tsc` 0 errors; lint 0 errors; all 7 production builds exit 0; Chromium on production builds with Owner, Gudang (1280 and 390 px) and operator accounts, 0 console errors; mail provider stubbed. Callback mutation turned red.
+- **Not done:** no independent review; no real email delivered; the storefront was built, not driven in a browser.
+
 ### [2026-12-22 08:24 UTC] — SELLER-MCP MCP-5c merged with `main` (#648) · Main Session
 - Conflict only in the generated page map. `npm run test:db` on the merged tree: 387 files / 3408 tests passed; `tsc` 0 errors; doc checks ok. Independent review round 1 was fixed in `6418f60e`; the fixes themselves were not reviewed again. The MCP endpoint stays dormant.
 ### [2026-12-22 08:09 UTC] — Affiliate reset link in the fragment, theme choice · Main Session

@@ -175,6 +175,27 @@ suite("the paid callback matches the subscription invoice amount we billed", () 
     expect(s.periodEnd).not.toBeNull();
   });
 
+  it("a failed extension takes the paid mark back with it, so the provider's retry can settle it", async () => {
+    const trx = await newInvoice("atomic");
+    // An unrepresentable period makes the extension throw AFTER the invoice was claimed.
+    await client`update invoices set period_months = 2147483647 where trx_id = ${trx}`;
+    expect((await callback({ trx_id: trx, status: "PAID", amount: 100000 })).status).toBe(500);
+    const failed = await state(trx);
+    expect(failed.invoice.status).toBe("menunggu");
+    expect(failed.periodEnd).toBeNull();
+    await client`update invoices set period_months = 1 where trx_id = ${trx}`;
+    expect((await callback({ trx_id: trx, status: "PAID", amount: 100000 })).status).toBe(200);
+    const retried = await state(trx);
+    expect(retried.invoice.status).toBe("dibayar");
+    expect(retried.periodEnd).not.toBeNull();
+  });
+
+  it("a non-string status is refused as unknown, not a crash", async () => {
+    const trx = await newInvoice("type");
+    expect((await callback({ trx_id: trx, status: 7, amount: 100000 })).status).toBeLessThan(500);
+    expect((await state(trx)).invoice.status).toBe("menunggu");
+  });
+
   it("PAID at any other amount is ignored — the exact-amount gate holds", async () => {
     const trx = await newInvoice("amt-bad");
     const res = await callback({ trx_id: trx, status: "PAID", amount: 99000 });

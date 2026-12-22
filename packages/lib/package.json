@@ -43,6 +43,7 @@
     "./affiliate-invite": "./src/affiliate-invite.ts",
     "./validate": "./src/validate.ts",
     "./mail": "./src/mail.ts",
+    "./security-notice": "./src/security-notice.ts",
     "./colors": "./src/colors.ts",
     "./theme": "./src/theme.ts",
     "./secret": "./src/secret.ts",

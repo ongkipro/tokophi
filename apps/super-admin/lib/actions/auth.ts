@@ -1,6 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
 import {
@@ -12,6 +13,7 @@ import {
   getPlatformSession,
 } from "@/lib/platform-auth";
 import { hashPassword } from "@tokophi/lib/password";
+import { sendSecurityNotice } from "@tokophi/lib/security-notice";
 import { clearFailedLogins, failedLoginLocked, rateLimit, recordFailedLogin } from "@tokophi/lib/cache";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { consumeSecondFactor } from "@tokophi/db/second-factor";
@@ -148,6 +150,8 @@ export async function changePlatformPassword(current: string, next: string): Pro
     kind: "admin",
     text: `Operator ${session.email} mengubah kata sandinya sendiri — semua sesi lama dicabut`,
   });
+
+  after(() => sendSecurityNotice(session.email, "password", "platform"));
 
   const stamp = rotated?.changedAt ?? new Date();
   const token = await signPlatformSession(session, new Date(stamp.getTime() + 1000));

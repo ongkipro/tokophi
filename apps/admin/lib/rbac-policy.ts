@@ -48,7 +48,8 @@ export type Capability =
   // Seller MCP (ADR 0024, plan §4.4). `mcp:connect` = may connect an AI assistant to the store at all
   // (owner + admin, Q1). The five READ capabilities are the OAuth scopes of the same names: an MCP token
   // can do something only when the role holds the capability AND the grant holds the scope, so a scope
-  // only ever NARROWS the role. Nothing in the panel reads them yet — the panel's own reads are unchanged.
+  // only ever NARROWS the role. Since 2026-12-22 the panel's own
+  // pages use them too: `lib/read-gate.tsx` refuses Pesanan, Pelanggan and Keuangan without them.
   | "mcp:connect"
   | "orders:read"
   | "catalog:read"

@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import Link from "next/link";
 import { Download, FileSpreadsheet, ShoppingBag, CreditCard, Landmark } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -107,6 +108,8 @@ export default async function LaporanTransaksiPage({
 }: {
   searchParams: Promise<{ dari?: string; sampai?: string; hari?: string; hal?: string }>;
 }) {
+  const denied = await readGate("finance:read");
+  if (denied) return denied;
   const sp = await searchParams;
   const today = wibDay(new Date());
   const span = pickSpan(sp, today);

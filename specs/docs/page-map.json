@@ -911,7 +911,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/nav-crm.test.ts"
+          ],
           "whatItIs": "'Ulasan' — product reviews moderation."
         },
         {
@@ -1087,6 +1089,7 @@
             "apps/admin/lib/actions/orders.test.ts",
             "apps/admin/lib/data/action-queue.test.ts",
             "apps/admin/lib/mcp/consent-flow.test.ts",
+            "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
@@ -5353,7 +5356,9 @@
           "removeStoreUser",
           "replyTicketAdmin",
           "resetOwnerPassword",
+          "resetPlatformAdmin2fa",
           "resetPlatformAdminPassword",
+          "resetStoreUser2fa",
           "resetStoreUserPassword",
           "retryStoreMengantar",
           "rotateStoreMengantar",

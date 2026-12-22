@@ -18,7 +18,8 @@ for (const key of ["DATABASE_URL", "AFFILIATE_APP_URL", "STOREFRONT_BASE_DOMAIN"
 
 export default defineConfig({
   output: "server",
-  adapter: node({ mode: "standalone" }),
+  // The adapter stops reading a request body here, chunked bodies included; its default is 1 GB (every form here is a few hundred bytes).
+  adapter: node({ mode: "standalone", bodySizeLimit: 64 * 1024 }),
   integrations: [react()],
   // Form POSTs are the whole write surface; Astro refuses a cross-origin POST (default, stated).
   // `allowedDomains`: behind Traefik the node adapter trusts no Host / X-Forwarded-* header unless it is

@@ -8,6 +8,7 @@ import { getReturnsByCourier } from "@/lib/data/returns";
 import { getStoreName } from "@/lib/data/store";
 import { getActivityFeed } from "@/lib/data/activity";
 import { getSession } from "@/lib/auth";
+import { can } from "@/lib/rbac-policy";
 import { getMengantarDashboardNotice } from "@/lib/actions/mengantar";
 import { getBankTransferDashboardNotice } from "@/lib/actions/rekening";
 import { DashboardClient } from "./dashboard-client";
@@ -19,12 +20,14 @@ export const dynamic = "force-dynamic";
 // their existing uses; `returns` feeds the retur rate (orders.status = 'retur', migration 0039).
 export default async function DashboardPage() {
   const session = await getSession();
+  // Recent orders and the live feed name buyers: a role that may not open Pesanan does not receive those rows.
+  const seesOrders = !!session && can(session.role, "orders:read");
   const [days, hours, products, orders, orderTotals, reviews, tickets, returns, storeName, activities, channels, productSales, funnel, mengantarNotice, bankTransferNotice, orderCounts] =
     await Promise.all([
       getDailyStats(),
       getHourlyStats(), // real intraday buckets for the "Hari ini"/"Kemarin" ranges
       getProducts(), // action queue (stok) + CSV export
-      getOrders({ limit: 6 }), // "Pesanan Terbaru" only — counts come from getOrderTotals() + getDashboardOrderCounts()
+      seesOrders ? getOrders({ limit: 6 }) : Promise.resolve([]), // "Pesanan Terbaru" only — counts come from getOrderTotals() + getDashboardOrderCounts()
       getOrderTotals(),
       getReviews(), // action queue (ulasan menunggu moderasi)
       getMyTickets(), // action queue (tiket terbuka)
@@ -47,12 +50,13 @@ export default async function DashboardPage() {
       hours={hours}
       products={products}
       orders={orders}
+      seesOrders={seesOrders}
       orderCounts={orderCounts}
       orderTotals={orderTotals}
       reviews={reviews}
       tickets={tickets}
       returns={returns}
-      activities={activities}
+      activities={seesOrders ? activities : activities.filter((a) => a.kind !== "order" && a.kind !== "signup")}
       channels={channels}
       productSales={productSales}
       funnel={funnel}

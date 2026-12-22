@@ -156,8 +156,11 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 >
 > The affiliate reset link (0136) carries its token in the fragment the same way.
 > **Gap.** Affiliate accounts (`apps/affiliate`) have no second factor yet (planned as a follow-up).
-> **Gap.** A lost authenticator AND lost recovery codes still needs a database write by an operator;
-> there is no operator "reset 2FA" button yet.
+> **Operator "Reset 2FA"** (2026-12-22): `resetStoreUser2fa` and `resetPlatformAdmin2fa` clear a lost factor.
+> OWNER rank, never the operator's own row, the audit line in the same transaction, and the account holder is emailed.
+> **Notice emails** (`@tokophi/lib/security-notice`, 2026-12-22): a password, 2FA, recovery-code or login-email change
+> emails the account holder on Seller, Super Admin and affiliate accounts. An email change is announced to the OLD
+> address. Best effort: a mail failure never blocks the change, and the message carries no link.
 
 > ### 🔴 The operator's rank is re-read from `platform_admins` on every request. Never from the cookie.
 > **Observed, driven against a live server 2026-08-03:** with the JWT held constant, an operator
@@ -165,9 +168,12 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 > still minted new platform operators. The merchant side had re-read `store_users` since day one; the
 > control plane — which reaches every tenant — was the weaker half. Fixed in `platform-session.ts`.
 
-**Gap.** **No failed login is written anywhere** — no table, no audit row, no log line. Combined with
-IP-keyed rate limiting (§9), a sustained attack against one named account is invisible. This is why
-the mint's entropy is load-bearing rather than a nice-to-have.
+**Spent links are deleted.** The billing cron removes password-reset and impersonation rows older than 30 days
+(`apps/admin/lib/link-retention.ts`).
+
+**Failed sign-ins are audited per burst, not per attempt.** `recordFailedLogin` counts a streak per account and
+writes one `platform_activity` row at 5, 25 and 125 failures; the door refuses at 25 (§9). A single wrong
+password leaves no row. **Gap:** nothing alerts a person; the rows have to be read.
 
 ---
 
@@ -186,6 +192,13 @@ the mint's entropy is load-bearing rather than a nice-to-have.
   filter — so a rank-2 operator could reset any user on the platform.
 
 ---
+
+- **Role read gates** (2026-12-22, `apps/admin/lib/read-gate.tsx`). Pesanan needs `orders:read`, Pelanggan and CRM
+  `customers:read`, Keuangan and its CSV `finance:read`. The page refuses before it queries, so a role without the
+  capability receives no buyer data. Sidebar, search, notifications and the dashboard's order lists follow the same
+  rule. Dashboard sales totals, Analitik and the `/affiliate` page stay visible to every role.
+- **A store user's password** can be reset by an `admin` operator only while that user owns no store at all; accounts
+  are global, so owning ANY store makes it owner-rank.
 
 ## 4. Tenant isolation
 
@@ -320,6 +333,11 @@ architecture decision before the PostgREST cutover.
   before attaching their domain, not after.**
   ⚠️ The middleware attaches **per router**, so every future `Host()` block must list
   `tokophi-custom-hsts` or that domain ships bare and nothing reports it.
+
+- **Response headers from the origin** (2026-12-22). Every surface sends `nosniff`, a `Referrer-Policy` and an ENFORCED
+  `base-uri 'self'; object-src 'none'`; every surface except the storefront also refuses framing. The storefront
+  leaves `/lp/<slug>` out, because that page is raw merchant HTML. The full script policy is still report-only.
+  Guard: `test/security-headers.test.ts`.
 
 ---
 
@@ -463,6 +481,10 @@ architecture decision before the PostgREST cutover.
 - **Observed.** Bodies are read through `readPublicBody()`, never `req.json()` — which has **no size
   ceiling** in a Route Handler (measured: a **64 MB** body accepted, buffered and parsed). The cap
   counts the *stream*, not `Content-Length`, because a chunked upload declares none.
+- **Body ceilings elsewhere** (2026-12-22). MCP and OAuth routes read through a streamed cap (`lib/mcp/http.ts`). The
+  Astro servers refuse a body above 256 KB (storefront) or 64 KB (account, affiliate); the adapter default is 1 GB.
+- **A paid callback is all or nothing** (2026-12-22). Marking the invoice paid and extending the store's period share one
+  transaction, so a failure between them leaves the invoice open for the provider's retry.
 - **Observed.** `items[]` is capped at **100** on the raw array. `/api/public/order` does four
   sequential DB round-trips per element: measured, 10.000 items = **50.498 index scans and 63,8 s in
   one request**.
@@ -543,9 +565,10 @@ recommendation this repository cannot implement (zone configuration).
 
 | gap | why it is acceptable today | what would change that |
 |---|---|---|
-| **No app-wide CSP.** Only `SVG_SANDBOX` on uploaded SVGs and `nosniff` on the uploads route. | The storefront renders no third-party HTML except `/lp/<slug>` (below). | Any user-supplied HTML on a normal page. |
+| **Script policy is report-only.** `base-uri`, `object-src` and (off the storefront) framing are enforced; `script-src` is not. | The storefront renders no third-party HTML except `/lp/<slug>` (below). | Clean reports over a period, plus nonces for the inline scripts. |
+| **9 moderate advisories in production dependencies** (`npm audit --omit=dev`, 2026-12-22): `css-what` through `svgo` in Astro, `uuid` in `@measured/puck`. | npm offers only a downgrade of Astro or Puck. Both parse our own files, not visitor input. | An upstream release that carries the fix. |
 | 🔴 **`/lp/<slug>` `set:html` EXECUTES.** A `<script>` in pasted landing HTML **runs**, on the shop's origin, on the page carrying the COD order form. No sanitizer, no CSP. | Gated behind `landing:html` — **owner only** — and the admin now says so truthfully instead of claiming scripts are stripped. | A staff-writable path to it, or a real sanitizer/CSP being cheap. ⚠️ **Do not "fix" with a regex stripper** — `onerror=`, `javascript:`, `<iframe srcdoc>` and SVG handlers are not `<script>`. |
-| **No failed-login audit.** | Small operator set, 60-bit mints. | Any real user base. |
+| **No alert on failed sign-ins.** They are audited per burst (§2), but nobody is notified. | Small operator set, 60-bit mints, refusal at 25. | An alert channel. |
 | **Write-behind rate limits.** The count is shared (0106) but the DECISION is served from a process-local cache one round-trip stale. | A redeploy now leaks one request per key per replica instead of a whole quota; production runs one replica per surface. | Making `rateLimit` async at its ~20 call sites, which turns the merge into a read-before-decide. |
 | ✅ **N1 — CLOSED 2026-08-21 (Task 4.11 / SEC-10).** The URL carried a 2-minute session-shaped JWT: verified, never spent, so REUSABLE for its whole life from history, `Referer`, proxy logs or a pasted ticket — and the session it minted lasted 7 days with no operator marker on it. | The URL now carries a 256-bit **opaque** handle backed by `impersonation_grants` (0098), spent by one atomic `update … where consumed_at is null and expires_at > now()`. Replay/tamper/expiry all match zero rows. The session is **30 minutes** and carries the signed operator identity, which `requireCapability` writes into `platform_activity` on every gated write; `/impersonate/exit` ends it on demand. | It is closed — do not reopen it by putting any signed token back in a URL. `apps/admin/lib/impersonation.test.ts` fails if `jwtVerify` returns to the route or `signImpersonation` comes back. |
 | **N16 — `tokophi_app` DML on platform tables.** | Enforced by app code today. | The PostgREST cutover. |

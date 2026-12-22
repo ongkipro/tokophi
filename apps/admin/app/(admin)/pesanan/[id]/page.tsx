@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import { notFound } from "next/navigation";
 import { getOrder } from "@/lib/data/orders";
 import { getOrderDetail } from "@/lib/data/order-detail";
@@ -9,6 +10,8 @@ import { getOrderReturn } from "./return-info";
 export const dynamic = "force-dynamic";
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const denied = await readGate("orders:read");
+  if (denied) return denied;
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();

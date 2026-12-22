@@ -4,6 +4,7 @@
 // the one "belum dibuka" page BEFORE any cookie or database read.
 import { defineMiddleware } from "astro:middleware";
 import { db } from "@tokophi/db";
+import { APP_CSP_ENFORCED } from "@tokophi/lib/csp";
 import { loadSession } from "./data/auth";
 import { closedRewrite } from "./lib/availability";
 import { AFFILIATE_COOKIE } from "./lib/session";
@@ -17,6 +18,8 @@ function privateHeaders(res: Response): Response {
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     res.headers.set("X-Frame-Options", "DENY");
     res.headers.set("X-Content-Type-Options", "nosniff");
+    res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+    res.headers.set("Content-Security-Policy", APP_CSP_ENFORCED);
   } catch {
     // An immutable Response (e.g. Response.redirect) — nothing personal in it.
   }

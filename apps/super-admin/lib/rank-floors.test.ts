@@ -86,6 +86,32 @@ describe("Super Admin action gates match who may use them", () => {
     expect(TEXT).toMatch(/const\s+ADDABLE_STORE_ROLES\s*:\s*readonly\s+string\s*\[\s*\]\s*=\s*STORE_ROLES\s*\.\s*filter\s*\(\s*\(\s*r\s*\)\s*=>\s*r\s*!==\s*"owner"\s*\)/);
   });
 
+  it.each(["resetStoreUser2fa", "resetPlatformAdmin2fa", "resetOwnerPassword", "resetPlatformAdminPassword"])("%s is owner-rank, first", (name) => {
+    expect(firstAwaitIsGate(actionSource(TEXT, name), "owner")).toBe(true);
+  });
+
+  it("a 2FA reset and its audit line commit in one transaction", () => {
+    for (const name of ["resetStoreUser2fa", "resetPlatformAdmin2fa"]) {
+      const body = actionSource(TEXT, name);
+      const tx = body.slice(body.search(/db\s*\.\s*transaction\s*\(/), body.search(/if\s*\(\s*!\s*done\s*\)/));
+      expect(tx, name).toMatch(/clearSecondFactor\s*\(\s*tx\s*,/);
+      expect(tx, name).toMatch(/tx\s*\.\s*insert\s*\(\s*schema\s*\.\s*platformActivity\s*\)/);
+    }
+  });
+
+  // The account is global: staff here may own another store. The rank must follow every membership.
+  const ownsAnywhere = (body: string) => {
+    const read = /eq\s*\(\s*schema\s*\.\s*storeUsers\s*\.\s*userId\s*,\s*userId\s*\)\s*,\s*eq\s*\(\s*schema\s*\.\s*storeUsers\s*\.\s*role\s*,\s*"owner"\s*\)/.exec(body);
+    const gate = /if\s*\(\s*owns\s*\)\s*\{[^}]*platformGate\s*\(\s*"owner"\s*\)/.exec(body);
+    const write = body.search(/hashPassword\s*\(\s*pw\s*\)/);
+    return !!read && !!gate && read.index < gate.index && gate.index < write;
+  };
+  it("resetStoreUserPassword needs owner rank when the target owns ANY store", () => {
+    const body = actionSource(TEXT, "resetStoreUserPassword");
+    expect(ownsAnywhere(body)).toBe(true);
+    expect(ownsAnywhere(body.replace(/if\s*\(\s*owns\s*\)/, 'if (target.role === "owner")'))).toBe(false);
+  });
+
   // Proved red on mutated COPIES — the same predicates, so a green above cannot be a guard that
   // matches nothing.
   it("goes red when a gate is reverted, commented out, or moved after the write", () => {

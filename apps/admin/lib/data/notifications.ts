@@ -4,6 +4,7 @@ import { IDR, num } from "@tokophi/lib/format";
 import type { Notif, NotifFeed } from "@/lib/notif-feed";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import { getPendingAffiliateCount } from "./affiliates";
+import { mayRead } from "@/lib/read-gate";
 import { getDashboardOrderCounts } from "./orders";
 import { unreadTicketCount } from "./support";
 
@@ -20,6 +21,7 @@ import { unreadTicketCount } from "./support";
 // cleared tasks. Upgrade: a store-scoped table written by the order route and the status writer.
 const ORDER_WINDOW_HOURS = 48;
 const ORDER_LIMIT = 15;
+const ORDER_KINDS: ReadonlySet<Notif["kind"]> = new Set<Notif["kind"]>(["order", "payment", "shipping"]);
 const LOW_STOCK_THRESHOLD = 20; // same threshold as the dashboard's "Stok menipis"
 
 export async function getNotificationFeed(): Promise<NotifFeed> {
@@ -74,5 +76,6 @@ export async function getNotificationFeed(): Promise<NotifFeed> {
   task("affiliate", affiliateWaiting, `${num(affiliateWaiting)} pendaftar affiliate menunggu`, "Terima atau tolak", "/affiliate");
   task("review", own.review, `${num(own.review)} ulasan perlu ditinjau`, "Menunggu moderasi", "/pelanggan/ulasan");
   task("ticket", own.ticket, `${num(own.ticket)} balasan tiket belum dibaca`, "Dari tim TokoΦ Support", "/bantuan");
-  return { items };
+  // Order rows name the buyer: only for roles that may open Pesanan.
+  return { items: (await mayRead("orders:read")) ? items : items.filter((n) => !ORDER_KINDS.has(n.kind)) };
 }

@@ -396,7 +396,7 @@ export type QuickAction = {
 export const QUICK_ACTIONS: QuickAction[] = [
   { id: "qa:produk", label: "Tambah produk", sub: "Produk baru", href: "/produk/baru", cap: "products:write", iconKey: "produk" },
   { id: "qa:voucher", label: "Buat voucher", sub: "Kode diskon baru", href: "/diskon/baru", cap: "discounts:write", iconKey: "voucher" },
-  { id: "qa:kirim", label: "Pesanan perlu dikirim", sub: "Antrean paket yang harus dikemas", href: "/pesanan?tab=perlu_dikirim", iconKey: "kirim" },
+  { id: "qa:kirim", label: "Pesanan perlu dikirim", sub: "Antrean paket yang harus dikemas", href: "/pesanan?tab=perlu_dikirim", cap: "orders:read", iconKey: "kirim" },
   { id: "qa:pesanan-baru", label: "Buat pesanan manual", sub: "Input pesanan dari WA atau offline", href: "/pesanan/baru", cap: "orders:write", iconKey: "pesanan" },
   { id: "qa:massal", label: "Pengiriman massal", sub: "Atur dan cetak banyak resi sekaligus", href: "/pesanan/massal", cap: "orders:write", iconKey: "massal" },
   { id: "qa:kategori-baru", label: "Buat kategori produk", sub: "Kelompokkan produk ke koleksi baru", href: "/produk/kategori/baru", cap: "products:write", iconKey: "kategori" },

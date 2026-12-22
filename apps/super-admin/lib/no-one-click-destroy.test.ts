@@ -51,11 +51,11 @@ function violations(code: string, targets: string[]): string[] {
 const SCREENS: Record<string, { file: string; targets: string[] }> = {
   "store page": {
     file: "toko/[id]/store-detail.tsx",
-    targets: ["removeStoreUser", "resetUser", "resetOwner", "revertVip"],
+    targets: ["removeStoreUser", "resetUser", "resetOwner", "revertVip", "resetStoreUser2fa"],
   },
   "operator team (Pengaturan)": {
     file: "pengaturan/pengaturan-client.tsx",
-    targets: ["resetOperator", "resetPlatformAdminPassword"],
+    targets: ["resetOperator", "resetPlatformAdminPassword", "resetFactor", "resetPlatformAdmin2fa"],
   },
 };
 

@@ -2,6 +2,7 @@ import "server-only";
 import { schema } from "@tokophi/db";
 import { desc, eq, ne, sql } from "drizzle-orm";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
+import { mayRead } from "@/lib/read-gate";
 import type { SearchItem } from "@/lib/search-model";
 import { derivedOrdersCount } from "@/lib/data/customers";
 
@@ -84,5 +85,7 @@ export async function loadSearchIndex(db: Tx): Promise<SearchItem[]> {
 }
 
 export async function getSearchIndex(): Promise<SearchItem[]> {
-  return withCurrentTenant((db: Tx) => loadSearchIndex(db));
+  const [rows, orders, customers] = await Promise.all([withCurrentTenant((db: Tx) => loadSearchIndex(db)), mayRead("orders:read"), mayRead("customers:read")]);
+  // This rides in every page's payload, so a role that may not open a page must not receive its rows here either.
+  return rows.filter((r) => (r.type === "pesanan" ? orders : r.type === "pelanggan" ? customers : true));
 }

@@ -61,7 +61,21 @@ describe("role-aware sidebar + Bantuan badge", () => {
     expect(hrefs(navGroupsFor("batiknusantara", { role: "owner" }))).toContain("/plugin");
     for (const role of ["admin", "staff", "gudang", "advertiser", "cs", "", "unknown"]) {
       expect(hrefs(navGroupsFor("batiknusantara", { role })), `role=${role}`).not.toContain("/plugin");
-      expect(hrefs(navGroupsFor("batiknusantara", { role })), `role=${role} keeps Keuangan`).toContain("/keuangan");
+    }
+  });
+
+  it("shows Pesanan, Keuangan and Pelanggan only to the roles that may read them", () => {
+    const rows = (role: string) => navGroupsFor("batiknusantara", { role }).flatMap((g) => g.items);
+    const sees = (role: string) => ["/pesanan?tab=perlu_dikirim", "/keuangan", "/pelanggan", "/crm"].map((h) => rows(role).some((i) => i.href === h));
+    expect(sees("owner")).toEqual([true, true, true, true]);
+    expect(sees("admin")).toEqual([true, true, true, true]);
+    for (const role of ["staff", "cs"]) expect(sees(role), role).toEqual([true, false, true, true]);
+    for (const role of ["gudang", "advertiser", "unknown"]) {
+      expect(sees(role), role).toEqual([false, false, false, false]);
+      // What stays open under Pelanggan keeps its row, which now leads to an openable page.
+      const pelanggan = rows(role).find((i) => i.label === "Pelanggan");
+      expect(pelanggan?.href, role).toBe("/pelanggan/ulasan");
+      expect(pelanggan?.children?.map((c) => c.href), role).toEqual(["/pelanggan/ulasan", "/affiliate"]);
     }
   });
 
