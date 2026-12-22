@@ -34,10 +34,10 @@ specs/openapi/*
 |---|---|
 | `*` | 11 |
 | `apps/*` | 7 |
-| `apps/*/*` | 50 |
+| `apps/*/*` | 51 |
 | `packages/*` | 4 |
 | `packages/*/*` | 17 |
-| `scripts/*` | 7 |
+| `scripts/*` | 8 |
 | `design/*` | 1 |
 | `ops/*` | 20 |
 | `test/*` | 5 |
@@ -48,19 +48,50 @@ specs/openapi/*
 ## Quick find
 
 - **Where docs, specs, ADRs, and tasks live:** [specs/README.md](specs/README.md): one authority per concern; root [TASKS.md](TASKS.md) is the single active queue and [DECISIONS.md](DECISIONS.md) indexes ADRs.
-- **Checkout, shipping quote, and COD eligibility:** [apps/admin/lib/shipping-quote.ts](apps/admin/lib/shipping-quote.ts): single quote producer (`op:"rates"` / `/api/public/order` re-quote); [apps/admin/lib/cod.ts](apps/admin/lib/cod.ts) owns the COD agreement chain and [apps/storefront/src/pages/checkout.astro](apps/storefront/src/pages/checkout.astro) hosts shopper checkout.
+- **Checkout, shipping quote, courier, and COD (cash on delivery) eligibility:** [apps/admin/lib/shipping-quote.ts](apps/admin/lib/shipping-quote.ts): single quote producer (`op:"rates"` / `/api/public/order` re-quote); [apps/admin/lib/cod.ts](apps/admin/lib/cod.ts) owns the COD agreement chain and [apps/storefront/src/pages/checkout.astro](apps/storefront/src/pages/checkout.astro) hosts shopper checkout.
+- **Order created, stock decreased, and the public API rate limit:** [apps/admin/app/api/public/order/route.ts](apps/admin/app/api/public/order/route.ts): the one order writer (re-prices, locks stock, stamps the order); [apps/admin/lib/public-guard.ts](apps/admin/lib/public-guard.ts) caps request size and rate per IP.
+- **Order totals and the COD fee computed:** [packages/lib/src/order-finance.ts](packages/lib/src/order-finance.ts): `calculateOrderFinance()` splits goods, tax, ongkir, and the buyer's COD fee (3% + PPN, with a floor); [packages/lib/src/payment-fees.ts](packages/lib/src/payment-fees.ts) holds the payment-channel fees.
+- **Voucher discount and flash sale price applied:** [apps/admin/lib/promo.ts](apps/admin/lib/promo.ts): `applyDiscount()` for preview and order (the usage limit is enforced again in the order route's UPDATE); flash prices come from [apps/admin/lib/flash.ts](apps/admin/lib/flash.ts) at order time and [apps/storefront/src/data/catalog.ts](apps/storefront/src/data/catalog.ts) on the shop.
+- **Manual order recorded by the Seller:** [apps/admin/lib/manual-order.ts](apps/admin/lib/manual-order.ts): `placeManualOrder()` enters the public order handler through `internal-order.ts`, so prices, stock, ongkir, and COD follow the same rules.
 - **Order lifecycle, status transitions, and frozen ledger:** [apps/admin/lib/order-status.ts](apps/admin/lib/order-status.ts): single `orders.status` writer (`applyOrderStatusChange`); [apps/admin/lib/ledger-credit.ts](apps/admin/lib/ledger-credit.ts) keeps `ledger_entries` and `refunds` frozen read-only under SOM-6a.
-- **Seller auth, RBAC, and tenant RLS isolation:** [apps/admin/lib/rbac.ts](apps/admin/lib/rbac.ts): every mutating server action starts with `requireCapability()`; [packages/db/src/rls.ts](packages/db/src/rls.ts) runs `withTenant()` over `appDb` (`tokophi_app` + `app.store_id`).
+- **Unpaid order expiry, pay retry, and transfer payment:** [apps/admin/app/api/cron/order-expiry/route.ts](apps/admin/app/api/cron/order-expiry/route.ts): cancels unpaid orders past their time limit; [apps/admin/lib/pay-retry.ts](apps/admin/lib/pay-retry.ts) decides "Bayar ulang" and [apps/admin/lib/transfer-payment.ts](apps/admin/lib/transfer-payment.ts) marks a bank transfer paid.
+- **Seller auth, RBAC, and tenant RLS isolation:** [apps/admin/lib/rbac.ts](apps/admin/lib/rbac.ts): every mutating server action starts with `requireCapability()`; [apps/admin/lib/rbac-policy.ts](apps/admin/lib/rbac-policy.ts) defines the role permissions matrix; [apps/admin/lib/read-gate.tsx](apps/admin/lib/read-gate.tsx) refuses order, customer, and finance pages by role; [packages/db/src/rls.ts](packages/db/src/rls.ts) runs `withTenant()` over `appDb` (`tokophi_app` + `app.store_id`).
 - **Super Admin rank, route floors, and impersonation:** [apps/super-admin/lib/platform-session.ts](apps/super-admin/lib/platform-session.ts): resolves operator rank from `platform_admins` per request; `platformGate()` and `platformRouteGate()` fail closed and impersonation uses one-time `impersonation_grants`.
-- **Subscription billing and platform AutoLaris:** [packages/db/src/subscription-invoice.ts](packages/db/src/subscription-invoice.ts): sole `createSubscriptionInvoice()` path using `@tokophi/lib` `subscriptionCharge()` and platform AutoLaris for subscriptions only.
+- **Seller login session, sign-in history, and devices (revoked):** [apps/admin/lib/session-store.ts](apps/admin/lib/session-store.ts): writes and revokes `user_sessions` rows; [apps/admin/lib/auth.ts](apps/admin/lib/auth.ts) `getSession()` refuses a missing or revoked row.
+- **Second factor (2FA/TOTP) and recovery codes:** [packages/db/src/second-factor.ts](packages/db/src/second-factor.ts): `consumeSecondFactor()` checks codes, plus enrolment, for Seller and Super Admin; [apps/super-admin/lib/two-factor-policy.ts](apps/super-admin/lib/two-factor-policy.ts) makes it mandatory for owners.
+- **Forgotten password reset ("Lupa sandi"):** [apps/admin/lib/password-reset.ts](apps/admin/lib/password-reset.ts): Seller one-time email link (`/lupa-sandi`, `/atur-sandi`); [apps/affiliate/src/lib/password-reset.ts](apps/affiliate/src/lib/password-reset.ts) is the affiliate version.
+- **Email sent (transactional):** [packages/lib/src/mail.ts](packages/lib/src/mail.ts): the only sender (`sendMail()`, off without its Cloudflare variables); [apps/admin/lib/order-email.ts](apps/admin/lib/order-email.ts) writes and drains the buyer order emails that [apps/admin/lib/order-email-queue.ts](apps/admin/lib/order-email-queue.ts) queues, and [packages/lib/src/security-notice.ts](packages/lib/src/security-notice.ts) the account security notices.
+- **Seller MCP server, tools, OAuth tokens, and connected assistants:** [apps/admin/lib/mcp/server.ts](apps/admin/lib/mcp/server.ts): `MCP_TOOLS`, read-only, dormant until `MCP_ISSUER` is set; [apps/admin/lib/mcp/oauth-store.ts](apps/admin/lib/mcp/oauth-store.ts) issues, rotates, and revokes tokens, [packages/db/src/mcp-grants.ts](packages/db/src/mcp-grants.ts) ends a store's grants, and [apps/admin/lib/mcp/assistants-store.ts](apps/admin/lib/mcp/assistants-store.ts) backs the Asisten AI settings card.
+- **Store created at signup:** [apps/admin/lib/provision.ts](apps/admin/lib/provision.ts): `provisionStore()`, called by [apps/admin/lib/actions/register.ts](apps/admin/lib/actions/register.ts) and the Google callback.
+- **Subscription billing, trial end, and platform AutoLaris:** [packages/lib/src/billing.ts](packages/lib/src/billing.ts): prices and `computeBilling()` (trial, read-only, suspended); [packages/db/src/subscription-invoice.ts](packages/db/src/subscription-invoice.ts) is the sole invoice writer; platform AutoLaris bills subscriptions only; the paid callback is verified by [packages/lib/src/pay-callback.ts](packages/lib/src/pay-callback.ts) and settled in [apps/admin/app/api/public/pay/callback/route.ts](apps/admin/app/api/public/pay/callback/route.ts).
 - **First-party plugins (Kelola CRM and AutoLaris BYOK):** [apps/admin/lib/plugins/registry.ts](apps/admin/lib/plugins/registry.ts): compiled-in opt-in plugins per store (`store_plugins`) with post-commit hooks and per-store payment callback at [apps/admin/app/api/public/pay/callback/[plugin]/[handle]/route.ts](apps/admin/app/api/public/pay/callback/[plugin]/[handle]/route.ts).
-- **Mengantar Partner API, per-store shipping, and webhook:** [packages/db/src/mengantar-account.ts](packages/db/src/mengantar-account.ts): per-store Mengantar seller accounts (Partner API 2.2); [apps/admin/lib/mengantar-shipping.ts](apps/admin/lib/mengantar-shipping.ts) books/cancels and [apps/admin/app/api/public/mengantar/webhook/route.ts](apps/admin/app/api/public/mengantar/webhook/route.ts) triggers pull-based tracking refresh.
+- **Mengantar Partner API, per-store shipping, and webhook:** [packages/db/src/mengantar-account.ts](packages/db/src/mengantar-account.ts): per-store Mengantar seller accounts (Partner API 2.2); [apps/admin/lib/mengantar-shipping.ts](apps/admin/lib/mengantar-shipping.ts) books/cancels, [apps/admin/lib/mengantar-tracking.ts](apps/admin/lib/mengantar-tracking.ts) tracks shipments and waybills (resi), and [apps/admin/app/api/public/mengantar/webhook/route.ts](apps/admin/app/api/public/mengantar/webhook/route.ts) triggers pull-based tracking refresh.
+- **Shipping labels printed and bulk shipping:** [apps/admin/lib/actions/bulk-shipping.ts](apps/admin/lib/actions/bulk-shipping.ts): books many orders at once; [apps/admin/app/api/admin/labels/route.ts](apps/admin/app/api/admin/labels/route.ts) renders the label sheet.
+- **Cron jobs and their secret check:** [apps/admin/lib/cron-auth.ts](apps/admin/lib/cron-auth.ts): header-only `CRON_SECRET`; the routes live in `apps/admin/app/api/cron/` and [docker-compose.coolify.yml](docker-compose.coolify.yml) runs one sidecar each.
+- **Provider keys and secrets encrypted:** [packages/lib/src/crypto.ts](packages/lib/src/crypto.ts): AES-GCM sealing with a scope per secret; [packages/db/src/provider-config.ts](packages/db/src/provider-config.ts) reads and writes the sealed platform keys.
 - **Storefront host routing, custom domains, and cache:** [apps/storefront/src/middleware.ts](apps/storefront/src/middleware.ts): resolves tenant from `Host` header (`<slug>.tokophi.id` canonical, custom domains via Cloudflare for SaaS in [apps/admin/lib/cloudflare-saas.ts](apps/admin/lib/cloudflare-saas.ts)).
 - **Store Builder templates and section contract:** [packages/sections/src/registry.ts](packages/sections/src/registry.ts): shared section schema/types pairing Seller `/tema` (`puck-config`) with Storefront's Astro renderer (narrow palette, never renderer).
-- **Buyer account (`Akun TokoΦ`) and Affiliate (`Affiliate TokoΦ`):** [apps/account/src](apps/account/src): dormant Google-only buyer order hub (`503` until enabled); [apps/affiliate/src](apps/affiliate/src): live affiliate portal with self-service email password reset.
-- **Conversion tracking, CAPI, and product catalog feeds:** [packages/lib/src](packages/lib/src): `tracking-ids.ts` defines `retailerId()` shared by feeds, deferred `MarketingPixels`, and [apps/admin/lib/tracking-events.ts](apps/admin/lib/tracking-events.ts) (`event_id = purchase:{order_number}`, goods-only `value`).
+- **Landing page with raw HTML (`/lp/<slug>`):** [apps/storefront/src/pages/lp/[slug].astro](apps/storefront/src/pages/lp/[slug].astro): executes the stored markup; [apps/admin/lib/actions/landing.ts](apps/admin/lib/actions/landing.ts) lets only `landing:html` (owner) change it.
+- **Buyer account (`Akun TokoΦ`) and Affiliate (`Affiliate TokoΦ`):** [apps/account/src](apps/account/src): dormant Google-only buyer order hub (`503` until enabled); [apps/affiliate/src](apps/affiliate/src): live affiliate portal (links, report, commissions, bank details).
+- **Affiliate commission state change and link clicks counted:** [apps/admin/lib/affiliate-attribution.ts](apps/admin/lib/affiliate-attribution.ts): creates a commission and moves it with the order status; [apps/admin/lib/actions/affiliates.ts](apps/admin/lib/actions/affiliates.ts) marks it paid; [apps/storefront/src/lib/affiliate-click.ts](apps/storefront/src/lib/affiliate-click.ts) counts opened links.
+- **Abandoned cart recovery link:** [apps/admin/lib/data/checkout.ts](apps/admin/lib/data/checkout.ts): lists abandoned carts and mints the link; [packages/lib/src/recovery.ts](packages/lib/src/recovery.ts) signs and verifies it.
+- **Operator actions on a store (create, suspend, reset password, comp, impersonate):** [apps/super-admin/lib/actions.ts](apps/super-admin/lib/actions.ts): each action starts with `platformGate()`; changes are audit-logged.
+- **Product save and CSV import:** [apps/admin/lib/actions/products.ts](apps/admin/lib/actions/products.ts): product, variant, and stock writes; [apps/admin/lib/product-import.ts](apps/admin/lib/product-import.ts) parses and checks the CSV.
+- **Purchase orders, suppliers, and receiving stock:** [apps/admin/lib/actions/purchases.ts](apps/admin/lib/actions/purchases.ts): PO writes and goods received.
+- **Customer segments and product reviews:** [apps/admin/lib/actions/segments.ts](apps/admin/lib/actions/segments.ts): segment writes (rule in `segment-rule.ts`); [apps/admin/lib/actions/reviews.ts](apps/admin/lib/actions/reviews.ts) moderates reviews.
+- **Store team members and invites:** [apps/admin/lib/actions/users.ts](apps/admin/lib/actions/users.ts): add, change role, reset, and remove a store user.
+- **Support ticket inbox and reply:** [apps/super-admin/lib/actions.ts](apps/super-admin/lib/actions.ts): operator reply, triage, and assignment (inbox read in [apps/super-admin/lib/data.ts](apps/super-admin/lib/data.ts)); [apps/admin/lib/actions/support.ts](apps/admin/lib/actions/support.ts) is the Seller side, which never sees internal notes.
+- **Finance transaction report (Laporan):** [apps/admin/lib/data/finance-report.ts](apps/admin/lib/data/finance-report.ts): rows per order for `/keuangan/laporan` and its CSV export; [apps/admin/lib/data/finance-report-model.ts](apps/admin/lib/data/finance-report-model.ts) holds the pure row and total rules.
+- **Dashboard and analytics revenue numbers:** [apps/admin/lib/data/analytics.ts](apps/admin/lib/data/analytics.ts): `getDailyStats()` is the one producer; [apps/admin/lib/data/day-bucket.ts](apps/admin/lib/data/day-bucket.ts) defines a WIB day.
+- **Seller notification bell and feed:** [apps/admin/lib/data/notifications.ts](apps/admin/lib/data/notifications.ts): builds the feed that [apps/admin/components/admin/notification-center.tsx](apps/admin/components/admin/notification-center.tsx) polls.
+- **Conversion tracking, CAPI, and product catalog feeds:** [packages/lib/src](packages/lib/src): `tracking-ids.ts` defines `retailerId()`; [apps/storefront/src/components/MarketingPixels.astro](apps/storefront/src/components/MarketingPixels.astro) renders the deferred marketing pixel, [apps/storefront/src/lib/product-feed.ts](apps/storefront/src/lib/product-feed.ts) the Google/TikTok product feed, and server events come from [apps/admin/lib/tracking-events.ts](apps/admin/lib/tracking-events.ts) (`event_id = purchase:{order_number}`, goods-only `value`).
 - **Database schema, hand-written migrations, and prod-copy rule:** [packages/db/src/schema.ts](packages/db/src/schema.ts): canonical Drizzle schema; migrations in [packages/db/drizzle](packages/db/drizzle) are hand-written idempotent SQL (never `npm run generate`).
 - **UI component library and size contract:** [packages/ui/src](packages/ui/src): the sole shadcn/Base UI primitive & admin pattern library (`render` prop, no `asChild`), pinned by [design/admin-contract.json](design/admin-contract.json).
+- **Date range picker and date filter:** [packages/ui/src/components/admin/date-range-picker.tsx](packages/ui/src/components/admin/date-range-picker.tsx): one picker for Seller, Super Admin, and Affiliate; [packages/lib/src/date-range.ts](packages/lib/src/date-range.ts) holds the WIB presets.
+- **Status badge colours and icons:** [packages/ui/src/components/admin/status-tones.tsx](packages/ui/src/components/admin/status-tones.tsx): the one status vocabulary for every panel.
+- **Sidebar menu navigation:** [apps/admin/lib/nav.ts](apps/admin/lib/nav.ts): Seller menu by role; [apps/super-admin/lib/nav.ts](apps/super-admin/lib/nav.ts) is the Super Admin menu.
+- **Uploaded image and media (WebP):** [apps/admin/lib/actions/media.ts](apps/admin/lib/actions/media.ts): `saveImage()` converts uploads; [apps/admin/lib/image-store.ts](apps/admin/lib/image-store.ts) sets the size cap and storage path.
+- **Phone, address, and postcode validated:** [packages/lib/src/validate.ts](packages/lib/src/validate.ts): the shared normalise/validate rules; the order API applies them again.
 - **All URLs across surfaces and OpenAPI contracts:** [specs/docs/PAGE_MAP.md](specs/docs/PAGE_MAP.md): generated URL-to-file index; public HTTP endpoints are contracted in [specs/openapi/storefront-api.yaml](specs/openapi/storefront-api.yaml) and checked by [scripts/verify-openapi.mjs](scripts/verify-openapi.mjs).
 
 ## System and development
@@ -71,7 +102,7 @@ specs/openapi/*
 - [PRD.md](PRD.md): product scope entrypoint pointing to `specs/PRD.md`, feature specs, and non-goals.
 - [ARCHITECTURE.md](ARCHITECTURE.md): as-built system topology, trust boundaries, data pools, and threat-model pointers.
 - [STATUS.md](STATUS.md): delivery state machine, current production commit/state pointer, blockers, and next verified action.
-- [DECISIONS.md](DECISIONS.md): canonical decision register indexing `specs/decisions/0001`–`0023` and `DEC-001`–`DEC-014`.
+- [DECISIONS.md](DECISIONS.md): canonical decision register indexing `specs/decisions/0001`–`0024` and `DEC-001`–`DEC-014`.
 - [RELEASE.md](RELEASE.md): current production release manifest, base/rollback SHAs, and rollback procedure.
 - [OBSERVABILITY.md](OBSERVABILITY.md): public probe contract (`Probe:` lines), L1/L2/in-app signal layers, and runbook links.
 - [BUILD-LOG.md](BUILD-LOG.md): append-only execution log with timestamps, modified files, and verification outputs.
@@ -83,9 +114,9 @@ specs/openapi/*
 ## Entry points
 
 - [apps](apps): deployable application surfaces (Next.js Seller & Super Admin plus Astro storefront, landing, account, affiliate, and docs).
-- [apps/admin](apps/admin): Next.js 16 Seller panel (`app.tokophi.com`) + hosts `/api/public/*`, `/api/cron/*`, `/api/health/env`, `/api/uploads/*`.
+- [apps/admin](apps/admin): Next.js 16 Seller panel (`app.tokophi.com`) + hosts `/api/public/*`, `/api/cron/*`, `/api/health/env`, `/api/uploads/*`, and the Seller MCP (`/mcp`, `/oauth/*`).
 - [apps/admin/app](apps/admin/app): Next.js App Router pages for `(admin)` Seller screens, auth/impersonate, and API route handlers.
-- [apps/admin/middleware.ts](apps/admin/middleware.ts): edge JWT session gate for Seller routes (allows public/cron/impersonate exact exemptions).
+- [apps/admin/middleware.ts](apps/admin/middleware.ts): edge JWT session gate for Seller routes (exact exemptions for `/impersonate`, password reset, and the MCP/OAuth endpoints).
 - [apps/admin/next.config.ts](apps/admin/next.config.ts): Next.js standalone build config and security headers for Seller.
 - [apps/super-admin](apps/super-admin): Next.js 16 platform control plane (`rich.tokophi.com`) connecting cross-tenant with per-request rank check.
 - [apps/super-admin/app](apps/super-admin/app): Super Admin App Router pages under `(platform)` (protected by `platformRouteGate()`).
@@ -95,24 +126,24 @@ specs/openapi/*
 - [apps/storefront/src](apps/storefront/src): Astro storefront pages (`/`, `/produk/*`, `/kategori/*`, `/promo/*`, `/lp/*`, `/checkout*`), layouts, and middleware.
 - [apps/storefront/src/middleware.ts](apps/storefront/src/middleware.ts): resolves tenant store from `Host` header, handles `.tokophi.com` → `.tokophi.id` redirects and CSP report-only headers.
 - [apps/landing](apps/landing): Astro 7 static marketing front door (`tokophi.com`) with zero database dependency.
-- [apps/landing/src](apps/landing/src): marketing pages, `/harga`, `/fitur`, `/cara-kerja`, `/pembayaran-pengiriman`, and SEO/AI-visibility guards.
+- [apps/landing/src](apps/landing/src): marketing pages, `/harga`, `/fitur`, `/cara-kerja`, `/pembayaran-pengiriman`, `/syarat`, and SEO/AI-visibility guards.
 - [apps/account](apps/account): Astro 7 SSR `Akun TokoΦ` buyer order hub (`account.tokophi.com`, ADR 0016; deployed dormant `503` until owner steps complete).
 - [apps/account/src](apps/account/src): Google OAuth buyer session routes, `/klaim` order claim flow, and `/belum-dibuka` dormant gate.
 - [apps/affiliate](apps/affiliate): Astro 7 SSR `Affiliate TokoΦ` portal (`affiliate.tokophi.com`, ADR 0022; email/password + self-service reset).
-- [apps/affiliate/src](apps/affiliate/src): affiliate auth, `/lupa-sandi`/`/atur-sandi` email reset flow, store apply/invitations, and commission dashboard.
+- [apps/affiliate/src](apps/affiliate/src): affiliate auth and password reset, stores and invitations, links (`/link`), report (`/laporan`), commissions (`/komisi`), and bank details (`/rekening`).
 - [apps/docs](apps/docs): Astro 7 + Starlight static Panduan (`panduan.tokophi.com`) with zero database dependency.
 - [apps/docs/src](apps/docs/src): Indonesian Seller documentation MDX content, custom components, screenshots, and Starlight layout overrides.
 
 ## Apps and modules
 
 - [apps/admin/components](apps/admin/components): Seller UI shell (`AdminChrome`, sidebar, topbar) and screen-specific components (`admin/`, `theme/`).
-- [apps/admin/lib](apps/admin/lib): Seller business logic, RBAC, tenancy helper (`withCurrentTenant`), shipping/COD, tracking, CAPI, and plugins.
+- [apps/admin/lib](apps/admin/lib): Seller business logic, RBAC, tenancy helper (`withCurrentTenant`), shipping/COD, tracking, CAPI, MCP (`mcp/`), and plugins.
 - [apps/admin/lib/data](apps/admin/lib/data): RLS-scoped server read selectors (`withCurrentTenant`) backing Seller screens.
 - [apps/admin/lib/actions](apps/admin/lib/actions): `"use server"` mutations starting with `requireCapability()` and `withTenant()`.
 - [apps/admin/lib/plugins](apps/admin/lib/plugins): first-party opt-in plugin registry (`kelola` CRM + `autolaris` BYOK payment gateway).
 - [apps/admin/scripts](apps/admin/scripts): Seller responsive-audit Playwright runner (`audit-responsive.mjs`) and test stubs.
 - [apps/super-admin/components](apps/super-admin/components): Super Admin shared UI fragments (`CredentialRevealDialog`, `RouteDenied`, `bits`).
-- [apps/super-admin/lib](apps/super-admin/lib): platform auth/rank (`platform-session.ts`, `route-roles.ts`), Mengantar ops, billing KPIs, and actions.
+- [apps/super-admin/lib](apps/super-admin/lib): platform auth/rank (`platform-session.ts`, `route-roles.ts`), 2FA policy, Mengantar ops, support inbox, billing KPIs, and actions.
 - [apps/storefront/design](apps/storefront/design): storefront visual brief and reference snapshots (`DESIGN.md` owns rules).
 - [apps/storefront/scripts](apps/storefront/scripts): storefront CI verification suite (`run-checks.mjs` + 8 registered `check-*.mjs`, `audit-responsive.mjs`, `gen-image-widths.mjs`).
 - [apps/landing/design](apps/landing/design): landing visual brief and reference snapshots (`apps/landing/DESIGN.md` owns rules).
@@ -126,12 +157,12 @@ specs/openapi/*
 
 - [packages](packages): shared npm workspaces (`db`, `lib`, `ui`, `sections`) consumed across all 7 apps.
 - [packages/db](packages/db): `@tokophi/db` Drizzle schema, pools, RLS helper (`withTenant`), migrations, seeds, and DB verifiers.
-- [packages/db/src](packages/db/src): `schema.ts`, `client.ts` (`db`/`appDb`), `rls.ts`, `provider-config.ts`, `mengantar-account.ts`, `subscription-invoice.ts`, and `verify-*.ts`.
+- [packages/db/src](packages/db/src): `schema.ts`, `client.ts` (`db`/`appDb`), `rls.ts`, `provider-config.ts`, `mengantar-account.ts`, `subscription-invoice.ts`, `second-factor.ts`, `mcp-grants.ts`, and `verify-*.ts`.
 - [packages/db/scripts](packages/db/scripts): reference-data builders for `kelurahan` courier IDs and area coordinates.
 - [packages/lib](packages/lib): `@tokophi/lib` shared pure domain logic (billing, fees, finance, validation, Mengantar/AutoLaris clients, crypto, CSP).
-- [packages/lib/src](packages/lib/src): subpath-exported modules for money, auth helpers, provider clients, formatting, and tracking IDs.
+- [packages/lib/src](packages/lib/src): subpath-exported modules for money, auth helpers, provider clients, mail, date ranges, formatting, and tracking IDs.
 - [packages/ui](packages/ui): `@tokophi/ui` shared Tailwind v4 design tokens (`styles.css`) and shadcn/Base UI primitives + admin patterns.
-- [packages/ui/src](packages/ui/src): `components/ui/*`, `components/admin/*` (`page-header`, `confirm-delete`, `page-skeleton`, etc.), and UI contract guards.
+- [packages/ui/src](packages/ui/src): `components/ui/*`, `components/admin/*` (24 patterns: boards, KPI tile, date range picker, 2FA card, etc.), and UI contract guards.
 - [packages/sections](packages/sections): `@tokophi/sections` Store Builder section types/registry keeping admin editor and storefront in sync.
 - [packages/sections/src](packages/sections/src): `index.ts` and `registry.ts` (`SECTION_TYPES`, `SECTIONS_BY_TEMPLATE_TYPE`, defaults).
 
@@ -156,7 +187,8 @@ specs/openapi/*
 - [.env.coolify.example](.env.coolify.example): production Coolify environment variable contract mirroring `docker-compose.coolify.yml`.
 - [.env.example](.env.example): local workstation environment variable template.
 - [ops](ops): production probes, VPS watchdog/cleanup shell scripts, SQL parity/repair helpers, and Mengantar E2E scripts.
-- [scripts](scripts): repository doc-authority, OpenAPI, source-size, traceability, page-map, and IndexNow scripts.
+- [scripts](scripts): repository doc-authority, OpenAPI, source-size, traceability, page-map, IndexNow, and UI measurement scripts.
+- [scripts/ui-line-count.mjs](scripts/ui-line-count.mjs): counts visible border lines per route with Playwright (manual UI measurement).
 - [scripts/indexnow.mjs](scripts/indexnow.mjs): submits landing/docs URL updates to IndexNow endpoints.
 - [ops/tokophi-probe.sh](ops/tokophi-probe.sh): L2 off-box production probe (HTTP hosts, Postgres `ongkir` search, demo store `ongkir` rates, optional SSH disk/heartbeat).
 - [ops/tokophi-watchdog.sh](ops/tokophi-watchdog.sh): L1 on-VPS watchdog restarting `created`/`exited` app containers and writing heartbeat.
@@ -173,9 +205,9 @@ specs/openapi/*
 - [ops/tokophi-n33-product-dimensions.sql](ops/tokophi-n33-product-dimensions.sql): SQL backfill/audit script for N33 product dimensions/weights.
 - [ops/tokophi-orphan-cleanup.sql](ops/tokophi-orphan-cleanup.sql): SQL script inspecting/cleaning orphaned historical rows.
 - [ops/tokophi-storefront-monochrome-reset.sql](ops/tokophi-storefront-monochrome-reset.sql): SQL script resetting store theme palette tokens to monochrome defaults.
-- [ops/tokophi-com-to-id-redirect.yaml](ops/tokophi-com-to-id-redirect.yaml): Traefik/proxy reference rule redirecting `<slug>.tokophi.com` to `.tokophi.id`.
-- [ops/tokophi-custom-domains.yaml](ops/tokophi-custom-domains.yaml): Traefik/proxy reference routing for merchant custom domains.
-- [ops/tokophi-id-platform-redirect.yaml](ops/tokophi-id-platform-redirect.yaml): Traefik/proxy reference redirecting platform subdomains on `.tokophi.id`.
+- [ops/tokophi-com-to-id-redirect.yaml](ops/tokophi-com-to-id-redirect.yaml): Traefik rule redirecting `<slug>.tokophi.com` to `.tokophi.id`; platform hosts are excluded and answer an uncached 503 while their container is replaced (`test/edge-redirects.test.ts`).
+- [ops/tokophi-custom-domains.yaml](ops/tokophi-custom-domains.yaml): Traefik lowest-priority catch-all sending merchant custom domains to the storefront.
+- [ops/tokophi-id-platform-redirect.yaml](ops/tokophi-id-platform-redirect.yaml): Traefik rule sending `app`/`rich`/`panduan`/`toko` on `.tokophi.id` to `.tokophi.com` (temporary redirect) and the apex to `tokophi.com`.
 - [ops/tokophi-stores-id.yaml](ops/tokophi-stores-id.yaml): Traefik/proxy reference routing `<slug>.tokophi.id` to storefront.
 - [ops/tokophi-www-apex-redirect.yaml](ops/tokophi-www-apex-redirect.yaml): Traefik/proxy reference redirecting `www.tokophi.com` to apex.
 - [.github/workflows/ci.yml](.github/workflows/ci.yml): PR and `main` CI running migrations verify, `npm test` (`TEST_DB_REQUIRED=1`), storefront verify, RLS verifiers, tsc, lint, and 6 app builds.
@@ -208,6 +240,7 @@ specs/openapi/*
 - [apps/docs/nginx.conf](apps/docs/nginx.conf): nginx static serving, caching, and 404 config for Panduan.
 - [apps/docs/package.json](apps/docs/package.json): scripts (`dev`, `build`, `check`) and dependencies for `@tokophi/docs`.
 - [apps/landing/astro.config.mjs](apps/landing/astro.config.mjs): Astro 7 static config for `tokophi.com`.
+- [apps/landing/serve.mjs](apps/landing/serve.mjs): production server entry; adds security headers in front of the Astro handler.
 - [apps/landing/Dockerfile](apps/landing/Dockerfile): multi-stage slim production container build for `@tokophi/landing`.
 - [apps/landing/package.json](apps/landing/package.json): scripts and dependencies for `@tokophi/landing`.
 - [apps/landing/tsconfig.json](apps/landing/tsconfig.json): TypeScript compiler config for `@tokophi/landing`.

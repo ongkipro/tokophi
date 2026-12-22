@@ -1,16 +1,8 @@
 # TokoΦ — SYSTEM MAP
 
-> **Provenance (2026-12-13 refresh, `origin/main` after PR #570):** current counts **100 tables**, **138 migrations**
-> (`0000`–`0137`). Since the 2026-12-01 note: Mengantar is the **only** shipping provider for prepaid **and COD**
-> (SOM-8/SOM-9, ADR 0023 — KiriminAja runtime, webhook, keys and switch deleted, `no-kiriminaja-runtime.test.ts`);
-> the platform ledger, payouts and refunds are **read-only history** (SOM-6a); platform AutoLaris bills TokoΦ
-> subscriptions only (SOM-5); the Mengantar **partner webhook** (0137) can push status changes for every store's
-> shipments. What this refresh corrected is listed in [§13](#13-corrections-made-in-the-2026-12-13-refresh).
-> Earlier refresh **2026-11-30** against `origin/main` `bdb80839` (**source tree only**): counts at that
-> snapshot were **99 tables** / **127 migrations** (`0000`–`0126`). Numbers that can only come from a database
-> are marked *as of <date>, not re-measured* and name where they came from.
-> The first version (2026-07-13) was checked against the live dev DB; its correction table is in git history
-> (`git show 2647f559:specs/docs/SYSTEM_MAP.md`), and what the 2026-11-30 refresh corrected is listed in [§14](#14-corrections-made-in-the-2026-11-30-refresh).
+> **Provenance.** Refreshed **2026-12-22** against `origin/main` `404605a1`, **source tree only** (no database
+> queried): **109 tables**, **151 migrations** (`0000`–`0150`). Numbers that can only come from a database are marked
+> *as of <date>, not re-measured*. What earlier refreshes corrected is in this file's git history.
 >
 > **For any route-level fact — which URL is which file, what it reads, what gates it — read
 > [`PAGE_MAP.md`](./PAGE_MAP.md)**, which is generated from the tree and pinned fresh by a test. This file keeps
@@ -29,7 +21,7 @@ Every app is a service in `docker-compose.coolify.yml`, routed by Traefik on one
 | 1 | **admin** ("Seller") | `@tokophi/admin` | Next.js 16.4 (App Router, RSC + server actions) | 3000 | `app.tokophi.com` | The merchant panel. **Also hosts every public HTTP endpoint** (`/api/public/*`), the cron routes (`/api/cron/*`) and the local media store (`/api/uploads/*`). |
 | 2 | **super-admin** ("Super Admin") | `@tokophi/super-admin` | Next.js 16.4 | 3001 | `rich.tokophi.com` | The platform control plane. Cross-tenant on an owner-mode connection, deliberately outside RLS. |
 | 3 | **storefront** | `@tokophi/storefront` | Astro 7 SSR (`output: "server"`, `@astrojs/node` standalone) | 4327 | `<slug>.tokophi.id` (+ `toko.tokophi.com`, custom domains) | The shopper site. **One container serves every tenant**, resolved from the `Host` header (ADR 0009). The `<slug>.tokophi.com` alias answers 301 → `.tokophi.id` (AGENTS.md, measured 2026-10-12, not re-measured). |
-| 4 | **landing** | `@tokophi/landing` | Astro 7 static (`output: "static"`, node adapter only to serve `dist/`) | 4328 | `tokophi.com` (`www.` 301 → apex) | The marketing site, 9 pages. **No `@tokophi/db`, no `DATABASE_URL`** — the front door must serve when everything behind it is down. |
+| 4 | **landing** | `@tokophi/landing` | Astro 7 static (`output: "static"`, node adapter only to serve `dist/`) | 4328 | `tokophi.com` (`www.` 301 → apex) | The marketing site, 10 pages; production entry `serve.mjs` adds the security headers. **No `@tokophi/db`, no `DATABASE_URL`** — the front door must serve when everything behind it is down. |
 | 5 | **docs** ("Panduan") | `@tokophi/docs` | Astro 7 static + Starlight | 4339 | `panduan.tokophi.com` | The Seller help center (`specs/docs/PANDUAN_SPEC.md`). No DB. |
 | 6 | **account** ("Akun TokoΦ") | `@tokophi/account` | Astro 7 SSR | 4329 | `account.tokophi.com` | The buyer account (ADR 0016): save an order after buying, per-store consent. **Not tenant-resolved.** Deployed **dormant**: every page answers 503 "belum dibuka" until Google sign-in is configured (`src/lib/availability.ts`; DEPLOY.md). |
 | 7 | **affiliate** ("Affiliate TokoΦ") | `@tokophi/affiliate` | Astro 7 SSR | 4330 | `affiliate.tokophi.com` | Store affiliates' OWN accounts (ADR 0022, email + password — never the buyer account). Not tenant-resolved. Switch = `AFFILIATE_APP_URL` (empty = 503 "belum dibuka"); opened on production 2026-11-14 (BUILD-LOG). |
@@ -40,9 +32,9 @@ carry priority 100 over the store wildcard (`tokophi-stores`, priority 1).
 
 | Package | What it is | Consumed by |
 |---|---|---|
-| `@tokophi/db` | Drizzle schema (`src/schema.ts`, 99 tables, 49 enums), the two pools `db` / `appDb` (`src/client.ts`), **`withTenant()`** (`src/rls.ts`), hand-written migrations, seed, verifiers (`verify-rls`, `verify-migrations`, `verify-ledger`), the provider-config loader and `mengantar-account`. Server-only. | admin, super-admin, storefront, account, affiliate |
-| `@tokophi/lib` | Shared logic, 52 subpath exports (`packages/lib/package.json`, counted 2026-12-13): `format`, `billing`, `validate`, `cache` (rate limit + login streak), `provider-config`, provider clients (`kiriminaja`, `autolaris`, `mengantar`, `mengantar-partner`), `tracking-ids`, `recovery`, `impersonation`, `claim-token`, `affiliate`, `signup-code`, `store-slug`, `features`, … | every app except docs |
-| `@tokophi/ui` | One UI library for **both** Next apps (UI-UNIFY, 2026-11-30): 25 shadcn primitives on **Base UI** (not Radix) at `@tokophi/ui/<name>`, 8 composed admin patterns at `@tokophi/ui/admin/<name>`, and the one token stylesheet `@tokophi/ui/styles.css` that both apps' `globals.css` `@import`. | admin, super-admin |
+| `@tokophi/db` | Drizzle schema (`src/schema.ts`, 109 tables, 48 enums), the two pools `db` / `appDb` (`src/client.ts`), **`withTenant()`** (`src/rls.ts`), hand-written migrations, seed, verifiers (`verify-rls`, `verify-migrations`, `verify-ledger`), the provider-config loader, `mengantar-account`, `second-factor` and `mcp-grants`. Server-only. | admin, super-admin, storefront, account, affiliate |
+| `@tokophi/lib` | Shared logic, 58 subpath exports (`packages/lib/package.json`, counted 2026-12-22): `format`, `billing`, `validate`, `cache` (rate limit + login streak), `provider-config`, provider clients (`autolaris`, `mengantar`, `mengantar-partner`), `mail`, `date-range`, `tracking-ids`, `recovery`, `impersonation`, `claim-token`, `affiliate`, `signup-code`, `store-slug`, `features`, … | every app except docs |
+| `@tokophi/ui` | One UI library: 25 shadcn primitives on **Base UI** (not Radix) at `@tokophi/ui/<name>`, 24 composed patterns at `@tokophi/ui/admin/<name>`, and the one token stylesheet `@tokophi/ui/styles.css` that each app's global CSS `@import`s. | admin, super-admin, account, affiliate |
 | `@tokophi/sections` | The Store-Builder section contract: `SECTION_TYPES`, `SECTION_DEFAULTS`, `SECTIONS_BY_TEMPLATE_TYPE`, `StoredTemplateData` (the shape of `page_templates.sections`). No dependencies. | admin (Puck editor) **and** storefront (Astro renderer) — this is what stops the two from drifting. |
 
 ### 1.1 The whole system
@@ -55,6 +47,7 @@ graph TB
         Affiliate["Store affiliate"]
         Operator["Platform operator (us)"]
         AL["AutoLaris (PSP: VA / QRIS / e-wallet)"]
+        AI["AI assistant (MCP client)"]
         MG["Mengantar (courier aggregator,<br/>per-store seller accounts, partner API)"]
     end
 
@@ -71,7 +64,7 @@ graph TB
     subgraph Data["Data layer"]
         TENANT["withTenant / withCurrentTenant<br/>appDb (tokophi_app) + app.store_id GUC"]
         OWNER["owner-mode pool<br/>tokophi_platform (bypassrls)"]
-        PG[("PostgreSQL 16<br/>100 tables · 138 migrations (0000–0137)")]
+        PG[("PostgreSQL 16<br/>109 tables · 151 migrations (0000–0150)")]
         DISK["admin public/uploads<br/>(volume; MinIO deferred)"]
     end
 
@@ -84,7 +77,7 @@ graph TB
 
     SF -- "POST /api/public/{ongkir,order,promo,pay/retry}" --> ADM
     SF -- "img src /api/uploads/*" --> ADM
-    SF -- "own routes: /api/track, /api/checkout-session<br/>(store_id from Host)" --> OWNER
+    SF -- "own routes: /api/track, /api/ref, /api/checkout-session<br/>(store_id from Host)" --> OWNER
     SA -- "one-time grant → /impersonate?grant=…" --> ADM
     CRON -- "GET /api/cron/* (x-cron-secret header)" --> ADM
 
@@ -98,6 +91,7 @@ graph TB
     OWNER --> PG
     ADM --> DISK
 
+    AI -. "/mcp + /oauth/* (dormant without MCP_ISSUER)" .-> ADM
     ADM -- "subscription invoices only (SOM-5)" --> AL
     AL -- "POST /api/public/pay/callback<br/>(signed ?cb= / header / legacy ?token=)" --> ADM
     ADM -- "estimate / create order / cancel / pay-unpaid / tracking pull<br/>(each store's OWN seller key)" --> MG
@@ -106,8 +100,8 @@ graph TB
 ```
 
 RLS coverage is not in the diagram on purpose: it can only be derived by asking Postgres. Run
-`npm run verify-rls -w @tokophi/db` and believe its output. *As of 2026-11-14 (STATUS.md, a scratch DB migrated to
-`0125`): 62 of 63 store-scoped tables with RLS, the exception `platform_activity` — not re-measured.*
+`npm run verify-rls -w @tokophi/db` and believe its output. *As of 2026-12-21 (`SCHEMA.md`, a test DB migrated to
+`0144`): 63 of 64 store-scoped tables with RLS, the exception `platform_activity` — not re-measured.*
 
 ### 1.2 Who talks to whom (the cross-surface edges)
 
@@ -120,6 +114,8 @@ RLS coverage is not in the diagram on purpose: it can only be derived by asking 
 | AutoLaris → admin | webhook `POST /api/public/pay/callback` | `apps/admin/app/api/public/pay/callback/route.ts` |
 | Mengantar → admin | partner webhook `POST /api/public/mengantar/webhook` (0137): one URL for every seller TokoΦ registered, HMAC over the raw body with the env's Webhook Secret, dormant (404) without it; the body only names an order, which is then PULLED with that store's own key | `apps/admin/app/api/public/mengantar/webhook/route.ts` → `refreshMengantarFromWebhook` in `apps/admin/lib/mengantar-tracking.ts` |
 | admin / super-admin → Mengantar | per-store Public API (quote, book, cancel, pay-unpaid, track — the key sits in the URL path, redacted everywhere) and the partner API (register, key, rotate, list sellers incl. KYC) | `packages/lib/src/mengantar.ts`, `packages/lib/src/mengantar-partner.ts`, `packages/db/src/mengantar-account.ts` |
+| admin / super-admin / affiliate → Cloudflare Email | transactional mail through the one sender `sendMail()`; off (no network call) while `CF_EMAIL_ACCOUNT_ID` / `CF_EMAIL_TOKEN` are unset. Buyer order emails are queued in `order_emails` inside the order transaction and drained by `/api/cron/tracking-events` | `packages/lib/src/mail.ts`, `apps/admin/lib/order-email.ts` |
+| AI assistant → admin | Seller MCP (ADR 0024): OAuth (`/oauth/*`, `/.well-known/oauth-*`) then read-only tools at `/mcp`; every route answers 404 while `MCP_ISSUER` is unset | `apps/admin/app/mcp/route.ts`, `apps/admin/lib/mcp/` |
 | storefront → account / affiliate | links only: the claim link on `/checkout/sukses` (`ACCOUNT_APP_URL`, token minted by `/api/public/order` with `ACCOUNT_CLAIM_SECRET`, HMAC, 30 days) and the store's `/affiliate` page → `affiliate.tokophi.com/gabung?toko=<slug>` (`AFFILIATE_APP_URL`) | `apps/storefront/src/lib/{account-link,affiliate-link}.ts`, `packages/lib/src/claim-token.ts` |
 
 Everything else is **through the database**. There is no service mesh, no internal RPC, no queue. Work that must
@@ -168,8 +164,8 @@ elsewhere; `SET LOCAL ROLE` enforces RLS either way. `withTenant()` is the only 
 | admin **auth** (`lib/auth.ts`, `lib/actions/auth.ts`), **provisioning** (`lib/provision.ts`) | owner-mode | Reads `store_users` before a session exists; under RLS it would lock everyone out. |
 | admin **public API** (`/api/public/*`) | owner-mode + an **explicit** `store_id` resolved from `storeSlug` in the body | The shopper has no session, so there is no GUC to set. Tenant correctness on the checkout path rests on application code. `storeSlug` in the body is correct here (AGENTS.md). |
 | admin **cron** (`/api/cron/*`, 7 routes) and the **plugin worker** | owner-mode | Iterate every store by design; `lib/plugins/**` scopes every query by an explicit `store_id`. |
-| **storefront** | owner-mode | Resolves the tenant from `Host`, reads that store's catalog, and **writes with a Host-derived `store_id`**: `analytics_events` (`/api/track`), `checkout_sessions` (`/api/checkout-session`) and the chat tables (`/api/chat/*`, all 404 while `CHAT_ENABLED = false` in `@tokophi/lib/features`). The client never names a store. |
-| **super-admin** | owner-mode | Cross-tenant by definition. `withTenant` has zero call sites in `apps/super-admin` (grepped 2026-11-30). |
+| **storefront** | owner-mode | Resolves the tenant from `Host`, reads that store's catalog, and **writes with a Host-derived `store_id`**: `analytics_events` (`/api/track`), `affiliate_clicks` (`/api/ref`), `checkout_sessions` (`/api/checkout-session`) and the chat tables (`/api/chat/*`, all 404 while `CHAT_ENABLED = false` in `@tokophi/lib/features`). The client never names a store. |
+| **super-admin** | owner-mode | Cross-tenant by definition. `withTenant` has zero call sites in `apps/super-admin` (grepped 2026-12-22). |
 | **account**, **affiliate** | owner-mode | Zero `withTenant` call sites; every query filters on the signed-in buyer / affiliate account (`mine()` in `apps/account/src/data/orders.ts`; `account_id = me` in `apps/affiliate/src/data/affiliate.ts`). |
 
 ---
@@ -272,7 +268,7 @@ erDiagram
     }
 ```
 
-**The ledger is the only correct source of a merchant's balance**, and the balance is DERIVED:
+**The ledger holds only historic balances** (see the note below), and a balance is DERIVED, never stored:
 `saldo tersedia = Σ amount_idr WHERE status='available'` · `dana dalam proses = Σ WHERE status='pending'`. Nothing that
 sums it may join `orders` (a `payout` entry's `order_id` is NULL). The book is append-only; partial unique indexes
 make a double post a database impossibility:
@@ -294,13 +290,17 @@ Mengantar ongkir; gross with an estimated net since 0135). Map of every money fl
 ## 4. `apps/admin` (Seller)
 
 Route inventory, per-route reads/writes and gates: **[`PAGE_MAP.md` → Seller](./PAGE_MAP.md#seller-merchant-panel--appsadmin)**
-(59 pages, 22 API routes at the time of writing). This section keeps the boundaries.
+(66 pages, 29 API routes on 2026-12-22). This section keeps the boundaries.
 
 ### 4.1 Guards
 
 - `middleware.ts` verifies the `session` JWT at the edge (jose, HS256 pinned, no DB) and redirects to `/login`.
-  Outside the matcher: `api/public/`, `api/cron/`, `api/health/`, `api/uploads/`, `products/`, `robots.txt`.
+  Outside the matcher: `api/public/`, `api/cron/`, `api/health/`, `api/uploads/`, `products/`, `robots.txt`, `icon.svg`.
+  `/lupa-sandi`, `/atur-sandi` and the MCP/OAuth endpoints (`lib/mcp/public-paths.ts`) are exempt by exact match.
   `/impersonate` is exempted by **exact match** — `/impersonate/exit` must stay inside, because it reads the session it ends.
+- The edge check proves only the signature. `getSession()` (`lib/auth.ts`) then requires the live `user_sessions` row
+  (0150), so ending a device or changing the password signs it out. Pages with buyers or money also call `readGate()`
+  (`lib/read-gate.tsx`), which refuses a role without the read capability.
 - Every mutating server action starts with `requireCapability(cap)` (`lib/rbac.ts`) — **that** is the security
   boundary, not the middleware. It also refuses writes while billing is read-only (`SuspendedError`).
 - **Refusals reach the user as a sentence, not a crashed page (O-01, 2026-11-30).** Both gate errors carry a digest
@@ -314,16 +314,19 @@ Route inventory, per-route reads/writes and gates: **[`PAGE_MAP.md` → Seller](
 | Route | Auth | Rate limit | What it does |
 |---|---|---|---|
 | `POST /api/public/ongkir` | none (CORS `*`) | 60/min/IP | `op=search` / `op=kelurahan` (area pickers) · `op=rates` → `quoteShipping()` (`lib/shipping-quote.ts`, the ONE price producer; Mengantar with the store's own account, refused while `MENGANTAR_ENV` is unset), filtered by platform-enabled couriers ∩ the merchant's per-service picks (`store_shipping_methods`), each rate labelled with the **effective** COD flag. Origin is the seller's pickup district, never the client's. `op=instant` was removed. |
-| `POST /api/public/order` | none (CORS `*`) | 10/min/IP | The checkout boundary: re-normalises input, **re-quotes** shipping (a service missing from the fresh quote is refused), prices items from `product_variants`, enforces the COD chain (`lib/cod.ts`, §10), writes `orders` (+ `shipping_provider` stamp) and `order_line_items`, decrements stock, creates a `cod` payment or an AutoLaris bill, attributes an affiliate code in a savepoint, flips the matching `checkout_sessions` row to `pulih`, mints the buyer-account claim token when `ACCOUNT_CLAIM_SECRET` is set, and schedules the plugin hook with `after()`. Body read via `readPublicBody()`; `items[]` capped at 100. |
+| `POST /api/public/order` | none (CORS `*`) | 10/min/IP | The checkout boundary: re-normalises input, **re-quotes** shipping (a service missing from the fresh quote is refused), prices items from `product_variants`, enforces the COD chain (`lib/cod.ts`, §10), writes `orders` (+ `shipping_provider` stamp) and `order_line_items`, decrements stock, creates a `cod`, bank-`transfer`, or payment-plugin payment, attributes an affiliate code in a savepoint, flips the matching `checkout_sessions` row to `pulih`, mints the buyer-account claim token when `ACCOUNT_CLAIM_SECRET` is set, and schedules the plugin hook with `after()`. Body read via `readPublicBody()`; `items[]` capped at 100. |
 | `POST /api/public/promo` | none (CORS `*`) | 30/min/IP | Voucher preview through the same `applyDiscount` the order uses (store-scoped). |
 | `POST /api/public/pay/retry` | the order's one-time `payToken` (only its sha256 in `orders.pay_token_hash`) | 6/min/IP | "Bayar ulang": a new payment instruction for the same order, at most one live; copies the previous attempt's amounts (`lib/pay-retry.ts`). Every refusal is the same 404. |
-| `POST /api/public/pay/callback` | header `X-Callback-Token`, or the signed `?cb=<reff>.<hmac>` (bound to one reference), or the legacy `?token=` (unbound, kept until the vendor confirms a header — do not close it); 401 in production when `AUTOLARIS_CALLBACK_SECRET` is unset | 60/min/IP | Marks the payment paid → `orders.financial_status` → credits the ledger → extends subscriptions for invoice payments. |
-| `POST /api/public/pay/callback/[plugin]/[handle]` | the store's own sealed plugin callback secret (`?cb=` HMAC bound to plugin + store + `reff_id`, or `x-callback-token`); the store is resolved by an opaque random handle | — | SOM-4: a per-store payment plugin (BYOK AutoLaris) settles buyer `payments`/`orders` with exact-amount checks and **zero** platform ledger writes; cross-store references refused. |
+| `POST /api/public/pay/callback` | header `X-Callback-Token`, or the signed `?cb=<reff>.<hmac>` (bound to one reference), or the legacy `?token=` (unbound, kept until the vendor confirms a header — do not close it); 401 in production when `AUTOLARIS_CALLBACK_SECRET` is unset | 60/min/IP | Settles TokoΦ **subscription invoices only** (SOM-5): exact amount match, marks the invoice paid and extends `current_period_end`, once per invoice. |
+| `POST /api/public/pay/callback/[plugin]/[handle]` | the store's own sealed plugin callback secret (`?cb=` HMAC bound to plugin + store + `reff_id`, or `x-callback-token`); the store is resolved by an opaque random handle | 60/min/IP | SOM-4: a per-store payment plugin (BYOK AutoLaris) settles buyer `payments`/`orders` with exact-amount checks and **zero** platform ledger writes; cross-store references refused. |
 | `POST /api/public/mengantar/webhook` (0137) | HMAC-SHA256 of `${x-timestamp}.${raw body}` with the env's partner Webhook Secret (60 s provider cache), constant-time, ±5 min; other-env deliveries refused; 404 while no secret | — (an unauthenticated request costs one HMAC, no I/O) | Test deliveries recorded and ignored. A real update is acked, then `after()` pulls the named order (same env + seller + store, still live) through the tracking writer; the body's status is never written. Rules: `rules/public-api.md`. |
-| `GET /api/cron/{billing,tracking,tracking-events,plugins,order-expiry,payment-advice,domains}` | `x-cron-secret` header (`lib/cron-auth.ts`); `?secret=` refused + logged; 401 in production without `CRON_SECRET` | — | Driven by compose sidecars, intervals 86400 / 900 / 60 / 900 / 300 / 900 / 300 s. `tracking` also sweeps Mengantar orders (`lib/mengantar-tracking.ts`) and retries queued Mengantar account registrations. Each tick records a `cron_runs` row. |
+| `GET /api/cron/{billing,tracking,tracking-events,plugins,order-expiry,payment-advice,domains}` | `x-cron-secret` header (`lib/cron-auth.ts`); `?secret=` refused + logged; 401 in production without `CRON_SECRET` | — | Driven by compose sidecars, intervals 86400 / 900 / 60 / 900 / 300 / 900 / 300 s. `tracking` sweeps Mengantar orders (`lib/mengantar-tracking.ts`) and retries queued Mengantar account registrations; `tracking-events` also drains order emails; `billing` also purges old sessions and reset links. Each tick records a `cron_runs` row. |
 | `GET /api/health/env` | `cron-auth` | — | "Did the environment reach this container?" — provider key sources, no values. |
 | `GET /api/uploads/[name]` | none (storefronts embed these) | — | Serves runtime-uploaded media; filename regex blocks traversal. |
 | `GET /api/admin/labels` | `requireCapability("orders:write")` | — | One printable document of thermal labels (Pengiriman Massal). |
+| `GET /api/admin/notifications` | Seller session (401 without) | — | The notification bell's feed, read inside the caller's tenant. |
+| `GET /keuangan/laporan/export` | Seller session + `mayRead("finance:read")` (401 / 403) | — | CSV of the transaction report. |
+| `/mcp`, `/oauth/{register,token,revoke}`, `/.well-known/oauth-*` | MCP bearer token on `/mcp`; public OAuth endpoints | 60/min + 2.000/day per grant on `/mcp`; 10/h/IP register; 30/min/IP token, revoke | Seller MCP (ADR 0024), 404 while `MCP_ISSUER` is unset. |
 | `/api/auth/google/{start,callback}`, `/api/auth/signout`, `/api/csp-report` | — | — | Google OAuth (inactive without env), sign-out, CSP Report-Only receiver. |
 | `GET /impersonate`, `GET /impersonate/exit` | one-time grant / the impersonated session | — | See §1.2. |
 
@@ -332,22 +335,22 @@ an order). Rate limits are a floor: decided in process, counted in `rate_limit_c
 
 ### 4.3 RBAC
 
-`lib/rbac-policy.ts` is the client-safe matrix (19 capabilities); `lib/rbac.ts#requireCapability` is the server guard.
+`lib/rbac-policy.ts` is the client-safe matrix (26 capabilities); `lib/rbac.ts#requireCapability` is the server guard.
 Roles come from `store_users.role`.
 
 | Role | Capabilities |
 |---|---|
 | `owner` | all |
-| `admin` | all **except** `settings:write`, `integrations:write`, `landing:html`, `plugins:manage` (derived by subtraction) |
-| `staff` | `products:write`, `discounts:write`, `content:write`, `orders:write`, `customers:write`, `crm:write`, `media:write`, `support:write`, `chat:read`, `chat:write` |
-| `gudang` | `inventory:write`, `purchases:write`, `support:write` |
-| `advertiser` | `discounts:write`, `affiliates:write`, `content:write`, `media:write`, `integrations:write`, `support:write` |
-| `cs` | `orders:write`, `customers:write`, `crm:write`, `chat:read`, `chat:write`, `support:write` |
+| `admin` | all **except** `settings:write`, `integrations:write`, `landing:html`, `plugins:manage`, `integrations:script` (derived by subtraction) |
+| `staff` | `products:write`, `discounts:write`, `content:write`, `orders:write`, `customers:write`, `crm:write`, `media:write`, `support:write`, `chat:read`, `chat:write`, `orders:read`, `customers:read` |
+| `gudang` | `inventory:write`, `purchases:write`, `support:write`, `catalog:read` |
+| `advertiser` | `discounts:write`, `affiliates:write`, `content:write`, `media:write`, `integrations:write`, `support:write`, `catalog:read` |
+| `cs` | `orders:write`, `customers:write`, `crm:write`, `chat:read`, `chat:write`, `support:write`, `orders:read`, `customers:read` |
 
 Consequences worth naming:
-- **`requestPayout` requires `settings:write` → only an `owner` can withdraw money.**
+- `orders:read`, `catalog:read`, `customers:read`, `finance:read` and `support:read` are also the MCP scopes; `readGate` uses `orders:read`, `customers:read`, `finance:read`.
 - `allowSuspended` opts a capability out of the read-only check where refusing would trap the merchant: support
-  tickets, paying/cancelling a subscription invoice, saving the payout bank account, and the plugin card.
+  tickets, paying/cancelling a subscription invoice, saving the bank account, reading the domain settings, the affiliate CSV, and the plugin card.
 - A new capability must be classified in `rbac-census.test.ts`.
 
 ---
@@ -357,43 +360,44 @@ Consequences worth naming:
 Separate identity: table **`platform_admins`**, cookie **`platform_session`**. The operator's rank is re-read from
 `platform_admins` on every request (`lib/platform-session.ts`), never taken from the cookie. Two gates, additive:
 `platformRouteGate(path)` is the first await of every `(platform)` page (floors in `lib/route-roles.ts`, an unlisted
-route is `owner`), and `platformGate(min)` is the first statement of every mutation — **50 call sites over 48
-exported actions in `lib/actions.ts`**, plus 2/2 in `lib/actions/affiliate-accounts.ts` (counted 2026-11-30). API
+route is `owner`), and `platformGate(min)` guards every mutation: all 44 exported actions in `lib/actions.ts` and those in
+`lib/actions/{affiliate-accounts,buyer-accounts}.ts` (counted 2026-12-22). An `owner` without 2FA reaches only
+`/keamanan` (`lib/two-factor-policy.ts`). API
 routes: `/api/auth/signout` and `/api/csp-report` only.
 
 | Route | Floor | Reads | Tables |
 |---|---|---|---|
-| `/` Dashboard | admin | `getPlatform`, `getRevenueSeries`, `getSubscriptionStats`, `getStatusDistribution`, `getInvoices`, `getActivity`, `getPlatformFloat`, `getRiskQueue`, `getConversion`, `getFinanceStats`, `getPendingApprovals`, `getStores`, `getOpenTicketCount`, `getBackupHealth` | `stores`, `store_stats`, `invoices`, `accounts`, `platform_activity`, `ledger_entries`, `payouts`, `refunds`, `support_tickets` |
-| `/toko`, `/toko/[id]` | support | `getStores`, `getHealthMap` · `getStoreById`, `getStoreHealth`, `getStoreBilling`, `getStoreInvoices`, `getStoreUsers`, `getStoreActivity`, `getStoreBalance`, `getStoreMovements`, `getStorePayouts`, `getStoreMoneySignals`, `getStoreComp`, `getStoreShipping` | `stores`, `store_stats`, `store_users`, `users`, `invoices`, `platform_activity`, `ledger_entries`, `payouts`, `orders`, `store_mengantar_accounts` |
+| `/` Dashboard | admin | `getPlatform`, `getPlatformFinance`, `getRevenueSeries`, `getSubscriptionStats`, `getStatusDistribution`, `getInvoices`, `getActivity`, `getRiskQueue`, `getConversion`, `getFinanceStats`, `getPendingApprovals`, `getStores`, `getOpenTicketCount`, `getBackupHealth` | `stores`, `store_stats`, `invoices`, `accounts`, `orders`, `platform_activity`, `support_tickets` |
+| `/toko`, `/toko/[id]` | support | `getStores`, `getHealthMap` · `getStoreById`, `getStoreHealth`, `getStoreBilling`, `getStoreMrr`, `getStoreInvoices`, `getStoreUsers`, `getStoreActivity`, `getStoreComp`, `getStoreAssistantCount` | `stores`, `store_stats`, `store_users`, `users`, `invoices`, `platform_activity`, `mcp_grants` |
 | `/paket` | admin | `getFinanceStats`, `getSubscriptionStats`, `getConversion`, `getInvoices` | `invoices`, `accounts`, `stores` |
-| `/pencairan` | admin | `getPayouts`, `getPayoutSummary`, `getPayoutPolicy`, `getRefunds`, `getRefundSummary` | `payouts`, `refunds`, `stores`, `platform_payout` |
-| `/tiket`, `/tiket/[id]` | support | `getAllTickets`, `getTicketAdmin` | `support_tickets`, `support_messages`, `stores` |
-| `/analitik` | admin | `getFinanceStats`, `getSubscriptionStats`, `getSystemStatus`, `getServerMetrics`, `getGmvByCity`, `getPlatformFloat`, `getConversion`, `getCourierCostAbsorbed`, `getStores` | `invoices`, `stores`, `orders`, `payments`, `cron_runs`, `ledger_entries`, `payouts`, `refunds` + `node:os` |
-| `/pengaturan` | admin | `getPaymentChannels`, `getPaymentGateways`, `getCouriers`, `getAggregator`, `getPlatformAdmins`, `getPlatformFinance`, `getProviderStatus`, `getKiriminajaBalance`, `getKiriminajaProbe` | `platform_payment_channels`, `platform_payment_gateways`, `platform_cod`, `platform_couriers`, `platform_admins`, `platform_finance`, `shipping_aggregator`, `shipping_provider_config` |
-| **`/pengiriman`** (Mengantar control) | admin | `getProviderStatus` (incl. the partner webhook card), `listMengantarAccounts`, `listUnknownMengantar`, `listStrandedMengantar`, `mengantarSellerFacts` (live partner list, KYC — 60 s cache), share rules/summary, couriers + `platform_cod` (`lib/mengantar-ops.ts`, `lib/data.ts`) | `store_mengantar_accounts`, `shipment_bookings`, `orders`, `stores`, `shipping_provider_config`, `platform_couriers`, `platform_cod`, `platform_mengantar_shares` |
+| `/tiket`, `/tiket/[id]` | support | `getTicketInbox`, `getTicketAdmin`, `getPlatformAdmins` | `support_tickets`, `support_messages`, `stores`, `platform_admins` |
+| `/analitik` | admin | `getFinanceStats`, `getPlatformFinance`, `getSubscriptionStats`, `getSystemStatus`, `getServerMetrics`, `getGmvByCity`, `getConversion`, `getCourierCostAbsorbed`, `getStores` | `invoices`, `stores`, `orders`, `payments`, `cron_runs` + `node:os` |
+| `/pelacakan` (conversion deliveries) | admin | `getTrackingHealth` (`lib/data/tracking-health.ts`) | `tracking_event_deliveries`, `store_tracking_channels`, `stores` |
+| `/pengaturan` | admin | `getPaymentChannels`, `getPaymentGateways`, `getPlatformAdmins`, `getPlatformFinance`, `getProviderStatus` | `platform_payment_channels`, `platform_payment_gateways`, `platform_admins`, `platform_finance`, `shipping_provider_config` |
+| `/keamanan` (own 2FA) | support | `getPlatformSecurity` (`lib/actions/security.ts`) | `platform_admins` |
+| **`/pengiriman`** (Mengantar control) | admin | `getProviderStatus` (incl. the partner webhook card), `listMengantarAccounts`, `listUnknownMengantar`, `listStrandedMengantar`, `mengantarSellerFacts` (live partner list, KYC — 60 s cache), `listMengantarShareRules`, `mengantarShareSummary`, `getCouriers`, `getPlatformCod` (`lib/mengantar-ops.ts`, `lib/data.ts`) | `store_mengantar_accounts`, `shipment_bookings`, `orders`, `stores`, `shipping_provider_config`, `platform_couriers`, `platform_cod`, `platform_mengantar_shares` |
 | **`/kode-daftar`** (signup codes) | **owner** (`SHIPPING_PROVIDER_MIN_RANK`) | `listSignupCodes` (`lib/shipping-data.ts`) | `signup_codes`, `stores` |
 | **`/affiliate`** (affiliate accounts) | admin | `listAffiliateAccounts` (`lib/affiliate-accounts.ts`) | `affiliate_accounts`, `affiliate_sessions` |
+| **`/pembeli`** (buyer accounts) | admin | `listBuyerAccounts` (`lib/buyer-accounts.ts`) | `buyer_accounts`, `buyer_sessions`, `buyer_store_links`, `buyer_order_claims` |
 | `/log-sistem` | admin | `getActivityLog`, `getStoreOptions` | `platform_activity`, `stores` |
 | `/update-log` | support | `lib/data/dev-logs.ts` (in code) | none |
 
 Mutations that touch **money, identity or shipping** are audit-logged to `platform_activity` and report the outcome
-they re-read: `processPayout`, `markPayoutPaid` (CAS in `payout-transition.ts`), `rejectPayout` (posts an opposing
-`adjustment`), `savePayoutPolicy`, `processRefund`/`markRefundPaid`/`rejectRefund` (CAS in `refund-transition.ts`,
-never the ledger), `compStore`, `extendTrial`, `setStoreComped`, `suspendStore`/`liftSuspension`/`approveStore`,
-`resetOwnerPassword`, `resetStoreUserPassword`, `addStoreUser`/`removeStoreUser`/`setStoreUserRole`,
-`createManualInvoice`, `setInvoiceStatus` (bookkeeping only — never moves `current_period_end`), `createStore`,
-`invitePlatformAdmin` (owner), `saveGateways`, `saveCodAllowed`, `savePaymentChannels`, `syncPaymentChannels` (never
-switches a channel ON at checkout — `payment-channel-sync.ts`), `setSubscriptionPpn`, the provider-credential actions
-(`saveProviderCredentials`, `setProviderEnv`, `saveProviderOrderPrefix` — a key is stored only after a passed live
-test, `provider-credentials.ts`), and the Mengantar/shipping actions (`saveMengantarPartner`, `setShippingProvider`,
-`setStoreShippingProvider`, `createSignupCode`, `setSignupCodeActive`, `retryStoreMengantar`, `rotateStoreMengantar`,
-`reconcileMengantarBooking`) through injected `log` deps. `impersonateStore` is owner-rank and logged.
+they re-read: `compStore`, `extendTrial`, `setStoreComped`, `suspendStore`/`liftSuspension`/`approveStore`,
+`resetOwnerPassword`, `resetStoreUserPassword`, `resetStoreUser2fa`, `revokeStoreAssistants`,
+`addStoreUser`/`removeStoreUser`/`setStoreUserRole`, `createManualInvoice`, `setInvoiceStatus` (bookkeeping only —
+never moves `current_period_end`), `createStore`, `invitePlatformAdmin` (owner), `resetPlatformAdminPassword`,
+`resetPlatformAdmin2fa`, `saveGateways`, `savePlatformCod`, `saveCouriers`, `savePaymentChannels`, `syncPaymentChannels`
+(never switches a channel ON — `payment-channel-sync.ts`), `setSubscriptionPpn`, `saveProviderCredentials` (a key is
+stored only after a passed live test, `provider-credentials.ts`), and the Mengantar/signup-code actions
+(`saveMengantarPartner`, `saveMengantarWebhookSecret`, `saveMengantarProductionOrigin`, `saveMengantarShareRule`,
+`createSignupCode`, `setSignupCodeActive`, `retryStoreMengantar`, `rotateStoreMengantar`, `reconcileMengantarBooking`)
+through injected `log` deps. `impersonateStore` is owner-rank and logged.
 
 **Every operator line names the operator** (O-02, 2026-11-30): `logStore(who, storeId, text)` /
 `logPlatform(who, text)` take the gated operator as a REQUIRED first argument and append " · oleh <email>"
 unless the sentence already names them; the injected-deps modules interpolate `operatorEmail` themselves.
-The support desk (`replyTicketAdmin`, `setTicketStatus`) and `syncCouriersFromKiriminaja` (incl. every
-courier it switches OFF) now log too. Guard: `apps/super-admin/lib/audit-operator.test.ts`.
+The support desk (`replyTicketAdmin`, `setTicketStatus`) logs too. Guard: `apps/super-admin/lib/audit-operator.test.ts`.
 `testAutolarisConnection` creates a real Rp10.000 QRIS bill (`alTestConnection`).
 
 ---
@@ -421,6 +425,7 @@ store. The old demo label `batik-nusantara` 301s to `batiknusantara`; a store wi
 | Route | Writes | Guards |
 |---|---|---|
 | `POST /api/track` | `analytics_events` | bot UA (empty UA = bot) · 30/min/IP in process · silent `204` + `x-track` |
+| `POST /api/ref` | `affiliate_clicks` — +1 per day for an active affiliate's code; stores nothing about the visitor and credits nobody | the same gates as `/api/track` (`src/lib/visitor-gate.ts`) |
 | `POST /api/checkout-session` | `checkout_sessions` — progressive capture as the shopper types; upsert on `(store_id, session_id)`, `step` only moves forward, a `pulih` row is never resurrected; also the opportunistic `aktif → ditinggal` sweep (60 min of silence, at most once a minute per process — no cron) | bot UA · 60/min/IP in process · silent `204` + `x-capture` |
 | `POST /api/chat/{send,read,poll}` | `chat_visitors`, `conversations`, `conversation_messages` | **404 while `CHAT_ENABLED = false`** (since 2026-11-16) |
 
@@ -436,7 +441,7 @@ under (`Layout`, `CheckoutLayout`, `LandingLayout`) renders `MarketingPixels`.
 
 ## 7. The static and account surfaces
 
-- **landing** (`apps/landing`): 9 Astro pages + `sitemap.xml.ts` (from `import.meta.glob`); `public/robots.txt`
+- **landing** (`apps/landing`): 10 Astro pages + `sitemap.xml.ts` (from `import.meta.glob`); `public/robots.txt`
   allows everything. Prices come from `@tokophi/lib/billing` (`BILLING.MONTHLY_IDR`) and are published in JSON-LD
   `offers` on `/` and `/harga`. CTAs use `PUBLIC_SIGNUP_URL` / `PUBLIC_LOGIN_URL` joined with `||`, not `??`, on
   purpose — an unset Docker `ARG` becomes `""`. **No `@tokophi/db`, no `DATABASE_URL`.**
@@ -448,7 +453,9 @@ under (`Layout`, `CheckoutLayout`, `LandingLayout`) renders `MarketingPixels`.
   Akun Pembeli (`/pelanggan/akun`). An order is never matched to an account by phone or email.
 - **affiliate** (`apps/affiliate`): email + password (scrypt), opaque session token with only its sha256 in
   `affiliate_sessions`, IP cap + per-account failure streak from `@tokophi/lib/cache`. Tables `affiliate_accounts`,
-  `affiliates`, `affiliate_commissions` (0125). Attribution happens ONLY in `/api/public/order`; the commission
+  `affiliates`, `affiliate_commissions` (0125), `affiliate_password_resets` (0136), `affiliate_links`, `affiliate_clicks`
+  (0148). Pages beyond the dashboard: `/link`, `/laporan` (+ CSV), `/komisi`, `/toko`, `/rekening`, `/akun`; password
+  reset by email at `/lupa-sandi` → `/atur-sandi`. Attribution happens ONLY in `/api/public/order`; the commission
   lifecycle ONLY through `applyOrderStatusChange` (`onOrderStatusForAffiliate`). The seller pays outside TokoΦ —
   commissions never touch the ledger. Spec: `specs/AFFILIATE_SPEC.md`.
 
@@ -524,10 +531,9 @@ read by nothing (SHIP-CONFIG-1204 stage D).
 Buyer money no longer passes through TokoΦ: prepaid orders are paid to the seller's own bank/account (transfer or a
 per-store payment plugin), COD cash lands in the seller's own Mengantar wallet. The platform **ledger, payouts and
 refunds are frozen read-only history**: `creditSaleForPayment`, `settleOrderLedger`, `creditSalesForOrder` and
-`refundUncreditedPayment` are explicit no-ops, `requestPayoutInTenant` and `savePayoutPolicy` are closed, and Super
-Admin's compare-and-swap transitions (`payout-transition.ts`, `refund-transition.ts`) exist only to settle rows that were
-already open. Historic balances are DERIVED (`Σ amount_idr` by status, `getBalance()` in `apps/admin/lib/data/ledger.ts`
-is the one query). Revenue on the dashboard is `order_seller_entitlements.seller_entitlement_idr` (Hak Seller). Guard:
+`refundUncreditedPayment` are explicit no-ops, and the Saldo, payout and refund screens and actions were removed on
+2026-12-20 (`/saldo` redirects to `/keuangan`). Money screens now read orders: `/keuangan`, `/keuangan/penghasilan`
+(`lib/data/finance.ts`) and `/keuangan/laporan` (`lib/data/finance-report.ts`, per-order rows + CSV). Revenue on the dashboard is `order_seller_entitlements.seller_entitlement_idr` (Hak Seller). Guard:
 `apps/admin/lib/som-ledger-readonly.test.ts`. Money map: `FINANCE.md`.
 
 ## 12. Billing in one paragraph
@@ -538,53 +544,3 @@ A signup code may carry `discount_first_invoice_idr`, applied once by `codeDisco
 off), charged via `subscriptionCharge()`. `computeBilling()` returns the effective status, the money's
 `billingStatus` and `operatorSuspended` separately. Only the pay callback, `compStore` and `extendTrial` move
 `current_period_end`. Rules: `rules/billing.md`.
-
----
-
-## 13. Corrections made in the 2026-12-13 refresh
-
-| Section | Was | Now |
-|---|---|---|
-| header | 100 tables · 133 migrations (`0000`–`0132`) | 100 tables · 138 migrations (`0000`–`0137`). |
-| §1.1 / §1.2 | KiriminAja node, `POST /api/public/kiriminaja/webhook`, `kaServices()` roster | KiriminAja removed (SOM-9). Mengantar is the only courier edge; its partner webhook (0137) is a signed trigger for a pull. |
-| §1.1 | AutoLaris `alCreatePayment` for orders | Platform AutoLaris bills subscriptions only (SOM-5). |
-| §3 | "What a sale credits" via `creditSaleForPayment` | The ledger is frozen history (SOM-6a); seller value = `order_seller_entitlements`. |
-| §4.2 | `kiriminaja/webhook` row; COD "never via Mengantar"; quote "KiriminAja or Mengantar per store" | `mengantar/webhook` row; COD chain in §10; Mengantar-only quote; + `pay/callback/[plugin]/[handle]`. |
-| §5 | `/pengiriman` read four lists | + partner webhook card, live seller verification (KYC), shares, couriers, `platform_cod`. |
-| §8 | AutoLaris for every payment | Subscriptions only; buyer prepaid via transfer or a per-store plugin. |
-| §9 | "two providers", store-level `stores.shipping_provider` default `kiriminaja`, COD on KiriminAja, polling only | Mengantar only for prepaid and COD; default `mengantar`; cron sweep + partner webhook. |
-| §10 | five conditions incl. `codAllowed`, "COD never travels Mengantar" | Six links incl. the store courier allow-list and Mengantar's live route flag; `codAllowed` is dead. |
-| §11 | release rule, `min_payout_idr`, payouts complete by CAS | Ledger/payouts/refunds are read-only history; CAS only settles rows that were already open. |
-
-## 14. Corrections made in the 2026-11-30 refresh
-
-What this file said before, and what the tree shows now.
-
-| Section | Was | Now |
-|---|---|---|
-| header | "known stale" warning on impersonation and counts | Both fixed below; warning removed. |
-| §1 | four surfaces, "five shared packages" (four listed) | Seven surfaces (`docs`, `account`, `affiliate` added), four packages. |
-| §1 | storefront host `<slug>.tokophi.com` | `<slug>.tokophi.id`; `.tokophi.com` 301s to it. |
-| §1 | `@tokophi/ui` used by super-admin only, admin has a local copy | Both Next apps import `@tokophi/ui/styles.css`; admin's copy was deleted 2026-07-14; composed patterns live at `@tokophi/ui/admin/*` (UI-UNIFY 3). |
-| §1 | `@tokophi/sections` "types only, zero runtime" | Exports runtime constants and helpers (`SECTION_DEFAULTS`, `heroSlides`, …); it has no dependencies. |
-| §1.1/§1.2/§4.2 | impersonation = signed 2-minute JWT | One-time `impersonation_grants` exchange (0098), owner rank, 30-minute session, `/impersonate/exit`. |
-| §1.1 | 82 tables · 106 migrations | 99 tables · 127 migrations (`0000`–`0126`), re-derived from code. |
-| §1.2 | only four cross-surface edges | + cron sidecars, KiriminAja webhook, promo/pay-retry, account/affiliate links. |
-| §2 | two DB roles | Three: `tokophi` (migrate/seed), `tokophi_platform` (app surfaces), `tokophi_app` (restricted). |
-| §2 | July catalog counts (68 tables / 44 RLS / 256 grants) | Removed; run `verify-rls`. |
-| §2 | `withTenant` = 8-line snippet on `db` | Runs on `appDb`, asserts the restricted identity, scrubs query errors. |
-| §3 | `analytics_daily` rollup in the ER | Retired; removed. Added `order_financials`, `shipment_bookings`, `refunds`, `signup_codes`, `store_mengantar_accounts`, and the 0094 ledger index. |
-| §3/§8 | the ledger credits `payments.amount_idr` | It credits `order_financials.goods_proceeds_idr` + added goods PPN (+ Mengantar shipping pass-through). |
-| §3 | live ledger totals of 2026-07-13 | Removed (DB facts, not re-measurable here). |
-| §4.1 | hand-written Seller route table | Replaced by a link to PAGE_MAP. |
-| §4.2 | `POST /api/public/pay` (dead) | Route no longer exists. Added `promo`, `pay/retry`, `kiriminaja/webhook`, six more cron routes, `health/env`, `admin/labels`, `csp-report`. |
-| §4.2 | callback auth = shared secret header or `?token=` | Header, signed `?cb=`, or the legacy `?token=`; cron is header-only. |
-| §4.3 | four roles | Six (`advertiser`, `cs` added, 0105); `admin` also lacks `integrations:write`, `landing:html`, `plugins:manage`. |
-| §5 | `getMrrSeries`, `getDeltas`; 34 gate call sites | Neither function exists; 50 call sites over 48 actions (+2 in `actions/affiliate-accounts.ts`); `/pengiriman`, `/kode-daftar`, `/affiliate` added. |
-| §5 | audit gaps: `createStore`, `setInvoiceStatus`, `invitePlatformAdmin`, `setStoreUserRole`, `saveGateways`, `saveCodAllowed` | All six now log; the two ticket actions and `syncCouriersFromKiriminaja` log since O-02 (2026-11-30), and every line names the operator. |
-| §6 | `/akun` demo page; virtual `promo-gajian` collection | Neither exists. |
-| §6 | two API routes, the storefront's only writes | + chat routes (404 while hidden), `search`, `csp-report`. |
-| §7 | landing JSON-LD deliberately has no `offers`/price | It publishes `offers` with the price from `@tokophi/lib/billing`. |
-| §8 | AutoLaris has no list-channels endpoint; probe by `create_payment` | `GET /api/h2h/list_payment` is the source. |
-| §9 | KiriminAja only | Mengantar second provider (§9.2). |
-| §11 | `min_payout_idr` read in `lib/actions/ledger.ts` | Read in `lib/payout.ts`. |
