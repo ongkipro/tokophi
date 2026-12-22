@@ -7750,3 +7750,8 @@ Verification:
 - **Deploy #645 (MCP-4)** finished 12:03 UTC.
   - Probe exit 0, all endpoints dormant (404), disk 62%.
   - `docker builder prune` was refused: the `ops` user has no Docker socket. Nothing was removed.
+
+## 2026-12-22 03:54 UTC — Main Session — ECOSYSTEM-GAP-1222 (analysis, docs only)
+- **Files:** new `specs/docs/tasks/2026-12-22-ecosystem-gap-audit.md`; `ARCHITECTURE.md` (schema head 0144, MCP, support inbox, second factor); root `TASKS.md` (Task 9.10; manual orders marked shipped in 9.5).
+- **What:** 19 gaps with evidence, priority and order; the ecosystem, order-flow and identity architecture; five outdated notes corrected.
+- **Checked:** code search on `origin/main` `68a5a8d2`, HTTP status of the login and signup pages, read-only look at three uncommitted worktrees. No browser or end-to-end run.
