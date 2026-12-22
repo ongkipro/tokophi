@@ -1,6 +1,6 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
-> **2026-12-22 19:24 UTC — Production = `76d56bc3`** (#663 COURIER-CARE-1223, #664 MCP store list). Suite 397 files / 3,560 tests; 151 migrations; probe exit 0. 🟡 Disk 64 %: the next deploy needs a build-cache cleanup first (limit 65 %). 🔴 Seller MCP is off: `/mcp` and the OAuth metadata answer 404. 🟡 Courier tickets and proof photos are still untested on real data: no production order has shipped through Mengantar.
+> **2026-12-22 19:24 UTC — Production = `76d56bc3`** (#663 COURIER-CARE-1223, #664 MCP store list). Suite 397 files / 3,560 tests; 151 migrations; probe exit 0. 🟢 Disk 37 % after a build-cache cleanup (19:40 UTC; was 64 %, limit 65 %). 🔴 Seller MCP is off: `/mcp` and the OAuth metadata answer 404. 🟡 Courier tickets and proof photos are still untested on real data: no production order has shipped through Mengantar.
 
 > **2026-12-22 16:45 UTC — Production = `15a8184a`** (#661, COURIER-CARE-1222). Suite 397 files / 3,554 tests; 151 migrations; probe exit 0; disk 50 %. 🟢 Delivery photos and courier tickets are read live from the store's Mengantar account; nothing is stored. 🟡 Tested with mocked HTTP and a stubbed provider in a browser, never against the real Ticket API. 🟢 The order page total now includes the COD fee the buyer pays (169 of 352 orders in the production copy showed a false "tidak cocok").
 

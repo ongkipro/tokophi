@@ -8014,3 +8014,7 @@ Verification:
 
 ## 2026-12-22 19:24 UTC — Main Session — #664 deployed
 - PR #664 → production `76d56bc3` (19:23 UTC): all seven web containers healthy, probe exit 0, front doors 200. `/mcp`, `/.well-known/oauth-authorization-server` and the draft Panduan page answer 404, as intended. Disk 57 % → 64 %. Local DB synced.
+
+## 2026-12-22 19:40 UTC — Main Session — Server cache + worktree cleanup (owner request)
+- **Server**: `docker builder prune -f --max-used-space 8GB` freed 25.25 GB; `apt-get clean`; disk 64 % → 37 %. Images, volumes, database and backups untouched. `/tmp` and `/var/tmp` hold about 150 KB, all of running services, so nothing was removed there. All containers healthy, five front doors 200.
+- **Workstation**: 15 merged, clean worktrees removed without force. Local and remote branches kept.
