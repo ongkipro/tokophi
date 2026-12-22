@@ -8,6 +8,9 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 08:24 UTC] — SELLER-MCP MCP-5c merged with `main` (#648) · Main Session
+- Conflict only in the generated page map. `npm run test:db` on the merged tree: 387 files / 3408 tests passed; `tsc` 0 errors; doc checks ok. Independent review round 1 was fixed in `6418f60e`; the fixes themselves were not reviewed again. The MCP endpoint stays dormant.
+
 ### [2026-12-22 07:57 UTC] — G-04 review fixes, AGY review (4 items), Task 9.2, Update Log · Main Session
 - **G-04, independent review (Claude CLI via `ai-ask`):** CHANGES REQUIRED, fixed. The reset token moved from `?t=` to the URL fragment, so no access log or Referer can hold it; `Referrer-Policy: strict-origin`; `spendReset` locks the user first (the old order deadlocked against a new request, reproduced as `40P01`); a Google-only account is refused at the write too; a session keeps its name when `users.name` is null. The page now needs JavaScript. Not changed: the `X-Forwarded-For` fallback (origin accepts Cloudflare only) and the affiliate link's `?t=` (recorded in SECURITY).
 - **AGY review of `08e7ca85` (APPROVE WITH MINOR FIXES):** the sample email goes to the operator under impersonation and links the active primary domain; `ADMIN_URL` and `CF_EMAIL_*` are in `/api/health/env`, and the census now also reads bare `env.X`; segment actions refuse a malformed id before the database.
