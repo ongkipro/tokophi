@@ -475,7 +475,7 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
   const [pending, start] = useActionTransition();
   const [q, setQ] = React.useState("");
   const [affiliateId, setAffiliateId] = React.useState("");
-  const affiliateById = React.useMemo(() => new Map(program.affiliates.map((a) => [a.id, a])), [program.affiliates]);
+  const affiliateById = new Map(program.affiliates.map((a) => [a.id, a]));
 
   if (!program.commissions.length)
     return (

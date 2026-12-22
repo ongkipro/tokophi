@@ -65,7 +65,7 @@ export async function myAffiliateStores(db: Db, accountId: string, only?: string
       affiliateId: a.id,
       storeName: schema.stores.name,
       storeSlug: schema.stores.slug,
-      primaryHost: sql<string | null>`(select d.host from store_domains d where d.store_id = ${schema.stores.id} and d.status = 'active' and d.is_primary = true limit 1)`,
+      primaryHost: sql<string | null>`(select d.host from store_domains d where d.store_id = "stores"."id" and d.status = 'active' and d.is_primary = true limit 1)`,
       code: a.code,
       status: a.status,
       orders: sql<number>`count(${c.id}) filter (where ${c.status} <> 'batal')`.mapWith(Number),
@@ -322,7 +322,7 @@ export async function joinableStore(db: Db, rawInput: string): Promise<JoinableS
     slug: schema.stores.slug,
     rateBps: schema.storeSettings.affiliateRateBps,
     holdDays: schema.storeSettings.affiliateHoldDays,
-    primaryHost: sql<string | null>`(select d.host from store_domains d where d.store_id = ${schema.stores.id} and d.status = 'active' and d.is_primary = true limit 1)`,
+    primaryHost: sql<string | null>`(select d.host from store_domains d where d.store_id = "stores"."id" and d.status = 'active' and d.is_primary = true limit 1)`,
   };
   const liveStore = and(isNull(schema.stores.suspendedAt), eq(schema.storeSettings.affiliateEnabled, true));
 

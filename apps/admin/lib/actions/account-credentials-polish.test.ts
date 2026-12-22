@@ -127,7 +127,7 @@ describe("getSession reads live name & email from users row", () => {
       email: "stale@toko.id",
       name: "Nama Lama",
     });
-    h.cookieStore.set(SESSION_COOKIE, token);
+    h.cookieStore = new Map([[SESSION_COOKIE, token]]);
     const s = await getSession();
     expect(s).not.toBeNull();
     expect(s?.name).toBe("Nama Terbaru");
@@ -154,7 +154,7 @@ describe("profile & security credential hardening", () => {
       email: h.dbUser.email,
       name: h.dbUser.name,
     });
-    h.cookieStore.set(SESSION_COOKIE, token);
+    h.cookieStore = new Map([[SESSION_COOKIE, token]]);
   });
 
   it("getProfile and getSecurity expose hasPassword accurately for password vs Google-only accounts", async () => {
@@ -195,7 +195,7 @@ describe("profile & security credential hardening", () => {
       name: h.dbUser.name,
       imp: { operatorId: "op-1", operatorEmail: "op@tokophi.id", grantId: "g-1" },
     });
-    h.cookieStore.set(SESSION_COOKIE, impToken);
+    h.cookieStore = new Map([[SESSION_COOKIE, impToken]]);
     const r = await changePassword(currentPw, tempPassword());
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/Super Admin/);
