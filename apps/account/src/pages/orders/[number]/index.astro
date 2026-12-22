@@ -55,6 +55,11 @@ else if (shipFirst) chips.unshift(...chips.splice(1, 1));
 // 16 unspaced digits are hard to read aloud or check: show groups of four; copying still yields one string.
 const vaGroups = pay?.virtualAccount?.match(/.{1,4}/g) ?? [];
 const payHost = pay?.url ? new URL(pay.url).hostname : null;
+const td = pay?.transfer ?? null;
+// Same wording as the checkout success page: the seller confirms a transfer by hand, so the proof goes to them.
+const proofWa = td && pay && order.storeWhatsapp
+  ? waLink(order.storeWhatsapp, `Halo ${order.storeName}, saya mengirim bukti transfer pesanan ${order.number} sebesar ${IDR(pay.totalIdr)}.`)
+  : null;
 const showProgress = !unpaid && order.status !== "selesai" && stepAt >= 0;
 const STEP_STATE: [StatusTone, string][] = [["good", "Selesai"], ["progress", "Saat ini"], ["neutral", "Berikutnya"]];
 const stepState = (i: number) => STEP_STATE[i < stepAt ? 0 : i === stepAt ? 1 : 2]!;
@@ -92,13 +97,28 @@ const row = "flex justify-between gap-3";
               </dl>
               {unpaid && (
                 <div class="flex flex-col items-start gap-3 rounded-lg bg-muted/50 p-4">
+                  {td && <>
+                    <div class="flex flex-col items-start gap-2">
+                      <span class="text-muted-foreground">Nomor rekening {td.bank}</span>
+                      <strong class="font-mono text-lg" id="rekening">{td.account}</strong>
+                      <span>Atas nama <strong class="font-medium">{td.holder}</strong></span>
+                      <Button variant="ghost" className="min-h-11 bg-card" type="button" data-copy="rekening" hidden><Icon name="copy" /><span data-copy-label>Salin rekening</span></Button>
+                    </div>
+                    <div class="flex flex-col items-start gap-2">
+                      <span class="text-muted-foreground">Nominal transfer</span>
+                      <strong class="text-lg tabular-nums" id="nominal">{IDR(pay.totalIdr)}</strong>
+                      <Button variant="ghost" className="min-h-11 bg-card" type="button" data-copy="nominal" data-copy-value={String(pay.totalIdr)} hidden><Icon name="copy" /><span data-copy-label>Salin nominal</span></Button>
+                    </div>
+                    <p class="text-muted-foreground">Setelah transfer, kirim buktinya ke {order.storeName}. Status diperbarui setelah toko mengonfirmasi.</p>
+                    {proofWa && <ButtonLink href={proofWa} rel="noopener noreferrer" target="_blank" className="h-auto min-h-11 whitespace-normal"><Icon name="message-circle" />Kirim bukti lewat WhatsApp</ButtonLink>}
+                  </>}
                   {pay.virtualAccount && <div class="flex flex-col items-start gap-2">
                     <span class="text-muted-foreground">Nomor virtual account{pay.channel ? ` ${pay.channel.toUpperCase()}` : ""}</span>
                     <strong class="flex flex-wrap gap-2 font-mono text-lg" id="va">{vaGroups.map((g) => <span>{g}</span>)}</strong>
                     <Button variant="ghost" className="min-h-11 bg-card" type="button" data-copy="va" data-copy-value={pay.virtualAccount} hidden><Icon name="copy" /><span data-copy-label>Salin nomor</span></Button>
                   </div>}
                   {pay.url && <ButtonLink href={pay.url} rel="noopener noreferrer" target="_blank" className="h-auto min-h-11 self-start whitespace-normal">Lanjutkan di {payHost}<Icon name="external-link" /></ButtonLink>}
-                  {!pay.virtualAccount && !pay.url ? <p>Lihat cara pembayaran di halaman sukses checkout. Jika halaman tidak bisa dibuka, hubungi toko dengan nomor pesanan ini.</p>
+                  {td ? null : !pay.virtualAccount && !pay.url ? <p>Lihat cara pembayaran di halaman sukses checkout. Jika halaman tidak bisa dibuka, hubungi toko dengan nomor pesanan ini.</p>
                     : <p class="text-muted-foreground">Bayar sesuai total pembayaran. Status diperbarui setelah pembayaran diterima.</p>}
                 </div>
               )}

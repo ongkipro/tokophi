@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 05:37 UTC] — BUYER-ACCOUNT-TOOLS (G-06, G-07) · Main Session
+- **G-07:** a saved, unpaid bank-transfer order in `apps/account` shows the bank, number and holder captured on the payment when the order was placed (never today's setting), the amount, copy buttons and "Kirim bukti lewat WhatsApp". Hidden once paid or cancelled, and never shown half complete.
+- **G-06:** Super Admin → Akun Pembeli (`/pembeli`, floor `admin`): search, linked stores, number of saved orders, suspend (reason required, sessions revoked) and restore. Audit lines name the account by id, never by email. No migration. ADR 0016 amended.
+- **Files:** `apps/account/src/data/orders.ts`, `apps/account/src/pages/orders/[number]/index.astro`, `apps/account/src/pages/masuk.astro`, `apps/super-admin/lib/buyer-accounts.ts`, `lib/actions/buyer-accounts.ts`, `app/(platform)/pembeli/`, `lib/route-roles.ts`, `lib/nav.ts`.
+- **Verification:** vitest 377 files / 3320 tests passed; `astro check` account and `tsc` super-admin 0 errors; Chromium at 390 and 1440 px on the throwaway database: 16 checks passed, including a suspended buyer being signed out and refused, 0 console errors.
+
 ### [2026-12-22 05:28 UTC] — SELLER-PW-RESET (G-04, migration 0145) · Main Session
 - **Scope:** "Lupa kata sandi?" for Seller accounts by email, on the affiliate pattern (0136): `apps/admin/lib/password-reset.ts`, `lib/actions/password-reset.ts`, `/lupa-sandi`, `/atur-sandi`, `middleware.ts`, login link, Panduan (FAQ + Amankan akun, which also wrongly said 2FA has no recovery codes).
 - **Rules:** see `specs/docs/SECURITY.md`. Google-only accounts get an email telling them to use Google, not a password.

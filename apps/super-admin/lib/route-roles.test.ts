@@ -42,6 +42,7 @@ const EXPECTED: Record<string, Record<PlatformRole, boolean>> = {
   "/log-sistem": { support: false, admin: true, owner: true },
   "/pengiriman": { support: false, admin: true, owner: true },
   "/affiliate": { support: false, admin: true, owner: true },
+  "/pembeli": { support: false, admin: true, owner: true },
   "/pelacakan": { support: false, admin: true, owner: true },
   "/keamanan": { support: true, admin: true, owner: true },
   // ADR 0019 — floor = SHIPPING_PROVIDER_MIN_RANK (owner today). Lowering that one constant to "admin"

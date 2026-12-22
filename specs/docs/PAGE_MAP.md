@@ -51,7 +51,7 @@
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
 | Seller (merchant panel) | 66 | 4 | 29 |
-| Super Admin (platform control plane) | 16 | 2 | 2 |
+| Super Admin (platform control plane) | 17 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
 | Akun TokoΦ (buyer account, account.tokophi.com, SSR auth — ADR 0016) | 11 | — | 5 |
@@ -172,7 +172,7 @@
 
 ## Super Admin (platform control plane) — `apps/super-admin`
 
-16 pages · 2 layouts · 2 API routes
+17 pages · 2 layouts · 2 API routes
 
 ### Pages
 
@@ -187,6 +187,7 @@
 | `/` | Platform dashboard (MRR, revenue, merchant float, latest invoices) — `admin` rank; support is forwarded to its landing. | page | `apps/super-admin/app/(platform)/page.tsx` | `error.tsx` `loading.tsx` `not-found.tsx` `platform-shell.tsx` `revenue-chart.tsx` | `data` | `auth` | `route:/` | — | ✓ | `apps/super-admin/lib/o19-o20-guards.test.ts` |
 | `/paket` | 'Paket' — the single plan's prices/trial (legacy tiers unused). | page | `apps/super-admin/app/(platform)/paket/page.tsx` | `paket-client.tsx` | `data` | `actions` | `route:/paket` | — | ✓ | `apps/super-admin/lib/invoice-flip-is-bookkeeping.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/pelacakan` | 'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only. | page | `apps/super-admin/app/(platform)/pelacakan/page.tsx` | — | `tracking-health` | — | `route:/pelacakan` | — | ✓ | `apps/super-admin/lib/route-roles.test.ts` |
+| `/pembeli` | 'Akun Pembeli' (ADR 0016, G-06) — every buyer account (email, name, linked stores, saved-order count) with suspend (reason required, sessions revoked) and restore; no order contents; floor admin. | page | `apps/super-admin/app/(platform)/pembeli/page.tsx` | `buyer-accounts-client.tsx` | — | `buyer-accounts` | `route:/pembeli` | — | ✓ | `apps/super-admin/lib/route-roles.test.ts` |
 | `/pengaturan` | 'Pengaturan' — payment channels/gateway, couriers + COD policy (SPX only), KiriminAja test/sync + env badge, finance (PPN toggle), operators. | page | `apps/super-admin/app/(platform)/pengaturan/page.tsx` | `mengantar-panel.tsx` `pengaturan-client.tsx` `provider-keys.tsx` | `data` | `actions` | `route:/pengaturan` | — | ✓ | `apps/super-admin/lib/audit-writes.test.ts` `apps/super-admin/lib/gateway-enabled-is-not-a-gate.test.ts` `apps/super-admin/lib/kurir-panel-layout.test.ts` `apps/super-admin/lib/o19-o20-guards.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/pengiriman` | 'Pengiriman' — Mengantar Partner Business API oversight: every store's own Mengantar seller account (state, seller id, last error; admin retries registration, owner rotates the key) and unknown-outcome bookings (owner adopts from a verified pull with the store's key, or releases; reason required). | page | `apps/super-admin/app/(platform)/pengiriman/page.tsx` | `kurir-cod.tsx` `pengiriman-client.tsx` | `data` | `actions` | `route:/pengiriman` | — | ✓ | `apps/super-admin/lib/aggregator-enabled-is-not-a-gate.test.ts` `apps/super-admin/lib/kurir-panel-layout.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/tiket/[id]` | One ticket thread (reply, close). | page | `apps/super-admin/app/(platform)/tiket/[id]/page.tsx` | `thread-client.tsx` | `data` | `actions` | `route:/tiket` | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` |
@@ -448,6 +449,7 @@
 | `affiliate-accounts.ts` | `AFFILIATE_LIST_LIMIT` `listAffiliateAccounts` `resetAffiliatePassword` `setAffiliateDisabled` |
 | `backup-health.ts` | `getBackupHealth` |
 | `backup-verdict.ts` | `BACKUP_STALE_MINUTES` `backupVerdict` |
+| `buyer-accounts.ts` | `BUYER_LIST_LIMIT` `BUYER_STATUSES` `SUSPEND_REASON_MIN` `listBuyerAccounts` `setBuyerSuspended` |
 | `comp-invoice.ts` | `buildCompInvoice` |
 | `data.ts` | `getActivity` `getActivityLog` `getConversion` `getCourierCostAbsorbed` `getCouriers` `getFinanceStats` `getGmvByCity` `getInvoices` `getOpenTicketCount` `getPaymentChannels` `getPaymentGateways` `getPendingApprovals` `getPlatform` `getPlatformAdmins` `getPlatformCod` `getPlatformFinance` `getProviderStatus` `getRevenueSeries` `getRiskQueue` `getServerMetrics` `getStatusDistribution` `getStoreActivity` `getStoreBilling` `getStoreBillingIfUncomped` `getStoreById` `getStoreComp` `getStoreInvoices` `getStoreMrr` `getStoreOptions` `getStoreUsers` `getStores` `getSubscriptionStats` `getSystemStatus` `getTicketAdmin` `getTicketInbox` |
 | `health-types.ts` | `VERDICT_RANK` `checkToneClass` `verdictMeta` |
@@ -463,7 +465,7 @@
 | `platform-session.ts` | `resolvePlatformSession` |
 | `provider-credentials.ts` | `keyError` `saveCredentials` `testStoredKey` |
 | `refused.ts` | `refused` |
-| `route-roles.ts` | `AFFILIATE_ACCOUNT_MIN_RANK` `ROUTE_RULES` `canOpenPath` `landingForRole` `minRoleForPath` `reasonForPath` |
+| `route-roles.ts` | `AFFILIATE_ACCOUNT_MIN_RANK` `BUYER_ACCOUNT_MIN_RANK` `ROUTE_RULES` `canOpenPath` `landingForRole` `minRoleForPath` `reasonForPath` |
 | `shipping-data.ts` | `listSignupCodes` |
 | `store-shipping-provider.ts` | `PROVIDER_LABEL` `SHIPPING_PROVIDER_MIN_RANK` `SIGNUP_CODE_DISCOUNT_MAX_IDR` `SIGNUP_CODE_NOTE_MAX` `createSignupCodeWith` `isShippingProvider` `parseSignupCodeDiscount` `setSignupCodeActiveWith` |
 | `subscription-kpi.ts` | `periodBackedBy` `subscriptionKpiBucket` |

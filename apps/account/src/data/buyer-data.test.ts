@@ -313,6 +313,34 @@ suite("hub filters, detail, buy again, store profile (ADR 0016)", () => {
     });
   });
 
+  it("detail: a waiting transfer shows the account CAPTURED on the payment, then hides it (G-07)", async () => {
+    await inTxn(async (tx) => {
+      const me = await account(tx, "tf@demo.local");
+      const A = await store(tx);
+      const o = await order(tx, A.id);
+      await setStatus(tx, o.id, "baru");
+      await pay(tx, o, A.id, "transfer", "menunggu");
+      await ord.claimOrder(tx, me, token(o.id), "yes");
+      const shown = async () => (await ord.myOrder(tx, me, o.number))!.payment!.transfer;
+      const snap = (v: object | null) => tx.execute(sql`update payments set transfer_destination = ${v ? JSON.stringify(v) : null}::text::jsonb where order_id = ${o.id}`);
+
+      expect(await shown()).toBeNull(); // an order older than the snapshot column
+      await snap({ bank: "BCA", account: "111222333", holder: "Toko Lama", note: "x" });
+      // The seller changes their account afterwards: the buyer must still see the one they were told to pay.
+      await tx.execute(sql`insert into store_settings (store_id, bank_name, bank_account, bank_holder) values (${A.id}, 'BRI', '999', 'Toko Baru')
+        on conflict (store_id) do update set bank_name = 'BRI', bank_account = '999', bank_holder = 'Toko Baru'`);
+      expect(await shown()).toEqual({ bank: "BCA", account: "111222333", holder: "Toko Lama" });
+      await snap({ bank: "BCA", account: "", holder: "Toko Lama" });
+      expect(await shown()).toBeNull(); // never half an instruction
+      await snap({ bank: "BCA", account: "111222333", holder: "Toko Lama" });
+      await setStatus(tx, o.id, "batal");
+      expect(await shown()).toBeNull();
+      await setStatus(tx, o.id, "baru");
+      await tx.execute(sql`update payments set status = 'berhasil', paid_at = now() where order_id = ${o.id}`);
+      expect(await shown()).toBeNull();
+    });
+  });
+
   it("detail: thumbnail via variant → media (store-bound), payment allowlist, VA only while waiting, another buyer ⇒ null", async () => {
     await inTxn(async (tx) => {
       const me = await account(tx, "det@demo.local");
@@ -333,7 +361,7 @@ suite("hub filters, detail, buy again, store profile (ADR 0016)", () => {
       expect(thumbs["A Kemeja — Putih / M"]).toMatch(/^https:\/\/.+\/products\/kemeja\.webp$/);
       expect(thumbs["B Foreign"]).toBeNull();
       expect(thumbs["Kemeja Batik"]).toBeNull(); // no variant
-      expect(d.payment).toEqual({ method: "va", status: "menunggu", amountIdr: 112000, adminFeeIdr: 3000, totalIdr: 115000, channel: null, virtualAccount: "8808123456", url: "https://pay.example/x" });
+      expect(d.payment).toEqual({ method: "va", status: "menunggu", amountIdr: 112000, adminFeeIdr: 3000, totalIdr: 115000, channel: null, virtualAccount: "8808123456", url: "https://pay.example/x", transfer: null });
       expect(JSON.stringify(d)).not.toMatch(/SECRET|QRSTRING/);
       const hub = (await ord.myOrders(tx, me))[0];
       expect(hub.thumb).toBe(thumbs["A Kemeja — Putih / M"]); // first line by title

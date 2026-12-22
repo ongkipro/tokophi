@@ -2482,6 +2482,29 @@
           "whatItIs": "'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only."
         },
         {
+          "url": "/pembeli",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/super-admin/app/(platform)/pembeli/page.tsx",
+          "clients": [
+            "buyer-accounts-client.tsx"
+          ],
+          "data": [],
+          "actions": [
+            "buyer-accounts"
+          ],
+          "gate": [
+            "route:/pembeli"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": true,
+          "tests": [
+            "apps/super-admin/lib/route-roles.test.ts"
+          ],
+          "whatItIs": "'Akun Pembeli' (ADR 0016, G-06) — every buyer account (email, name, linked stores, saved-order count) with suspend (reason required, sessions revoked) and restore; no order contents; floor admin."
+        },
+        {
           "url": "/pengaturan",
           "kind": "page",
           "methods": [],
@@ -5203,6 +5226,16 @@
         ]
       },
       {
+        "module": "buyer-accounts.ts",
+        "exports": [
+          "BUYER_LIST_LIMIT",
+          "BUYER_STATUSES",
+          "SUSPEND_REASON_MIN",
+          "listBuyerAccounts",
+          "setBuyerSuspended"
+        ]
+      },
+      {
         "module": "comp-invoice.ts",
         "exports": [
           "buildCompInvoice"
@@ -5366,6 +5399,7 @@
         "module": "route-roles.ts",
         "exports": [
           "AFFILIATE_ACCOUNT_MIN_RANK",
+          "BUYER_ACCOUNT_MIN_RANK",
           "ROUTE_RULES",
           "canOpenPath",
           "landingForRole",

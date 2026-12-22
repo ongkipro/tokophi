@@ -32,7 +32,7 @@
 - **Target Files:** `apps/account/src/pages/orders/[number]/index.astro`, `apps/admin/app/api/public/order/route.ts`, `apps/storefront/src/pages/checkout/sukses.astro`, Seller `Tema` preset (`SF-REDESIGN-C` Phase 6–7), `apps/affiliate/src/**`.
 - **Change:** Render `payments.transfer_destination` on unpaid Transfer Bank orders in `apps/account` before `BUYER-ACCOUNT-ENABLE`; enforce server-side `price <= 0` item refusal in `/api/public/order`; complete `SF-REDESIGN-C` Phases 6–7; add `ThemeToggle`, bank edit, `F-A14` flag, and `F-A17` erasure in Affiliate.
 - **Done when:** Account unpaid transfer instructions display real snapshot data, `price <= 0` orders fail closed, and Affiliate/Storefront browser + vitest checks pass.
-- **Status:** `[ ]` **OPEN — P1** (`apps/account` transfer details block `BUYER-ACCOUNT-ENABLE`).
+- **Status:** `[~]` **PARTIAL — `apps/account` transfer details (`G-07`) done 2026-12-22 on `feat/polish-integration-1222`; the other items are open**.
 
 ### Task 9.4: Local DB Sync & Owner-Gated Mengantar / AutoLaris Production Proofs (`OPS-1`, `OPS-2`)
 - **Requirement:** `F-S9`
@@ -57,7 +57,7 @@
 - **Target Files:** `apps/admin/app/login/`, `apps/admin/lib/actions/`, `packages/db/drizzle/` (Seller reset tokens), `apps/super-admin/app/(platform)/` (buyer accounts), one cross-surface DB test.
 - **Change:** The items with no task yet: Seller self-service password reset (`G-04`), buyer-account support tooling in Super Admin (`G-06`), and one test that follows an order across all surfaces (`G-09`). `G-01` stays in Task 9.1; `G-07` and `G-19` stay in Task 9.3.
 - **Done when:** `G-04`, `G-06` and `G-09` each meet the "Done when" in the analysis, with tests and browser proof.
-- **Status:** `[~]` **IN PROGRESS — `G-04` done 2026-12-22 on `feat/polish-integration-1222` (0145, not deployed); `G-06` and `G-09` open**.
+- **Status:** `[~]` **IN PROGRESS — `G-04` done 2026-12-22 on `feat/polish-integration-1222` (0145, not deployed); `G-06` done 2026-12-22 on the same branch; `G-09` in progress**.
 
 ### Task 9.6: CI Action SHA Pinning & Watchdog Default UUID Parameterization
 - **Requirement:** `NF-14`
