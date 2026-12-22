@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### 2026-12-22 09:20 UTC — Hotfix: affiliate dashboard answered 500 in production (AFF-REACT-IS)
+- **Executor:** Main Session (Claude)
+- **Symptom:** `https://affiliate.tokophi.com/` = 500 (`Cannot find module 'react-is'`); `/masuk`, `/daftar` and `/healthz` stayed green, so the container was "healthy" and the deploy check missed it.
+- **Root cause:** the dashboard chart uses `recharts`, which needs `react-is` as a PEER. The Astro images install with `--legacy-peer-deps`, which skips peers; nothing declared it.
+- **Fix:** `packages/ui/package.json` (owner of `recharts`) declares `react-is`; `package-lock.json`. Guard `packages/ui/src/peer-deps.test.ts` (red when the line is dropped). `ops/tokophi-probe.sh` now asks for affiliate `/` and `/masuk`.
+- **Verified:** the image's own production install reproduced twice: before `/`=500, after `/`=302 to sign-in; every other affiliate route unchanged.
 ### [2026-12-22 09:12 UTC] — Deploys #647, #648, #649 + #650 · Main Session
 - Three serialised deploys, final sha `18ab28f2`; probe exit 0 after each, all web containers healthy, `migrate` and `seed` exit 0. Production migrations 145 → 150; order (400) and store (18) counts unchanged across #648.
 - A dump was streamed from the Postgres container just before #648. `pg_dump` run inside the backup sidecar fails (no local socket); it left an empty file, which was removed.
