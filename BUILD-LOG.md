@@ -8,6 +8,15 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 06:42 UTC] — AFFILIATE-DASH (F-A20) · Main Session
+- **What:** the affiliate portal has one page per job. Dashboard = summary of the chosen period (orders, goods value, commission, clicks, daily chart, commission status, latest orders, top links) with no payout account. New: Link promosi (saved links, archive), Laporan (per link / store / day, CSV), Toko, Rekening. Sidebar from 1024 px; five tabs plus a profile menu on phones. `/gabung` redirects to Toko.
+- **Clicks:** the storefront posts `/api/ref` once per tab session and link; a daily counter moves only for an active affiliate of that store with the programme on. No visitor data. Rate-limited per IP, always 204.
+- **Erasure (F-A17):** now also deletes the affiliate's saved links and their counters.
+- **Migration:** `0148_affiliate_links` (two tables, RLS on, idempotent). Not applied to the shared dev database or production.
+- **Shared code:** `@tokophi/lib/csv` (`csvCell`), `@tokophi/ui/admin/daily-bars`, storefront `lib/visitor-gate.ts`; `KpiTile` value is 20 px below 640 px so "Rp 7.126.000" is not cut.
+- **Verification:** `npm run test:db` 380 files / 3,346 tests passed; 10 code mutations each turned a test red; `astro check` affiliate and storefront, `tsc` admin and super-admin, lint: 0 errors; `verify-rls`, `verify-migrations`, `verify:openapi`, doc-authority, traceability, source-size green. Chromium at 390 and 1440 px on the production build with a throwaway database: 13 pages, no overflow, 0 console errors; link created, copied, opened on the storefront (counted once per tab session), archived and restored; date and store filters; CSV total equals the screen total (Rp 712.600). `curl`, unknown codes, another store's code and junk bodies did not move the counter.
+- **Not checked:** `astro check` for `apps/docs` reports 9 module-resolution errors in files this change does not touch (Starlight is not installed in this worktree), so the Panduan pages were checked by route check only, not built.
+
 ### [2026-12-22 06:12 UTC] — AFFILIATE-UTM (F-A19) · Main Session
 - **What:** every affiliate link carries UTM from one builder (`buildAffiliateLink`, moved to `@tokophi/lib/affiliate`); the link builder asks where it is shared and for an optional label. The storefront keeps the UTM with the `?ref=` of the same click, both order forms send it, and the order freezes it on the commission. Shown in the affiliate ledger, "Hasil per promosi", the Seller commission list (searchable), order detail and CSV (`utm_source`, `utm_campaign` columns).
 - **Limits kept:** credit and amount come from the code only; UTM of another affiliate's click is not written; `utm_medium=affiliate` never books a paid ad channel. A pasted URL loses its click ids and old UTM.

@@ -8,8 +8,9 @@
 // a commission names the order NUMBER only.
 import * as schema from "@tokophi/db/schema";
 import { hashInvite } from "@tokophi/lib/affiliate-invite";
-import { promoLabel, suggestAffiliateCode } from "@tokophi/lib/affiliate";
+import { suggestAffiliateCode } from "@tokophi/lib/affiliate";
 import { BUMP_SQL } from "@tokophi/lib/rate-limit-store";
+import type { DaySpan } from "@tokophi/lib/date-range";
 import { isUuid } from "@tokophi/lib/uuid";
 import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "./auth";
@@ -24,13 +25,20 @@ const a = schema.affiliates;
 const READY = sql`${c.status} = 'pending' and ${c.eligibleAt} is not null and ${c.eligibleAt} <= now()`;
 // The ONE derivation of a commission's state for the affiliate (summary tiles, ledger, filter): the
 // stored status says paid/cancelled; "ready" is derived from the hold date, so no cron is needed.
-const STATE = sql<CommissionState>`case when ${c.status} = 'dibayar' then 'dibayar' when ${c.status} = 'batal' then 'batal'
+export const STATE = sql<CommissionState>`case when ${c.status} = 'dibayar' then 'dibayar' when ${c.status} = 'batal' then 'batal'
   when ${READY} then 'siap' when ${c.eligibleAt} is not null then 'ditahan' else 'belum_selesai' end`;
 const totalsCols = {
   heldIdr: sql<number>`coalesce(sum(${c.commissionIdr}) filter (where ${c.status} = 'pending' and not (${READY})), 0)`.mapWith(Number),
   readyIdr: sql<number>`coalesce(sum(${c.commissionIdr}) filter (where ${READY}), 0)`.mapWith(Number),
   paidIdr: sql<number>`coalesce(sum(${c.commissionIdr}) filter (where ${c.status} = 'dibayar'), 0)`.mapWith(Number),
 };
+
+/** Orders placed on the WIB days `span.from`..`span.to`, both included. Compares the raw column, so its index is used. */
+export const placedIn = (span: DaySpan) =>
+  sql`${schema.orders.placedAt} >= (${span.from}::date)::timestamp at time zone 'Asia/Jakarta'
+    and ${schema.orders.placedAt} < (${span.to}::date + 1)::timestamp at time zone 'Asia/Jakarta'`;
+/** A commission's own order, store id included. */
+export const itsOrder = and(eq(schema.orders.id, c.orderId), eq(schema.orders.storeId, c.storeId));
 
 /** Join ATTEMPTS per account per hour (shared DB counter, so it holds across replicas). */
 export const JOIN_LIMIT_PER_HOUR = 5;
@@ -113,7 +121,7 @@ export type Ledger = {
 export type StateSummary = Record<CommissionState, { count: number; totalIdr: number }>;
 
 /** Lightweight per-state counts and IDR sums in a single GROUP BY query (avoids fetching ledger pages just for totals). */
-export async function myCommissionStateSummary(db: Db, accountId: string, store?: string | null): Promise<StateSummary> {
+export async function myCommissionStateSummary(db: Db, accountId: string, store?: string | null, span?: DaySpan | null): Promise<StateSummary> {
   const summary: StateSummary = {
     belum_selesai: { count: 0, totalIdr: 0 },
     ditahan: { count: 0, totalIdr: 0 },
@@ -130,47 +138,13 @@ export async function myCommissionStateSummary(db: Db, accountId: string, store?
     })
     .from(c)
     .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
-    .where(and(eq(a.accountId, accountId), store ? eq(c.affiliateId, store) : undefined))
+    .innerJoin(schema.orders, itsOrder)
+    .where(and(eq(a.accountId, accountId), store ? eq(c.affiliateId, store) : undefined, span ? placedIn(span) : undefined))
     .groupBy(STATE);
   for (const r of rows) {
     if (r.state in summary) summary[r.state] = { count: r.count, totalIdr: r.totalIdr };
   }
   return summary;
-}
-
-export type PromoResult = { label: string; orders: number; commissionIdr: number };
-/** Lines shown in "Hasil per promosi". */
-export const PROMO_LIMIT = 10;
-
-/**
- * F-A19: which promotion brings MY orders in one programme — best commission first, cancelled orders left out.
- * Grouped in SQL on the stored values, then merged on what the reader sees (a tagless link and the default tag
- * are both "Link"). The values are a visitor's own text, so the number of groups read is capped.
- */
-export async function myPromoResults(db: Db, accountId: string, affiliateId: string): Promise<PromoResult[]> {
-  if (!isUuid(affiliateId)) return [];
-  const rows = await db
-    .select({
-      source: c.source,
-      utmSource: c.utmSource,
-      utmCampaign: c.utmCampaign,
-      code: a.code,
-      orders: sql<number>`count(*)`.mapWith(Number),
-      commissionIdr: sql<number>`coalesce(sum(${c.commissionIdr}), 0)`.mapWith(Number),
-    })
-    .from(c)
-    .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
-    .where(and(eq(a.accountId, accountId), eq(c.affiliateId, affiliateId), sql`${c.status} <> 'batal'`))
-    .groupBy(c.source, c.utmSource, c.utmCampaign, a.code)
-    .orderBy(desc(sql`sum(${c.commissionIdr})`))
-    .limit(200);
-  const merged = new Map<string, PromoResult>();
-  for (const r of rows) {
-    const label = promoLabel(r);
-    const m = merged.get(label) ?? { label, orders: 0, commissionIdr: 0 };
-    merged.set(label, { label, orders: m.orders + r.orders, commissionIdr: m.commissionIdr + r.commissionIdr });
-  }
-  return [...merged.values()].sort((x, y) => y.commissionIdr - x.commissionIdr || y.orders - x.orders).slice(0, PROMO_LIMIT);
 }
 
 /** Rows shown per ledger page; the count and totals always cover the whole filtered set. */
@@ -191,14 +165,16 @@ export function ledgerPage(raw: unknown, pages: number): number {
 export async function myCommissions(
   db: Db,
   accountId: string,
-  opts: { store?: string | null; state?: CommissionState | null; page?: string | null } = {},
+  opts: { store?: string | null; state?: CommissionState | null; page?: string | null; span?: DaySpan | null; limit?: number } = {},
 ): Promise<Ledger> {
+  const limit = opts.limit ?? LEDGER_LIMIT;
   const empty: Ledger = { rows: [], count: 0, baseIdr: 0, commissionIdr: 0, canceledCount: 0, canceledIdr: 0, page: 1, pages: 1 };
   if (opts.store && !isUuid(opts.store)) return empty;
   const where = and(
     eq(a.accountId, accountId),
     opts.store ? eq(c.affiliateId, opts.store) : undefined,
     opts.state ? sql`(${STATE}) = ${opts.state}` : undefined,
+    opts.span ? placedIn(opts.span) : undefined,
   );
   const excludeCanceled = opts.state !== "batal";
   // Totals first: the page number is clamped against the REAL page count, so a stale `?page=9` after
@@ -217,10 +193,11 @@ export async function myCommissions(
     })
     .from(c)
     .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
+    .innerJoin(schema.orders, itsOrder)
     .where(where);
   const count = sum?.count ?? 0;
   if (count === 0) return empty;
-  const pages = Math.ceil(count / LEDGER_LIMIT);
+  const pages = Math.ceil(count / limit);
   const page = ledgerPage(opts.page ?? null, pages);
   const rows = await db
     .select({
@@ -243,11 +220,11 @@ export async function myCommissions(
     .from(c)
     .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
     .innerJoin(schema.stores, eq(schema.stores.id, c.storeId))
-    .innerJoin(schema.orders, and(eq(schema.orders.id, c.orderId), eq(schema.orders.storeId, c.storeId)))
+    .innerJoin(schema.orders, itsOrder)
     .where(where)
     .orderBy(desc(schema.orders.placedAt), desc(c.id))
-    .limit(LEDGER_LIMIT)
-    .offset((page - 1) * LEDGER_LIMIT);
+    .limit(limit)
+    .offset((page - 1) * limit);
   return {
     rows,
     count,
@@ -274,42 +251,23 @@ export function maskHolder(n: string | null): string | null {
 export type ProductOverride = { title: string; handle: string; rateBps: number };
 
 export type MyStoreDetail = MyStore & {
-  /** One page of this programme's commissions; `ledger.count` covers them all. */
-  ledger: Ledger;
-  /** Masked, read-only: a payout account the affiliate could edit is a fraud path. */
-  payout: { bankName: string | null; account: string | null; holder: string | null };
-  /** The store's WhatsApp (digits, `62…`) for payment questions, or null. */
+  /** The store's WhatsApp (digits, `62…`) for questions, or null. */
   storeWhatsapp: string | null;
   /** ACTIVE products with their own commission rate (incl. 0%). Never a draft: its title is unreleased. */
   overrides: ProductOverride[];
 };
 
 /** One of MY affiliate rows, or null — another account's id answers exactly like an unknown one. */
-export async function myAffiliateDetail(
-  db: Db,
-  accountId: string,
-  affiliateId: string,
-  pageOrOpts?: string | null | { state?: CommissionState | null; page?: string | null },
-): Promise<MyStoreDetail | null> {
+export async function myAffiliateDetail(db: Db, accountId: string, affiliateId: string): Promise<MyStoreDetail | null> {
   if (!isUuid(affiliateId)) return null;
-  const opts = typeof pageOrOpts === "object" && pageOrOpts !== null ? pageOrOpts : { page: pageOrOpts ?? null };
   const [head] = await myAffiliateStores(db, accountId, affiliateId);
   if (!head) return null;
-  const [[extra], ledger] = await Promise.all([
-    db
-      .select({
-        storeId: a.storeId,
-        bankName: a.bankName,
-        bankAccount: a.bankAccount,
-        bankHolder: a.bankHolder,
-        whatsapp: schema.stores.whatsapp,
-      })
-      .from(a)
-      .innerJoin(schema.stores, eq(schema.stores.id, a.storeId))
-      .where(and(eq(a.id, affiliateId), eq(a.accountId, accountId)))
-      .limit(1),
-    myCommissions(db, accountId, { store: affiliateId, state: opts.state ?? null, page: opts.page ?? null }),
-  ]);
+  const [extra] = await db
+    .select({ storeId: a.storeId, whatsapp: schema.stores.whatsapp })
+    .from(a)
+    .innerJoin(schema.stores, eq(schema.stores.id, a.storeId))
+    .where(and(eq(a.id, affiliateId), eq(a.accountId, accountId)))
+    .limit(1);
   const overrides = extra?.storeId
     ? await db
         .select({
@@ -329,11 +287,46 @@ export async function myAffiliateDetail(
     : [];
   return {
     ...head,
-    ledger,
-    payout: { bankName: extra?.bankName ?? null, account: maskAccount(extra?.bankAccount ?? null), holder: maskHolder(extra?.bankHolder ?? null) },
     storeWhatsapp: extra?.whatsapp || null,
     overrides,
   };
+}
+
+export type Payout = {
+  affiliateId: string;
+  storeName: string;
+  code: string;
+  status: MyStore["status"];
+  bankName: string | null;
+  /** Masked: only the last 4 digits and the initials leave this file. */
+  account: string | null;
+  holder: string | null;
+  storeWhatsapp: string | null;
+};
+
+/** The payout account each of MY stores holds for me. Read-only: one the affiliate could edit is a fraud path. */
+export async function myPayouts(db: Db, accountId: string): Promise<Payout[]> {
+  const rows = await db
+    .select({
+      affiliateId: a.id,
+      storeName: schema.stores.name,
+      code: a.code,
+      status: a.status,
+      bankName: a.bankName,
+      bankAccount: a.bankAccount,
+      bankHolder: a.bankHolder,
+      whatsapp: schema.stores.whatsapp,
+    })
+    .from(a)
+    .innerJoin(schema.stores, eq(schema.stores.id, a.storeId))
+    .where(eq(a.accountId, accountId))
+    .orderBy(schema.stores.name);
+  return rows.map(({ bankAccount, bankHolder, whatsapp, ...r }) => ({
+    ...r,
+    account: maskAccount(bankAccount),
+    holder: maskHolder(bankHolder),
+    storeWhatsapp: whatsapp || null,
+  }));
 }
 
 export type JoinableStore = {

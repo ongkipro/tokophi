@@ -107,6 +107,11 @@ suite("eraseAffiliate (F-A17) — the person goes, the financial record stays", 
   const fill = (tx: Db, id: string, status: string) =>
     tx.execute(sql`update affiliates set status = ${status}::affiliate_status, email = 'a@b.test', bank_name = 'BCA', bank_account = '123', bank_holder = 'Sari', note = 'IG @sari', invite_hash = ${"h" + id} where id = ${id}`);
 
+  const link = (tx: Db, storeId: string, id: string) =>
+    tx.execute(sql`with l as (insert into affiliate_links (store_id, affiliate_id, name, source, campaign, path) values (${storeId}, ${id}, 'Reels Sari', 'instagram', 'reels-sari', '/') returning id)
+      insert into affiliate_clicks (store_id, affiliate_id, link_id, day, clicks) select ${storeId}, ${id}, l.id, current_date, 3 from l`);
+  const links = async (tx: Db, id: string) => Number((await rows(tx, sql`select count(*) as n from affiliate_links where affiliate_id = ${id}`))[0].n);
+
   it.each(["nonaktif", "ditolak"] as const)("%s: personal fields null, code and both commissions kept, and it cannot come back", async (status) => {
     await inTxn(async (tx) => {
       const a = await store(tx);
@@ -114,10 +119,12 @@ suite("eraseAffiliate (F-A17) — the person goes, the financial record stays", 
       const paid = await a.commission({ status: "dibayar" });
       const ready = await a.commission({ eligible: "past" });
       await fill(tx, a.affiliateId, status);
+      await link(tx, a.storeId, a.affiliateId);
       const { code } = await person(tx, a.affiliateId);
       expect(await act.eraseAffiliate(a.affiliateId)).toEqual({ ok: true });
       const gone = { name: "Affiliate dihapus", phone: null, email: null, bank_name: null, bank_account: null, bank_holder: null, note: null, invite_hash: null, status, code };
       expect(await person(tx, a.affiliateId)).toEqual(gone);
+      expect(await links(tx, a.affiliateId)).toBe(0);
       expect((await commissionRow(tx, paid)).status).toBe("dibayar");
       expect((await commissionRow(tx, ready)).status).toBe("pending");
 
@@ -135,14 +142,18 @@ suite("eraseAffiliate (F-A17) — the person goes, the financial record stays", 
       const a = await store(tx);
       const other = await store(tx);
       h.storeId = a.storeId;
+      await link(tx, a.storeId, a.affiliateId);
       for (const s of ["aktif", "menunggu"]) {
         await fill(tx, a.affiliateId, s);
         const before = await person(tx, a.affiliateId);
         expect((await act.eraseAffiliate(a.affiliateId)).ok).toBe(false);
         expect(await person(tx, a.affiliateId)).toEqual(before);
+        expect(await links(tx, a.affiliateId)).toBe(1);
       }
       await fill(tx, other.affiliateId, "nonaktif");
+      await link(tx, other.storeId, other.affiliateId);
       expect((await act.eraseAffiliate(other.affiliateId)).ok).toBe(false);
+      expect(await links(tx, other.affiliateId)).toBe(1);
       expect((await person(tx, other.affiliateId)).name).toBe("Aff");
       expect((await act.eraseAffiliate("bukan-uuid")).ok).toBe(false);
     });

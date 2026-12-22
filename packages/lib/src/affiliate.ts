@@ -154,10 +154,34 @@ export function normalizeUtm(raw: unknown): string | null {
 const FOREIGN_TAGS = /^(utm_.*|fbclid|gclid|gbraid|wbraid|ttclid|msclkid)$/i;
 
 /**
+ * A store path or a pasted store URL → `/path?query`, without `ref`, UTM, click ids or a hash. null = not a page of
+ * a store (another scheme, `//host`, unparsable). A pasted URL's own host is ignored: a link always uses the store's.
+ */
+export function promoPath(rawPathOrUrl: string): string | null {
+  const raw = rawPathOrUrl.trim();
+  const base = "http://store.invalid";
+  try {
+    let url: URL;
+    if (/^https?:\/\//i.test(raw)) {
+      const parsed = new URL(raw);
+      url = new URL(`${parsed.pathname}${parsed.search}`, base);
+    } else {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null;
+      url = new URL(raw.startsWith("/") ? raw : `/${raw}`, base);
+    }
+    if (url.origin !== base) return null;
+    for (const key of [...url.searchParams.keys()]) if (key === "ref" || FOREIGN_TAGS.test(key)) url.searchParams.delete(key);
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The ONE builder of an affiliate link: `<store><path>?ref=CODE&utm_source=…&utm_medium=affiliate&utm_campaign=…`.
- * `rawPathOrUrl` is a store path or a pasted store URL; it is rebased onto `baseOrigin`, so a link always uses
- * the store's own host and never points off-site. Without a campaign label `utm_campaign` is the code; with
- * one, `utm_content` carries the code, so the store's analytics can always tell affiliates apart.
+ * It always points at the store's own host; a page that is not the store's falls back to its front page. Without a
+ * campaign label `utm_campaign` is the code; with one, `utm_content` carries the code, so the store's analytics can
+ * always tell affiliates apart.
  */
 export function buildAffiliateLink(
   baseOrigin: string,
@@ -165,28 +189,7 @@ export function buildAffiliateLink(
   rawPathOrUrl = "",
   utm: { source?: string; campaign?: string } = {},
 ): string {
-  const base = baseOrigin.replace(/\/+$/, "");
-  const raw = rawPathOrUrl.trim();
-  let path = "/";
-  if (/^https?:\/\//i.test(raw)) {
-    try {
-      const parsed = new URL(raw);
-      path = `${parsed.pathname || "/"}${parsed.search}`;
-    } catch {
-      path = "/";
-    }
-  } else if (raw && !/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
-    path = raw.startsWith("/") ? raw : `/${raw}`;
-  }
-  let out = new URL("/", base);
-  try {
-    const wanted = new URL(path, base);
-    if (wanted.origin === out.origin) out = wanted;
-  } catch {
-    // An unparsable path falls back to the store's front page.
-  }
-  out.hash = "";
-  for (const key of [...out.searchParams.keys()]) if (key === "ref" || FOREIGN_TAGS.test(key)) out.searchParams.delete(key);
+  const out = new URL(promoPath(rawPathOrUrl) ?? "/", baseOrigin);
   const campaign = promoCampaignSlug(utm.campaign ?? "");
   out.searchParams.set("ref", code);
   out.searchParams.set("utm_source", utm.source || DEFAULT_PROMO_SOURCE);
@@ -195,6 +198,10 @@ export function buildAffiliateLink(
   if (campaign) out.searchParams.set("utm_content", code);
   return out.toString();
 }
+
+/** `utm_source` → what people read: "instagram" → "Instagram". Unknown values are shown as they came. */
+export const promoSourceLabel = (source: string): string =>
+  PROMO_SOURCES.find((s) => s.value === source.toLowerCase())?.label ?? source;
 
 /** What a commission row says about its origin: "Kode", "Link", "Instagram", "Instagram · promo-gajian".
  *  The defaults (`affiliate`, the code itself) say nothing new, so they are left out. */

@@ -272,7 +272,18 @@ const tiktok = pixels.find((p) => p.channel === "tiktok") ?? null;
       // `refCode`. Same shape as @tokophi/lib/affiliate normalizeAffiliateCode — the server re-checks it.
       var ref = String(q.get("ref") || "").trim().toUpperCase();
       // Its UTM travels WITH it (F-A19): the same click, so an ad's UTM can never describe an affiliate's sale.
-      if (/^[A-Z0-9]{3,20}$/.test(ref)) localStorage.setItem("tphi:ref", JSON.stringify({ v: ref, t: Date.now(), s: (q.get("utm_source") || "").slice(0, 64), c: (q.get("utm_campaign") || "").slice(0, 64) }));
+      if (/^[A-Z0-9]{3,20}$/.test(ref)) {
+        var click = { v: ref, t: Date.now(), s: (q.get("utm_source") || "").slice(0, 64), c: (q.get("utm_campaign") || "").slice(0, 64) };
+        localStorage.setItem("tphi:ref", JSON.stringify(click));
+        // Count the open once per tab session and link (F-A20): a reload is not a second click. No visitor data.
+        var seen = "tphi:refc:" + [ref, click.s, click.c].join("|");
+        if (!sessionStorage.getItem(seen)) {
+          sessionStorage.setItem(seen, "1");
+          var hit = JSON.stringify({ ref: ref, source: click.s, campaign: click.c });
+          if (!(navigator.sendBeacon && navigator.sendBeacon("/api/ref", new Blob([hit], { type: "application/json" }))))
+            fetch("/api/ref", { method: "POST", headers: { "Content-Type": "application/json" }, body: hit, keepalive: true }).catch(function () {});
+        }
+      }
     } catch (e) {}
   })();
 </script>

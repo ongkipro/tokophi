@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EXPORT_MAX_DAYS, commissionCsv, csvCell, parseExportRange } from "./affiliate-commission-csv";
+import { csvCell } from "@tokophi/lib/csv";
+import { EXPORT_MAX_DAYS, commissionCsv, parseExportRange } from "./affiliate-commission-csv";
 
 describe("csvCell — CSV-injection safe (F-A11)", () => {
   it.each([

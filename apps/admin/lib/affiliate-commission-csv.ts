@@ -1,6 +1,7 @@
 // F-A11 (specs/AFFILIATE_SPEC.md): the commission export's PURE half — date-range parsing and the CSV text.
 // The read lives in `exportAffiliateCommissionsCsv` (lib/actions/affiliates.ts, `affiliates:write`,
 // inside `withTenant`); this module only turns rows into a file, so it can be tested without a database.
+import { csvCell } from "@tokophi/lib/csv";
 import {
   COMMISSION_POST_PAID_WARNING,
   COMMISSION_STATE,
@@ -29,19 +30,6 @@ export function parseExportRange(from: unknown, to: unknown): ExportRange {
   const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
   if (days > EXPORT_MAX_DAYS) return { ok: false, error: `Rentang maksimal ${EXPORT_MAX_DAYS} hari.` };
   return { ok: true, from, to };
-}
-
-/**
- * One CSV cell. CSV-INJECTION SAFE: a cell a spreadsheet would read as a formula (`=`, `+`, `-`, `@`, or a
- * leading tab / carriage return) gets a leading apostrophe, the OWASP recommendation. Affiliate names,
- * codes and the seller's payment note are typed by people outside this store, so they are untrusted.
- * Numbers are written as numbers (a negative amount cannot occur: CHECK `commission_idr >= 0`).
- */
-export function csvCell(v: string | number | null | undefined): string {
-  if (v == null) return "";
-  if (typeof v === "number") return Number.isFinite(v) ? String(v) : "";
-  const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-  return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export type CommissionExportRow = {

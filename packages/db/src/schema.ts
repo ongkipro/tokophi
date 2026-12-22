@@ -2087,6 +2087,62 @@ export const affiliateCommissions = pgTable(
   ],
 );
 
+/** A promotion link an affiliate saved in the portal (0148, F-A20). `(source, campaign)` is its UTM: a commission
+ *  whose frozen UTM matches belongs to it. Archived, never deleted: its results stay in the reports. */
+export const affiliateLinks = pgTable(
+  "affiliate_links",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id),
+    affiliateId: uuid().notNull(),
+    name: text().notNull(),
+    /** `utm_source`, lower-case: one of PROMO_SOURCES or `affiliate`. */
+    source: text().notNull(),
+    /** `utm_campaign`: the slug of `name`. */
+    campaign: text().notNull(),
+    /** Store path the link opens, e.g. `/produk/batik`. */
+    path: text().notNull().default("/"),
+    createdAt: createdAt(),
+    archivedAt: ts(),
+  },
+  (t) => [
+    unique("affiliate_links_affiliate_id_source_campaign_unique").on(t.affiliateId, t.source, t.campaign),
+    foreignKey({
+      name: "affiliate_links_affiliate_store_fk",
+      columns: [t.affiliateId, t.storeId],
+      foreignColumns: [affiliates.id, affiliates.storeId],
+    }),
+    index("affiliate_links_store_idx").on(t.storeId),
+  ],
+);
+/** Daily counter of affiliate link opens (0148, F-A20). No visitor data. `linkId` null = not a saved link. */
+export const affiliateClicks = pgTable(
+  "affiliate_clicks",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id),
+    affiliateId: uuid().notNull(),
+    linkId: uuid().references(() => affiliateLinks.id),
+    /** WIB calendar day. */
+    day: date().notNull(),
+    clicks: integer().notNull().default(0),
+  },
+  (t) => [
+    unique("affiliate_clicks_affiliate_id_link_id_day_unique").on(t.affiliateId, t.linkId, t.day).nullsNotDistinct(),
+    foreignKey({
+      name: "affiliate_clicks_affiliate_store_fk",
+      columns: [t.affiliateId, t.storeId],
+      foreignColumns: [affiliates.id, affiliates.storeId],
+    }),
+    index("affiliate_clicks_store_day_idx").on(t.storeId, t.day),
+    index("affiliate_clicks_link_idx").on(t.linkId),
+  ],
+);
+
 // Platform-side payout policy (single row).
 export const platformPayout = pgTable("platform_payout", {
   id: pk(),

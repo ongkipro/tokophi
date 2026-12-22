@@ -263,43 +263,20 @@ suite("myCommissions — one ledger across MY programmes, nobody else's", () => 
   });
 });
 
-suite("myPromoResults — which promotion brought my orders (F-A19)", () => {
-  it("merges what reads the same, leaves cancelled orders out, and shows a stranger nothing", async () => {
-    await inTxn(async (tx) => {
-      const w = await world(tx); // programme a1: siap 10 000 + ditahan 5 000 (typed code), batal 2 000
-      const tagged = async (affiliateId: string, amount: number, kind: Kind, src: string | null, camp: string | null) => {
-        const number = await commission(tx, w.s1, affiliateId, amount, kind);
-        await tx.execute(sql`update affiliate_commissions set source = 'link', utm_source = ${src}, utm_campaign = ${camp}
-                             where order_id = (select id from orders where number = ${number})`);
-      };
-      await tagged(w.a1, 20_000, "siap", "instagram", "promo-gajian");
-      await tagged(w.a1, 1_000, "dibayar", "instagram", "promo-gajian");
-      await tagged(w.a1, 90_000, "batal", "instagram", "promo-gajian");
-      await tagged(w.a1, 4_000, "siap", "affiliate", "AFFA1"); // the default tag …
-      await tagged(w.a1, 3_000, "siap", null, null); // … reads the same as an untagged link
-      await tagged(w.b1, 70_000, "siap", "tiktok", "punya-b");
-      expect(await aff.myPromoResults(tx, w.A, w.a1)).toEqual([
-        { label: "Instagram · promo-gajian", orders: 2, commissionIdr: 21_000 },
-        { label: "Kode", orders: 2, commissionIdr: 15_000 },
-        { label: "Link", orders: 2, commissionIdr: 7_000 },
-      ]);
-      expect(await aff.myPromoResults(tx, w.B, w.a1)).toEqual([]);
-      expect(await aff.myPromoResults(tx, w.A, "bukan-uuid")).toEqual([]);
-    });
-  });
-});
-
 suite("myAffiliateDetail — masked payout account, no buyer data, 404 for strangers", () => {
   it("never hands out the full account number or a buyer's details; another account answers like an unknown id", async () => {
     await inTxn(async (tx) => {
       const w = await world(tx);
+      const payouts = await aff.myPayouts(tx, w.A);
+      expect(payouts.map((p) => p.affiliateId).sort()).toEqual([w.a1, w.a2].sort());
+      expect(payouts.find((p) => p.affiliateId === w.a1)).toMatchObject({ bankName: "BCA", account: "•••• 7801", holder: "R*** W***", storeWhatsapp: "6281299990000" });
       const d = (await aff.myAffiliateDetail(tx, w.A, w.a1))!;
-      expect(d.payout).toEqual({ bankName: "BCA", account: "•••• 7801", holder: "R*** W***" });
-      expect(JSON.stringify(d)).not.toContain("1234567801");
+      expect(JSON.stringify([d, payouts])).not.toMatch(/1234567801|Wulandari/);
       expect(d.storeWhatsapp).toBe("6281299990000");
-      expect(d.ledger.count).toBe(3);
+      const mine = await aff.myCommissions(tx, w.A, { store: w.a1 });
+      expect(mine.count).toBe(3);
       // A commission row carries the order NUMBER, money and paidNote/source only (never buyer PII).
-      expect(Object.keys(d.ledger.rows[0]!).sort()).toEqual(
+      expect(Object.keys(mine.rows[0]!).sort()).toEqual(
         ["affiliateId", "baseIdr", "code", "commissionIdr", "eligibleAt", "orderNumber", "paidAt", "paidNote", "placedAt", "rateNote", "source", "state", "storeName", "utmCampaign", "utmSource"].sort(),
       );
       expect(await aff.myAffiliateDetail(tx, w.B, w.a1)).toBeNull();
@@ -442,7 +419,7 @@ suite("affiliate polish additions — state summary, custom domains, overrides, 
             (${s.id}, 'Produk Rahasia', 'produk-rahasia', 5, 'draft', 1500),
             (${s.id}, 'Produk Standar', 'produk-standar', 4, 'active', null)`,
       );
-      const d = (await aff.myAffiliateDetail(tx, A, aid, { state: null }))!;
+      const d = (await aff.myAffiliateDetail(tx, A, aid))!;
       expect(d.overrides).toEqual([
         { title: "Produk Nol", handle: "produk-nol", rateBps: 0 },
         { title: "Produk Tinggi", handle: "produk-tinggi", rateBps: 2000 },

@@ -5,7 +5,7 @@
 // UTF-8. IDR as plain integers (no "Rp", no thousands dots — a spreadsheet must be able to sum it). Dates in
 // WIB. Formula-injection safe through `csvCell` (shared with the affiliate export): buyer-typed text never
 // reaches this file today, but order numbers and labels go through the same door anyway.
-import { csvCell } from "@/lib/affiliate-commission-csv";
+import { csvCell } from "@tokophi/lib/csv";
 import {
   ARM_LABEL,
   DANA_LABEL,

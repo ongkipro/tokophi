@@ -91,20 +91,28 @@ export async function saveAffiliateSettings(input: {
 /**
  * F-A17: erase a rejected or deactivated affiliate's personal data. One conditional UPDATE decides, so an
  * affiliate re-activated in another tab is refused. The code, the status, the account link and EVERY commission
- * stay (the merchant's financial record); an unclaimed invitation dies with the contact it was sent to.
+ * stay (the merchant's financial record); saved promotion links are deleted; an unclaimed invitation dies with the contact it was sent to.
  * There is no undo: nothing keeps a copy.
  */
 export async function eraseAffiliate(id: string): Promise<Result> {
   const { storeId } = await requireCapability("affiliates:write");
   if (!isUuid(id)) return { ok: false, error: "Affiliate tidak ditemukan." };
   const a = schema.affiliates;
-  const rows = await withTenant(storeId, (db) =>
-    db
+  const l = schema.affiliateLinks;
+  const c = schema.affiliateClicks;
+  const rows = await withTenant(storeId, async (db) => {
+    const erased = await db
       .update(a)
       .set({ name: "Affiliate dihapus", phone: null, email: null, bankName: null, bankAccount: null, bankHolder: null, note: null, inviteHash: null, inviteExpiresAt: null })
       .where(and(eq(a.id, id), eq(a.storeId, storeId), inArray(a.status, ["ditolak", "nonaktif"]), isNotNull(a.phone)))
-      .returning({ id: a.id }),
-  );
+      .returning({ id: a.id });
+    if (erased.length) {
+      // Saved links carry names the affiliate typed. Their daily counters reference them, so those go first.
+      await db.delete(c).where(and(eq(c.affiliateId, id), eq(c.storeId, storeId)));
+      await db.delete(l).where(and(eq(l.affiliateId, id), eq(l.storeId, storeId)));
+    }
+    return erased;
+  });
   if (!rows.length) return { ok: false, error: "Hanya affiliate yang ditolak atau dinonaktifkan yang datanya bisa dihapus." };
   revalidatePath(PATH);
   return { ok: true };

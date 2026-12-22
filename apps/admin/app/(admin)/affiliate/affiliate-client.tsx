@@ -779,7 +779,7 @@ function StatusActions({ a, pending, run, wide }: { a: AffiliateRow; pending: bo
           title={`Hapus data pribadi ${a.name}?`}
           description={
             <>
-              Nama, WhatsApp, email, rekening, dan catatannya dihapus permanen dan tidak bisa dikembalikan. Kode{" "}
+              Nama, WhatsApp, email, rekening, catatan, dan link promosinya dihapus permanen dan tidak bisa dikembalikan. Kode{" "}
               <b className="font-mono">{a.code}</b> dan riwayat komisi tetap tersimpan.
               {unpaid > 0 && (
                 <b className="mt-2 block text-destructive">

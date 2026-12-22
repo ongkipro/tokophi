@@ -1,0 +1,75 @@
+---
+// Laporan: one period, broken down by link, store or day. Every breakdown adds up to the same totals.
+import Layout from "../layouts/Layout.astro";
+import ActionLink from "../components/ActionLink.astro";
+import FilterBar from "../components/FilterBar.astro";
+import Icon from "../components/Icon.astro";
+import type { IconName } from "../components/icon-paths";
+import NoStores from "../components/NoStores.astro";
+import PageHead from "../components/PageHead.astro";
+import { ReportTable, type ReportRow } from "../components/ReportTable";
+import { db } from "@tokophi/db";
+import { formatSpan, type DaySpan } from "@tokophi/lib/date-range";
+import { IDR, num, share } from "@tokophi/lib/format";
+import { myAffiliateStores } from "../data/affiliate";
+import { byStore, clicksCountedSince, myDaily, myLinkResults, sumFigures, type Figures } from "../data/report";
+import { signInUrl } from "../lib/nav";
+import { hrefWith, spanFromUrl, todayWib } from "../lib/range";
+import { MAIN_LINK, clicksText, linkNote, mainLinkNote } from "../lib/view";
+
+const account = Astro.locals.account;
+if (!account) return Astro.redirect(signInUrl(Astro.url));
+const q = Astro.url.searchParams;
+const today = todayWib();
+const span = spanFromUrl(q, today);
+const stores = await myAffiliateStores(db, account.id);
+const store = stores.some((s) => s.affiliateId === q.get("toko")) ? q.get("toko") : null;
+const VIEWS = [
+  { key: "link", label: "Per link", head: "Link", icon: "link" },
+  { key: "toko", label: "Per toko", head: "Toko", icon: "store" },
+  { key: "hari", label: "Per hari", head: "Tanggal", icon: "chart" },
+] as const satisfies readonly { key: string; label: string; head: string; icon: IconName }[];
+const view = VIEWS.find((v) => v.key === q.get("lihat")) ?? VIEWS[0];
+const range = { toko: store, dari: span.from, sampai: span.to };
+const since = await clicksCountedSince(db);
+// Conversion needs clicks for the WHOLE period: orders from before counting began would inflate it.
+const conversion = (f: Figures, s: DaySpan) => (since !== null && since <= s.from && f.clicks > 0 ? share((f.orders / f.clicks) * 100) : "—");
+const cells = (f: Figures, s = span) => [clicksText(f.clicks, s, since), num(f.orders), conversion(f, s), IDR(f.baseIdr), IDR(f.commissionIdr)];
+let rows: ReportRow[];
+let total: Figures;
+if (view.key === "hari") {
+  const days = await myDaily(db, account.id, span, store);
+  total = sumFigures(days);
+  rows = days.reverse().map((d) => ({ key: d.day, label: formatSpan(d.day, d.day), cells: cells(d, { from: d.day, to: d.day }) }));
+} else {
+  const links = await myLinkResults(db, account.id, span, store);
+  total = sumFigures(links);
+  rows = view.key === "toko"
+    ? byStore(links).map((s) => ({ key: s.affiliateId, label: s.storeName, href: hrefWith("/laporan", { ...range, toko: s.affiliateId }), cells: cells(s) }))
+    : links
+        .filter((l) => l.orders > 0 || l.clicks > 0 || (l.status === "aktif" && !l.archived))
+        .map((l) => ({ key: l.linkId ?? l.affiliateId, label: l.name ?? MAIN_LINK, note: [stores.length > 1 && !store ? l.storeName : null, l.linkId ? linkNote(l) : mainLinkNote(l.code)].filter(Boolean).join(" · "), cells: cells(l) }));
+}
+---
+<Layout title="Laporan" active="laporan">
+  <div class="flex flex-col gap-4 sm:gap-5">
+    <PageHead title="Laporan" icon="chart">
+      {stores.length > 0 && <FilterBar {stores} {store} {span} {today} keep={{ lihat: view.key }} />}
+      {stores.length > 0 && <ActionLink variant="soft" href={hrefWith("/laporan.csv", range)} class="min-h-9 pointer-coarse:min-h-11" download><Icon name="download" />Unduh CSV</ActionLink>}
+    </PageHead>
+    {stores.length === 0 ? <NoStores /> : (
+      <>
+        <nav class="flex gap-2 overflow-x-auto" aria-label="Rincian laporan">
+          {VIEWS.map((v) => <ActionLink variant={v.key === view.key ? "default" : "soft"} href={hrefWith("/laporan", { ...range, lihat: v.key })} class="shrink-0" aria-current={v.key === view.key ? "page" : undefined}><Icon name={v.icon} />{v.label}</ActionLink>)}
+        </nav>
+        <section class="rounded-lg bg-card p-3 sm:p-4" aria-label={`Laporan ${view.label.toLowerCase()}`}>
+          <ReportTable caption={`Laporan ${view.label.toLowerCase()}, ${formatSpan(span.from, span.to)}`} head={view.head} columns={["Klik", "Pesanan", "Konversi", "Nilai barang", "Komisi"]} {rows} total={cells(total)} />
+        </section>
+        <p class="max-w-prose text-sm text-muted-foreground">
+          Menurut tanggal pesanan (WIB), tanpa pesanan batal. CSV berisi setiap pesanan, termasuk yang batal.
+          {since ? ` Klik dihitung sejak ${formatSpan(since, since)}.` : " Klik mulai dihitung saat link Anda dibuka."}
+        </p>
+      </>
+    )}
+  </div>
+</Layout>

@@ -433,6 +433,10 @@ paths:
           description: Body larger than 16 KB.
 x-tokophi-route-exemptions:
   - app: apps/storefront
+    path: /api/ref
+    methods: [GET, POST]
+    reason: First-party beacon that counts one open of an affiliate link (F-A20); tenant from the Host header, rate-limited, bots ignored, always 204 whether or not the code exists. Moves a daily counter only. GET is a 405 stub. Not a third-party contract.
+  - app: apps/storefront
     path: /api/csp-report
     methods: [POST]
     reason: Browser CSP Report-Only receiver (`report-uri` of the policy in `@tokophi/lib/csp`); the body shape is the browser's, not ours. Logs one query-stripped line, writes nothing, capped body. Internal. Per-IP floor, always 204.

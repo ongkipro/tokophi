@@ -113,6 +113,9 @@ const INDEX_CENSUS: Record<string, Census> = {
   affiliates_invite_hash_idx: "drizzle",
   affiliate_commissions_store_idx: "drizzle",
   affiliate_commissions_affiliate_idx: "drizzle",
+  affiliate_links_store_idx: "drizzle",
+  affiliate_clicks_store_day_idx: "drizzle",
+  affiliate_clicks_link_idx: "drizzle",
   // 0144 / ADR 0024 — Seller MCP OAuth tables. `mcp_grants_one_live_per_client` is PARTIAL (`where revoked_at is
   // null`) and IS expressible here (uniqueIndex().where()), so it is declared in schema.ts too.
   mcp_grants_one_live_per_client: "drizzle",

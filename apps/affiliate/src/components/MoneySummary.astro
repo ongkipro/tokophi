@@ -51,7 +51,7 @@ const segments: Segment[] = [
     </dl>
     <div class="flex flex-col gap-2">
       <h3 class="text-sm font-medium text-muted-foreground">Rincian per status</h3>
-      <DistributionBar segments={segments} format={IDR} emptyLabel="Belum ada komisi yang tercatat." className="max-sm:[&_a]:min-h-11" />
+      <DistributionBar segments={segments} format={IDR} emptyLabel="Belum ada komisi yang tercatat." columns={1} className="max-sm:[&_a]:min-h-11" />
     </div>
     <slot />
   </div>

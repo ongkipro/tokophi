@@ -603,6 +603,7 @@ LANDING (any page)                  MarketingPixels.astro
   ?fbclid / ?gclid / ?ttclid   →    vendor SDKs write _fbc / _gcl_aw; we persist ttclid (28 d)
   ?utm_source / ?utm_medium    →    we persist utm (30 d) — the ONLY signal that says "paid"
   ?ref=CODE (affiliate)        →    we persist the code WITH its utm_source / utm_campaign (30 d, F-A19)
+                                    and count the open once per tab session and link: POST /api/ref (F-A20, daily counter only)
   PageView · ViewContent (exact variant id, ADR 0013 §7.2)
 
 CHECKOUT  /checkout  or  /promo/<handle> · /lp/<slug>  (OrderFunnel)

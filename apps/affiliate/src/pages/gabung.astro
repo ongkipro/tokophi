@@ -56,12 +56,12 @@ if (Astro.request.method === "POST" && store && !mine) {
       bankHolder: v.bankHolder || null,
       note: v.note || null,
     });
-    if (r === "created") return Astro.redirect("/?daftar=1", 303);
+    if (r === "created") return Astro.redirect("/toko?daftar=1", 303);
     formError = MESSAGES[r];
   }
 }
 ---
-<Layout title="Gabung program toko" active="gabung">
+<Layout title="Gabung program toko" active="toko">
   <div class="mx-auto flex max-w-md flex-col gap-5">
     {!store ? (
       <>
@@ -116,7 +116,7 @@ if (Astro.request.method === "POST" && store && !mine) {
             <form method="post" novalidate class="flex flex-col gap-4">
               <h2>Data pendaftaran</h2>
               {formError && <Alert variant="destructive"><AlertTitle>{formError}</AlertTitle></Alert>}
-              <p class="text-sm text-muted-foreground wrap-anywhere">Seller menerima nama <strong>{account.name}</strong> dan nomor WhatsApp <span class="tabular-nums">{account.phone}</span> dari akun Anda. Status pendaftaran bisa dilihat di Ringkasan.</p>
+              <p class="text-sm text-muted-foreground wrap-anywhere">Seller menerima nama <strong>{account.name}</strong> dan nomor WhatsApp <span class="tabular-nums">{account.phone}</span> dari akun Anda. Status pendaftaran bisa dilihat di menu Toko.</p>
               <div class="flex min-w-0 flex-col gap-2">
                 <Label htmlFor="note">Di mana Anda akan promosi? <span class="text-muted-foreground">(opsional)</span></Label>
                 <Input id="note" name="note" maxLength={200} defaultValue={v.note} autoCapitalize="sentences" placeholder="Mis. TikTok atau grup WhatsApp" className="h-11" />

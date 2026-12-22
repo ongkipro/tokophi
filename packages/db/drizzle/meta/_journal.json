@@ -1037,6 +1037,13 @@
       "when": 1788209476000,
       "tag": "0147_affiliate_commission_utm",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1788295876000,
+      "tag": "0148_affiliate_links",
+      "breakpoints": true
     }
   ]
 }

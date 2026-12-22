@@ -7,7 +7,9 @@ import CommissionLedger from "../components/CommissionLedger";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
 import { STATUS_TONES } from "@tokophi/ui/admin/status-tones";
+import FilterBar from "../components/FilterBar.astro";
 import Icon from "../components/Icon.astro";
+import PageHead from "../components/PageHead.astro";
 import { COMMISSION_STATE_META } from "../components/status-meta";
 import ActionLink from "../components/ActionLink.astro";
 import { db } from "@tokophi/db";
@@ -21,52 +23,31 @@ import {
 } from "../data/affiliate";
 import LedgerPager from "../components/LedgerPager.astro";
 import { signInUrl } from "../lib/nav";
+import { hrefWith, spanInUrl, todayWib } from "../lib/range";
 import { STATE_MEANING } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
-const rawState = Astro.url.searchParams.get("state");
-const state = (COMMISSION_STATES as readonly string[]).includes(rawState ?? "") ? (rawState as CommissionState) : null;
-const rawStore = Astro.url.searchParams.get("toko") ?? Astro.url.searchParams.get("store");
+const q = Astro.url.searchParams;
+const today = todayWib();
+// No default range here: this is the ledger, and an old commission that is still unpaid must not hide.
+const span = spanInUrl(q, today);
+const state = COMMISSION_STATES.find((s) => s === q.get("state")) ?? null;
 const stores = await myAffiliateStores(db, account.id);
-const selectedStore = rawStore && stores.some((s) => s.affiliateId === rawStore) ? rawStore : null;
+const store = stores.some((s) => s.affiliateId === q.get("toko")) ? q.get("toko") : null;
 const [ledger, summary] = await Promise.all([
-  myCommissions(db, account.id, { store: selectedStore, state, page: Astro.url.searchParams.get("page") }),
-  myCommissionStateSummary(db, account.id, selectedStore),
+  myCommissions(db, account.id, { store, state, span, page: q.get("page") }),
+  myCommissionStateSummary(db, account.id, store, span),
 ]);
+const filtered = !!(state || store || span);
 const allCount = COMMISSION_STATES.reduce((t, s) => t + summary[s].count, 0);
-const filterHref = (nextState: CommissionState | null) => {
-  const p = new URLSearchParams();
-  if (selectedStore) p.set("toko", selectedStore);
-  if (nextState) p.set("state", nextState);
-  const qs = p.toString();
-  return qs ? `/komisi?${qs}` : "/komisi";
-};
+const filterHref = (next: CommissionState | null) => hrefWith("/komisi", { toko: store, dari: span?.from, sampai: span?.to, state: next });
 ---
 <Layout title="Komisi" active="komisi">
   <div class="flex flex-col gap-5">
-    <h1>Komisi</h1>
-    {stores.length > 0 && (
-      <form method="get" class="flex flex-wrap items-end gap-2">
-        {state && <input type="hidden" name="state" value={state} />}
-        <label class="flex min-w-48 flex-col gap-1 text-xs font-medium text-muted-foreground">
-          Toko
-          <select
-            name="toko"
-            onchange="this.form.submit()"
-            class="min-h-11 rounded-md border border-input bg-card px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9 md:text-sm"
-          >
-            <option value="">Semua toko ({num(stores.length)})</option>
-            {stores.map((s) => (
-              <option value={s.affiliateId} selected={selectedStore === s.affiliateId}>
-                {s.storeName} ({s.code})
-              </option>
-            ))}
-          </select>
-        </label>
-        <noscript><button type="submit" class="min-h-11 rounded-md border border-input bg-card px-3 text-sm font-medium">Terapkan</button></noscript>
-      </form>
-    )}
+    <PageHead title="Komisi" icon="wallet">
+      {stores.length > 0 && <FilterBar {stores} {store} {span} {today} allowAllTime keep={{ state }} />}
+    </PageHead>
     <nav class="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" aria-label="Saring status komisi">
       <ActionLink variant={state === null ? "default" : "soft"} href={filterHref(null)} class="shrink-0 whitespace-nowrap" aria-current={state === null ? "page" : undefined}>
         <Icon name="list" />Semua ({num(allCount)})
@@ -86,9 +67,9 @@ const filterHref = (nextState: CommissionState | null) => {
       <Card>
         <CardContent>
           <div class="flex flex-col items-start gap-3">
-            <h2>{state || selectedStore ? "Belum ada komisi dengan filter ini" : "Belum ada komisi"}</h2>
-            <p class="text-sm text-muted-foreground">{state || selectedStore ? "Pilih Semua untuk melihat komisi lainnya." : "Komisi muncul saat ada pesanan lewat link atau kode affiliate Anda."}</p>
-            {state || selectedStore ? <ActionLink variant="secondary" href="/komisi"><Icon name="list" />Lihat semua komisi</ActionLink> : <ActionLink href="/"><Icon name="dashboard" />Ke Ringkasan</ActionLink>}
+            <h2>{filtered ? "Belum ada komisi dengan filter ini" : "Belum ada komisi"}</h2>
+            <p class="text-sm text-muted-foreground">{filtered ? "Ubah tanggal, toko, atau status untuk melihat komisi lainnya." : "Komisi muncul saat ada pesanan lewat link atau kode affiliate Anda."}</p>
+            {filtered ? <ActionLink variant="secondary" href="/komisi"><Icon name="list" />Lihat semua komisi</ActionLink> : <ActionLink href="/link"><Icon name="link" />Bagikan link</ActionLink>}
           </div>
         </CardContent>
       </Card>
@@ -108,7 +89,7 @@ const filterHref = (nextState: CommissionState | null) => {
             </>
           )}
         </p>
-        <CommissionLedger rows={ledger.rows} showStore={!selectedStore} grouped={state === null && ledger.pages === 1} caption={state ? "Komisi berstatus " + COMMISSION_STATE_META[state].label : "Riwayat komisi"} />
+        <CommissionLedger rows={ledger.rows} showStore={!store} grouped={state === null && ledger.pages === 1} caption={state ? "Komisi berstatus " + COMMISSION_STATE_META[state].label : "Riwayat komisi"} />
         <LedgerPager page={ledger.page} pages={ledger.pages} />
       </>
     )}

@@ -1,72 +1,54 @@
 ---
-// One of the signed-in affiliate's programmes. Unknown and other accounts' ids both get a 404.
+// One programme: its rules, my code and main link, and the way to its links, commissions and report. Unknown and
+// other accounts' ids both get a 404.
 import Layout from "../../layouts/Layout.astro";
-import CommissionLedger from "../../components/CommissionLedger";
 import ActionLink from "../../components/ActionLink.astro";
+import HowItWorks from "../../components/HowItWorks.astro";
+import Icon from "../../components/Icon.astro";
+import type { IconName } from "../../components/icon-paths";
+import MoneySummary from "../../components/MoneySummary.astro";
 import NotFound from "../../components/NotFound.astro";
 import ShareBlock from "../../components/ShareBlock.astro";
-import LinkBuilder from "../../components/LinkBuilder";
-import MoneySummary from "../../components/MoneySummary.astro";
-import Icon from "../../components/Icon.astro";
 import { Widget } from "@tokophi/ui/admin/widget";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
-import { STATUS_TONES } from "@tokophi/ui/admin/status-tones";
-import { COMMISSION_STATE_META, PROGRAMME_STATUS_META } from "../../components/status-meta";
+import { PROGRAMME_STATUS_META } from "../../components/status-meta";
 import { db } from "@tokophi/db";
-import { IDR, num, waLink } from "@tokophi/lib/format";
-import {
-  COMMISSION_STATES,
-  myAffiliateDetail,
-  myCommissionStateSummary,
-  myPromoResults,
-  type CommissionState,
-} from "../../data/affiliate";
-import LedgerPager from "../../components/LedgerPager.astro";
-import { signInUrl, storefrontOrigin } from "../../lib/nav";
-import { STATE_MEANING, STATUS_NOTE, ratePct } from "../../lib/view";
+import { num, waLink } from "@tokophi/lib/format";
+import { myAffiliateDetail, myCommissionStateSummary } from "../../data/affiliate";
+import { signInUrl } from "../../lib/nav";
+import { STATUS_NOTE, ratePct } from "../../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
 const id = Astro.params.id ?? "";
-const rawState = Astro.url.searchParams.get("state");
-const state = (COMMISSION_STATES as readonly string[]).includes(rawState ?? "") ? (rawState as CommissionState) : null;
-const [d, summary, promos] = await Promise.all([
-  myAffiliateDetail(db, account.id, id, { state, page: Astro.url.searchParams.get("page") }),
-  myCommissionStateSummary(db, account.id, id),
-  myPromoResults(db, account.id, id),
-]);
+const [d, summary] = await Promise.all([myAffiliateDetail(db, account.id, id), myCommissionStateSummary(db, account.id, id)]);
 if (!d) Astro.response.status = 404;
 const hasMoney = d && (d.readyIdr > 0 || d.heldIdr > 0 || d.paidIdr > 0);
-const allCount = COMMISSION_STATES.reduce((t, s) => t + summary[s].count, 0);
-const storeOrigin = d ? storefrontOrigin(d.storeSlug, d.primaryHost) : "";
-const payoutParts = d
-  ? [d.payout.bankName, d.payout.account, d.payout.holder && "a.n. " + d.payout.holder].filter(Boolean)
-  : [];
-const filterHref = (nextState: CommissionState | null) =>
-  nextState ? `/toko/${id}?state=${nextState}` : `/toko/${id}`;
+const go: { href: string; label: string; icon: IconName }[] = [
+  { href: `/link?toko=${id}`, label: "Link promosi", icon: "link" },
+  { href: `/komisi?toko=${id}`, label: "Komisi", icon: "wallet" },
+  { href: `/laporan?toko=${id}`, label: "Laporan", icon: "chart" },
+];
 ---
-<Layout title={d?.storeName ?? "Tidak ditemukan"} active={d ? "ringkasan" : undefined}>
+<Layout title={d?.storeName ?? "Tidak ditemukan"} active={d ? "toko" : undefined}>
   {d ? (
-    <div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-4 sm:gap-5">
       <header class="flex min-w-0 flex-col items-start gap-2">
-        <ActionLink variant="ghost" href="/" class="-ml-3"><Icon name="arrow-left" />Ringkasan</ActionLink>
+        <ActionLink variant="ghost" href="/toko" class="-ml-3"><Icon name="arrow-left" />Toko</ActionLink>
         <h1 class="wrap-anywhere">{d.storeName}</h1>
         <StatusCell tone={PROGRAMME_STATUS_META[d.status].tone}>{PROGRAMME_STATUS_META[d.status].label}</StatusCell>
         {d.status !== "aktif" && <p class="text-sm text-muted-foreground">{STATUS_NOTE[d.status]}</p>}
+        <div class="mt-1 flex flex-wrap gap-2">
+          {go.map((g) => <ActionLink variant="soft" href={g.href}><Icon name={g.icon} />{g.label}</ActionLink>)}
+          {d.storeWhatsapp && <ActionLink variant="soft" href={waLink(d.storeWhatsapp, "Halo " + d.storeName + ", saya affiliate dengan kode " + d.code + ".")} target="_blank" rel="noopener noreferrer"><Icon name="message" />Hubungi toko<span class="sr-only"> (membuka WhatsApp)</span></ActionLink>}
+        </div>
       </header>
 
       {d.status === "aktif" && (
-        <Widget id="share" title="Bagikan toko">
-          <div class="flex flex-col gap-4">
-            <ShareBlock affiliateId={d.affiliateId} storeName={d.storeName} storeSlug={d.storeSlug} primaryHost={d.primaryHost} code={d.code} showRule />
-            <LinkBuilder client:load baseOrigin={storeOrigin} code={d.code}>
-              <Icon name="copy" />
-            </LinkBuilder>
-          </div>
+        <Widget id="share" title="Kode dan link utama">
+          <ShareBlock affiliateId={d.affiliateId} storeName={d.storeName} storeSlug={d.storeSlug} primaryHost={d.primaryHost} code={d.code} showRule />
         </Widget>
       )}
-
-      {(d.status === "aktif" || hasMoney) && <MoneySummary id="money" split={d.heldIdr > 0 ? { belumSelesaiIdr: summary.belum_selesai.totalIdr, ditahanIdr: summary.ditahan.totalIdr } : undefined} readyIdr={d.readyIdr} heldIdr={d.heldIdr} paidIdr={d.paidIdr} holdDays={d.holdDays} label={"Komisi di " + d.storeName} />}
 
       <div class="grid items-start gap-4 lg:grid-cols-2">
         <Widget id="rules" title="Aturan program">
@@ -95,86 +77,9 @@ const filterHref = (nextState: CommissionState | null) =>
           </div>
         </Widget>
 
-        <Widget id="payout" title="Rekening pembayaran">
-          <div class="flex flex-col items-start gap-3">
-            {payoutParts.length > 0 ? (
-              <p class="w-full rounded-lg bg-muted/50 p-3 font-medium tabular-nums wrap-anywhere">{payoutParts.join(" · ")}</p>
-            ) : (
-              <p class="text-sm text-muted-foreground">Belum ada nomor rekening tercatat.</p>
-            )}
-            <p class="text-sm text-muted-foreground">Toko membayar komisi di luar TokoΦ. Hubungi seller untuk menambah atau mengubah rekening.</p>
-            {d.storeWhatsapp && <ActionLink variant="secondary" href={waLink(d.storeWhatsapp, "Halo " + d.storeName + ", saya affiliate dengan kode " + d.code + ".")} target="_blank" rel="noopener noreferrer"><Icon name="message" />Hubungi toko via WhatsApp<span class="sr-only"> (membuka WhatsApp)</span></ActionLink>}
-          </div>
-        </Widget>
+        {(d.status === "aktif" || hasMoney) && <MoneySummary id="money" split={d.heldIdr > 0 ? { belumSelesaiIdr: summary.belum_selesai.totalIdr, ditahanIdr: summary.ditahan.totalIdr } : undefined} readyIdr={d.readyIdr} heldIdr={d.heldIdr} paidIdr={d.paidIdr} holdDays={d.holdDays} label="Komisi sejak bergabung" />}
       </div>
-
-      {promos.length > 0 && (
-        <Widget id="promos" title="Hasil per promosi">
-          <div class="flex flex-col gap-3">
-            <ol class="flex flex-col gap-1.5 text-sm" role="list">
-              {promos.map((p) => (
-                <li class="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2">
-                  <span class="min-w-0 wrap-anywhere font-medium">{p.label}</span>
-                  <span class="shrink-0 text-right tabular-nums">
-                    <strong>{IDR(p.commissionIdr)}</strong>
-                    <span class="block text-xs text-muted-foreground">{num(p.orders)} pesanan</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p class="text-sm text-muted-foreground">Komisi dari pesanan yang tidak batal, tertinggi dulu. Isi "Dibagikan di" dan "Nama promosi" saat membuat link agar hasilnya terpisah di sini.</p>
-          </div>
-        </Widget>
-      )}
-
-      <section class="flex flex-col gap-3" aria-labelledby="hist-h">
-        <h2 id="hist-h">Riwayat komisi</h2>
-        {allCount > 0 && (
-          <nav class="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" aria-label="Saring status komisi toko">
-            <ActionLink variant={state === null ? "default" : "soft"} href={filterHref(null)} class="shrink-0 whitespace-nowrap" aria-current={state === null ? "page" : undefined}>
-              <Icon name="list" />Semua ({num(allCount)})
-            </ActionLink>
-            {COMMISSION_STATES.map((s) => {
-              const Glyph = STATUS_TONES[COMMISSION_STATE_META[s].tone].glyph;
-              return (
-                <ActionLink variant={state === s ? "default" : "soft"} href={filterHref(s)} class="shrink-0 whitespace-nowrap" aria-current={state === s ? "page" : undefined}>
-                  <Glyph aria-hidden="true" className="size-4 shrink-0" />
-                  {COMMISSION_STATE_META[s].label} ({num(summary[s].count)})
-                </ActionLink>
-              );
-            })}
-          </nav>
-        )}
-        {state && <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusCell tone={COMMISSION_STATE_META[state].tone}>{COMMISSION_STATE_META[state].label}</StatusCell> <span>{STATE_MEANING[state]}</span></p>}
-        {d.ledger.count === 0 ? (
-          <p class="text-sm text-muted-foreground">
-            {state
-              ? "Belum ada komisi dengan status ini."
-              : d.status === "aktif"
-                ? "Belum ada pesanan dari link atau kode Anda. Bagikan link toko untuk mulai."
-                : "Belum ada pesanan dari program ini."}
-          </p>
-        ) : (
-          <>
-            <p class="text-sm text-muted-foreground tabular-nums">
-              <strong>{num(d.ledger.count)} pesanan</strong>
-              {state === "batal" ? (
-                <> batal · Tidak ada komisi yang dibayarkan</>
-              ) : (
-                <>
-                  {" "}· Total {state === null ? "komisi sah " : ""}
-                  <strong>{IDR(d.ledger.commissionIdr)}</strong>
-                  {state === null && d.ledger.canceledCount > 0 && (
-                    <> · {num(d.ledger.canceledCount)} batal ({IDR(d.ledger.canceledIdr)}) tidak dihitung</>
-                  )}
-                </>
-              )}
-            </p>
-            <CommissionLedger rows={d.ledger.rows} caption={"Riwayat komisi di " + d.storeName} />
-            <LedgerPager page={d.ledger.page} pages={d.ledger.pages} />
-          </>
-        )}
-      </section>
+      <HowItWorks holdDays={d.holdDays} />
     </div>
   ) : <NotFound />}
 </Layout>

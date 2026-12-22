@@ -52,10 +52,10 @@
 |---|---|---|---|
 | Seller (merchant panel) | 66 | 4 | 29 |
 | Super Admin (platform control plane) | 17 | 2 | 2 |
-| Storefront (multi-tenant shopper site) | 19 | — | 11 |
+| Storefront (multi-tenant shopper site) | 19 | — | 12 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
 | Akun TokoΦ (buyer account, account.tokophi.com, SSR auth — ADR 0016) | 11 | — | 5 |
-| Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) | 12 | — | 2 |
+| Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) | 17 | — | 3 |
 
 ## Seller (merchant panel) — `apps/admin`
 
@@ -207,7 +207,7 @@
 
 ## Storefront (multi-tenant shopper site) — `apps/storefront`
 
-19 pages · 11 endpoints
+19 pages · 12 endpoints
 
 ### Pages
 
@@ -242,8 +242,9 @@
 | `/api/chat/send` | Shopper → store chat message. | POST GET | `apps/storefront/src/pages/api/chat/send.ts` | — | — | ✓ | `rate-limit` | — |
 | `/api/checkout-session` | Progressive checkout capture (debounced beacons; tenant from Host; fails quiet). | POST GET | `apps/storefront/src/pages/api/checkout-session.ts` | — | — | ✓ | `rate-limit` `bot` | — |
 | `/api/csp-report` | CSP Report-Only receiver: per-IP floor, one query-stripped log line per browser report, always 204, writes nothing. | POST | `apps/storefront/src/pages/api/csp-report.ts` | — | — |  | — | — |
+| `/api/ref` | POST — counts one open of an affiliate link (F-A20): an active affiliate of this store with the programme on moves a daily counter; rate-limited per IP, bots ignored, always 204, no visitor data stored. | POST GET | `apps/storefront/src/pages/api/ref.ts` | — | `affiliate-click` `visitor-gate` | ✓ | `rate-limit` `bot` | — |
 | `/api/search` | Search index for the palette; returns per-row srcset built on the server. | GET | `apps/storefront/src/pages/api/search.ts` | `catalog` | — |  | — | — |
-| `/api/track` | First-party page-view/event tracker → `analytics_events` + conversion queue. | POST GET | `apps/storefront/src/pages/api/track.ts` | — | — | ✓ | `rate-limit` `bot` | — |
+| `/api/track` | First-party page-view/event tracker → `analytics_events` + conversion queue. | POST GET | `apps/storefront/src/pages/api/track.ts` | — | `visitor-gate` | ✓ | `rate-limit` `bot` | — |
 | `/feed/google.xml` | Google Merchant product feed (`<g:id>` = `retailerId()` — same id as the pixels). | GET | `apps/storefront/src/pages/feed/google.xml.ts` | — | `product-feed` |  | — | — |
 | `/feed/tiktok.xml` | TikTok catalog feed (same id scheme). | GET | `apps/storefront/src/pages/feed/tiktok.xml.ts` | — | `product-feed` |  | — | — |
 | `/robots.txt` | Per-tenant robots (Cloudflare Managed robots.txt sits in front — see the file's note). | GET | `apps/storefront/src/pages/robots.txt.ts` | — | — |  | — | — |
@@ -306,7 +307,7 @@
 
 ## Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) — `apps/affiliate`
 
-12 pages · 0 layouts · 0 API routes
+17 pages · 0 layouts · 0 API routes
 
 ### Pages
 
@@ -317,14 +318,20 @@
 | `/atur-sandi` | Set a new password from an emailed one-time link (?t=, 30 min, sha256 stored, one conditional UPDATE); revokes every session (AFFILIATE-PW-RESET, 0136). | page | `apps/affiliate/src/pages/atur-sandi.astro` | — | `auth` | — | `rate-limit` | — |  | — |
 | `/belum-dibuka` | The one page a CLOSED affiliate area answers (503) while AFFILIATE_APP_URL is unset. Reads no row. | page | `apps/affiliate/src/pages/belum-dibuka.astro` | — | — | — | — | — |  | — |
 | `/daftar` | Sign-up: name, email, WhatsApp, password (scrypt). Rate-limited per IP (signup bucket, fails closed). | page | `apps/affiliate/src/pages/daftar.astro` | — | `auth` | — | — | — |  | `apps/affiliate/src/front-door-sides.test.ts` |
-| `/gabung` | 'Gabung toko' — apply to ONE store's programme by slug (`?toko=`): a `menunggu` row with the account's own name + WhatsApp; 5 attempts/account/hour in the DB; a same-phone row the seller added is never taken over. | page | `apps/affiliate/src/pages/gabung.astro` | — | `affiliate` | — | — | — |  | — |
+| `/gabung` | Redirect to `/toko?daftar=1`, keeping `?toko=` (seller application links and older bookmarks). | page | `apps/affiliate/src/pages/gabung.astro` | — | `affiliate` | — | — | — |  | — |
 | `/healthz` | Container healthcheck — 200 while open OR closed, proves the Postgres connection with `select 1`. | endpoint | `apps/affiliate/src/pages/healthz.ts` | — | — | — | — | — |  | — |
-| `/` | 'Ringkasan' — the affiliate's totals across stores (siap / ditahan / dibayar), each programme with status, code and share link `<store>/?ref=CODE`. | page | `apps/affiliate/src/pages/index.astro` | — | `affiliate` | — | — | — |  | `packages/lib/src/provider-label.test.ts` |
+| `/` | 'Dashboard' (F-A20) — order summary of the chosen period and store: orders, goods value, commission, clicks with change vs the previous period, daily chart, commission status, latest orders, top links. No payout account. | page | `apps/affiliate/src/pages/index.astro` | — | `affiliate` `report` | — | — | — |  | `packages/lib/src/provider-label.test.ts` |
 | `/keluar` | POST — revokes this session row and deletes the cookie. | endpoint | `apps/affiliate/src/pages/keluar.ts` | — | `auth` | — | — | — |  | — |
-| `/komisi` | 'Komisi' — one commission ledger across MY programmes, filterable by state; order number and money only, no buyer data. | page | `apps/affiliate/src/pages/komisi.astro` | — | `affiliate` | — | — | — |  | — |
+| `/komisi` | 'Komisi' — one commission ledger across MY programmes, by status, store and order date (default all time); order number and money only, no buyer data. | page | `apps/affiliate/src/pages/komisi.astro` | — | `affiliate` | — | — | — |  | `apps/affiliate/src/lib/range.test.ts` |
+| `/laporan` | 'Laporan' (F-A20) — clicks, orders, conversion, goods value and commission per link, per store or per day (`?lihat=`); every view adds up to the same total. | page | `apps/affiliate/src/pages/laporan.astro` | — | `affiliate` `report` | — | — | — |  | — |
+| `/laporan.csv` | CSV of the same period and store: one row per order, cancelled ones included, no buyer data; at most 10 000 rows. | endpoint | `apps/affiliate/src/pages/laporan.csv.ts` | — | `report` | — | — | — |  | — |
+| `/link/baru` | 'Buat link promosi' — store, place, name and target page; saves the link and previews its URL. | page | `apps/affiliate/src/pages/link/baru.astro` | — | `affiliate` `report` | — | — | — |  | — |
+| `/link` | 'Link promosi' (F-A20) — saved links with clicks, orders and commission; copy, WhatsApp share, archive / restore. | page | `apps/affiliate/src/pages/link/index.astro` | — | `affiliate` `report` | — | — | — |  | — |
 | `/lupa-sandi` | 'Lupa kata sandi' — request a reset link by email; same answer for every address; per-IP + per-address caps; support fallback when the mail sender is off. | page | `apps/affiliate/src/pages/lupa-sandi.astro` | — | `auth` | — | — | — |  | — |
 | `/masuk` | Sign-in: email + password. IP cap + per-account failure streak (surface `affiliate`), opaque session token, sha256 stored. | page | `apps/affiliate/src/pages/masuk.astro` | — | — | — | — | — |  | `apps/affiliate/src/lib/availability.test.ts` |
-| `/toko/[id]` | One of MY programmes: status, code, share link, rate/hold, totals, masked payout account, commission history. Another account's id answers 404. | page | `apps/affiliate/src/pages/toko/[id].astro` | — | `affiliate` | — | — | — |  | — |
+| `/rekening` | 'Rekening' (F-A20) — the masked payout account each store holds; only the seller can change it. | page | `apps/affiliate/src/pages/rekening.astro` | — | `affiliate` | — | — | — |  | — |
+| `/toko/[id]` | One of MY programmes: status, code and main link, rate/hold, commission totals, shortcuts to its links, commissions and report. Another account's id answers 404. | page | `apps/affiliate/src/pages/toko/[id].astro` | — | `affiliate` | — | — | — |  | — |
+| `/toko` | 'Toko' (F-A20) — my programmes with status, rate and totals; `?daftar=1` applies to a store's programme by slug (a `menunggu` row, 5 attempts/account/hour). | page | `apps/affiliate/src/pages/toko/index.astro` | — | `affiliate` | — | — | — |  | `apps/affiliate/src/lib/availability.test.ts` `test/password-form-post.test.ts` |
 | `/undangan` | Accept a seller's invitation (`?t=`, 7 days, single use, sha256 stored): ONE conditional UPDATE binds the row to this account after a confirmation screen. | page | `apps/affiliate/src/pages/undangan.astro` | — | `affiliate` | — | — | — |  | — |
 
 ### API routes
@@ -499,6 +506,7 @@
 | module | exports |
 |---|---|
 | `account-link.ts` | `accountClaimUrl` |
+| `affiliate-click.ts` | `countAffiliateClick` |
 | `affiliate-link.ts` | `affiliateJoinUrl` |
 | `breadcrumb.ts` | `breadcrumbLd` `ldScript` |
 | `cart-variant.ts` | `noVariantChoice` |
@@ -510,4 +518,5 @@
 | `recovery.ts` | — |
 | `safe-href.ts` | `safeHref` |
 | `text.ts` | `clamp` |
+| `visitor-gate.ts` | `clientIp` `isBot` `rateLimit` |
 

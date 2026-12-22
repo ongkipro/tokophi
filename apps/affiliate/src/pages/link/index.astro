@@ -1,0 +1,79 @@
+---
+// Link promosi: every tracking link I made, each store's main link, and what each one brought in the chosen period.
+import Layout from "../../layouts/Layout.astro";
+import ActionLink from "../../components/ActionLink.astro";
+import FilterBar from "../../components/FilterBar.astro";
+import Icon from "../../components/Icon.astro";
+import LinkBoard, { type LinkItem } from "../../components/LinkBoard";
+import NoStores from "../../components/NoStores.astro";
+import PageHead from "../../components/PageHead.astro";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
+import { db } from "@tokophi/db";
+import { buildAffiliateLink } from "@tokophi/lib/affiliate";
+import { IDR, num } from "@tokophi/lib/format";
+import { myAffiliateStores } from "../../data/affiliate";
+import { clicksCountedSince, myLinkResults, setLinkArchived } from "../../data/report";
+import { signInUrl, storefrontOrigin } from "../../lib/nav";
+import { hrefWith, spanFromUrl, todayWib } from "../../lib/range";
+import { MAIN_LINK, clicksText, linkNote, mainLinkNote, waShareUrl } from "../../lib/view";
+
+const account = Astro.locals.account;
+if (!account) return Astro.redirect(signInUrl(Astro.url));
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  await setLinkArchived(db, account.id, String(f.get("id") ?? ""), f.get("arsip") === "1");
+  return Astro.redirect(Astro.url.pathname + Astro.url.search, 303);
+}
+const q = Astro.url.searchParams;
+const today = todayWib();
+const span = spanFromUrl(q, today);
+const stores = await myAffiliateStores(db, account.id);
+const store = stores.some((s) => s.affiliateId === q.get("toko")) ? q.get("toko") : null;
+const [rows, since] = await Promise.all([myLinkResults(db, account.id, span, store), clicksCountedSince(db)]);
+const archive = q.get("arsip") === "1";
+const range = { toko: store, dari: span.from, sampai: span.to };
+const archivedCount = rows.filter((r) => r.archived).length;
+// A main link is listed while it can earn, or while it still explains results.
+const list = rows.filter((r) => r.archived === archive && (r.linkId || r.status === "aktif" || r.orders > 0 || r.clicks > 0));
+const items: LinkItem[] = list.map((r) => {
+  const url = buildAffiliateLink(storefrontOrigin(r.storeSlug, r.primaryHost), r.code, r.path, { source: r.source ?? undefined, campaign: r.campaign ?? undefined });
+  return {
+    key: r.linkId ?? r.affiliateId,
+    linkId: r.linkId,
+    name: r.name ?? MAIN_LINK,
+    note: r.linkId ? linkNote(r) : mainLinkNote(r.code),
+    storeName: r.storeName,
+    url,
+    shareUrl: waShareUrl(r.storeName, url),
+    archived: r.archived,
+    live: r.status === "aktif",
+    clicks: clicksText(r.clicks, span, since),
+    orders: num(r.orders),
+    commission: IDR(r.commissionIdr),
+  };
+});
+const canCreate = stores.some((s) => s.status === "aktif");
+---
+<Layout title="Link promosi" active="link">
+  <div class="flex flex-col gap-4 sm:gap-5">
+    <PageHead title="Link promosi" icon="link">
+      {stores.length > 0 && <FilterBar {stores} {store} {span} {today} keep={{ arsip: archive ? "1" : null }} />}
+      {canCreate && <ActionLink href={hrefWith("/link/baru", { toko: store })} class="min-h-9 pointer-coarse:min-h-11"><Icon name="plus" />Buat link</ActionLink>}
+    </PageHead>
+    {q.get("baru") === "1" && <Alert variant="success" role="status"><AlertTitle>Link tersimpan</AlertTitle><AlertDescription>Salin link dari daftar, lalu bagikan.</AlertDescription></Alert>}
+    {stores.length === 0 ? <NoStores /> : (
+      <>
+        {(archivedCount > 0 || archive) && (
+          <nav class="flex gap-2" aria-label="Saring link">
+            <ActionLink variant={archive ? "soft" : "default"} href={hrefWith("/link", range)} aria-current={archive ? undefined : "page"}><Icon name="link" />Aktif</ActionLink>
+            <ActionLink variant={archive ? "default" : "soft"} href={hrefWith("/link", { ...range, arsip: "1" })} aria-current={archive ? "page" : undefined}><Icon name="archive" />Arsip ({num(archivedCount)})</ActionLink>
+          </nav>
+        )}
+        {items.length === 0
+          ? <p class="rounded-lg bg-card p-5 text-sm text-muted-foreground">{archive ? "Tidak ada link di arsip." : "Link tampil setelah seller menyetujui pendaftaran Anda."}</p>
+          : <LinkBoard client:load {items} showStore={stores.length > 1 && !store} />}
+        <p class="max-w-prose text-sm text-muted-foreground">Klik adalah perkiraan: satu pengunjung dihitung sekali per kunjungan. Komisi mengikuti klik terakhir dalam 30 hari, dan kode yang diketik saat checkout diutamakan.</p>
+      </>
+    )}
+  </div>
+</Layout>

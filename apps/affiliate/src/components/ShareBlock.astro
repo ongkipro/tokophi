@@ -12,7 +12,7 @@ interface Props {
   storeSlug: string;
   primaryHost?: string | null;
   code: string;
-  /** The programme page shows the attribution rule under the buttons; the Ringkasan card does not. */
+  /** The programme page shows the attribution rule under the buttons. */
   showRule?: boolean;
 }
 const { affiliateId, storeName, storeSlug, primaryHost = null, code, showRule = false } = Astro.props;
