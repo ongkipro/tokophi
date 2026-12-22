@@ -9,6 +9,7 @@
  *   revoked / expired  the token itself
  *   grant_revoked      the Seller (or we) ended the connection; refresh reuse; a second factor enrolled
  *   wrong_resource     the grant's audience is not this MCP endpoint (RFC 8707)
+ *   store_closed       the store is not in `MCP_STORES` (pilot list), so taking a store off the list ends its access
  *   member_removed     the user is no longer in that store
  *   role_cannot_connect the role lost `mcp:connect` (demoted below Admin)
  *   password_changed   the password was rotated at or after the grant was made — like a browser session, a
@@ -51,6 +52,7 @@ export type PrincipalRefusal =
   | "expired"
   | "grant_revoked"
   | "wrong_resource"
+  | "store_closed"
   | "member_removed"
   | "role_cannot_connect"
   | "password_changed";
@@ -63,6 +65,7 @@ export function decidePrincipal(
   issuer: string,
   now: Date,
   can: (role: string, cap: Capability) => boolean,
+  storeOpen: (storeId: string) => boolean,
 ): PrincipalResult {
   if (!row) return { ok: false, reason: "unknown" };
   const no = (reason: PrincipalRefusal): PrincipalResult => ({
@@ -75,6 +78,7 @@ export function decidePrincipal(
   if (!(row.tokenExpiresAt.getTime() > now.getTime())) return no("expired");
   if (row.grantRevokedAt) return no("grant_revoked");
   if (row.resource !== mcpResource(issuer)) return no("wrong_resource");
+  if (!storeOpen(row.storeId)) return no("store_closed");
   if (!row.role) return no("member_removed");
   if (!can(row.role, "mcp:connect")) return no("role_cannot_connect");
   if (row.passwordChangedAt && row.passwordChangedAt.getTime() >= row.grantCreatedAt.getTime())

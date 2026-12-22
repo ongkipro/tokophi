@@ -195,6 +195,11 @@ services:
       # issues claim tokens and the Seller screens Pelanggan → Akun Pembeli / Pengaturan → Layanan Pembeli
       # appear. MUST equal the `account` service's value. Empty = OFF, the honest default.
       ACCOUNT_CLAIM_SECRET: ${ACCOUNT_CLAIM_SECRET:-}
+      # Seller MCP / "Asisten AI" (ADR 0024). MCP_ISSUER = https://app.tokophi.com turns the endpoints on;
+      # MCP_STORES = store ids (comma-separated) that may use it, or * for all. Both empty = off.
+      # Set MCP_STORES BEFORE or together with MCP_ISSUER. Runbook: specs/docs/DEPLOY.md "Seller MCP".
+      MCP_ISSUER: ${MCP_ISSUER:-}
+      MCP_STORES: ${MCP_STORES:-}
       # Affiliate TokoΦ (ADR 0022) — origin of apps/affiliate; the Affiliate screen's "Undang ke akun
       # affiliate" links point there. MUST equal the `affiliate` service's value. Empty = button hidden.
       AFFILIATE_APP_URL: ${AFFILIATE_APP_URL:-}

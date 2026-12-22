@@ -21,7 +21,7 @@ const base: PrincipalRow = {
   passwordChangedAt: null,
 };
 const decide = (over: Partial<PrincipalRow> | undefined) =>
-  decidePrincipal(over === undefined ? undefined : { ...base, ...over }, ISS, NOW, can);
+  decidePrincipal(over === undefined ? undefined : { ...base, ...over }, ISS, NOW, can, (id) => id === "s1");
 
 describe("decidePrincipal", () => {
   it("accepts a live access token for an owner or admin, taking store and role from the rows", () => {
@@ -53,6 +53,7 @@ describe("decidePrincipal", () => {
     ["grant_revoked", { grantRevokedAt: new Date("2026-12-21T09:00:00Z") }],
     ["wrong_resource", { resource: `${ISS}/other` }],
     ["wrong_resource", { resource: "https://evil.example/mcp" }],
+    ["store_closed", { storeId: "s2" }],
     ["member_removed", { role: null }],
     ["role_cannot_connect", { role: "staff" }],
     ["role_cannot_connect", { role: "cs" }],

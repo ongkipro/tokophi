@@ -2,7 +2,7 @@
 import { dateShort, timeAgo } from "@tokophi/lib/format";
 import { getSession } from "@/lib/auth";
 import { disconnectAssistant, listAssistants } from "@/lib/mcp/assistants-store";
-import { MCP_SCOPE_LABEL, mcpIssuer, mcpResource, type McpScope } from "@/lib/mcp/config";
+import { MCP_SCOPE_LABEL, mcpIssuer, mcpResource, mcpStoreOpen, type McpScope } from "@/lib/mcp/config";
 import { can } from "@/lib/rbac-policy";
 import { requireCapability } from "@/lib/rbac";
 import { isUuid } from "@/lib/uuid";
@@ -13,7 +13,7 @@ export type AssistantRow = { id: string; client: string; person: string | null; 
 export async function getAssistants(): Promise<AssistantRow[] | null> {
   const me = await getSession();
   const issuer = mcpIssuer();
-  if (!me || !issuer || !can(me.role, "mcp:connect")) return null;
+  if (!me || !issuer || !can(me.role, "mcp:connect") || !mcpStoreOpen(me.storeId)) return null;
   return (await listAssistants(me, mcpResource(issuer))).map((g) => ({
     id: g.id,
     client: g.client,

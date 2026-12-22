@@ -219,6 +219,29 @@ additive (new tables + columns with defaults that change nothing for an existing
 reset needs an operator tool that does not exist yet, tracked in TASKS); sign-up answers "email sudah
 terdaftar" (same as Seller sign-up).
 
+## Seller MCP ("Asisten AI", ADR 0024) — pilot switch
+
+Ships off. Two variables on the `admin` service, both empty by default:
+
+| Variable | Meaning |
+|---|---|
+| `MCP_ISSUER` | `https://app.tokophi.com` turns on `/mcp`, `/oauth/*` and `/.well-known/oauth-*`. Empty or invalid = all 404. |
+| `MCP_STORES` | Store ids allowed to use it, comma-separated, or `*` for all. Empty = none, even with the issuer on. |
+
+**Start the pilot (owner approval):**
+1. Read the demo store's id (`select id from stores where slug = 'batiknusantara'`).
+2. Cloudflare, zone `tokophi.com`: WAF skip rule for `/mcp`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` and
+   `/.well-known/oauth-*` on `app.tokophi.com` (assistants call from their own servers and cannot answer a
+   challenge). Leave `/oauth/authorize` protected: a person opens it in a browser.
+3. Coolify: `MCP_STORES=<id>` and `MCP_ISSUER=https://app.tokophi.com`, then redeploy.
+4. Check: `curl -si https://app.tokophi.com/mcp -X POST` → 401 with `resource_metadata`; the metadata URL → 200;
+   Pengaturan → Asisten AI shows for the demo store's Owner and for no other store.
+5. Connect Claude and ChatGPT, run every tool, and reconcile the numbers with the panel and SQL.
+
+**Open to everyone:** `MCP_STORES=*`; remove `draft: true` from `apps/docs/.../tampilan/asisten-ai.mdx` and add it to the
+sidebar. **Remove one store:** take its id off the list; its connections are refused on the next call.
+**Roll back:** empty `MCP_ISSUER` and redeploy. Grants stay in the database; Super Admin → "Cabut semua" ends them.
+
 ## ⚠️ Gotchas / errors hit → fixes (READ before re-deploying or migrating)
 
 1. **Nixpacks / base-directory FAILS on npm workspaces.** Building `apps/admin` alone can't resolve `@tokophi/*`. → **Docker Compose build pack**, each service `build.context: .` (repo root) + `dockerfile: apps/<app>/Dockerfile`.

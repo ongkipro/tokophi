@@ -52,6 +52,7 @@ export const ENV_CHECKS: Record<string, { required: boolean; why: string }> = {
   DATABASE_RUNTIME_ROLE: { required: false, why: "Peran PostgreSQL runtime (tokophi_app vs owner); kosong = ikuti kredensial koneksi." },
   ACCOUNT_CLAIM_SECRET: { required: false, why: "Menandatangani token klaim pesanan untuk Akun TokoΦ (ADR 0016). Kosong atau < 32 karakter = token tidak dibuat; fitur simpan-ke-akun mati, checkout tamu tidak berubah. Harus sama dengan nilai di apps/account." },
   MCP_ISSUER: { required: false, why: "Origin publik app ini sebagai issuer OAuth Seller MCP (Asisten AI), mis. https://app.tokophi.com. Kosong/tidak valid = MCP dorman: /mcp, /oauth/* dan /.well-known/oauth-* menjawab 404." },
+  MCP_STORES: { required: false, why: "Toko yang boleh memakai Asisten AI selama MCP_ISSUER terisi: id toko dipisah koma, atau * untuk semua. Kosong = tidak ada toko." },
   AFFILIATE_APP_URL: { required: false, why: "Origin area affiliate (apps/affiliate), mis. https://affiliate.tokophi.com — tujuan link \"Undang ke akun affiliate\". Kosong = tombol disembunyikan." },
   CHECKOUT_RECOVERY_SECRET: { required: false, why: "Menandatangani tautan pemulihan keranjang; ada fallback ke AUTH_SECRET." },
   NODE_ENV: { required: false, why: "Disetel runtime, bukan oleh operator — didaftar agar sensusnya lengkap." },

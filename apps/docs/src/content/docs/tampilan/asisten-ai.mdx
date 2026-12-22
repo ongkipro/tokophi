@@ -1,0 +1,72 @@
+---
+title: "Asisten AI: tanya data toko lewat Claude atau ChatGPT"
+seoTitle: "Hubungkan Asisten AI ke Dashboard Seller TokoΦ"
+description: "Hubungkan Claude atau ChatGPT ke toko Anda untuk bertanya soal pesanan, stok, dan laporan. Asisten hanya bisa membaca dan bisa diputus kapan saja."
+# Draft = left out of the published site. Remove this line and add the page to the sidebar in astro.config.mjs
+# when MCP_STORES opens to every store (specs/docs/DEPLOY.md "Seller MCP").
+draft: true
+routes: ["/pengaturan", "/oauth/authorize"]
+verified: 2026-12-23
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Hubungkan asisten AI yang sudah Anda pakai ke satu toko, lalu bertanya dengan bahasa sehari-hari: "Pesanan mana yang belum dikirim?" atau "Produk apa yang stoknya hampir habis?". Asisten **hanya bisa membaca**. Asisten tidak bisa mengubah pesanan, harga, stok, atau pengaturan.
+
+## Yang Anda perlukan
+
+- Login sebagai **Pemilik** atau **Admin** toko.
+- Akun Claude atau ChatGPT yang mengizinkan konektor kustom. Aturan paketnya ditentukan oleh penyedia asisten.
+
+## Salin alamat koneksi
+
+Buka **Pengaturan → Asisten AI**, lalu klik **Salin** di kolom **Alamat koneksi**.
+
+## Hubungkan Claude
+
+<Steps>
+
+1. Di Claude, buka direktori **Connectors**, pilih **Add**, lalu **Add custom connector**.
+2. Tempel alamat koneksi, klik **Continue**, lalu **Add**.
+3. Klik **Connect**. Halaman TokoΦ terbuka; masuk bila diminta.
+4. Pilih toko dan izin yang Anda berikan, lalu klik **Izinkan**.
+
+</Steps>
+
+Di paket Team dan Enterprise, konektor ditambahkan oleh Owner organisasi di **Organization settings → Connectors**. Setelah itu tiap anggota menekan **Connect** sendiri.
+
+## Hubungkan ChatGPT
+
+<Steps>
+
+1. Di ChatGPT, buka **Plugins**, klik tombol tambah, lalu pilih **Add custom MCP server**.
+2. Isi nama dan deskripsi, lalu tempel alamat koneksi di bagian **Connection**.
+3. Setujui peringatan risikonya, lalu pilih **Create as a plugin**.
+4. Masuk ke TokoΦ, pilih toko dan izin, lalu klik **Izinkan**.
+5. Mulai percakapan baru dan ketik `@` untuk memilih koneksi ini.
+
+</Steps>
+
+## Izin yang bisa Anda berikan
+
+| Izin | Yang bisa dibaca asisten |
+|---|---|
+| **Lihat pesanan** | Daftar dan detail pesanan, status, pembayaran, dan pengiriman |
+| **Lihat produk dan stok** | Produk, varian, harga, dan jumlah stok. Harga modal tidak ikut |
+| **Lihat data pelanggan** | Nama dan kota pelanggan. Nomor HP dan email disamarkan |
+| **Lihat laporan keuangan** | Laporan penjualan, ongkir, diskon, dan biaya |
+| **Lihat tiket bantuan** | Tiket toko ke tim TokoΦ beserta balasannya |
+
+:::caution[Data dikirim ke penyedia asisten]
+Data yang dibaca asisten diterima oleh penyedia asisten AI itu. Bila izin pesanan dan data pelanggan diberikan bersamaan, detail satu pesanan juga memuat alamat kirim. Berikan izin yang memang Anda perlukan saja.
+:::
+
+## Putuskan koneksi
+
+Buka **Pengaturan → Asisten AI**, lalu klik **Putuskan** di samping nama asisten. Aksesnya langsung berhenti. Pemilik melihat semua koneksi toko; Admin melihat miliknya sendiri.
+
+Koneksi juga berakhir sendiri bila:
+
+- tidak dipakai selama 90 hari;
+- Anda mengganti kata sandi atau mengaktifkan verifikasi 2 langkah;
+- orang yang menghubungkannya dikeluarkan dari toko, atau perannya bukan lagi Pemilik atau Admin.

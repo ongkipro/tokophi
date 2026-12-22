@@ -8004,3 +8004,9 @@ Verification:
 - **Found**: production holds zero orders shipped through Mengantar and only the demo store is connected, so the 2026-12-22 advice to check a delivered order cannot be followed yet.
 - **Proof**: browser with stubbed providers at 1366 and 390: pick an order, form opens, closing cleans the URL; checkout offers COD under the courier maximum and explains its absence above it. Suite numbers in the PR.
 - **Note**: with today's Rp2 juta platform cap the courier maximum changes nothing; it matters once that cap is raised or removed.
+
+## 2026-12-22 18:35 UTC — Main Session — #663 deployed; SELLER-MCP MCP-7 + pilot list
+- **Deploy**: PR #663 → production `22f33f63` (18:22 UTC); every web container healthy, probe exit 0, disk 57 %, four front doors 200, Panduan sentence live. Local DB synced.
+- **MCP**: `MCP_STORES` (store ids or `*`; empty = none) checked by `mcpStoreOpen` on the settings entry, the consent page, its action and `decidePrincipal`. Compose now forwards `MCP_ISSUER` and `MCP_STORES`, both empty, so production stays off.
+- **Docs**: SECURITY, DEPLOY runbook, AGENTS block, OpenAPI unchanged; Panduan `tampilan/asisten-ai.mdx` is a draft.
+- **Proof**: 211 MCP/env tests; both new checks proven red with the guard removed. Connector steps come from the vendors' current pages; not tried end to end.

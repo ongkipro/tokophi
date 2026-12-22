@@ -57,6 +57,7 @@ const created = {
 };
 
 beforeAll(async () => {
+  process.env.MCP_STORES = "*";
   if (!URL) return;
   client = postgres(URL, { max: 4 });
   h.db = drizzle(client, { casing: "snake_case" });

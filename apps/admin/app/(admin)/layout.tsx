@@ -14,7 +14,7 @@ import { getPerluDikirimCount } from "@/lib/data/orders";
 import { getPendingAffiliateCount } from "@/lib/data/affiliates";
 import { getPluginNav } from "@/lib/data/plugin-nav";
 import { can } from "@/lib/rbac-policy";
-import { mcpIssuer, mcpResource } from "@/lib/mcp/config";
+import { mcpIssuer, mcpStoreOpen, mcpResource } from "@/lib/mcp/config";
 import { listMemberships } from "@/lib/store-selection";
 import { IDR } from "@tokophi/lib/format";
 import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
@@ -115,7 +115,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </Link>
   );
   const issuer = mcpIssuer();
-  const assistantUrl = issuer && can(session?.role, "mcp:connect") ? mcpResource(issuer) : null;
+  const assistantUrl = issuer && session && can(session.role, "mcp:connect") && mcpStoreOpen(session.storeId) ? mcpResource(issuer) : null;
   return (
     <PermissionsProvider role={session?.role}>
       <StoreProvider name={storeName ?? "Toko"} slug={storeSlug ?? ""} host={storefrontHost} buyerAccounts={buyerAccountEnabled()} pluginNav={pluginNav} assistantUrl={assistantUrl}>

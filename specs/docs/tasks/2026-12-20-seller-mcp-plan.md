@@ -376,8 +376,8 @@ store page shows active grant count.
 | MCP-4 | M | `/mcp` route (stateless Streamable HTTP), `resolveMcpPrincipal`, `mcpGate`, rate limits (2026-12-21: SDK pinned at `@modelcontextprotocol/server` 2.6.0; the MCP spec moved to **2026-07-28** — stateless, no `initialize`, `server/discover`, `Mcp-Method` header — so the route uses the SDK's `createMcpHandler`, which serves 2026-07-28 and the 2025 era through its stateless fallback; redaction + `untrusted` moved to MCP-5 where the tools that use them land) | principal refusal table + RLS cross-tenant test + source guards (each proven red on a mutated copy) green |
 | MCP-5 | M | Phase 1 tools (§5.1) + tool-contract test | contract test green; every tool exercised against the `_test` DB; outputs ≤ 32 KB asserted |
 | MCP-6 | M | Seller screen `Pengaturan → Asisten AI` + Super Admin count + owner "cabut semua" | browser proof 390/1440 px, 0 console issues; revoke ends the next tool call with 401 |
-| MCP-7 | S | Docs: Panduan page, SECURITY.md, DEPLOY.md, AGENTS.md block, PAGE_MAP regen | `test/page-map-fresh.test.ts` green; `npm run build -w @tokophi/docs` green |
-| MCP-8 | S | Pilot on `batiknusantara` behind `MCP_ENABLED` + `MCP_PILOT_STORES`; Cloudflare skip rule (owner) | Claude custom connector + ChatGPT connect, run every phase-1 tool, numbers reconciled against SQL and the panel |
+| MCP-7 | S | ✅ 2026-12-23 (Panduan page is `draft` until opened to all) Docs: Panduan page, SECURITY.md, DEPLOY.md, AGENTS.md block, PAGE_MAP regen | `test/page-map-fresh.test.ts` green; `npm run build -w @tokophi/docs` green |
+| MCP-8 | S | Code ready 2026-12-23: `MCP_STORES` (store ids, empty = none) is the pilot list; runbook in DEPLOY.md. Pilot on `batiknusantara` behind `MCP_ISSUER` + `MCP_STORES`; Cloudflare skip rule (owner) | Claude custom connector + ChatGPT connect, run every phase-1 tool, numbers reconciled against SQL and the panel |
 | MCP-9 | M | Phase 2 writes (§5.2) with step-up scopes | each write's audit line re-read from `.returning()`; suspended-store refusal test; `set_order_status` refuses `selesai → batal` via the shared table |
 
 ## 10. Sources (accessed 2026-12-20)

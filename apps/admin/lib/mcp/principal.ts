@@ -2,6 +2,7 @@ import "server-only";
 import { db, schema } from "@tokophi/db";
 import { and, eq, lt, or, isNull, sql } from "drizzle-orm";
 import { can } from "@/lib/rbac-policy";
+import { mcpStoreOpen } from "./config";
 import { sha256Hex } from "./oauth";
 import { decidePrincipal, type PrincipalResult, type PrincipalRow } from "./principal-rule";
 
@@ -42,7 +43,7 @@ export async function resolveMcpPrincipal(token: string, issuer: string, d: Db =
     .innerJoin(U, eq(U.id, G.userId)) // a grant with no user row is refused, never read as "password never changed"
     .where(eq(T.tokenHash, sha256Hex(token)))
     .limit(1);
-  return decidePrincipal(row as PrincipalRow | undefined, issuer, new Date(), can);
+  return decidePrincipal(row as PrincipalRow | undefined, issuer, new Date(), can, mcpStoreOpen);
 }
 
 /**

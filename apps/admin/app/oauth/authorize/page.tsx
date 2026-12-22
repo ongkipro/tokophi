@@ -5,7 +5,7 @@ import { FrontDoorShell } from "@/components/admin/front-door/front-door-shell";
 import { getSession } from "@/lib/auth";
 import { can } from "@/lib/rbac-policy";
 import { listMemberships } from "@/lib/store-selection";
-import { MCP_SCOPE_LABEL, mcpIssuer } from "@/lib/mcp/config";
+import { MCP_SCOPE_LABEL, mcpIssuer, mcpStoreOpen } from "@/lib/mcp/config";
 import { AUTHORIZE_PARAMS, IMPERSONATION_REFUSAL, redirectHost, validateAuthorize, type ParamValue } from "@/lib/mcp/authorize";
 import { findClient } from "@/lib/mcp/consent-store";
 import { parseCimdClientId } from "@/lib/mcp/cimd";
@@ -61,7 +61,11 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Se
   if (verdict.kind === "redirect") redirect(verdict.url);
   const req = verdict.req;
 
-  const stores = (await listMemberships(session.userId)).filter((m) => can(m.role, "mcp:connect"));
+  const managed = (await listMemberships(session.userId)).filter((m) => can(m.role, "mcp:connect"));
+  const stores = managed.filter((m) => mcpStoreOpen(m.storeId));
+  if (managed.length > 0 && stores.length === 0) {
+    return <Refusal title="Belum tersedia" text="Asisten AI belum dibuka untuk toko Anda." />;
+  }
   if (stores.length === 0) {
     return (
       <Refusal

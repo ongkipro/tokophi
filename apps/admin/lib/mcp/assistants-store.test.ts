@@ -26,6 +26,7 @@ let oauth: typeof import("./oauth");
 const made = { accounts: [] as string[], stores: [] as string[], users: [] as string[], clients: [] as string[] };
 
 beforeAll(async () => {
+  process.env.MCP_STORES = "*";
   if (!URL) return;
   sql = postgres(URL, { max: 4 });
   h.db = drizzle(sql, { casing: "snake_case" });
