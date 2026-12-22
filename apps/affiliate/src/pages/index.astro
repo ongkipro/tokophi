@@ -14,19 +14,16 @@ import HowItWorks from "../components/HowItWorks.astro";
 import { PROGRAMME_STATUS_META, PROGRAMME_STATUS_ORDER } from "../components/status-meta";
 import { db } from "@tokophi/db";
 import { IDR, num } from "@tokophi/lib/format";
-import { myAffiliateStores, myCommissions } from "../data/affiliate";
+import { myAffiliateStores, myCommissionStateSummary } from "../data/affiliate";
 import { signInUrl } from "../lib/nav";
 import { STATUS_NOTE, byStatus } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
-// The two states inside "Belum siap dibayar", so each legend row can link to its own /komisi filter.
-// lazy: myCommissions also reads a page of rows we do not show; a totals-by-state read in the data
-// layer would replace both calls.
-const [storesRaw, unfinished, held] = await Promise.all([
+// The two states inside "Belum siap dibayar", aggregated in SQL with one GROUP BY query.
+const [storesRaw, stateSummary] = await Promise.all([
   myAffiliateStores(db, account.id),
-  myCommissions(db, account.id, { state: "belum_selesai" }),
-  myCommissions(db, account.id, { state: "ditahan" }),
+  myCommissionStateSummary(db, account.id),
 ]);
 const stores = storesRaw.sort(byStatus);
 let readyIdr = 0;
@@ -69,7 +66,7 @@ const programmeSegments = PROGRAMME_STATUS_ORDER.map((key) => ({
       <>
         <div class="grid items-start gap-4 lg:grid-cols-3">
           <div class="min-w-0 lg:col-span-2">
-            <MoneySummary id="money" {readyIdr} {heldIdr} {paidIdr} {holdDays} label="Komisi semua toko" linked split={{ belumSelesaiIdr: unfinished.commissionIdr, ditahanIdr: held.commissionIdr }}>
+            <MoneySummary id="money" {readyIdr} {heldIdr} {paidIdr} {holdDays} label="Komisi semua toko" linked split={{ belumSelesaiIdr: stateSummary.belum_selesai.totalIdr, ditahanIdr: stateSummary.ditahan.totalIdr }}>
               <ActionLink href="/komisi" variant="secondary" class="self-start"><Icon name="wallet" />Lihat riwayat komisi</ActionLink>
             </MoneySummary>
           </div>
@@ -99,7 +96,7 @@ const programmeSegments = PROGRAMME_STATUS_ORDER.map((key) => ({
                     </div>
                     {s.status !== "aktif" && <p class="text-sm text-muted-foreground">{STATUS_NOTE[s.status]}</p>}
                     {hasHistory && <p class="text-sm text-muted-foreground tabular-nums">Siap dibayar <strong class="text-foreground">{IDR(s.readyIdr)}</strong> · Belum siap <strong class="text-foreground">{IDR(s.heldIdr)}</strong> · Dibayar <strong class="text-foreground">{IDR(s.paidIdr)}</strong></p>}
-                    {s.status === "aktif" && <ShareBlock affiliateId={s.affiliateId} storeName={s.storeName} storeSlug={s.storeSlug} code={s.code} />}
+                    {s.status === "aktif" && <ShareBlock affiliateId={s.affiliateId} storeName={s.storeName} storeSlug={s.storeSlug} primaryHost={s.primaryHost} code={s.code} />}
                   </div>
                 </CardContent>
               </Card>

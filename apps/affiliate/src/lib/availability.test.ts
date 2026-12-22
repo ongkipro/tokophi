@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLOSED_PAGE, HEALTH_PATH, affiliateOrigin, closedRewrite } from "./availability";
-import { safeNext, slugFromInput } from "./nav";
+import { buildAffiliateLink, hostFromInput, safeNext, slugFromInput, storefrontOrigin } from "./nav";
 
 // The dormant switch (ADR 0022): AFFILIATE_APP_URL unset ⇒ every path is the "belum dibuka" page,
 // except the healthcheck (Traefik needs a healthy server for the host) and that page itself.
@@ -39,5 +39,24 @@ describe("navigation helpers", () => {
     expect(slugFromInput("batiknusantara")).toBe("batiknusantara");
     expect(slugFromInput(" BatikNusantara.tokophi.id ")).toBe("batiknusantara");
     expect(slugFromInput("https://batiknusantara.tokophi.id/produk/x?ref=A")).toBe("batiknusantara");
+  });
+  it("hostFromInput extracts custom domains while ignoring bare slugs", () => {
+    expect(hostFromInput("batiknusantara")).toBe("");
+    expect(hostFromInput("https://TokoBatik.com/produk/1?x=1")).toBe("tokobatik.com");
+    expect(hostFromInput("shop.tokobatik.com:443/affiliate")).toBe("shop.tokobatik.com");
+  });
+  it("storefrontOrigin prefers active primary custom domain and falls back to system domain", () => {
+    expect(storefrontOrigin("batik")).toMatch(/^https:\/\/batik\./);
+    expect(storefrontOrigin("batik", "tokobatik.com")).toBe("https://tokobatik.com");
+  });
+  it("buildAffiliateLink rebases paths and URLs onto baseOrigin with ref=CODE and rejects javascript:", () => {
+    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "")).toBe("https://tokobatik.com/?ref=RINA10");
+    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "/produk/batik?warna=biru&ref=LAMA")).toBe(
+      "https://tokobatik.com/produk/batik?warna=biru&ref=RINA10",
+    );
+    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "https://batik.tokophi.id/promo/lebaran")).toBe(
+      "https://tokobatik.com/promo/lebaran?ref=RINA10",
+    );
+    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "javascript:alert(1)")).toBe("https://tokobatik.com/?ref=RINA10");
   });
 });

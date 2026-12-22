@@ -18,8 +18,17 @@ interface Props {
 const storeLink = "inline-flex min-h-11 max-w-full items-center rounded-sm font-medium underline underline-offset-4 wrap-anywhere hover:text-primary";
 
 function State({ row }: { row: Commission }) {
-  return <StatusCell tone={COMMISSION_STATE_META[row.state].tone}>{stateText(row)}</StatusCell>;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <StatusCell tone={COMMISSION_STATE_META[row.state].tone}>{stateText(row)}</StatusCell>
+      {row.state === "dibayar" && row.paidNote && (
+        <span className="text-xs text-muted-foreground wrap-anywhere">Catatan: {row.paidNote}</span>
+      )}
+    </div>
+  );
 }
+
+const sourceLabel = (source: string) => (source === "kode" ? "Kode" : "Link");
 
 function Rows({ rows, showStore, caption }: Omit<Props, "grouped">) {
   return (
@@ -40,7 +49,10 @@ function Rows({ rows, showStore, caption }: Omit<Props, "grouped">) {
           <TableBody>
             {rows.map((row) => (
               <TableRow key={`${row.affiliateId}-${row.orderNumber}`}>
-                <TableCell className="pl-4 whitespace-normal wrap-anywhere"><code>{row.orderNumber}</code></TableCell>
+                <TableCell className="pl-4 whitespace-normal wrap-anywhere">
+                  <code>{row.orderNumber}</code>
+                  <span className="block text-xs text-muted-foreground">{sourceLabel(row.source)}</span>
+                </TableCell>
                 <TableCell className="tabular-nums">{dateId(row.placedAt)}</TableCell>
                 {showStore && <TableCell className="whitespace-normal"><a className={storeLink} href={`/toko/${row.affiliateId}`}>{row.storeName}</a></TableCell>}
                 <TableCell className="text-right tabular-nums">{IDR(row.baseIdr)}</TableCell>
@@ -58,7 +70,7 @@ function Rows({ rows, showStore, caption }: Omit<Props, "grouped">) {
               <code className="font-semibold wrap-anywhere">{row.orderNumber}</code>
               <State row={row} />
             </div>
-            <span className="text-xs text-muted-foreground tabular-nums">{dateId(row.placedAt)} WIB</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{dateId(row.placedAt)} WIB · {sourceLabel(row.source)}</span>
             {showStore && <a className={storeLink} href={`/toko/${row.affiliateId}`}>{row.storeName}</a>}
             <dl className="grid grid-cols-2 gap-2 tabular-nums">
               <div className="min-w-0"><dt className="text-xs text-muted-foreground">Nilai barang</dt><dd className="wrap-anywhere">{IDR(row.baseIdr)}</dd></div>

@@ -12,25 +12,73 @@ import { COMMISSION_STATE_META } from "../components/status-meta";
 import ActionLink from "../components/ActionLink.astro";
 import { db } from "@tokophi/db";
 import { IDR, num } from "@tokophi/lib/format";
-import { COMMISSION_STATES, myCommissions, type CommissionState } from "../data/affiliate";
+import {
+  COMMISSION_STATES,
+  myAffiliateStores,
+  myCommissionStateSummary,
+  myCommissions,
+  type CommissionState,
+} from "../data/affiliate";
 import LedgerPager from "../components/LedgerPager.astro";
 import { signInUrl } from "../lib/nav";
 import { STATE_MEANING } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
-const raw = Astro.url.searchParams.get("state");
-const state = (COMMISSION_STATES as readonly string[]).includes(raw ?? "") ? (raw as CommissionState) : null;
-const ledger = await myCommissions(db, account.id, { state, page: Astro.url.searchParams.get("page") });
+const rawState = Astro.url.searchParams.get("state");
+const state = (COMMISSION_STATES as readonly string[]).includes(rawState ?? "") ? (rawState as CommissionState) : null;
+const rawStore = Astro.url.searchParams.get("toko") ?? Astro.url.searchParams.get("store");
+const stores = await myAffiliateStores(db, account.id);
+const selectedStore = rawStore && stores.some((s) => s.affiliateId === rawStore) ? rawStore : null;
+const [ledger, summary] = await Promise.all([
+  myCommissions(db, account.id, { store: selectedStore, state, page: Astro.url.searchParams.get("page") }),
+  myCommissionStateSummary(db, account.id, selectedStore),
+]);
+const allCount = COMMISSION_STATES.reduce((t, s) => t + summary[s].count, 0);
+const filterHref = (nextState: CommissionState | null) => {
+  const p = new URLSearchParams();
+  if (selectedStore) p.set("toko", selectedStore);
+  if (nextState) p.set("state", nextState);
+  const qs = p.toString();
+  return qs ? `/komisi?${qs}` : "/komisi";
+};
 ---
 <Layout title="Komisi" active="komisi">
   <div class="flex flex-col gap-5">
     <h1>Komisi</h1>
-    <nav class="flex flex-wrap gap-2" aria-label="Saring status komisi">
-      <ActionLink variant={state === null ? "default" : "soft"} href="/komisi" aria-current={state === null ? "page" : undefined}><Icon name="list" />Semua</ActionLink>
+    {stores.length > 0 && (
+      <form method="get" class="flex flex-wrap items-end gap-2">
+        {state && <input type="hidden" name="state" value={state} />}
+        <label class="flex min-w-48 flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Toko
+          <select
+            name="toko"
+            onchange="this.form.submit()"
+            class="min-h-11 rounded-md border border-input bg-card px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9 md:text-sm"
+          >
+            <option value="">Semua toko ({num(stores.length)})</option>
+            {stores.map((s) => (
+              <option value={s.affiliateId} selected={selectedStore === s.affiliateId}>
+                {s.storeName} ({s.code})
+              </option>
+            ))}
+          </select>
+        </label>
+        <noscript><button type="submit" class="min-h-11 rounded-md border border-input bg-card px-3 text-sm font-medium">Terapkan</button></noscript>
+      </form>
+    )}
+    <nav class="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" aria-label="Saring status komisi">
+      <ActionLink variant={state === null ? "default" : "soft"} href={filterHref(null)} class="shrink-0 whitespace-nowrap" aria-current={state === null ? "page" : undefined}>
+        <Icon name="list" />Semua ({num(allCount)})
+      </ActionLink>
       {COMMISSION_STATES.map((s) => {
         const Glyph = STATUS_TONES[COMMISSION_STATE_META[s].tone].glyph;
-        return <ActionLink variant={state === s ? "default" : "soft"} href={"/komisi?state=" + s} aria-current={state === s ? "page" : undefined}><Glyph aria-hidden="true" className="size-4 shrink-0" />{COMMISSION_STATE_META[s].label}</ActionLink>;
+        return (
+          <ActionLink variant={state === s ? "default" : "soft"} href={filterHref(s)} class="shrink-0 whitespace-nowrap" aria-current={state === s ? "page" : undefined}>
+            <Glyph aria-hidden="true" className="size-4 shrink-0" />
+            {COMMISSION_STATE_META[s].label} ({num(summary[s].count)})
+          </ActionLink>
+        );
       })}
     </nav>
     {state && <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusCell tone={COMMISSION_STATE_META[state].tone}>{COMMISSION_STATE_META[state].label}</StatusCell> <span>{STATE_MEANING[state]}</span></p>}
@@ -38,16 +86,29 @@ const ledger = await myCommissions(db, account.id, { state, page: Astro.url.sear
       <Card>
         <CardContent>
           <div class="flex flex-col items-start gap-3">
-            <h2>{state ? "Belum ada komisi dengan status ini" : "Belum ada komisi"}</h2>
-            <p class="text-sm text-muted-foreground">{state ? "Pilih Semua untuk melihat komisi berstatus lain." : "Komisi muncul saat ada pesanan lewat link atau kode affiliate Anda."}</p>
-            {state ? <ActionLink variant="secondary" href="/komisi"><Icon name="list" />Lihat semua komisi</ActionLink> : <ActionLink href="/"><Icon name="dashboard" />Ke Ringkasan</ActionLink>}
+            <h2>{state || selectedStore ? "Belum ada komisi dengan filter ini" : "Belum ada komisi"}</h2>
+            <p class="text-sm text-muted-foreground">{state || selectedStore ? "Pilih Semua untuk melihat komisi lainnya." : "Komisi muncul saat ada pesanan lewat link atau kode affiliate Anda."}</p>
+            {state || selectedStore ? <ActionLink variant="secondary" href="/komisi"><Icon name="list" />Lihat semua komisi</ActionLink> : <ActionLink href="/"><Icon name="dashboard" />Ke Ringkasan</ActionLink>}
           </div>
         </CardContent>
       </Card>
     ) : (
       <>
-        <p class="text-sm text-muted-foreground tabular-nums"><strong>{num(ledger.count)} pesanan</strong>{state !== "batal" && <> · Total tercatat <strong>{IDR(ledger.commissionIdr)}</strong>{state === null && " (termasuk komisi batal)"}</>}</p>
-        <CommissionLedger rows={ledger.rows} showStore grouped={state === null && ledger.pages === 1} caption={state ? "Komisi berstatus " + COMMISSION_STATE_META[state].label : "Riwayat komisi semua toko"} />
+        <p class="text-sm text-muted-foreground tabular-nums">
+          <strong>{num(ledger.count)} pesanan</strong>
+          {state === "batal" ? (
+            <> batal · Tidak ada komisi yang dibayarkan</>
+          ) : (
+            <>
+              {" "}· Total {state === null ? "komisi sah " : ""}
+              <strong>{IDR(ledger.commissionIdr)}</strong>
+              {state === null && ledger.canceledCount > 0 && (
+                <> · {num(ledger.canceledCount)} batal ({IDR(ledger.canceledIdr)}) tidak dihitung</>
+              )}
+            </>
+          )}
+        </p>
+        <CommissionLedger rows={ledger.rows} showStore={!selectedStore} grouped={state === null && ledger.pages === 1} caption={state ? "Komisi berstatus " + COMMISSION_STATE_META[state].label : "Riwayat komisi"} />
         <LedgerPager page={ledger.page} pages={ledger.pages} />
       </>
     )}

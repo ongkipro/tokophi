@@ -237,6 +237,7 @@ export type OrderAffiliateRecord = {
   state: CommissionState;
   eligibleAtLabel: string | null;
   paidAtLabel: string | null;
+  paidNote: string | null;
 };
 
 export type OrderDetail = {
@@ -559,6 +560,7 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
       status: ac.status,
       eligibleAt: ac.eligibleAt,
       paidAt: ac.paidAt,
+      paidNote: ac.paidNote,
       isReady: sql<boolean>`${ac.status} = 'pending' and ${ac.eligibleAt} is not null and ${ac.eligibleAt} <= now()`,
     })
     .from(ac)
@@ -576,6 +578,7 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
         state: commissionState({ status: aff.status, isReady: aff.isReady, hasEligibleAt: !!aff.eligibleAt }),
         eligibleAtLabel: aff.eligibleAt ? FMT.format(aff.eligibleAt) : null,
         paidAtLabel: aff.paidAt ? FMT.format(aff.paidAt) : null,
+        paidNote: aff.paidNote ?? null,
       }
     : null;
 

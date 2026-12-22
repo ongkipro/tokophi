@@ -14,7 +14,7 @@ import { requireCapability } from "@/lib/rbac";
 import { withCurrentTenant, withTenant } from "@/lib/tenant";
 import { getSession } from "@/lib/auth";
 import { commissionCsv, parseExportRange } from "@/lib/affiliate-commission-csv";
-import { commissionState } from "@/lib/commission-state";
+import { commissionState, type CommissionState } from "@/lib/commission-state";
 import { STORE_TZ } from "@/lib/data/day-bucket";
 
 // Seller panel → Affiliate writes (AFFILIATE-P2, ADR 0022). Every action: capability first, tenant
@@ -125,17 +125,22 @@ export async function createAffiliate(input: {
   bankName?: string;
   bankAccount?: string;
   bankHolder?: string;
+  note?: string;
 }): Promise<Result & { code?: string }> {
   const { storeId } = await requireCapability("affiliates:write");
-  const name = input.name?.trim();
+  const nameErr = nameError(input?.name);
+  if (nameErr) return { ok: false, error: nameErr };
   const phone = normalizePhone(input.phone);
-  if (!name) return { ok: false, error: "Nama wajib diisi." };
-  if (!phone) return { ok: false, error: "Nomor WhatsApp tidak valid." };
+  if (!phone) return { ok: false, error: "Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890." };
+  const emailErr = emailError(input.email);
+  if (emailErr) return { ok: false, error: emailErr };
   for (const [k, max] of Object.entries(LIMITS)) {
-    if (k !== "note" && tooLong(input[k as keyof typeof input] as string | undefined, max)) {
+    if (k !== "name" && tooLong(input[k as keyof typeof input] as string | undefined, max)) {
       return { ok: false, error: `Isian terlalu panjang (maks ${max} karakter).` };
     }
   }
+  const name = normalizeName(input.name);
+  const email = normalizeEmail(input.email);
   const wanted = input.code?.trim() ? normalizeAffiliateCode(input.code) : null;
   if (input.code?.trim() && !wanted) return { ok: false, error: "Kode hanya huruf/angka, 3–20 karakter." };
   // A merchant-chosen code is tried once (a clash is their decision to make); a generated one retries.
@@ -148,13 +153,13 @@ export async function createAffiliate(input: {
           code,
           name,
           phone,
-          email: input.email?.trim() || null,
+          email,
           bankName: input.bankName?.trim() || null,
           bankAccount: input.bankAccount?.trim() || null,
           bankHolder: input.bankHolder?.trim() || null,
           status: "aktif",
           approvedAt: new Date(),
-          note: "Ditambahkan oleh Seller",
+          note: input.note?.trim() || "Ditambahkan oleh Seller",
         }),
       );
       revalidatePath(PATH);
@@ -259,6 +264,75 @@ export async function markCommissionPaid(id: string, note?: string): Promise<Res
   return { ok: true };
 }
 
+/** Thrown inside the batch transaction so a mismatch rolls the whole UPDATE back. */
+class PayoutChanged extends Error {}
+
+/**
+ * Batch payout: mark every payable commission of one affiliate as `dibayar`, all or nothing, with a shared
+ * note and one summary email.
+ *
+ * 🔴 `expected` is what the seller SAW and transferred. "Payable" moves with the clock (the hold window
+ * ends) and with other tabs, so between opening the dialog and pressing the button the set can grow or
+ * shrink. Without this check a commission nobody transferred would be recorded as paid, and "dibayar"
+ * cannot be undone from the screen. A different count or total therefore changes nothing.
+ */
+export async function markAffiliateCommissionsPaid(
+  affiliateId: string,
+  expected: { count: number; totalIdr: number },
+  note?: string,
+): Promise<{ ok: true; count: number; totalIdr: number } | { ok: false; error: string }> {
+  const { storeId } = await requireCapability("affiliates:write");
+  if (!isUuid(affiliateId)) return { ok: false, error: "Affiliate tidak ditemukan." };
+  if (tooLong(note, LIMITS.note)) return { ok: false, error: `Catatan terlalu panjang (maks ${LIMITS.note} karakter).` };
+  if (!Number.isSafeInteger(expected?.count) || !Number.isSafeInteger(expected?.totalIdr)) {
+    return { ok: false, error: "Data pembayaran tidak lengkap. Muat ulang halaman lalu coba lagi." };
+  }
+  const cleanNote = note?.trim() || null;
+  const c = schema.affiliateCommissions;
+  const a = schema.affiliates;
+  const outcome = await withTenant(storeId, async (db) => {
+    const [aff] = await db
+      .select({ id: a.id })
+      .from(a)
+      .where(and(eq(a.id, affiliateId), eq(a.storeId, storeId)))
+      .limit(1);
+    if (!aff) return { ok: false as const, error: "Affiliate tidak ditemukan." };
+    const rows = await db
+      .update(c)
+      .set({ status: "dibayar", paidAt: sql`now()`, paidNote: cleanNote })
+      .where(
+        and(
+          eq(c.storeId, storeId),
+          eq(c.affiliateId, affiliateId),
+          eq(c.status, "pending"),
+          sql`${c.eligibleAt} is not null and ${c.eligibleAt} <= now()`,
+        ),
+      )
+      .returning({ id: c.id, commissionIdr: c.commissionIdr });
+    if (!rows.length) return { ok: false as const, error: "Tidak ada komisi yang siap dibayar untuk affiliate ini." };
+    const totalIdr = rows.reduce((sum, r) => sum + Number(r.commissionIdr), 0);
+    if (rows.length !== expected.count || totalIdr !== expected.totalIdr) throw new PayoutChanged();
+    return { ok: true as const, count: rows.length, totalIdr };
+  }).catch((e: unknown) => {
+    if (!(e instanceof PayoutChanged)) throw e;
+    return { ok: false as const, error: "Jumlah komisi yang siap dibayar baru saja berubah, jadi belum ada yang ditandai. Muat ulang halaman dan cek totalnya." };
+  });
+  if (!outcome || !("ok" in outcome)) return { ok: false, error: "Affiliate tidak ditemukan." };
+  if (!outcome.ok) return outcome;
+  after(() =>
+    notifyAffiliate({
+      kind: "paidBatch",
+      affiliateId,
+      storeId,
+      count: outcome.count,
+      totalIdr: outcome.totalIdr,
+      note: cleanNote,
+    }),
+  );
+  revalidatePath(PATH);
+  return outcome;
+}
+
 /** F-A9: per-product rate. `ratePct = null` removes the override (back to the store default). */
 export async function setProductAffiliateRate(productId: string, ratePct: string | number | null): Promise<Result> {
   const { storeId } = await requireCapability("affiliates:write");
@@ -288,13 +362,20 @@ export async function setProductAffiliateRate(productId: string, ratePct: string
  * A READ, so a suspended store may still take its own records out (`allowSuspended`).
  * Every join repeats `store_id`; RLS (withTenant) is the net, the WHERE is the rule.
  */
+const VALID_EXPORT_STATES = new Set<CommissionState>(["belum_selesai", "ditahan", "siap", "dibayar", "batal"]);
+
 export async function exportAffiliateCommissionsCsv(input: {
   from: string;
   to: string;
+  state?: CommissionState | "semua";
+  includeBank?: boolean;
 }): Promise<{ ok: true; csv: string; filename: string; rows: number } | { ok: false; error: string }> {
   const { storeId } = await requireCapability("affiliates:write", { allowSuspended: true });
   const range = parseExportRange(input?.from, input?.to);
   if (!range.ok) return range;
+  const wantState = input?.state && input.state !== "semua" ? (VALID_EXPORT_STATES.has(input.state) ? input.state : null) : "semua";
+  if (wantState === null) return { ok: false, error: "Filter status komisi tidak valid." };
+  const includeBank = !!input?.includeBank;
   const c = schema.affiliateCommissions;
   const o = schema.orders;
   const a = schema.affiliates;
@@ -303,10 +384,23 @@ export async function exportAffiliateCommissionsCsv(input: {
   const start = sql`timezone(${STORE_TZ}, ${range.from}::date::timestamp)`;
   const end = sql`timezone(${STORE_TZ}, (${range.to}::date + 1)::timestamp)`;
   const ready = sql<boolean>`${c.status} = 'pending' and ${c.eligibleAt} is not null and ${c.eligibleAt} <= now()`;
+  const stateFilter =
+    wantState === "semua"
+      ? undefined
+      : wantState === "dibayar"
+        ? eq(c.status, "dibayar")
+        : wantState === "batal"
+          ? eq(c.status, "batal")
+          : wantState === "siap"
+            ? ready
+            : wantState === "ditahan"
+              ? sql`${c.status} = 'pending' and ${c.eligibleAt} is not null and ${c.eligibleAt} > now()`
+              : sql`${c.status} = 'pending' and ${c.eligibleAt} is null`;
   const rows = await withTenant(storeId, (db) =>
     db
       .select({
         orderNumber: o.number,
+        orderStatus: o.status,
         placedAt: o.placedAt,
         affiliateName: a.name,
         affiliateCode: a.code,
@@ -319,11 +413,14 @@ export async function exportAffiliateCommissionsCsv(input: {
         eligibleAt: c.eligibleAt,
         paidAt: c.paidAt,
         paidNote: c.paidNote,
+        bankName: a.bankName,
+        bankAccount: a.bankAccount,
+        bankHolder: a.bankHolder,
       })
       .from(c)
       .innerJoin(o, and(eq(o.id, c.orderId), eq(o.storeId, storeId)))
       .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, storeId)))
-      .where(and(eq(c.storeId, storeId), sql`${o.placedAt} >= ${start}`, sql`${o.placedAt} < ${end}`))
+      .where(and(eq(c.storeId, storeId), sql`${o.placedAt} >= ${start}`, sql`${o.placedAt} < ${end}`, stateFilter))
       .orderBy(o.placedAt, o.number),
   );
   const csv = commissionCsv(
@@ -331,8 +428,10 @@ export async function exportAffiliateCommissionsCsv(input: {
       ...r,
       state: commissionState({ status: r.status, isReady: r.isReady, hasEligibleAt: !!r.eligibleAt }),
     })),
+    { includeBank },
   );
-  return { ok: true, csv, filename: `komisi-affiliate_${range.from}_${range.to}.csv`, rows: rows.length };
+  const suffix = wantState === "semua" ? "" : `_${wantState}`;
+  return { ok: true, csv, filename: `komisi-affiliate_${range.from}_${range.to}${suffix}.csv`, rows: rows.length };
 }
 
 /**

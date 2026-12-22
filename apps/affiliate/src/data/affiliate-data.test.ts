@@ -195,8 +195,11 @@ suite("myCommissions — one ledger across MY programmes, nobody else's", () => 
       expect(all.rows.map((r) => r.orderNumber).sort()).toEqual(Object.values(w.mine).sort());
       expect(all.rows.some((r) => r.orderNumber === w.theirs)).toBe(false);
       expect(all.count).toBe(5);
-      expect(all.commissionIdr).toBe(10_000 + 5_000 + 3_000 + 7_000 + 2_000);
+      // Task 3: "Semua" total excludes `batal` (2_000), matching MoneySummary (ready + held + paid).
+      expect(all.commissionIdr).toBe(10_000 + 5_000 + 3_000 + 7_000);
       expect(all.baseIdr).toBe(all.commissionIdr * 10);
+      expect(all.canceledCount).toBe(1);
+      expect(all.canceledIdr).toBe(2_000);
       expect(new Set(all.rows.map((r) => r.affiliateId))).toEqual(new Set([w.a1, w.a2]));
       const b = await aff.myCommissions(tx, w.B);
       expect(b.rows.map((r) => r.orderNumber)).toEqual([w.theirs]);
@@ -208,7 +211,7 @@ suite("myCommissions — one ledger across MY programmes, nobody else's", () => 
     await inTxn(async (tx) => {
       const w = await world(tx);
       const foreign = await aff.myCommissions(tx, w.A, { store: w.b1 });
-      expect(foreign).toEqual({ rows: [], count: 0, baseIdr: 0, commissionIdr: 0, page: 1, pages: 1 });
+      expect(foreign).toEqual({ rows: [], count: 0, baseIdr: 0, commissionIdr: 0, canceledCount: 0, canceledIdr: 0, page: 1, pages: 1 });
       expect(await aff.myCommissions(tx, w.A, { store: "00000000-0000-4000-8000-000000000000" })).toEqual(foreign);
       expect(await aff.myCommissions(tx, w.A, { store: "not-a-uuid" })).toEqual(foreign);
       const one = await aff.myCommissions(tx, w.A, { store: w.a2 });
@@ -269,9 +272,9 @@ suite("myAffiliateDetail — masked payout account, no buyer data, 404 for stran
       expect(JSON.stringify(d)).not.toContain("1234567801");
       expect(d.storeWhatsapp).toBe("6281299990000");
       expect(d.ledger.count).toBe(3);
-      // A commission row carries the order NUMBER and money only.
+      // A commission row carries the order NUMBER, money and paidNote/source only (never buyer PII).
       expect(Object.keys(d.ledger.rows[0]!).sort()).toEqual(
-        ["affiliateId", "baseIdr", "commissionIdr", "eligibleAt", "orderNumber", "paidAt", "placedAt", "rateNote", "state", "storeName"].sort(),
+        ["affiliateId", "baseIdr", "commissionIdr", "eligibleAt", "orderNumber", "paidAt", "paidNote", "placedAt", "rateNote", "source", "state", "storeName"].sort(),
       );
       expect(await aff.myAffiliateDetail(tx, w.B, w.a1)).toBeNull();
       expect(await aff.myAffiliateDetail(tx, w.A, w.b1)).toBeNull();
@@ -362,6 +365,80 @@ suite("invitations — the ONLY way an existing row is bound, never by email/pho
       expect(await aff.acceptInvite(tx, A, "junk")).toEqual({ ok: false, reason: "invalid" });
       await affiliate(tx, s.id, A, "ALREADY");
       expect(await aff.acceptInvite(tx, A, (await invited(tx, s.id)).token)).toEqual({ ok: false, reason: "member" });
+    });
+  });
+});
+
+suite("affiliate polish additions — state summary, custom domains, overrides, profile & signout-all", () => {
+  it("myCommissionStateSummary aggregates counts & totals per state in one query, scoped to account/store", async () => {
+    await inTxn(async (tx) => {
+      const w = await world(tx);
+      const all = await aff.myCommissionStateSummary(tx, w.A);
+      expect(all.siap).toEqual({ count: 1, totalIdr: 10_000 });
+      expect(all.ditahan).toEqual({ count: 1, totalIdr: 5_000 });
+      expect(all.belum_selesai).toEqual({ count: 1, totalIdr: 3_000 });
+      expect(all.dibayar).toEqual({ count: 1, totalIdr: 7_000 });
+      expect(all.batal).toEqual({ count: 1, totalIdr: 2_000 });
+      const onlyA2 = await aff.myCommissionStateSummary(tx, w.A, w.a2);
+      expect(onlyA2.belum_selesai).toEqual({ count: 1, totalIdr: 3_000 });
+      expect(onlyA2.dibayar).toEqual({ count: 1, totalIdr: 7_000 });
+      expect(onlyA2.siap).toEqual({ count: 0, totalIdr: 0 });
+    });
+  });
+
+  it("joinableStore resolves active custom domains, ignores pending domains, and returns rateBps + holdDays + primaryHost", async () => {
+    await inTxn(async (tx) => {
+      const s = await store(tx);
+      const domain = `shop-${uniq()}.example.com`;
+      const pendingDomain = `pending-${uniq()}.example.com`;
+      await tx.execute(
+        sql`insert into store_domains (store_id, host, status, is_primary, verification_token)
+            values (${s.id}, ${domain}, 'active', true, 'tok1'), (${s.id}, ${pendingDomain}, 'pending', false, 'tok2')`,
+      );
+      const bySlug = await aff.joinableStore(tx, s.slug);
+      expect(bySlug).toMatchObject({ id: s.id, slug: s.slug, rateBps: 1000, holdDays: 5, primaryHost: domain });
+      const byCustom = await aff.joinableStore(tx, `https://${domain}/produk/batik`);
+      expect(byCustom?.id).toBe(s.id);
+      expect(await aff.joinableStore(tx, `https://${pendingDomain}`)).toBeNull();
+    });
+  });
+
+  it("myAffiliateDetail lists per-product commission overrides (incl. 0%) and excludes draft and archived products", async () => {
+    await inTxn(async (tx) => {
+      const A = await account(tx, "ovr");
+      const s = await store(tx);
+      const aid = await affiliate(tx, s.id, A, "OVR10");
+      await tx.execute(
+        sql`insert into products (store_id, title, handle, number, status, affiliate_rate_bps) values
+            (${s.id}, 'Produk Nol', 'produk-nol', 1, 'active', 0),
+            (${s.id}, 'Produk Tinggi', 'produk-tinggi', 2, 'active', 2000),
+            (${s.id}, 'Produk Arsip', 'produk-arsip', 3, 'archived', 1500),
+            (${s.id}, 'Produk Rahasia', 'produk-rahasia', 5, 'draft', 1500),
+            (${s.id}, 'Produk Standar', 'produk-standar', 4, 'active', null)`,
+      );
+      const d = (await aff.myAffiliateDetail(tx, A, aid, { state: null }))!;
+      expect(d.overrides).toEqual([
+        { title: "Produk Nol", handle: "produk-nol", rateBps: 0 },
+        { title: "Produk Tinggi", handle: "produk-tinggi", rateBps: 2000 },
+      ]);
+    });
+  });
+
+  it("updateProfile validates name/phone and revokeAllSessions revokes every live session", async () => {
+    await inTxn(async (tx) => {
+      const A = await account(tx, "prof");
+      expect(await auth.updateProfile(tx, A, "Bad 2", "081234567890")).toMatchObject({ ok: false, errors: { name: expect.any(String) } });
+      expect(await auth.updateProfile(tx, A, "Sari Baru", "123")).toMatchObject({ ok: false, errors: { phone: expect.any(String) } });
+      expect(await auth.updateProfile(tx, A, "  Sari   Baru ", "0812-8888-7777")).toEqual({
+        ok: true,
+        name: "Sari Baru",
+        phone: "6281288887777",
+      });
+      const t1 = await auth.createSession(tx, A, "hp");
+      const t2 = await auth.createSession(tx, A, "pc");
+      expect(await auth.revokeAllSessions(tx, A)).toBe(2);
+      expect(await auth.loadSession(tx, t1)).toBeNull();
+      expect(await auth.loadSession(tx, t2)).toBeNull();
     });
   });
 });

@@ -9,12 +9,13 @@ interface Props {
   affiliateId: string;
   storeName: string;
   storeSlug: string;
+  primaryHost?: string | null;
   code: string;
   /** The programme page shows the attribution rule under the buttons; the Ringkasan card does not. */
   showRule?: boolean;
 }
-const { affiliateId, storeName, storeSlug, code, showRule = false } = Astro.props;
-const link = `${storefrontOrigin(storeSlug)}/?ref=${encodeURIComponent(code)}`;
+const { affiliateId, storeName, storeSlug, primaryHost = null, code, showRule = false } = Astro.props;
+const link = `${storefrontOrigin(storeSlug, primaryHost)}/?ref=${encodeURIComponent(code)}`;
 const codeId = `code-${affiliateId}`;
 const linkId = `link-${affiliateId}`;
 ---

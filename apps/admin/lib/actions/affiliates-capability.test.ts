@@ -38,6 +38,7 @@ describe("affiliates:write gates the commission export and the affiliate edit", 
     h.role = role;
     await expect(act.exportAffiliateCommissionsCsv(range)).rejects.toThrow(/affiliates:write/);
     await expect(act.updateAffiliate(id, details)).rejects.toThrow(/affiliates:write/);
+    await expect(act.markAffiliateCommissionsPaid(id, { count: 1, totalIdr: 1 })).rejects.toThrow(/affiliates:write/);
     expect(h.tenantCalls).toBe(0);
   });
 
@@ -46,6 +47,7 @@ describe("affiliates:write gates the commission export and the affiliate edit", 
     const r = await act.exportAffiliateCommissionsCsv(range);
     expect(r.ok && r.rows).toBe(0);
     expect(await act.updateAffiliate(id, details)).toEqual({ ok: false, error: "Affiliate tidak ditemukan." });
-    expect(h.tenantCalls).toBe(2);
+    expect(await act.markAffiliateCommissionsPaid(id, { count: 1, totalIdr: 1 })).toEqual({ ok: false, error: "Affiliate tidak ditemukan." });
+    expect(h.tenantCalls).toBe(3);
   });
 });

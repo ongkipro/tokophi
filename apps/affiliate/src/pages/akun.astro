@@ -1,14 +1,16 @@
 ---
-// Akun: who is signed in, change password (revokes every other session), sign out.
+// Akun: profile update (name/WhatsApp), change password (revokes every other session), sign out (one or all devices).
 import Layout from "../layouts/Layout.astro";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
+import { Input } from "@tokophi/ui/input";
+import { Label } from "@tokophi/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import Icon from "../components/Icon.astro";
 import PasswordField from "../components/PasswordField.astro";
 import ForgotPassword from "../components/ForgotPassword.astro";
 import { db } from "@tokophi/db";
-import { changePassword, PASSWORD_MIN } from "../data/auth";
+import { changePassword, PASSWORD_MIN, updateProfile } from "../data/auth";
 import { signInUrl } from "../lib/nav";
 import { rateLimit } from "@tokophi/lib/cache";
 
@@ -17,14 +19,28 @@ const sessionId = Astro.locals.sessionId;
 if (!account || !sessionId) return Astro.redirect(signInUrl(Astro.url));
 let error: { field: "current" | "next"; text: string } | null = null;
 let done: number | null = null;
+let profileErrors: Partial<Record<"name" | "phone", string>> = {};
+let profileValues = { name: account.name, phone: account.phone };
+const profileSaved = Astro.url.searchParams.get("profil") === "1";
+
 if (Astro.request.method === "POST") {
   const f = await Astro.request.formData();
-  // A stolen session must not be a free oracle for the current password: 10 tries per account per 15 min.
-  const r = !rateLimit(`pwchange:affiliate:${account.id}`, 10, 900_000).ok
-    ? ({ ok: false, field: "current", error: "Terlalu banyak percobaan. Coba lagi dalam 15 menit." } as const)
-    : await changePassword(db, account.id, sessionId, String(f.get("current") ?? ""), String(f.get("next") ?? ""));
-  if (r.ok) done = r.signedOutOthers;
-  else error = { field: r.field, text: r.error };
+  const intent = String(f.get("intent") ?? "password");
+  if (intent === "profile") {
+    const rawName = String(f.get("name") ?? "");
+    const rawPhone = String(f.get("phone") ?? "");
+    profileValues = { name: rawName, phone: rawPhone };
+    const r = await updateProfile(db, account.id, rawName, rawPhone);
+    if (r.ok) return Astro.redirect("/akun?profil=1", 303);
+    profileErrors = r.errors;
+  } else {
+    // A stolen session must not be a free oracle for the current password: 10 tries per account per 15 min.
+    const r = !rateLimit(`pwchange:affiliate:${account.id}`, 10, 900_000).ok
+      ? ({ ok: false, field: "current", error: "Terlalu banyak percobaan. Coba lagi dalam 15 menit." } as const)
+      : await changePassword(db, account.id, sessionId, String(f.get("current") ?? ""), String(f.get("next") ?? ""));
+    if (r.ok) done = r.signedOutOthers;
+    else error = { field: r.field, text: r.error };
+  }
 }
 ---
 <Layout title="Akun" active="akun">
@@ -32,13 +48,52 @@ if (Astro.request.method === "POST") {
     <h1>Akun</h1>
     <Card role="region" aria-labelledby="profile-h">
       <CardContent>
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-4">
           <h2 id="profile-h">Profil</h2>
-          <p class="font-medium wrap-anywhere">{account.name}</p>
-          <dl class="grid gap-2 text-sm sm:grid-cols-2">
-            <div class="min-w-0 rounded-lg bg-muted/50 p-3"><dt class="text-muted-foreground">Email</dt><dd class="wrap-anywhere">{account.email}</dd></div>
-            <div class="min-w-0 rounded-lg bg-muted/50 p-3"><dt class="text-muted-foreground">WhatsApp</dt><dd class="tabular-nums">{account.phone}</dd></div>
-          </dl>
+          {profileSaved && (
+            <Alert variant="success" role="status">
+              <AlertTitle>Profil disimpan.</AlertTitle>
+            </Alert>
+          )}
+          <div class="rounded-lg bg-muted/50 p-3 text-sm">
+            <span class="text-xs text-muted-foreground">Email masuk</span>
+            <p class="font-medium wrap-anywhere">{account.email}</p>
+          </div>
+          <form method="post" novalidate class="flex flex-col gap-4">
+            <input type="hidden" name="intent" value="profile" />
+            <div class="flex min-w-0 flex-col gap-2">
+              <Label htmlFor="prof-name">Nama lengkap</Label>
+              <Input
+                id="prof-name"
+                name="name"
+                defaultValue={profileValues.name}
+                maxLength={80}
+                autoComplete="name"
+                className="h-11 text-base md:h-9 md:text-sm"
+                aria-invalid={!!profileErrors.name}
+                aria-describedby={profileErrors.name ? "prof-name-err" : undefined}
+              />
+              {profileErrors.name && <p id="prof-name-err" class="text-sm text-destructive">{profileErrors.name}</p>}
+            </div>
+            <div class="flex min-w-0 flex-col gap-2">
+              <Label htmlFor="prof-phone">Nomor WhatsApp</Label>
+              <Input
+                id="prof-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                defaultValue={profileValues.phone}
+                maxLength={30}
+                autoComplete="tel"
+                className="h-11 text-base tabular-nums md:h-9 md:text-sm"
+                aria-invalid={!!profileErrors.phone}
+                aria-describedby={profileErrors.phone ? "prof-phone-err" : "prof-phone-help"}
+              />
+              {profileErrors.phone && <p id="prof-phone-err" class="text-sm text-destructive">{profileErrors.phone}</p>}
+              <p id="prof-phone-help" class="text-xs text-muted-foreground">Dipakai saat Anda mendaftar ke program toko baru.</p>
+            </div>
+            <Button type="submit" variant="secondary" className="min-h-11 self-start"><Icon name="save" />Simpan profil</Button>
+          </form>
         </div>
       </CardContent>
     </Card>
@@ -48,6 +103,7 @@ if (Astro.request.method === "POST") {
           <h2 id="pw-h">Ganti kata sandi</h2>
           {done !== null && <Alert variant="success" role="status"><AlertTitle>Kata sandi diganti.</AlertTitle>{done > 0 && <AlertDescription>{done} perangkat lain dikeluarkan.</AlertDescription>}</Alert>}
           <form method="post" novalidate class="flex flex-col gap-4">
+            <input type="hidden" name="intent" value="password" />
             <input type="text" name="username" value={account.email} autocomplete="username" hidden readonly />
             <div class="flex min-w-0 flex-col gap-2">
               <PasswordField id="current" name="current" label="Kata sandi saat ini" autocomplete="current-password" error={error?.field === "current" ? error.text : null} autofocus={error?.field === "current"} />
@@ -63,8 +119,14 @@ if (Astro.request.method === "POST") {
         </div>
       </CardContent>
     </Card>
-    <form method="post" action="/keluar">
-      <Button type="submit" variant="ghost" className="min-h-11 bg-card"><Icon name="log-out" />Keluar dari akun</Button>
-    </form>
+    <div class="flex flex-wrap gap-2">
+      <form method="post" action="/keluar">
+        <Button type="submit" variant="ghost" className="min-h-11 bg-card"><Icon name="log-out" />Keluar dari akun</Button>
+      </form>
+      <form method="post" action="/keluar">
+        <input type="hidden" name="all" value="1" />
+        <Button type="submit" variant="outline" className="min-h-11">Keluar dari semua perangkat</Button>
+      </form>
+    </div>
   </div>
 </Layout>
