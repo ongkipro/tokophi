@@ -8011,3 +8011,6 @@ Verification:
 - **Docs**: SECURITY, DEPLOY runbook, AGENTS block, OpenAPI unchanged; Panduan `tampilan/asisten-ai.mdx` is a draft.
 - **Independent review** (diff only): first pass CHANGES REQUIRED, two findings fixed: `/oauth/token` now refuses codes and refresh tokens of a closed store (`liveGrant`), and a closed store with live connections keeps a disconnect-only view. Delta pass: APPROVE.
 - **Proof**: 213 MCP tests; each store check proven red with the guard removed; browser at 1366: open, closed with a connection, closed without, and the consent page. Connector steps come from the vendors' current pages; not tried end to end.
+
+## 2026-12-22 19:24 UTC — Main Session — #664 deployed
+- PR #664 → production `76d56bc3` (19:23 UTC): all seven web containers healthy, probe exit 0, front doors 200. `/mcp`, `/.well-known/oauth-authorization-server` and the draft Panduan page answer 404, as intended. Disk 57 % → 64 %. Local DB synced.

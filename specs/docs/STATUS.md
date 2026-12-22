@@ -1,5 +1,7 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
+> **2026-12-22 19:24 UTC — Production = `76d56bc3`** (#663 COURIER-CARE-1223, #664 MCP store list). Suite 397 files / 3,560 tests; 151 migrations; probe exit 0. 🟡 Disk 64 %: the next deploy needs a build-cache cleanup first (limit 65 %). 🔴 Seller MCP is off: `/mcp` and the OAuth metadata answer 404. 🟡 Courier tickets and proof photos are still untested on real data: no production order has shipped through Mengantar.
+
 > **2026-12-22 16:45 UTC — Production = `15a8184a`** (#661, COURIER-CARE-1222). Suite 397 files / 3,554 tests; 151 migrations; probe exit 0; disk 50 %. 🟢 Delivery photos and courier tickets are read live from the store's Mengantar account; nothing is stored. 🟡 Tested with mocked HTTP and a stubbed provider in a browser, never against the real Ticket API. 🟢 The order page total now includes the COD fee the buyer pays (169 of 352 orders in the production copy showed a false "tidak cocok").
 
 > **2026-12-22 15:25 UTC — Production = `1f721c76`** (#653–#659). Suite 396 files / 3,522 tests; 151 migrations; probe exit 0; disk 43 %. 🟡 The demo store's orders, affiliates and commissions are SEEDED (`demo:refresh`, 60 days, current money model), except 5 real checkouts. 🟡 The Mengantar changes of #659 were tested against mocked HTTP only.
@@ -12,12 +14,7 @@
 >
 > **2026-12-21 — Production = `f6c8d171`** (PR #638). Probe exit 0 after each of today's three deploys (#635, #636, #638). Before #638 the disk had reached 68 % from build cache (probe FAIL threshold 65 %); `sudo docker builder prune -f --max-used-space 8GB` + `apt-get clean` with the deploy queue empty freed 32.1 GB → 35 % (volumes untouched), 40 % after the #638 build. **SELLER-MCP:** plan + ADR 0024 Accepted (PR #637, docs); MCP-1 seam on `feat/seller-mcp-seam`.
 >
-> **NEXT VERIFIED ACTION (SELLER-MCP, 2026-12-22):**
-> **Blocked on the VPS disk.** After the MCP-5a deploy (#646, finished 2026-12-21 14:49 UTC) the probe FAILs on disk: 67% used, 29 GB free (limit 65%). Everything else passed, and the MCP endpoints are still dormant (`POST /mcp` 404, `/oauth/authorize` 307). What fills the disk has not been measured: the "0 B reclaimed" line seen earlier came from the scheduled cleanup log, not from the owner's prune. SSH from the owner workstation now times out (its dynamic IP changed; the firewall allowlist needs the new address).
-> 1. Restore SSH. Have root run `/usr/local/bin/tokophi-docker-cleanup.sh`. Confirm `df -h /` is under 65%. Do not deploy before that.
-> 2. `gh pr merge 647 --merge` (MCP-5b, CI green), wait for the Coolify deploy, then probe (exit 0) and confirm `POST /mcp` is 404.
-> 3. Rebase `feat/seller-mcp-read-tools-c` onto main and open the MCP-5c PR (review round 1 fixed in `6418f60e`).
-> 4. Then MCP-6 (Pengaturan → Asisten AI).
+> **NEXT VERIFIED ACTION (SELLER-MCP):** owner-gated pilot on the demo store; steps in `DEPLOY.md` → "Seller MCP". MCP-1…MCP-7 are deployed and dormant.
 >
 > **2026-12-21 12:03 UTC — SELLER-MCP MCP-4 DEPLOYED, DORMANT.**
 > - **PR #645** (`3f5400e3`, Coolify `w4h6mvstiizsnta1tnhi82bj`): the `/mcp` endpoint, `resolveMcpPrincipal`, `mcpGate`.
