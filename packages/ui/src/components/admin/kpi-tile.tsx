@@ -118,7 +118,8 @@ export function KpiTile({
           <div className="truncate text-2xl leading-tight font-bold tracking-[-0.02em] tabular-nums" title={value}>{value}</div>
           {caption ? <div className="mt-1 text-xs text-muted-foreground/75">{caption}</div> : null}
         </div>
-        {aside}
+        {/* Two-up on a phone leaves no room beside the figure; the graphic would push it into an ellipsis. */}
+        {aside ? <div className="shrink-0 max-sm:hidden">{aside}</div> : null}
       </div>
       {children}
     </Card>

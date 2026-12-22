@@ -15,7 +15,7 @@
 - **Target Files:** `apps/storefront/src/components/OrderFunnel.astro`, `apps/storefront/src/pages/thanks.astro`, storefront unit/browser checks.
 - **Change:** Include `codFeeAllIn` (`3,33%` incl. PPN, min `Rp2.775`) in `OrderFunnel.astro` `orderTotal()` and `codBlockReason()`, render the `Biaya COD (3,33% termasuk PPN)` row on both funnel checkout and `/thanks`, and reconcile against `/api/public/order`.
 - **Done when:** Funnel COD preview and `/thanks` line items sum to `/api/public/order` `payable` for both minimum-fee and percentage-fee orders, verified in unit tests and real Chromium (`0` console errors).
-- **Status:** `[ ]` **OPEN — P0 money display fix** (missed when `#540`/`#542` updated `checkout.astro` and `checkout/sukses.astro`).
+- **Status:** `[x]` **DONE 2026-12-22 on `feat/polish-integration-1222`, not deployed.** `order-funnel-total.test.ts` + Chromium with the courier and order API stubbed (missed when `#540`/`#542` updated `checkout.astro` and `checkout/sukses.astro`).
 
 ### Task 9.2: Seller & Super Admin UI/UX Polish & Timezone Pinning (`P1-1`, `P1-2`)
 - **Requirement:** `NF-3`
@@ -24,7 +24,7 @@
 - **Target Files:** `apps/admin/app/(admin)/not-found.tsx` (new), `apps/admin/app/(admin)/diskon/[id]/discount-editor.tsx`, `apps/admin/app/(admin)/produk/kategori/[id]/collection-editor.tsx`, `apps/admin/app/(admin)/pelanggan/pelanggan-client.tsx`, `apps/admin/app/(admin)/pesanan/[id]/order-detail.tsx`, `apps/admin/app/(admin)/produk/inventori/inventori-client.tsx`, `apps/admin/app/(admin)/pemasaran/pemasaran-client.tsx`, `apps/admin/app/(admin)/tema/tema-client.tsx`, `apps/super-admin/app/(platform)/toko/toko-client.tsx`, `apps/super-admin/app/(platform)/pengaturan/pengaturan-client.tsx`, `apps/super-admin/app/(platform)/kode-daftar/kode-daftar-client.tsx`, `test/client-date-timezone.test.ts`.
 - **Change:** Fix Seller error masking (`refusalOr`), remove dead `"Template tema"` card and dead customer checkboxes, wire AWB clipboard copy and phone search, gate `!canWrite` inputs and `Advertiser` copy, add Indonesian Seller `not-found.tsx`, wrap `"Cabut VIP"` in `ConfirmDelete`, refresh Super Admin `channels` state after Sync (`O-21`), and pin `timeZone: "Asia/Jakarta"` on `Intl.DateTimeFormat`.
 - **Done when:** All listed UI defects are closed, `test/client-date-timezone.test.ts` catches unpinned `Intl.DateTimeFormat`, `npm run lint` + `npm run test:db` + Chromium checks pass cleanly.
-- **Status:** `[ ]` **OPEN — P1 multi-surface polish**.
+- **Status:** `[~]` **PARTIAL — Seller `not-found.tsx` done 2026-12-22 (G-16); the other items were not re-checked in that pass**.
 
 ### Task 9.3: Buyer Account Transfer Details, Storefront Checkout Gates & Affiliate UX (`P1-3`)
 - **Requirement:** `F-K11`
@@ -57,7 +57,7 @@
 - **Target Files:** `apps/admin/app/login/`, `apps/admin/lib/actions/`, `packages/db/drizzle/` (Seller reset tokens), `apps/super-admin/app/(platform)/` (buyer accounts), one cross-surface DB test.
 - **Change:** The items with no task yet: Seller self-service password reset (`G-04`), buyer-account support tooling in Super Admin (`G-06`), and one test that follows an order across all surfaces (`G-09`). `G-01` stays in Task 9.1; `G-07` and `G-19` stay in Task 9.3.
 - **Done when:** `G-04`, `G-06` and `G-09` each meet the "Done when" in the analysis, with tests and browser proof.
-- **Status:** `[ ]` **OPEN — analysis done 2026-12-22, no code yet**.
+- **Status:** `[~]` **IN PROGRESS — `G-04` started 2026-12-22; `G-06` and `G-09` open**.
 
 ### Task 9.6: CI Action SHA Pinning & Watchdog Default UUID Parameterization
 - **Requirement:** `NF-14`

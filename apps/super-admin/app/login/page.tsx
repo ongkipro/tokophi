@@ -184,7 +184,7 @@ export default function LoginPage() {
           <p className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.03em]">Setiap tindakan di sini menjangkau semua toko — dan tercatat.</p>
           <ul className="mt-9 space-y-5 text-[0.9375rem] leading-relaxed text-white/70">
             {/* Every line is a property of the code, not a promise. */}
-            <Rule k="Peran">Dibaca ulang dari <span className="text-white">platform_admins</span> pada setiap permintaan — bukan dari cookie.</Rule>
+            <Rule k="Peran">Diperiksa ulang pada setiap permintaan, jadi perubahan peran langsung berlaku.</Rule>
             <Rule k="Jejak">Setiap aksi yang mengubah data merchant ditulis ke <span className="text-white">Log Sistem</span> dengan nama operatornya.</Rule>
             <Rule k="Buka toko">Masuk sebagai merchant lewat pertukaran sekali pakai, sesi <span className="text-white">30 menit</span>, dua identitas di setiap catatan.</Rule>
             <Rule k="Kata sandi">Mengubahnya mencabut semua sesi lain seketika, di perangkat mana pun.</Rule>

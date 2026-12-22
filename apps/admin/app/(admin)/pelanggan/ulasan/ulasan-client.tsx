@@ -129,7 +129,7 @@ export function UlasanClient({ reviews }: { reviews: Review[] }) {
       />
 
       {/* stat cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2">
         {/* No reviews = no average: "—", never "0,0" (a figure with no source is a dash). */}
         <KpiTile
           label="Rating rata-rata"

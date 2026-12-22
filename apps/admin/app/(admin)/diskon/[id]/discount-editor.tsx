@@ -4,6 +4,7 @@ import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
+import { cn } from "@tokophi/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Percent, Tag, Truck, Dice5, Trash2, CalendarDaysIcon, CircleDotIcon, EyeIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -162,7 +163,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
             Diskon
           </Link>
           <div className="flex items-center gap-2.5">
-            <h1 className="font-mono text-lg font-semibold tracking-tight">
+            <h1 className={cn("text-lg font-semibold tracking-tight", isEdit && "font-mono")}>
               {topBarTitle}
             </h1>
             {/* The SAVED state, as the list shows it (kadaluarsa and habis are derived on the server and the

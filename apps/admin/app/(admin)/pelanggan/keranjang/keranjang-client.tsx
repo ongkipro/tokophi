@@ -265,7 +265,7 @@ export function KeranjangClient({ carts, metrics }: { carts: AbandonedCart[]; me
         desc="Checkout yang berhenti di tengah jalan. Yang meninggalkan nomor WhatsApp masih bisa diselamatkan."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map((s) => (
           // The caption is where this tile keeps its ARITHMETIC ("632 ditinggal ÷ 798 checkout (166 jadi
           // pesanan)"): counts that must line up across four tiles, so it stays tabular.

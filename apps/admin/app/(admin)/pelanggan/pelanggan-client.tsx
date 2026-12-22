@@ -380,7 +380,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
       </PageHeader>
 
       {/* stat cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map((s) => (
           <KpiTile key={s.label} label={s.label} value={s.value} caption={<span className="tabular-nums">{s.delta}</span>} />
         ))}

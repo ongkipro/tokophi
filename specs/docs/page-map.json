@@ -675,7 +675,8 @@
           "clients": [
             "dashboard-client.tsx",
             "error.tsx",
-            "loading.tsx"
+            "loading.tsx",
+            "not-found.tsx"
           ],
           "data": [
             "affiliates",
@@ -750,7 +751,8 @@
           "clients": [
             "dashboard-client.tsx",
             "error.tsx",
-            "loading.tsx"
+            "loading.tsx",
+            "not-found.tsx"
           ],
           "data": [
             "activity",
@@ -2066,7 +2068,9 @@
           "kind": "layout",
           "methods": [],
           "file": "apps/admin/app/layout.tsx",
-          "clients": [],
+          "clients": [
+            "not-found.tsx"
+          ],
           "data": [],
           "actions": [],
           "gate": [],

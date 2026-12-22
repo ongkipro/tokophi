@@ -882,7 +882,7 @@ export function OrderDetail({
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-[48%]">Produk</TableHead>
                     <TableHead className="text-center">Qty</TableHead>
-                    <TableHead className="text-right">Harga</TableHead>
+                    <TableHead className="text-right max-sm:hidden">Harga</TableHead>
                     <TableHead className="text-right">Subtotal</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -914,7 +914,7 @@ export function OrderDetail({
                       <TableCell className="text-center tabular-nums text-muted-foreground">
                         {l.qty}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">
+                      <TableCell className="text-right max-sm:hidden tabular-nums text-muted-foreground">
                         {IDR(l.price)}
                       </TableCell>
                       <TableCell className="text-right font-medium tabular-nums">

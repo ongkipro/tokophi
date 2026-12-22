@@ -127,7 +127,7 @@ export type Customer = {
   orders: number; spent: number; segment: Segment; joinedDaysAgo: number;
   tags?: string[]; notes?: string;
 };
-export type CustSegment = { id: string; name: string; count: number; growth: number; description: string };
+export type CustSegment = { id: string; name: string; description: string };
 
 export type ReviewStatus = Values<typeof reviewStatus>;
 export type Review = { id: string; customer: string; product: string; emoji: string; rating: number; text: string; reply?: string; status: ReviewStatus; daysAgo: number };

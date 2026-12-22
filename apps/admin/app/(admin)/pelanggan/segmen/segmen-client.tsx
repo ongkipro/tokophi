@@ -4,11 +4,12 @@ import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import {
-  Users, TrendingUp, TrendingDown, Plus, MoreHorizontal,
+  Users, TrendingDown, Plus, MoreHorizontal,
   Crown, UserPlus, Sparkles, MapPin, AlertTriangle, Pencil, Trash2, Save,
   Layers,
 } from "lucide-react";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createSegment, updateSegment, deleteSegment } from "@/lib/actions/segments";
@@ -16,9 +17,7 @@ import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { useCan } from "@/components/admin/permissions";
-import { num, pct } from "@tokophi/lib/format";
 import { type CustSegment } from "@/lib/types/domain";
-import { cn } from "@tokophi/ui/lib/utils";
 
 import { Card } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
@@ -64,6 +63,8 @@ function SegmentActions({ segment }: { segment: CustSegment }) {
         setConfirmOpen(false);
       }
     });
+  // Edit and Hapus are the whole menu, so a reader gets no button that opens an empty list.
+  if (!canWrite) return null;
   return (
     <>
       <DropdownMenu>
@@ -71,9 +72,6 @@ function SegmentActions({ segment }: { segment: CustSegment }) {
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {/* No segment membership model exists (memberCount is a stored count, not an evaluated rule),
-              so there is nothing to list — honest disabled rather than a no-op. */}
-          <DropdownMenuItem disabled className="opacity-60"><Users /> Lihat pelanggan<span className="ml-auto text-xs text-muted-foreground">segera</span></DropdownMenuItem>
           {canWrite && <DropdownMenuItem onClick={() => setEditOpen(true)}><Pencil /> Edit</DropdownMenuItem>}
           {canWrite && <DropdownMenuSeparator />}
           {canWrite && <DropdownMenuItem variant="destructive" disabled={pending} onClick={() => setConfirmOpen(true)}><Trash2 /> Hapus</DropdownMenuItem>}
@@ -81,7 +79,7 @@ function SegmentActions({ segment }: { segment: CustSegment }) {
       </DropdownMenu>
       {editOpen && <EditSegmentDialog segment={segment} onOpenChange={setEditOpen} />}
       {/* `deleteSegment` is a hard DELETE of the segment row only — customers are never touched
-          (memberCount is a stored number, not a membership). Say exactly that. */}
+          (a segment holds a name and a description, not members). Say exactly that. */}
       <ConfirmDelete
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
@@ -134,7 +132,6 @@ function EditSegmentDialog({ segment, onOpenChange }: { segment: CustSegment; on
 
 function SegmentCard({ segment }: { segment: CustSegment }) {
   const { Icon } = segmentVisual(segment.name);
-  const up = segment.growth >= 0;
 
   return (
     <Card className="gap-3 p-4">
@@ -145,18 +142,6 @@ function SegmentCard({ segment }: { segment: CustSegment }) {
 
       <div>
         <p className="line-clamp-2 break-words font-medium" title={segment.name}>{segment.name}</p>
-        <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-2xl font-bold tabular-nums">{num(segment.count)}</span>
-          <span
-            className={cn(
-              "flex items-center gap-0.5 text-xs font-medium tabular-nums",
-              up ? "text-success" : "text-destructive",
-            )}
-          >
-            {up ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
-            {pct(segment.growth)}
-          </span>
-        </div>
       </div>
 
       <p className="text-xs text-muted-foreground">{segment.description}</p>
@@ -193,7 +178,7 @@ function CreateSegmentDialog({ onOpenChange }: { onOpenChange: (o: boolean) => v
         <DialogHeader>
           <DialogTitle>Buat segmen baru</DialogTitle>
           <DialogDescription>
-            Kelompokkan pelanggan agar mudah ditargetkan lewat promo dan kampanye.
+            Beri nama dan catatan siapa yang termasuk di dalamnya.
           </DialogDescription>
         </DialogHeader>
 
@@ -206,14 +191,6 @@ function CreateSegmentDialog({ onOpenChange }: { onOpenChange: (o: boolean) => v
           <div className="grid gap-2">
             <Label htmlFor="segmen-deskripsi">Deskripsi <span className="font-normal text-muted-foreground">(opsional)</span></Label>
             <Textarea id="segmen-deskripsi" placeholder="Jelaskan siapa yang termasuk dalam segmen ini." rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} />
-          </div>
-
-          <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-            <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span>
-              Aturan segmen otomatis (mis. total belanja, jumlah pesanan, lokasi) bisa diatur setelah segmen dibuat —
-              pelanggan yang cocok akan masuk dan keluar sendiri.
-            </span>
           </div>
         </div>
 
@@ -229,12 +206,11 @@ function CreateSegmentDialog({ onOpenChange }: { onOpenChange: (o: boolean) => v
 export function SegmenClient({ segments }: { segments: CustSegment[] }) {
   const canWrite = useCan("crm:write");
   const [createOpen, setCreateOpen] = React.useState(false);
-  const totalCustomers = segments.reduce((sum, s) => sum + s.count, 0);
   const empty = segments.length === 0;
 
   return (
     <div>
-      <PageHeader icon={Layers} title="Segmen" desc="Kelompokkan pelanggan berdasarkan perilaku belanja mereka.">
+      <PageHeader icon={Layers} title="Segmen" desc="Catatan kelompok pelanggan toko Anda.">
         {canWrite && (
           <Button onClick={() => setCreateOpen(true)}>
             <Plus /> Buat segmen
@@ -243,23 +219,12 @@ export function SegmenClient({ segments }: { segments: CustSegment[] }) {
       </PageHeader>
       {createOpen && <CreateSegmentDialog onOpenChange={setCreateOpen} />}
 
-      {/* Ringkasan — a strip reading "0 segmen aktif · 0 pelanggan tersegmen" is two zeroes where a
-          first-time seller needs a sentence, so it is held back until there is something to count. */}
       {!empty && (
-      <div className="mb-4 flex flex-col gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:flex-row sm:items-center sm:gap-8">
-        <p className="flex items-center gap-2">
-          <Users aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span className="text-muted-foreground">
-            <span className="font-medium tabular-nums text-foreground">{num(segments.length)}</span> segmen aktif
-          </span>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Segmen di sini berupa catatan nama dan deskripsi, belum menghitung anggotanya. Untuk jumlah pelanggan Baru, Reguler, Loyal,
+          dan VIP, buka{" "}
+          <Link href="/pelanggan" className="font-medium text-foreground underline underline-offset-4">Pelanggan</Link>.
         </p>
-        <p className="flex items-center gap-2">
-          <TrendingUp aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span className="text-muted-foreground">
-            <span className="font-medium tabular-nums text-foreground">{num(totalCustomers)}</span> pelanggan tersegmen
-          </span>
-        </p>
-      </div>
       )}
 
       {/* Grid segmen. There is no search or filter on this screen, so `kosong` is the only empty
@@ -272,8 +237,8 @@ export function SegmenClient({ segments }: { segments: CustSegment[] }) {
           title="Belum ada segmen"
           desc={
             canWrite
-              ? "Segmen mengelompokkan pelanggan berdasarkan perilaku belanja, supaya promo dan broadcast WhatsApp bisa ditujukan ke kelompok yang tepat."
-              : "Segmen mengelompokkan pelanggan berdasarkan perilaku belanja. Minta Owner atau Admin toko membuat yang pertama."
+              ? "Catat kelompok pelanggan yang ingin Anda perhatikan, misalnya pelanggan kota besar atau pembeli grosir."
+              : "Segmen mencatat kelompok pelanggan toko. Minta Owner atau Admin toko membuat yang pertama."
           }
           action={canWrite ? { label: "Buat segmen", icon: Plus, onClick: () => setCreateOpen(true) } : undefined}
           secondary={{ label: "Lihat pelanggan", href: "/pelanggan" }}

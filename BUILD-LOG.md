@@ -8,6 +8,20 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 05:22 UTC] — POLISH-INTEGRATION-1222 (G-01, G-02, G-16) · Main Session
+- **Scope:** merged the login/account, affiliate and menu lanes plus the ecosystem gap analysis into `feat/polish-integration-1222`; then fixed what the full suite and a browser pass found.
+- **G-01:** `OrderFunnel.astro` (`/promo`, `/lp`) left the COD fee out of the total, the button and the COD cap. It now mirrors `calculateOrderFinance` and shows the fee; `/thanks` lists PPN, the fee and the ongkir actually charged. `order-funnel-total.test.ts` runs the component's own arithmetic against the engine (48 cases) and proves the old formula red.
+- **Found by the suite on the merged lanes (6 red):** a correlated subquery interpolating a schema column in `apps/affiliate/src/data/affiliate.ts`, `MARKETING_URL` read but not forwarded, a stale memo dependency, two guard lists, leftover conflict markers in this file.
+- **Found by looking at the screens:**
+  - Seller had Next's English 404 (G-16): `app/not-found.tsx` and `app/(admin)/not-found.tsx`.
+  - Segmen showed seeded counts ("1.204" in a store with 24 customers) and promised automatic rules: both removed.
+  - Analitik drew the SALES line under Pengunjung and under average order value: visitors has no line, average order value has its own.
+  - Penghasilan cut rupiah figures to "Rp 52.801…" on a phone: one column. Count tiles on eight screens are now two-up on a phone.
+  - Order and customer detail hid the last table column on a phone.
+  - Super Admin dashboard tiles left a hole on desktop; the sign-in page named a database table.
+- **Verification:** `npm run test:db` 375 files / 3306 tests passed; `tsc` admin + super-admin 0 errors; `astro check` storefront + affiliate 0 errors; lint 0 errors. Browser on a throwaway seeded database (never `tokophi`): 172 visits, then funnel (courier and order API stubbed: Rp110.000 + 12.000 + 4.063 = Rp126.063 on the summary, button and `/thanks`), pending-password reset, batch payout, Ctrl+K, 404.
+- **Not verified:** a real courier quote or COD order; production.
+
 ### [2026-12-21 19:22 UTC] — USER-AUTH-POLISH-1222 · Subagent (user-auth worktree `feat/user-auth-polish-1222`)
 - **Scope:** User System, Auth, Login & Register polish across Seller (`apps/admin`), Super Admin (`apps/super-admin`), Affiliate (`apps/affiliate`), and `@tokophi/ui` (zero DB migrations).
 - **Implemented:**

@@ -26,7 +26,7 @@ import type { MoneyTile, ReturnSummary } from "@/lib/data/dashboard";
 export function MoneyStrip({ tiles, returns }: { tiles: MoneyTile[]; returns: ReturnSummary }) {
   return (
     <section aria-label="Penjualan" className="space-y-2">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t) => <SalesTile key={t.key} tile={t} />)}
         <ReturnRateTile returns={returns} />
       </div>
