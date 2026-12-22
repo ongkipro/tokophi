@@ -47,9 +47,17 @@
 - **Related requirement:** `F-C5`
 - **Tracing:** `AUDIT-BACKLOG-1208` (`specs/docs/tasks/2026-12-08-system-docs-uiux-backlog.md`) (`BUYER-ACCOUNT-ENABLE`, `SUPPORT-EMAIL-1208`)
 - **Target Files:** `apps/storefront/src/pages/lacak.astro` (planned), `apps/admin/app/(admin)/pesanan/baru/` (planned), `apps/admin/lib/actions/media.ts`, `specs/docs/PRIVACY-COMPLIANCE.md`, `.env.coolify.example` / Coolify runtime envs.
-- **Change:** Design and deliver guest order tracking (`/lacak`) + transfer proof upload, Seller manual order creation (`/pesanan/baru`), product media reorder/"jadikan utama", `hello@tokophi.com` workspace support address (`SUPPORT-EMAIL-1208`), S3/R2 media storage migration, and owner UU PDP + Google OAuth sign-off for `BUYER-ACCOUNT-ENABLE`.
+- **Change:** Design and deliver guest order tracking (`/lacak`) + transfer proof upload, ~~Seller manual order creation (`/pesanan/baru`)~~ (shipped, `ORDER-MANUAL`), product media reorder/"jadikan utama", `hello@tokophi.com` workspace support address (`SUPPORT-EMAIL-1208`), S3/R2 media storage migration, and owner UU PDP + Google OAuth sign-off for `BUYER-ACCOUNT-ENABLE`.
 - **Done when:** Approved sub-items are promoted to dedicated implementation tasks and verified end to end.
 - **Status:** `[ ]` **OPEN — owner-gated & roadmap**.
+
+### Task 9.10: Close the Ecosystem Gaps (Seller, Super Admin, Affiliate, Buyer Account)
+- **Requirement:** `F-K11`
+- **Tracing:** `specs/docs/tasks/2026-12-22-ecosystem-gap-audit.md` (gaps `G-01`…`G-19`, evidence and order)
+- **Target Files:** `apps/admin/app/login/`, `apps/admin/lib/actions/`, `packages/db/drizzle/` (Seller reset tokens), `apps/super-admin/app/(platform)/` (buyer accounts), one cross-surface DB test.
+- **Change:** The items with no task yet: Seller self-service password reset (`G-04`), buyer-account support tooling in Super Admin (`G-06`), and one test that follows an order across all surfaces (`G-09`). `G-01` stays in Task 9.1; `G-07` and `G-19` stay in Task 9.3.
+- **Done when:** `G-04`, `G-06` and `G-09` each meet the "Done when" in the analysis, with tests and browser proof.
+- **Status:** `[ ]` **OPEN — analysis done 2026-12-22, no code yet**.
 
 ### Task 9.6: CI Action SHA Pinning & Watchdog Default UUID Parameterization
 - **Requirement:** `NF-14`
