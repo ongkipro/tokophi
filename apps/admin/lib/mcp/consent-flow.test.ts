@@ -98,6 +98,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.MCP_ISSUER;
+  delete process.env.MCP_STORES;
 });
 
 describe("middleware", () => {

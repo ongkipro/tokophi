@@ -60,7 +60,7 @@ export function mcpIssuer(): string | null {
  */
 export function mcpStoreOpen(storeId: string, raw: string | undefined = process.env.MCP_STORES): boolean {
   const list = (raw ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return list.includes("*") || list.includes(storeId.toLowerCase());
+  return storeId !== "" && (list.includes("*") || list.includes(storeId.toLowerCase()));
 }
 
 /** The protected resource (RFC 8707 audience) for an issuer: the MCP endpoint URL, exactly. */

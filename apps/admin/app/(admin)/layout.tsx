@@ -14,7 +14,8 @@ import { getPerluDikirimCount } from "@/lib/data/orders";
 import { getPendingAffiliateCount } from "@/lib/data/affiliates";
 import { getPluginNav } from "@/lib/data/plugin-nav";
 import { can } from "@/lib/rbac-policy";
-import { mcpIssuer, mcpStoreOpen, mcpResource } from "@/lib/mcp/config";
+import { mcpIssuer, mcpResource, mcpStoreOpen } from "@/lib/mcp/config";
+import { listAssistants } from "@/lib/mcp/assistants-store";
 import { listMemberships } from "@/lib/store-selection";
 import { IDR } from "@tokophi/lib/format";
 import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
@@ -115,10 +116,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </Link>
   );
   const issuer = mcpIssuer();
-  const assistantUrl = issuer && session && can(session.role, "mcp:connect") && mcpStoreOpen(session.storeId) ? mcpResource(issuer) : null;
+  // A store taken off MCP_STORES cannot connect, but while connections remain it must still be able to end them.
+  const assistants =
+    !issuer || !session || !can(session.role, "mcp:connect") ? null
+    : mcpStoreOpen(session.storeId) ? { url: mcpResource(issuer) }
+    : (await listAssistants(session, mcpResource(issuer))).length > 0 ? { url: null }
+    : null;
   return (
     <PermissionsProvider role={session?.role}>
-      <StoreProvider name={storeName ?? "Toko"} slug={storeSlug ?? ""} host={storefrontHost} buyerAccounts={buyerAccountEnabled()} pluginNav={pluginNav} assistantUrl={assistantUrl}>
+      <StoreProvider name={storeName ?? "Toko"} slug={storeSlug ?? ""} host={storefrontHost} buyerAccounts={buyerAccountEnabled()} pluginNav={pluginNav} assistants={assistants}>
         <AdminChrome
           sidebar={<Sidebar navCounts={navCounts} />}
           topbar={

@@ -40,12 +40,14 @@ const CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
 beforeAll(async () => {
+  process.env.MCP_STORES = "*";
   if (!URL) return;
   client = postgres(URL, { max: 6 });
   h.db = drizzle(client, { casing: "snake_case" });
   store = await import("./oauth-store");
 });
 afterAll(async () => {
+  delete process.env.MCP_STORES;
   if (!client) return;
   if (created.clients.length) await client`delete from mcp_clients where id = any(${created.clients})`;
   // revokeGrant writes an audit line per store; platform_activity's store FK has no cascade.
@@ -169,6 +171,20 @@ suite("refresh_token rotation and reuse detection", () => {
       ok: false,
       error: "invalid_grant",
     });
+  });
+
+  it("a store taken off MCP_STORES gets no tokens: neither its code nor its refresh token works", async () => {
+    const pending = await fixture();
+    const fx = await fixture();
+    const first = await exchange(fx);
+    if (!first.ok) throw new Error("setup");
+    try {
+      process.env.MCP_STORES = randomUUID();
+      expect(await exchange(pending)).toMatchObject({ ok: false, error: "invalid_grant" });
+      expect(await store.rotateRefreshToken({ refreshToken: first.body.refresh_token, clientId: fx.clientId, resource: RESOURCE })).toMatchObject({ ok: false, error: "invalid_grant" });
+    } finally {
+      process.env.MCP_STORES = "*";
+    }
   });
 
   it("a REPLACED refresh token revokes the whole grant and every token under it", async () => {
