@@ -3978,7 +3978,8 @@
             "affiliate"
           ],
           "lib": [
-            "nav"
+            "nav",
+            "view"
           ],
           "locals": true,
           "db": true,
@@ -4563,7 +4564,8 @@
         "exports": [
           "getStoreName",
           "getStoreSlug",
-          "getStorefrontHost"
+          "getStorefrontHost",
+          "resolveStoreHost"
         ]
       },
       {
@@ -4614,6 +4616,7 @@
           "exportAffiliateCommissionsCsv",
           "getAffiliateProgramEnabled",
           "inviteAffiliateToAccount",
+          "markAffiliateCommissionsPaid",
           "markCommissionPaid",
           "saveAffiliateSettings",
           "setAffiliateProgramEnabled",

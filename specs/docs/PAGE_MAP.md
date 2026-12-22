@@ -378,7 +378,7 @@
 | `reviews.ts` | `getReviews` |
 | `search.ts` | `getSearchIndex` `loadSearchIndex` `phoneKeywords` |
 | `segments.ts` | `getSegments` |
-| `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` |
+| `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` `resolveStoreHost` |
 | `support.ts` | `SELLER_VISIBLE` `getMyTickets` `getTicket` `ticketDetail` `ticketRows` `unreadTicketCount` |
 | `theme.ts` | `TEMPLATE_TYPES` `TEMPLATE_TYPE_LABELS` `getBrandColor` `getCollectionAssignments` `getPlatformDefaultSections` `getProductAssignments` `getProductGalleryLayout` `getStoreTheme` `getTemplate` `listTemplates` |
 | `tracking.ts` | `emptyEngineSummary` `emptyTrackingConfig` `emptyTrackingHealth` `engineSummaryIn` `getEngineSummary` `getTrackingConfig` `getTrackingHealth` `getTrackingStatus` |
@@ -387,7 +387,7 @@
 
 | module | exports |
 |---|---|
-| `affiliates.ts` | `createAffiliate` `exportAffiliateCommissionsCsv` `getAffiliateProgramEnabled` `inviteAffiliateToAccount` `markCommissionPaid` `saveAffiliateSettings` `setAffiliateProgramEnabled` `setAffiliateStatus` `setProductAffiliateRate` `updateAffiliate` |
+| `affiliates.ts` | `createAffiliate` `exportAffiliateCommissionsCsv` `getAffiliateProgramEnabled` `inviteAffiliateToAccount` `markAffiliateCommissionsPaid` `markCommissionPaid` `saveAffiliateSettings` `setAffiliateProgramEnabled` `setAffiliateStatus` `setProductAffiliateRate` `updateAffiliate` |
 | `articles.ts` | `createArticle` `deleteArticle` `updateArticle` |
 | `auth.ts` | `completeSecondFactor` `signIn` `signOut` |
 | `billing.ts` | `cancelSubscriptionInvoice` `createSubscriptionPayment` `getInvoicePayment` `getPendingSubscription` |

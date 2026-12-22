@@ -1,5 +1,5 @@
-// Super Admin → Affiliate: the support desk for affiliate ACCOUNTS (ADR 0022) — the interim answer to
-// AFFILIATE-PW-RESET while the platform has no mail provider. The logic takes `db` so the real-Postgres
+// Super Admin → Affiliate: the support desk for affiliate ACCOUNTS (ADR 0022) — manual operator
+// assistance alongside self-service email resets (AFFILIATE-PW-RESET). The logic takes `db` so the real-Postgres
 // suite (`affiliate-accounts.test.ts`) runs it inside a rolled-back transaction; the "use server" wrappers
 // in `lib/actions/affiliate-accounts.ts` add the rank gate (`platformGate`) and nothing else.
 //
@@ -26,16 +26,36 @@ export type AffiliateAccountRow = {
   disabledAt: Date | null;
   /** Sessions that would still sign this account in (not revoked, not expired). */
   liveSessions: number;
-  stores: { name: string; slug: string; status: "menunggu" | "aktif" | "ditolak" | "nonaktif" }[];
+  stores: { id: string; name: string; slug: string; code: string; status: "menunggu" | "aktif" | "ditolak" | "nonaktif" }[];
 };
 
 export const AFFILIATE_LIST_LIMIT = 200;
 
-/** Newest first; `q` matches email or name (case-insensitive, typed `%`/`_` matched literally). */
-export async function listAffiliateAccounts(db: Db, q?: string): Promise<{ rows: AffiliateAccountRow[]; total: number }> {
+export type AffiliateAccountStatusFilter = "aktif" | "nonaktif";
+
+/** Newest first; `q` matches email, name, phone, affiliate code, or bound store slug/name. */
+export async function listAffiliateAccounts(
+  db: Db,
+  q?: string,
+  status?: AffiliateAccountStatusFilter | null,
+): Promise<{ rows: AffiliateAccountRow[]; total: number }> {
   const a = schema.affiliateAccounts;
   const term = (q ?? "").trim().slice(0, 100);
-  const where = term ? sql`(${a.email} ilike ${likeContains(term.toLowerCase())} or ${a.name} ilike ${likeContains(term)})` : undefined;
+  const digits = term.replace(/\D+/g, "");
+  const canonicalDigits = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  const phoneFilter =
+    digits.length >= 4
+      ? sql`(${a.phone} ilike ${likeContains(term)} or ${a.phone} ilike ${likeContains(canonicalDigits)})`
+      : sql`${a.phone} ilike ${likeContains(term)}`;
+  const searchWhere = term
+    ? sql`(${a.email} ilike ${likeContains(term.toLowerCase())} or ${a.name} ilike ${likeContains(term)} or ${phoneFilter} or exists (
+        select 1 from affiliates af join stores st on st.id = af.store_id
+        where af.account_id = "affiliate_accounts"."id"
+          and (af.code ilike ${likeContains(term)} or st.slug ilike ${likeContains(term.toLowerCase())} or st.name ilike ${likeContains(term)})
+      ))`
+    : undefined;
+  const statusWhere = status === "aktif" ? isNull(a.disabledAt) : status === "nonaktif" ? isNotNull(a.disabledAt) : undefined;
+  const where = and(searchWhere, statusWhere);
   const [{ total }] = await db
     .select({ total: sql<number>`count(*)::int` })
     .from(a)
@@ -52,7 +72,7 @@ export async function listAffiliateAccounts(db: Db, q?: string): Promise<{ rows:
       // unqualified in a `sql` template, and the inner scope would win (same as listSignupCodes).
       liveSessions: sql<number>`(select count(*)::int from affiliate_sessions s
         where s.account_id = "affiliate_accounts"."id" and s.revoked_at is null and s.expires_at > now())`,
-      stores: sql<AffiliateAccountRow["stores"]>`coalesce((select json_agg(json_build_object('name', st.name, 'slug', st.slug, 'status', af.status) order by st.name)
+      stores: sql<AffiliateAccountRow["stores"]>`coalesce((select json_agg(json_build_object('id', st.id, 'name', st.name, 'slug', st.slug, 'code', af.code, 'status', af.status) order by st.name)
         from affiliates af join stores st on st.id = af.store_id
         where af.account_id = "affiliate_accounts"."id"), '[]'::json)`,
     })

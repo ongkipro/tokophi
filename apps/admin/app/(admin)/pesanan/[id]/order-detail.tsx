@@ -75,7 +75,11 @@ import { IDR, timeAgo, waLink } from "@tokophi/lib/format";
 import type { Order, OrderStatus } from "@/lib/types/domain";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
-import { COMMISSION_STATE } from "@/lib/commission-state";
+import {
+  COMMISSION_POST_PAID_WARNING,
+  COMMISSION_STATE,
+  isCommissionPostPaidReversed,
+} from "@/lib/commission-state";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
@@ -1647,6 +1651,14 @@ export function OrderDetail({
                 )}
                 {affiliate.state === "dibayar" && affiliate.paidAtLabel && (
                   <p className="text-xs text-muted-foreground">Ditandai dibayar {affiliate.paidAtLabel}.</p>
+                )}
+                {affiliate.state === "dibayar" && affiliate.paidNote && (
+                  <p className="text-xs text-muted-foreground">Catatan: {affiliate.paidNote}</p>
+                )}
+                {isCommissionPostPaidReversed(affiliate.state, order.status) && (
+                  <p className="rounded-md bg-warning/10 px-2.5 py-2 text-xs font-medium text-warning">
+                    {COMMISSION_POST_PAID_WARNING}. Angka komisi tidak diubah otomatis; koordinasikan dengan affiliate bila perlu penyesuaian manual.
+                  </p>
                 )}
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Komisi dihitung dari nilai barang setelah diskon (tanpa ongkir, biaya, dan pajak) dan dibayar seller

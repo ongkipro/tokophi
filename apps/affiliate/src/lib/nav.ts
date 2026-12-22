@@ -16,14 +16,16 @@ export function signInUrl(url: URL): string {
   return `/masuk?next=${encodeURIComponent(url.pathname + url.search)}`;
 }
 
-/** The store's public storefront (the share link's base). */
-export function storefrontOrigin(slug: string): string {
+/** The store's public storefront (the share link's base): active primary custom domain or `<slug>.<base>`. */
+export function storefrontOrigin(slug: string, primaryHost?: string | null): string {
+  const host = primaryHost?.trim();
+  if (host) return `https://${host}`;
   const base = (process.env.STOREFRONT_BASE_DOMAIN || "tokophi.id").trim().replace(/^\.+/, "");
   return `https://${slug}.${base}`;
 }
 
 /** `batiknusantara`, `batiknusantara.tokophi.id` and a pasted `https://batiknusantara.tokophi.id/produk/…`
- *  all name the same store. */
+ *  all name the same store slug. */
 export function slugFromInput(raw: string): string {
   return raw
     .trim()
@@ -31,4 +33,48 @@ export function slugFromInput(raw: string): string {
     .replace(/^[a-z]+:\/\//, "")
     .split(/[/?#]/)[0]!
     .split(".")[0]!;
+}
+
+/** Extract lower-cased host (without scheme/port/path) when `raw` looks like a domain or URL, else `""`. */
+export function hostFromInput(raw: string): string {
+  const host = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/:\d+$/, "") ?? "";
+  return host.includes(".") ? host : "";
+}
+
+/**
+ * Build a shareable `?ref=CODE` URL on `baseOrigin` from a store path (`/produk/batik`) or pasted store URL.
+ * Rebases onto `baseOrigin` so links always use the store's canonical host and never point off-site.
+ */
+export function buildAffiliateLink(baseOrigin: string, code: string, rawPathOrUrl: string): string {
+  const base = baseOrigin.replace(/\/+$/, "");
+  const fallback = `${base}/?ref=${encodeURIComponent(code)}`;
+  const raw = rawPathOrUrl.trim();
+  if (!raw) return fallback;
+  let pathWithSearch = "/";
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const parsed = new URL(raw);
+      pathWithSearch = `${parsed.pathname || "/"}${parsed.search}`;
+    } catch {
+      return fallback;
+    }
+  } else if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
+    return fallback;
+  } else {
+    pathWithSearch = raw.startsWith("/") ? raw : `/${raw}`;
+  }
+  try {
+    const out = new URL(pathWithSearch, base);
+    if (out.origin !== base) return fallback;
+    out.searchParams.set("ref", code);
+    out.hash = "";
+    return out.toString();
+  } catch {
+    return fallback;
+  }
 }

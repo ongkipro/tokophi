@@ -14,7 +14,8 @@ import Icon from "../components/Icon.astro";
 import { PROGRAMME_STATUS_META } from "../components/status-meta";
 import { db } from "@tokophi/db";
 import { joinProgramme, joinableStore, myAffiliateStores, type JoinResult } from "../data/affiliate";
-import { signInUrl, slugFromInput, storefrontOrigin } from "../lib/nav";
+import { signInUrl, storefrontOrigin } from "../lib/nav";
+import { ratePct } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) {
@@ -22,8 +23,7 @@ if (!account) {
   return Astro.redirect(signInUrl(Astro.url).replace(/^\/masuk/, "/daftar"));
 }
 const raw = (Astro.url.searchParams.get("toko") ?? "").trim();
-const slug = slugFromInput(raw);
-const store = slug ? await joinableStore(db, slug) : null;
+const store = raw ? await joinableStore(db, raw) : null;
 const mine = store ? (await myAffiliateStores(db, account.id)).find((s) => s.storeSlug === store.slug) ?? null : null;
 const lookupError = !raw
   ? Astro.url.searchParams.has("toko") ? "Isi alamat toko dulu." : null
@@ -47,14 +47,18 @@ if (Astro.request.method === "POST" && store && !mine) {
   v.bankAccount = String(f.get("bankAccount") ?? "").trim().slice(0, 40);
   v.bankHolder = String(f.get("bankHolder") ?? "").trim().slice(0, 80);
   v.note = String(f.get("note") ?? "").trim().slice(0, 200);
-  const r = await joinProgramme(db, account.id, store.slug, {
-    bankName: v.bankName || null,
-    bankAccount: v.bankAccount || null,
-    bankHolder: v.bankHolder || null,
-    note: v.note || null,
-  });
-  if (r === "created") return Astro.redirect("/?daftar=1", 303);
-  formError = MESSAGES[r];
+  if ((v.bankName || v.bankAccount || v.bankHolder) && (!v.bankName || !v.bankAccount)) {
+    formError = "Lengkapi nama bank / e-wallet dan nomor rekening, atau kosongkan kolom rekening.";
+  } else {
+    const r = await joinProgramme(db, account.id, store.slug, {
+      bankName: v.bankName || null,
+      bankAccount: v.bankAccount || null,
+      bankHolder: v.bankHolder || null,
+      note: v.note || null,
+    });
+    if (r === "created") return Astro.redirect("/?daftar=1", 303);
+    formError = MESSAGES[r];
+  }
 }
 ---
 <Layout title="Gabung program toko" active="gabung">
@@ -87,10 +91,20 @@ if (Astro.request.method === "POST" && store && !mine) {
           <div class="min-w-0">
             <p class="text-sm text-muted-foreground">Gabung program toko</p>
             <h1 class="wrap-anywhere">{store.name}</h1>
-            <p class="text-sm text-muted-foreground wrap-anywhere">{storefrontOrigin(store.slug).replace(/^https:\/\//, "")}</p>
+            <p class="text-sm text-muted-foreground wrap-anywhere">{storefrontOrigin(store.slug, store.primaryHost).replace(/^https:\/\//, "")}</p>
           </div>
           <ActionLink variant="soft" href="/gabung"><Icon name="search" />Ganti toko</ActionLink>
         </header>
+        <dl class="grid grid-cols-2 gap-2 rounded-lg bg-card p-3 text-sm sm:p-4">
+          <div class="rounded-lg bg-muted/50 p-3">
+            <dt class="text-xs text-muted-foreground">Komisi standar</dt>
+            <dd class="font-semibold tabular-nums">{ratePct(store.rateBps)} dari nilai barang</dd>
+          </div>
+          <div class="rounded-lg bg-muted/50 p-3">
+            <dt class="text-xs text-muted-foreground">Masa tahan</dt>
+            <dd class="font-semibold tabular-nums">{store.holdDays} hari setelah selesai</dd>
+          </div>
+        </dl>
         {mine ? (
           <Card><CardContent><div class="flex flex-col gap-4">
             <h2>Anda sudah terdaftar di program ini</h2>

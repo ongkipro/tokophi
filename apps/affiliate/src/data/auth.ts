@@ -137,6 +137,38 @@ export async function revokeSession(db: Db, accountId: string, sessionId: string
     .where(and(eq(schema.affiliateSessions.id, sessionId), eq(schema.affiliateSessions.accountId, accountId), isNull(schema.affiliateSessions.revokedAt)));
 }
 
+/** Revoke EVERY live session of this account ("Keluar dari semua perangkat"). */
+export async function revokeAllSessions(db: Db, accountId: string): Promise<number> {
+  const rows = await db
+    .update(schema.affiliateSessions)
+    .set({ revokedAt: sql`now()` })
+    .where(and(eq(schema.affiliateSessions.accountId, accountId), isNull(schema.affiliateSessions.revokedAt)))
+    .returning({ id: schema.affiliateSessions.id });
+  return rows.length;
+}
+
+export type UpdateProfileResult =
+  | { ok: true; name: string; phone: string }
+  | { ok: false; errors: Partial<Record<"name" | "phone", string>> };
+
+/** Update the affiliate account's display name and WhatsApp number (canonical 62…). */
+export async function updateProfile(db: Db, accountId: string, nameRaw: unknown, phoneRaw: unknown): Promise<UpdateProfileResult> {
+  const errors: Partial<Record<"name" | "phone", string>> = {};
+  const nameErr = nameError(nameRaw);
+  if (nameErr) errors.name = nameErr;
+  const phone = normalizePhone(phoneRaw);
+  if (!phone) errors.phone = "Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const name = normalizeName(nameRaw);
+  const [row] = await db
+    .update(schema.affiliateAccounts)
+    .set({ name, phone: phone! })
+    .where(and(eq(schema.affiliateAccounts.id, accountId), isNull(schema.affiliateAccounts.disabledAt)))
+    .returning({ name: schema.affiliateAccounts.name, phone: schema.affiliateAccounts.phone });
+  if (!row) return { ok: false, errors: { name: "Akun tidak ditemukan." } };
+  return { ok: true, name: row.name, phone: row.phone };
+}
+
 export type ChangePasswordResult = { ok: true; signedOutOthers: number } | { ok: false; error: string; field: "current" | "next" };
 
 /**

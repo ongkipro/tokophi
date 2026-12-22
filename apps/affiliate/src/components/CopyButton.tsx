@@ -3,14 +3,9 @@ import { Button } from "@tokophi/ui/button";
 
 /** `children` is the decorative icon the Astro caller slots in (static markup, drawn before the label). */
 export default function CopyButton({ targetId, label, name, children }: { targetId: string; label: string; name: string; children?: React.ReactNode }) {
-  const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
-    setReady(true);
-    return () => clearTimeout(timer.current);
-  }, []);
-  if (!ready) return null;
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   async function copy() {
     const target = document.getElementById(targetId);

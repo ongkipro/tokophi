@@ -27,4 +27,11 @@ describe("affiliate notice emails", () => {
     expect(m.text).toContain("PHI-1001");
     expect(m.text).toContain("BCA ref 77");
   });
+  it("paidBatch summarises multiple commissions in one email with total IDR and note", () => {
+    const m = noticeEmail("paidBatch", { ...f, amount: 75000, count: 3, note: "Batch ref 88" }, "https://affiliate.tokophi.com")!;
+    expect(m.subject).toMatch(/Rp\s?75\.000/);
+    expect(m.subject).toContain("3 pesanan");
+    expect(m.text).toContain("3 komisi");
+    expect(m.text).toContain("Batch ref 88");
+  });
 });
