@@ -173,7 +173,7 @@ export function FrontDoorShell({
               Dihitung dari <span className="text-white">alamat penjemputanmu</span>, bukan tebakan nama kota.
             </ProofLine>
             <ProofLine k="COD">
-              Bayar di tempat lewat SPX, dengan batas nilai dan wilayah yang diatur platform.
+              Bayar di tempat lewat berbagai kurir COD Mengantar, dengan batas nilai dan wilayah yang diatur platform.
             </ProofLine>
             <ProofLine k="Pembeli">
               Pesanan dan pemulihan keranjang jalan lewat <span className="text-white">WhatsApp</span>.

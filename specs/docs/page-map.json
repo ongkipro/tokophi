@@ -83,6 +83,7 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/actions/account-credentials-polish.test.ts",
             "apps/admin/lib/mobile-touch-css.test.ts"
           ],
           "whatItIs": "layout"
@@ -103,7 +104,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/actions/account-credentials-polish.test.ts"
+          ],
           "whatItIs": "'Profil' — the signed-in user's name/email/avatar."
         },
         {
@@ -1525,6 +1528,7 @@
           "dynamic": false,
           "ownerDb": true,
           "tests": [
+            "apps/admin/lib/google-callback.test.ts",
             "apps/admin/lib/google-second-factor.test.ts",
             "packages/lib/src/session-cookie.test.ts"
           ],
@@ -1544,7 +1548,9 @@
           "clientGates": [],
           "dynamic": false,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts"
+          ],
           "whatItIs": "Google sign-in start."
         },
         {
@@ -1561,7 +1567,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts"
+          ],
           "whatItIs": "Deletes the session cookie (a Server Component cannot)."
         },
         {
@@ -2062,7 +2070,9 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts",
             "apps/admin/lib/front-door-sides.test.ts",
+            "apps/admin/lib/google-callback.test.ts",
             "apps/admin/lib/mcp/consent-flow.test.ts",
             "apps/super-admin/lib/platform-shell-contract.test.ts",
             "packages/lib/src/no-published-credentials.test.ts"
@@ -2603,7 +2613,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts"
+          ],
           "whatItIs": "Deletes the operator cookie."
         },
         {
@@ -2653,6 +2665,7 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts",
             "apps/admin/lib/front-door-sides.test.ts",
             "apps/super-admin/lib/platform-shell-contract.test.ts",
             "packages/lib/src/no-published-credentials.test.ts"
@@ -5024,6 +5037,7 @@
           "getStoreUsers",
           "inviteStoreUser",
           "removeStoreUser",
+          "resetPendingInvitePassword",
           "setStoreUserRole"
         ]
       }

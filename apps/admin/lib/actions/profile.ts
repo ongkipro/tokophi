@@ -3,21 +3,27 @@ import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getSession, verifyPassword } from "@/lib/auth";
+import { rateLimit } from "@tokophi/lib/cache";
 
-export type Profile = { name: string; email: string; role: string; storeName: string; joinedDaysAgo: number | null };
+export type Profile = { name: string; email: string; role: string; storeName: string; joinedDaysAgo: number | null; hasPassword: boolean };
 
 export async function getProfile(): Promise<Profile | null> {
   const session = await getSession();
   if (!session) return null;
   const [u] = await db
-    .select({ name: schema.users.name, email: schema.users.email, createdAt: schema.users.createdAt })
+    .select({
+      name: schema.users.name,
+      email: schema.users.email,
+      createdAt: schema.users.createdAt,
+      passwordHash: schema.users.passwordHash,
+    })
     .from(schema.users)
     .where(eq(schema.users.id, session.userId))
     .limit(1);
   if (!u) return null;
   const [st] = await db.select({ name: schema.stores.name }).from(schema.stores).where(eq(schema.stores.id, session.storeId)).limit(1);
   const joinedDaysAgo = u.createdAt ? Math.round((Date.now() - new Date(u.createdAt).getTime()) / 86_400_000) : null;
-  return { name: u.name ?? "", email: u.email, role: session.role, storeName: st?.name ?? "", joinedDaysAgo };
+  return { name: u.name ?? "", email: u.email, role: session.role, storeName: st?.name ?? "", joinedDaysAgo, hasPassword: Boolean(u.passwordHash) };
 }
 
 // The email is the LOGIN identity — and "Masuk dengan Google" links any Google account whose address
@@ -44,9 +50,13 @@ export async function updateProfile(input: { name: string; email: string; curren
   if (email !== me.email) {
     if (session.imp) return { ok: false, error: "Email login tidak bisa diubah saat membuka Dashboard Seller dari Super Admin." };
     if (!me.hash) return { ok: false, error: "Akun ini masuk lewat Google — emailnya mengikuti akun Google." };
+    if (!rateLimit(`email-change:seller:${session.userId}`, 10, 15 * 60_000).ok) {
+      return { ok: false, error: "Terlalu banyak percobaan verifikasi kata sandi. Coba lagi dalam 15 menit." };
+    }
     if (!verifyPassword(input.currentPassword ?? "", me.hash)) return { ok: false, error: "Kata sandi saat ini salah." };
   }
   await db.update(schema.users).set({ name, email }).where(eq(schema.users.id, session.userId));
   revalidatePath("/akun/profil");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
