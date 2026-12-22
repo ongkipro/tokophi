@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 11:01 UTC] — Live date and time in the date picker, KPI figures never cut, privacy text · Main Session
+- **Date picker (owner):** green live dot, then "22 Des · 18:01 WIB · GMT+7" (`date-range-picker.tsx`).
+- **KPI tile:** the figure has the full row and the sparkline sits beside the caption; "Rp100…" was cut at 1280 px (`kpi-tile.tsx`).
+- **Compact rupiah:** 999.999 printed "Rp1000 rb"; it now rounds up to "Rp1 jt" (`packages/lib/src/format.ts`, test added).
+- **Privacy page:** states what the Seller sign-in history keeps (time, method, IP, country, browser and device) and that it is deleted 90 days after the session ends.
+- **Proof:** Chromium at 1366 and 390 px (picker) and 1280/1366/768 px (KPI with a 9-digit figure): nothing cut, 0 console errors.
+
 ### [2026-12-22 10:54 UTC] — WIB clock in the date picker; failed deploy of `9281b91d` explained · Main Session
 - **Deploy:** the image build of the Panduan failed on the server (Pagefind's optional binary was not installed, npm says nothing) and cancelled the other builds. Production stayed on `a91623ff`, healthy; migration 0150 had not run. The same commit builds all 7 images locally. `apps/docs/Dockerfile` now installs again when the binary is missing.
 - **Date picker (owner):** the footer shows the running WIB time, 24-hour, then "WIB · GMT+7" (`packages/ui/src/components/admin/date-range-picker.tsx`).

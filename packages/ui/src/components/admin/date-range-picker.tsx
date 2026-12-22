@@ -7,7 +7,7 @@
 // Days are merchant (WIB) `YYYY-MM-DD` strings throughout; `today` comes from the server so the
 // first render matches hydration (no `new Date()` in a render path).
 import * as React from "react";
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { cn } from "../../lib/utils";
@@ -29,6 +29,11 @@ export function pickedLabel(v: PickedRange): string {
 
 // en-GB for "17:55": id-ID writes a 24-hour time with a dot.
 const wibTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" });
+const wibDate = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+const wibNow = () => {
+  const now = new Date();
+  return `${wibDate.format(now)} · ${wibTime.format(now)}`;
+};
 const everySecond = (tick: () => void) => {
   const t = setInterval(tick, 1000);
   return () => clearInterval(t);
@@ -36,11 +41,14 @@ const everySecond = (tick: () => void) => {
 
 /** The merchant's clock, so "Hari ini" is never in doubt. Empty on the server: the popup only exists in the browser. */
 function WibClock() {
-  const time = React.useSyncExternalStore(everySecond, () => wibTime.format(new Date()), () => "");
+  const now = React.useSyncExternalStore(everySecond, wibNow, () => "");
   return (
-    <div className="flex items-center gap-1.5 text-xs text-muted-foreground max-sm:justify-center">
-      <Clock aria-hidden className="size-3.5" />
-      <span><span className="font-medium text-foreground tabular-nums">{time}</span> WIB · GMT+7</span>
+    <div className="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground max-sm:justify-center">
+      <span aria-hidden className="relative flex size-2">
+        <span className="absolute inset-0 rounded-full bg-success opacity-60 motion-safe:animate-ping" />
+        <span className="relative size-2 rounded-full bg-success" />
+      </span>
+      <span><span className="font-medium text-foreground tabular-nums">{now}</span> WIB · GMT+7</span>
     </div>
   );
 }
