@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 07:26 UTC] — SEGMENT-RULES (G-20) · Main Session
+- **What:** a customer segment has a rule (orders, spend, days since the last order, city) and counts its members live from non-cancelled orders. "Lihat pelanggan" opens Pelanggan filtered by the segment (`?segmen=<id>`). A segment without a rule stays a note and shows no figure. One dialog replaces the separate create and edit dialogs.
+- **One evaluation:** `segmentWhere()` serves the count and the list. No migration (`customer_segments.rule` existed, unused).
+- **Files:** `apps/admin/lib/segment-rule.ts`, `lib/data/{segments,customers}.ts`, `lib/actions/segments.ts`, Pelanggan and Segmen screens, Panduan.
+- **Verification:** `npm run test:db` 383 files / 3,363 tests passed; 7 mutations red; `tsc` and lint 0 errors. Chromium at 1440 and 390 px on a throwaway database: counts 24 and 1 on the cards equal the list rows and a separate SQL query; an impossible rule cannot be saved; 0 console errors.
+- **Limit:** one count per segment per page view; above about 10,000 customers it needs one grouped pass.
+
 ### [2026-12-22 07:18 UTC] — ORDER-EMAIL (G-12, G-21) · Main Session
 - **What:** buyers can receive order emails (received, paid, shipped with waybill, cancelled) from `noreply@tokophi.com` in the store's name. The seller turns it on in Pengaturan → Notifikasi; it is OFF by default for every store. Design: `specs/docs/FLOWS.md` §10.
 - **Personal address removed:** the affiliate app no longer shows or replies to the owner's Gmail; emails name no reply address and the fallback links to tokophi.com/kontak.

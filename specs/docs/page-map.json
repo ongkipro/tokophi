@@ -851,7 +851,8 @@
             "pelanggan-client.tsx"
           ],
           "data": [
-            "customers"
+            "customers",
+            "segments"
           ],
           "actions": [
             "customers"
@@ -4550,6 +4551,7 @@
           "customerDetailRows",
           "customerListRows",
           "customerOrderRows",
+          "derivedLastOrderAt",
           "derivedOrdersCount",
           "derivedSpentIdr",
           "getAccountCustomers",
@@ -4821,7 +4823,11 @@
       {
         "module": "segments.ts",
         "exports": [
-          "getSegments"
+          "countSegment",
+          "getRuledSegment",
+          "getSegments",
+          "segmentRows",
+          "segmentWhere"
         ]
       },
       {
@@ -5211,9 +5217,8 @@
       {
         "module": "segments.ts",
         "exports": [
-          "createSegment",
           "deleteSegment",
-          "updateSegment"
+          "saveSegment"
         ]
       },
       {

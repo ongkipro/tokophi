@@ -101,7 +101,7 @@
 | `/pelanggan/[id]` | Customer detail: orders, tags, notes. | page | `apps/admin/app/(admin)/pelanggan/[id]/page.tsx` | `customer-detail.tsx` | `customers` | `customers` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/pelanggan/akun` | 'Akun Pembeli' (ADR 0016) — this store's customers who saved an order to a TokoΦ Account: count, since when. Merchant projection only, never the account itself. | page | `apps/admin/app/(admin)/pelanggan/akun/page.tsx` | — | `customers` | — | — | — | ✓ | `apps/admin/lib/buyer-account-gate.test.ts` |
 | `/pelanggan/keranjang` | 'Keranjang ditinggal' — abandoned checkouts; recovery over WhatsApp ('WA dibuka', never 'terkirim'); rate = rescued/abandoned only. | page | `apps/admin/app/(admin)/pelanggan/keranjang/page.tsx` | `keranjang-client.tsx` | `checkout` | `checkout` | — | — | ✓ | — |
-| `/pelanggan` | 'Pelanggan' — customers list; guests (`registered_at IS NULL`) are the normal case. | page | `apps/admin/app/(admin)/pelanggan/page.tsx` | `pelanggan-client.tsx` | `customers` | `customers` | — | — | ✓ | `apps/admin/lib/buyer-account-gate.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/pelanggan` | 'Pelanggan' — customers list; guests (`registered_at IS NULL`) are the normal case. | page | `apps/admin/app/(admin)/pelanggan/page.tsx` | `pelanggan-client.tsx` | `customers` `segments` | `customers` | — | — | ✓ | `apps/admin/lib/buyer-account-gate.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/pelanggan/segmen` | 'Segmen' — customer segments (create/delete). | page | `apps/admin/app/(admin)/pelanggan/segmen/page.tsx` | `segmen-client.tsx` | `segments` | `segments` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/pelanggan/ulasan` | 'Ulasan' — product reviews moderation. | page | `apps/admin/app/(admin)/pelanggan/ulasan/page.tsx` | `ulasan-client.tsx` | `reviews` | `reviews` | — | — | ✓ | — |
 | `/pemasaran/[platform]` | Pemasaran → one ad platform's Kelola page (meta, google, tiktok): pixel/tag id, Google Ads destination (google), server-side token + test, delivery health, 'Lanjutan' (test code, remove token). READ gated on integrations:write (owner + advertiser). | page | `apps/admin/app/(admin)/pemasaran/[platform]/page.tsx` | `platform-settings.tsx` | `tracking` | `tracking` | `session` | — | ✓ | — |
@@ -357,7 +357,7 @@
 | `checkout.ts` | `digits` `getAbandonedCarts` `getCheckoutMetrics` |
 | `collections.ts` | `getCollectionDetail` `getCollections` |
 | `crm.ts` | `getFollowups` `getLeads` `getWaTemplates` |
-| `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerDetailRows` `customerListRows` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
+| `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerDetailRows` `customerListRows` `customerOrderRows` `derivedLastOrderAt` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
 | `dashboard.ts` | `LOW_STOCK` `SALES_TILE_NOTE` `customRange` `getActionQueue` `getActivities` `getChannels` `getConversionKpi` `getDeviceSplit` `getFunnel` `getMoneyTiles` `getRecentOrders` `getReturnSummary` `getSeries` `getStatusCounts` `getStuckMoney` `getSummary` `getTopProducts` `getVisitsKpi` `parseCustom` `rangeDates` `rangeLabel` `rangeSpan` `seriesWindow` |
 | `day-bucket.ts` | `STORE_TZ` `dayKey` `dayOf` `hourOf` `midnightDaysAgo` `today` |
 | `discounts.ts` | `discountSavingsFor` `getDiscount` `getDiscountSavings` `getDiscounts` |
@@ -387,7 +387,7 @@
 | `returns.ts` | `getReturnsByCourier` `returnsByCourierRows` |
 | `reviews.ts` | `getReviews` |
 | `search.ts` | `getSearchIndex` `loadSearchIndex` `phoneKeywords` |
-| `segments.ts` | `getSegments` |
+| `segments.ts` | `countSegment` `getRuledSegment` `getSegments` `segmentRows` `segmentWhere` |
 | `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` `resolveStoreHost` |
 | `support.ts` | `SELLER_VISIBLE` `getMyTickets` `getTicket` `ticketDetail` `ticketRows` `unreadTicketCount` |
 | `theme.ts` | `TEMPLATE_TYPES` `TEMPLATE_TYPE_LABELS` `getBrandColor` `getCollectionAssignments` `getPlatformDefaultSections` `getProductAssignments` `getProductGalleryLayout` `getStoreTheme` `getTemplate` `listTemplates` |
@@ -436,7 +436,7 @@
 | `retur.ts` | `getReturnWindow` `saveReturnWindow` |
 | `reviews.ts` | `deleteReview` `replyToReview` `setReviewStatus` |
 | `security.ts` | `changePassword` `disable2FA` `enable2FA` `getSecurity` `regenerate2FARecovery` `setup2FA` |
-| `segments.ts` | `createSegment` `deleteSegment` `updateSegment` |
+| `segments.ts` | `deleteSegment` `saveSegment` |
 | `shipping.ts` | `cancelShipment` `createShipment` `getCodEnabled` `getFreeShip` `getPlatformServices` `getSenderAddress` `getShippingRates` `getStoreCodCouriers` `getStoreServices` `kelurahanOptions` `saveSenderAddress` `saveStoreCodCouriers` `saveStoreServices` `searchArea` `setCodEnabled` `setFreeShip` `trackShipment` |
 | `store-profile.ts` | `getStoreProfile` `removeStoreFavicon` `removeStoreLogo` `saveStoreFavicon` `saveStoreLogo` `saveStoreProfile` |
 | `store.ts` | `switchStore` |

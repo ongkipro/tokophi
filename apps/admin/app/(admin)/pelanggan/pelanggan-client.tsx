@@ -23,6 +23,8 @@ import {
   UserRound,
   Users,
   ChevronRight,
+  Layers,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -260,12 +262,19 @@ function AddCustomerDialog() {
   );
 }
 
-export function PelangganClient({ customers, total }: { customers: CustomerRow[]; total: number }) {
+export function PelangganClient({ customers, total, segment }: {
+  customers: CustomerRow[]; total: number;
+  /** Set by `?segmen=<id>`: every row and figure below is that segment's only. */
+  segment: { id: string; name: string; rule: string } | null;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const view: ViewKey = params.get("view") === "grup" ? "grup" : "tabel";
-  const viewHref = (key: ViewKey) => (key === "tabel" ? pathname : `${pathname}?view=${key}`);
+  const viewHref = (key: ViewKey) => {
+    const q = new URLSearchParams({ ...(key === "tabel" ? {} : { view: key }), ...(segment ? { segmen: segment.id } : {}) }).toString();
+    return q ? `${pathname}?${q}` : pathname;
+  };
   const [tab, setTab] = useState<"semua" | Segment>("semua");
   const [account, setAccount] = useState<AccountTab>("semua");
   const [query, setQuery] = useState("");
@@ -337,7 +346,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
 
   const stats = [
     {
-      label: "Total Pelanggan",
+      label: segment ? "Pelanggan di segmen" : "Total Pelanggan",
       value: num(total),
       delta: `${num(registeredCount)} terdaftar · ${num(guestCount)} tamu`,
     },
@@ -378,6 +387,19 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
         </Button>
         <AddCustomerDialog />
       </PageHeader>
+
+      {segment && (
+        <div className="flex items-center gap-3 rounded-lg bg-primary/8 py-2 pr-2 pl-3" data-segment-filter>
+          <Layers aria-hidden className="size-4 shrink-0 text-primary" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="block font-medium break-words">{segment.name}</span>
+            <span className="block text-muted-foreground">{segment.rule}</span>
+          </p>
+          <Button variant="ghost" size="sm" className="shrink-0 max-sm:h-11" nativeButton={false} render={<Link href="/pelanggan" />}>
+            <X aria-hidden /> Semua<span className="max-sm:sr-only"> pelanggan</span>
+          </Button>
+        </div>
+      )}
 
       {/* stat cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

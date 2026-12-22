@@ -2,7 +2,7 @@
 
 > **2026-12-22 — ORDER-EMAIL (G-12) on a branch, NOT DEPLOYED.** Buyers can get order emails from `noreply@tokophi.com`; the seller turns it on per store and it is OFF by default. 🟡 Tested with a stubbed provider: no real email has been delivered by this code. `terkirim` means accepted by the provider, not delivered.
 >
-> **2026-12-22 05:22 UTC — POLISH-INTEGRATION-1222 on a branch, NOT DEPLOYED.** Suite 375 files / 3306 tests passed. The COD funnel total now includes the COD fee. 🔴→ Segmen no longer shows seeded member counts: a segment is a name and a note until rules are evaluated (G-20). Deploys wait on SSH access and on disk (67% on the last probe, limit 65%).
+> **2026-12-22 05:22 UTC — POLISH-INTEGRATION-1222 on a branch, NOT DEPLOYED.** Suite 375 files / 3306 tests passed. The COD funnel total now includes the COD fee. 🔴→ Segmen no longer shows seeded member counts: a segment with a rule now counts its members live from orders, one without stays a note (G-20). Deploys wait on SSH access and on disk (67% on the last probe, limit 65%).
 >
 > **2026-12-21 — Production = `f6c8d171`** (PR #638). Probe exit 0 after each of today's three deploys (#635, #636, #638). Before #638 the disk had reached 68 % from build cache (probe FAIL threshold 65 %); `sudo docker builder prune -f --max-used-space 8GB` + `apt-get clean` with the deploy queue empty freed 32.1 GB → 35 % (volumes untouched), 40 % after the #638 build. **SELLER-MCP:** plan + ADR 0024 Accepted (PR #637, docs); MCP-1 seam on `feat/seller-mcp-seam`.
 >
