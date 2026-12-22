@@ -700,4 +700,6 @@ SELLER (tokophi_app, RLS): Pelanggan → Akun Pembeli / "Terdaftar" badge / "Ter
 5. **Failure:** a temporary refusal (429, outage) ends the tick and retries after 5, 20, 80, 320 minutes, five attempts in
    all; a refused message (400) is `gagal` at once. The provider quota is shared with password resets.
    `terkirim` = accepted by the provider. A crash between acceptance and the write can repeat one email.
-6. **Content:** nothing the shopper typed is echoed (no name, address or note), because anyone can type someone else's email.
+6. **See it:** the order page lists each email with its status; Pengaturan → Notifikasi sends a sample to the signed-in
+   user's own address (5 per hour per store), which is also the check that real sending works.
+7. **Content:** nothing the shopper typed is echoed (no name, address or note), because anyone can type someone else's email.

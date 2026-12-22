@@ -4934,6 +4934,7 @@
         "module": "buyer-email.ts",
         "exports": [
           "getBuyerEmailSetting",
+          "sendBuyerEmailSample",
           "setBuyerEmailEnabled"
         ]
       },

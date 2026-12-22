@@ -33,6 +33,7 @@ describe("mail sender (Cloudflare Email Sending)", () => {
     // REST uses `address` (not `email`) in `from`. A noreply mail names no reply address.
     expect(body.from).toEqual({ address: "noreply@tokophi.com", name: "Batik N x evil.test Bcc: y via TokoΦ" });
     expect(body).not.toHaveProperty("reply_to");
+    expect(body.headers).toEqual({ "Auto-Submitted": "auto-generated" });
   });
 
   it("refuses a header-injection subject or a malformed recipient without sending", async () => {
@@ -61,6 +62,12 @@ describe("mail sender (Cloudflare Email Sending)", () => {
     expect(m.html).not.toContain("<b>Rina");
     expect(m.html).toContain('href="https://x.y/z?a=1&amp;b=2"');
     expect(m.text).toContain("Atur ulang: https://x.y/z?a=1&b=2");
+    const r = renderMail({ brand: "Toko <i>", heading: "Judul & isi", paragraphs: ["Satu"], rows: [["Total", "<Rp 1>"]] });
+    expect(r.html).toContain("Toko &lt;i&gt;");
+    expect(r.html).toContain("Judul &amp; isi</h1>");
+    expect(r.html).toContain("&lt;Rp 1&gt;");
+    expect(r.html).not.toMatch(/<i>|<Rp/);
+    expect(r.text).toContain("Total: <Rp 1>");
     expect(escapeHtml(`"'`)).toBe("&quot;&#39;");
   });
 });

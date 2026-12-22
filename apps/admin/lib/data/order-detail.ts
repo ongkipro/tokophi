@@ -250,6 +250,8 @@ export type OrderDetail = {
   money: OrderMoney;
   shipment: OrderShipment;
   buyer: OrderBuyer | null;
+  /** Order emails to the buyer (0149), oldest first. `terkirim` = accepted by the mail provider. */
+  emails: { kind: string; status: string }[];
   address: OrderAddress | null;
   payment: OrderPaymentRecord | null;
   /** Every bill this order was given, oldest first — empty unless there is more than one (PAY-RETRY). */
@@ -318,6 +320,7 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
       status: schema.orders.status,
       financialStatus: schema.orders.financialStatus,
       placedAt: schema.orders.placedAt,
+      buyerEmail: schema.orders.buyerEmail,
       city: schema.orders.city,
       province: schema.orders.province,
       courier: schema.orders.courier,
@@ -429,6 +432,12 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
       }
     : null;
 
+  const emails = await db
+    .select({ kind: schema.orderEmails.kind, status: schema.orderEmails.status })
+    .from(schema.orderEmails)
+    .where(and(eq(schema.orderEmails.orderId, o.id), eq(schema.orderEmails.storeId, storeId)))
+    .orderBy(asc(schema.orderEmails.createdAt));
+
   if (o.customerId) {
     const [c] = await db
       .select({
@@ -444,7 +453,8 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
     if (c) {
       buyer = {
         name: c.name,
-        email: c.email ?? null,
+        // The address typed on THIS order (0149); the customer row may have been overwritten since.
+        email: o.buyerEmail ?? c.email ?? null,
         phone: c.phone ?? null,
         city: c.city ?? null,
         province: c.province ?? null,
@@ -748,6 +758,7 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
       problemNote: o.problemNote ?? null,
     },
     buyer,
+    emails,
     address,
     payment,
     paymentAttempts,

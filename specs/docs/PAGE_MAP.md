@@ -402,7 +402,7 @@
 | `auth.ts` | `completeSecondFactor` `signIn` `signOut` |
 | `billing.ts` | `cancelSubscriptionInvoice` `createSubscriptionPayment` `getInvoicePayment` `getPendingSubscription` |
 | `bulk-shipping.ts` | `bulkFetchResi` `bulkGenerateResi` `markLabelsPrinted` |
-| `buyer-email.ts` | `getBuyerEmailSetting` `setBuyerEmailEnabled` |
+| `buyer-email.ts` | `getBuyerEmailSetting` `sendBuyerEmailSample` `setBuyerEmailEnabled` |
 | `chat.ts` | `markThreadRead` `pollChat` `sendReply` |
 | `checkout.ts` | `recordCartContact` |
 | `collections.ts` | `createCollection` `deleteCollection` `updateCollection` |

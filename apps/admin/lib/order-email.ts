@@ -47,54 +47,69 @@ export function stillTrue(f: Pick<OrderFacts, "kind" | "status" | "financialStat
 
 /** Pure: facts in, message out. */
 export function orderEmail(f: OrderFacts): MailMessage {
-  const shown = f.items.slice(0, 10).map((i) => `${i.title} × ${num(i.qty)}`);
-  const more = f.items.length - shown.length;
-  const items = `Barang: ${shown.join(", ")}${more > 0 ? `, dan ${num(more)} barang lain` : ""}.`;
   const paid = f.financialStatus === "dibayar";
   const total = IDR(f.totalIdr);
+  const shown = f.items.slice(0, 10).map((i): [string, string] => [i.title, `${num(i.qty)} pcs`]);
+  const more = f.items.length - shown.length;
+  const rows: [string, string][] = [["Nomor pesanan", f.number], ...shown, ...(more > 0 ? ([["Barang lain", `${num(more)} macam`]] as [string, string][]) : [])];
+  const sum: [string, string] = [f.method === "cod" && !paid ? "Bayar di tempat" : "Total", total];
 
   let subject: string;
   let paragraphs: string[];
   if (f.kind === "diterima") {
     subject = `Pesanan ${f.number} diterima ${f.store}`;
-    const pay = paid
-      ? `Pembayaran ${total} sudah diterima.`
-      : f.method === "cod"
-        ? `Siapkan ${total} untuk dibayar tunai ke kurir saat paket tiba.`
-        : f.method === "transfer" && f.transfer
-          ? `Transfer ${total} ke ${f.transfer.bank} ${f.transfer.account} a.n. ${f.transfer.holder}${f.payBefore ? `, paling lambat ${deadline(f.payBefore)}` : ""}.`
-          : `Total ${total}. Selesaikan pembayaran di halaman pesanan yang terbuka setelah checkout.`;
-    paragraphs = [`${f.store} sudah menerima pesanan ${f.number}.`, items, pay];
+    rows.push(sum);
+    if (paid) paragraphs = [`${f.store} sudah menerima pesanan dan pembayaran Anda.`];
+    else if (f.method === "cod") paragraphs = [`${f.store} sudah menerima pesanan Anda. Siapkan ${total} untuk dibayar tunai ke kurir saat paket tiba.`];
+    else if (f.method === "transfer" && f.transfer) {
+      paragraphs = [`${f.store} sudah menerima pesanan Anda. Transfer sesuai rincian di bawah agar pesanan diproses.`];
+      rows.push(["Bank", f.transfer.bank], ["Nomor rekening", f.transfer.account], ["Atas nama", f.transfer.holder]);
+      if (f.payBefore) rows.push(["Batas transfer", deadline(f.payBefore)]);
+    } else paragraphs = [`${f.store} sudah menerima pesanan Anda. Selesaikan pembayaran di halaman pesanan yang terbuka setelah checkout.`];
   } else if (f.kind === "dibayar") {
     subject = `Pembayaran pesanan ${f.number} diterima`;
-    paragraphs = [`Pembayaran ${total} untuk pesanan ${f.number} di ${f.store} sudah diterima. Pesanan Anda sedang disiapkan.`, items];
+    paragraphs = [`${f.store} sudah menerima pembayaran Anda. Pesanan sedang disiapkan.`];
+    rows.push(sum);
   } else if (f.kind === "dikirim") {
     subject = `Pesanan ${f.number} sedang dikirim`;
-    const by = f.courier ? ` dengan ${courierName(f.courier)}` : "";
     paragraphs = [
-      `Pesanan ${f.number} dari ${f.store} sedang dikirim${by}.`,
-      ...(f.awb ? [`Nomor resi: ${f.awb}. Lacak paket di situs atau aplikasi kurir.`] : []),
-      items,
+      `Paket dari ${f.store} sudah dibawa kurir.${f.awb ? " Lacak dengan nomor resi di situs atau aplikasi kurir." : ""}`,
       ...(f.method === "cod" && !paid ? [`Siapkan ${total} untuk dibayar tunai ke kurir.`] : []),
     ];
+    if (f.courier) rows.push(["Kurir", courierName(f.courier)]);
+    if (f.awb) rows.push(["Nomor resi", f.awb]);
+    rows.push(sum);
   } else {
     subject = `Pesanan ${f.number} dibatalkan`;
     paragraphs = [
-      `Pesanan ${f.number} di ${f.store} dibatalkan.`,
-      items,
+      `Pesanan Anda di ${f.store} dibatalkan.`,
       paid ? "Pembayaran Anda sudah diterima toko. Hubungi toko untuk pengembalian dana." : "Jika pesanan ini belum dibayar, jangan transfer lagi.",
     ];
+    rows.push(["Total", total]);
   }
+  const heading = { diterima: "Pesanan diterima", dibayar: "Pembayaran diterima", dikirim: "Pesanan sedang dikirim", batal: "Pesanan dibatalkan" }[f.kind];
   return {
     to: f.to,
     fromName: `${f.store} via TokoΦ`,
     subject,
     ...renderMail({
+      brand: f.store,
+      heading,
       paragraphs,
+      rows,
       action: { label: "Hubungi toko", url: `${f.storeUrl}/kontak` },
       footer: `Email otomatis dari TokoΦ untuk pesanan di ${f.store}. Jangan membalas email ini. Merasa tidak memesan? Abaikan email ini.`,
     }),
   };
+}
+
+/** The email a seller sends to THEMSELVES to see what buyers get, and to check that sending works. */
+export function sampleOrderEmail(p: { to: string; store: string; storeUrl: string }): MailMessage {
+  const m = orderEmail({
+    ...p, kind: "dikirim", number: "CONTOH-1", status: "dikirim", financialStatus: "dibayar", totalIdr: 125_000, method: "transfer",
+    transfer: null, payBefore: null, courier: "jne", awb: "CONTOH123456", items: [{ title: "Contoh barang", qty: 1 }],
+  });
+  return { ...m, subject: `[Contoh] ${m.subject}` };
 }
 
 const BATCH = 10;

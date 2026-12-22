@@ -1,8 +1,12 @@
 "use server";
 import { schema } from "@tokophi/db";
-import { mailConfigured } from "@tokophi/lib/mail";
+import { rateLimit } from "@tokophi/lib/cache";
+import { mailConfigured, sendMail } from "@tokophi/lib/mail";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
+import { systemDomainFor } from "@/lib/data/domain";
+import { sampleOrderEmail } from "@/lib/order-email";
 import { requireCapability } from "@/lib/rbac";
 import { withCurrentTenant, withTenant } from "@/lib/tenant";
 
@@ -23,4 +27,15 @@ export async function setBuyerEmailEnabled(enabled: boolean): Promise<{ ok: bool
   );
   revalidatePath("/pengaturan");
   return { ok: true };
+}
+
+/** Send one sample to the signed-in user's OWN address; the client never chooses the recipient. */
+export async function sendBuyerEmailSample(): Promise<{ ok: true; to: string } | { ok: false; error: string }> {
+  const { storeId, email } = await requireCapability("settings:write");
+  if (!mailConfigured()) return { ok: false, error: "Pengiriman email sedang tidak tersedia. Coba lagi nanti." };
+  if (!rateLimit(`mail-sample:${storeId}`, 5, 3_600_000).ok) return { ok: false, error: "Batas 5 email contoh per jam tercapai. Coba lagi nanti." };
+  const [s] = await withTenant(storeId, (db) => db.select({ name: schema.stores.name, slug: schema.stores.slug }).from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1));
+  if (!s) return { ok: false, error: "Toko tidak ditemukan." };
+  const r = await sendMail(sampleOrderEmail({ to: email, store: s.name, storeUrl: `https://${systemDomainFor(s.slug)}` }));
+  return r.ok ? { ok: true, to: email } : { ok: false, error: "Email contoh gagal dikirim. Coba lagi nanti." };
 }

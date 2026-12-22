@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 07:36 UTC] — ORDER-EMAIL polish · Main Session
+- **What:** one layout for every email (sender brand, heading, detail rows, inbox preview line; tables and inline styles, no images) and `Auto-Submitted: auto-generated`. Pengaturan → Notifikasi can send a sample to the signed-in user's own address (5 per hour per store). The order page lists each buyer email with its status and shows the address typed on that order.
+- **Landing:** `hello@tokophi.com` is no longer shown (owner: it receives no mail yet). Kontak and Privasi link to WhatsApp; `PUBLIC_CONTACT_EMAIL` brings an address back.
+- **Sender DNS (public lookup):** SPF and DKIM on `cf-bounce.tokophi.com` and a DMARC record exist.
+- **Verification:** `npm run test:db` 383 files / 3364 tests passed; `tsc`, lint, `astro check` (affiliate, landing) 0 errors; landing built, no trace of the address in the output. Chromium: sample button, order page, three rendered emails at 360 and 700 px without overflow, 0 console errors, provider stubbed.
+- **Not checked:** real delivery and rendering in Gmail or Outlook. SSH to the server timed out, so nothing was deployed.
+
 ### [2026-12-22 07:26 UTC] — SEGMENT-RULES (G-20) · Main Session
 - **What:** a customer segment has a rule (orders, spend, days since the last order, city) and counts its members live from non-cancelled orders. "Lihat pelanggan" opens Pelanggan filtered by the segment (`?segmen=<id>`). A segment without a rule stays a note and shows no figure. One dialog replaces the separate create and edit dialogs.
 - **One evaluation:** `segmentWhere()` serves the count and the list. No migration (`customer_segments.rule` existed, unused).

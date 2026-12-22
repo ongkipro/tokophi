@@ -1,8 +1,9 @@
 # SUPPORT-EMAIL-1208 — a real support address on tokophi.com (owner: "catat dulu, kita coba nanti")
 
 Status: **partly superseded 2026-12-22.** Every email is sent as `noreply@tokophi.com` with no reply address, and the
-affiliate fallback links to `tokophi.com/kontak`; `SUPPORT_EMAIL` no longer exists. Left for the owner: steps 1–3 below, so
-that the published `hello@tokophi.com` receives mail. Step 4 and "Done when" need no code any more.
+affiliate fallback links to `tokophi.com/kontak`; `SUPPORT_EMAIL` no longer exists. The owner confirmed the same day that
+`hello@tokophi.com` receives no mail yet, so the landing pages stopped showing it. Left: steps 1–3 below, then a landing build
+with `PUBLIC_CONTACT_EMAIL=hello@tokophi.com`. Step 4 and "Done when" are obsolete.
 
 ## Why
 Affiliate "Lupa kata sandi?" (support fallback) and the `reply_to` of every email TokoΦ sends

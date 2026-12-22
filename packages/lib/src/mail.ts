@@ -43,25 +43,56 @@ export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
+export type MailBody = {
+  /** Who the reader deals with, shown at the top: the store for order emails. Default "TokoΦ". */
+  brand?: string;
+  heading?: string;
+  paragraphs: string[];
+  /** Label and value, e.g. "Total" / "Rp 125.000". */
+  rows?: [label: string, value: string][];
+  action?: { label: string; url: string };
+  footer?: string;
+};
+
 /**
- * A plain, readable email: a greeting line, paragraphs, an optional button link and a footer. Returns the
- * `text` and `html` halves from the SAME inputs, so they can never disagree. Every input is escaped.
+ * One layout for every email. `text` and `html` come from the SAME inputs, so they cannot disagree; every input is
+ * escaped. Tables and inline styles on purpose: Outlook and Gmail drop the rest. No images: many clients block them.
  */
-export function renderMail(p: { paragraphs: string[]; action?: { label: string; url: string }; footer?: string }): { text: string; html: string } {
+export function renderMail(p: MailBody): { text: string; html: string } {
+  const brand = p.brand ?? "TokoΦ";
   const foot = p.footer ?? "Email ini dikirim otomatis oleh TokoΦ. Jangan membalas email ini.";
-  const text = [...p.paragraphs, ...(p.action ? [`${p.action.label}: ${p.action.url}`] : []), "", foot].join("\n\n");
-  const para = (t: string) => `<p style="margin:0 0 16px;line-height:1.5">${escapeHtml(t)}</p>`;
-  const button = p.action
-    ? `<p style="margin:24px 0"><a href="${escapeHtml(p.action.url)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escapeHtml(p.action.label)}</a></p>` +
-      `<p style="margin:0 0 16px;line-height:1.5;font-size:13px;color:#555">Jika tombol tidak bisa dibuka, salin link ini:<br><span style="word-break:break-all">${escapeHtml(p.action.url)}</span></p>`
-    : "";
+  const rows = p.rows ?? [];
+  const text = [
+    ...(p.heading ? [p.heading] : []),
+    ...p.paragraphs,
+    ...(rows.length ? [rows.map(([k, v]) => `${k}: ${v}`).join("\n")] : []),
+    ...(p.action ? [`${p.action.label}: ${p.action.url}`] : []),
+    `--\n${foot}`,
+  ].join("\n\n");
+  const e = escapeHtml;
   const html =
-    `<!doctype html><html lang="id"><body style="margin:0;padding:24px;background:#f6f6f7;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111">` +
-    `<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:24px">` +
-    p.paragraphs.map(para).join("") +
-    button +
-    `<p style="margin:24px 0 0;font-size:12px;color:#777;line-height:1.5">${escapeHtml(foot)}</p>` +
-    `</div></body></html>`;
+    `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${e(p.heading ?? brand)}</title></head>` +
+    `<body style="margin:0;padding:0;background:#f4f4f6">` +
+    // Inbox preview line: without it a client previews the brand name.
+    `<div style="display:none;max-height:0;overflow:hidden">${e(p.paragraphs[p.heading ? 0 : Math.min(1, p.paragraphs.length - 1)] ?? "")}</div>` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f6"><tr><td align="center" style="padding:24px 12px">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#18181b">` +
+    `<tr><td style="padding:0 4px 12px;font-size:18px;font-weight:700;word-break:break-word">${e(brand)}</td></tr>` +
+    `<tr><td style="background:#ffffff;border-radius:12px;padding:24px">` +
+    (p.heading ? `<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;font-weight:700">${e(p.heading)}</h1>` : "") +
+    p.paragraphs.map((t) => `<p style="margin:0 0 16px">${e(t)}</p>`).join("") +
+    (rows.length
+      ? `<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;background:#f4f4f6;border-radius:8px;font-size:15px"><tbody>` +
+        rows
+          .map(([k, v]) => `<tr><th scope="row" align="left" valign="top" style="padding:8px 12px;font-weight:400;color:#52525b">${e(k)}</th><td align="right" valign="top" style="padding:8px 12px;font-weight:600;word-break:break-word">${e(v)}</td></tr>`)
+          .join("") +
+        `</tbody></table>`
+      : "") +
+    (p.action
+      ? `<p style="margin:8px 0 16px"><a href="${e(p.action.url)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${e(p.action.label)}</a></p>` +
+        `<p style="margin:0;font-size:13px;color:#52525b">Jika tombol tidak bisa dibuka, salin link ini:<br><span style="word-break:break-all">${e(p.action.url)}</span></p>`
+      : "") +
+    `</td></tr><tr><td style="padding:16px 4px 0;font-size:12px;color:#5f5f68">${e(foot)}</td></tr></table></td></tr></table></body></html>`;
   return { text, html };
 }
 
@@ -80,6 +111,8 @@ export async function sendMail(msg: MailMessage, env: Env = process.env, fetcher
     subject: msg.subject.slice(0, 200),
     text: msg.text,
     html: msg.html,
+    // RFC 3834: tells vacation responders not to answer a mailbox nobody reads.
+    headers: { "Auto-Submitted": "auto-generated" },
   };
   try {
     const res = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${cfg.accountId}/email/sending/send`, {

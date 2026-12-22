@@ -122,6 +122,8 @@ function initials(name: string) {
 
 // ------- timeline -------
 
+const EMAIL_KIND: Record<string, string> = { diterima: "pesanan diterima", dibayar: "pembayaran diterima", dikirim: "paket dikirim", batal: "pesanan dibatalkan" };
+const EMAIL_STATUS: Record<string, string> = { antre: "Antre", terkirim: "Terkirim", gagal: "Gagal", dilewati: "Tidak dikirim" };
 const TIMELINE = [
   {
     key: "dibuat",
@@ -228,7 +230,7 @@ export function OrderDetail({
 }) {
   // Everything below is REAL: `detail` comes from order_line_items / orders / customers /
   // customer_addresses / payments.
-  const { lines, money, shipment, buyer, address, payment, paymentAttempts, refund, affiliate, sender, financial } =
+  const { lines, money, shipment, buyer, emails, address, payment, paymentAttempts, refund, affiliate, sender, financial } =
     detail;
   // The order's own destination (orders.city/province) — the only city this parcel is tied to.
   const destination =
@@ -1156,6 +1158,16 @@ export function OrderDetail({
                   </span>
                 </div>
               </div>
+              {emails.length > 0 && (
+                <ul className="space-y-1 text-xs text-muted-foreground" aria-label="Email ke pembeli">
+                  {emails.map((e) => (
+                    <li key={e.kind} className="flex justify-between gap-2">
+                      <span>Email {EMAIL_KIND[e.kind] ?? e.kind}</span>
+                      <span className={e.status === "gagal" ? "font-medium text-destructive" : undefined}>{EMAIL_STATUS[e.status] ?? e.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
 

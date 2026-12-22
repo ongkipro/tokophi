@@ -7,7 +7,7 @@ import type { MailMessage, MailResult } from "@tokophi/lib/mail";
 vi.mock("server-only", () => ({}));
 import { applyOrderStatusChange } from "./order-status";
 import { queueOrderEmail } from "./order-email-queue";
-import { PER_ADDRESS_PER_DAY, drainOrderEmails, orderEmail, stillTrue, type OrderFacts } from "./order-email";
+import { PER_ADDRESS_PER_DAY, drainOrderEmails, orderEmail, sampleOrderEmail, stillTrue, type OrderFacts } from "./order-email";
 import { settlePluginPaymentCallback } from "./plugin-payment-settlement";
 import { markTransferPaidInTenant } from "./transfer-payment";
 
@@ -20,13 +20,18 @@ const text = (o: Partial<OrderFacts>) => orderEmail({ ...F, ...o }).text.replace
 
 describe("order email text", () => {
   it("asks for money only when money is owed, and the right way", () => {
-    expect(text({})).toMatch(/Siapkan Rp ?125\.000 untuk dibayar tunai ke kurir/);
+    expect(text({})).toMatch(/Siapkan Rp ?125\.000 untuk dibayar tunai ke kurir[\s\S]*Bayar di tempat: Rp/);
     const t = text({ method: "transfer", transfer: { bank: "BCA", account: "123", holder: "Sari" }, payBefore: new Date("2026-03-02T17:30:00Z") });
-    expect(t).toMatch(/Transfer Rp ?125\.000 ke BCA 123 a\.n\. Sari, paling lambat 3 Maret 2026.*00[.:]30 WIB/);
-    expect(text({ kind: "dikirim", status: "dikirim", financialStatus: "dibayar", method: "va", awb: "SPX9" })).not.toMatch(/Siapkan|Transfer/);
-    expect(text({ kind: "dikirim", status: "dikirim", awb: "SPX9" })).toMatch(/Nomor resi: SPX9[\s\S]*Siapkan Rp/);
+    expect(t).toMatch(/Total: Rp ?125\.000\nBank: BCA\nNomor rekening: 123\nAtas nama: Sari\nBatas transfer: 3 Maret 2026.*00[.:]30 WIB/);
+    expect(text({ kind: "dikirim", status: "dikirim", financialStatus: "dibayar", method: "va", awb: "SPX9" })).not.toMatch(/Siapkan|Transfer|Bayar di tempat/);
+    expect(text({ kind: "dikirim", status: "dikirim", awb: "SPX9" })).toMatch(/Siapkan Rp[\s\S]*Nomor resi: SPX9/);
+    expect(text({ kind: "dikirim", status: "dikirim" })).not.toMatch(/resi/);
     expect(text({ kind: "batal", status: "batal", financialStatus: "dibayar" })).toContain("pengembalian dana");
     expect(text({ kind: "batal", status: "batal" })).toContain("jangan transfer lagi");
+    expect(text({ items: Array.from({ length: 12 }, (_, i) => ({ title: `B${i}`, qty: 1 })) })).toContain("Barang lain: 2 macam");
+  });
+  it("the seller's sample says it is a sample", () => {
+    expect(sampleOrderEmail({ to: "a@b.co", store: "S", storeUrl: "https://s.id" })).toMatchObject({ to: "a@b.co", subject: "[Contoh] Pesanan CONTOH-1 sedang dikirim" });
   });
   it("announces only what is still true", () => {
     expect(stillTrue({ ...F })).toBe(true);
@@ -149,7 +154,7 @@ suite("order email outbox (0149)", () => {
       const box = mailbox();
       await drainOrderEmails(tx, box.send);
       expect(box.sent.map((m) => [m.to, m.fromName])).toEqual([["rina@contoh.test", "Batik via TokoΦ"]]);
-      expect(box.sent[0]!.text).toContain("Kemeja × 2");
+      expect(box.sent[0]!.text).toContain("Kemeja: 2 pcs");
     });
   });
 
