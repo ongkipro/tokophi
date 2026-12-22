@@ -7762,6 +7762,6 @@ Verification:
 - PR #646 (MCP-5a) merged as `68a5a8d2`; Coolify deployment `masbqfh0cceghwzdzzbfoh6e` finished at 14:49 UTC.
 - Production checks: `POST /mcp`, `/.well-known/oauth-protected-resource` and `POST /oauth/token` → 404; `/oauth/authorize` → 307; `/login` → 200.
 - `ops/tokophi-probe.sh` exit 1, disk only: 67% used, 29 GB free.
-- The owner's `docker builder prune -af` reclaimed 0 B, so build cache is not what fills the disk.
+- What fills the disk has not been measured. (Corrected 2026-12-22: the "0 B reclaimed" line came from the scheduled cleanup log, not from the owner's prune.)
 - Merging #647 (MCP-5b) is held until root cleanup brings the disk under 65%. SSH from the workstation currently times out after its IP changed.
 - MCP-5c stays on its branch until #647 merges; review fixes are in `6418f60e`.
