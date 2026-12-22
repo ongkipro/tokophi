@@ -442,7 +442,7 @@ describe("tracking, balance, test connection", () => {
     const r = await mgTrackByCnote("JNE1", m.opts);
     expect(r).toEqual({
       ok: true,
-      data: { cnoteNo: "JNE1", orderId: "MGT-1", id: null, batchId: null, isPaid: null, destinationMark: null, courier: "JNE", flags: ["DELIVERED_COMPLETED", "PICKED_UP"], outcome: "delivered", histories: [{ desc: "Delivered", date: "02-11-2026 10:00" }] },
+      data: { cnoteNo: "JNE1", orderId: "MGT-1", id: null, batchId: null, isPaid: null, destinationMark: null, courier: "JNE", flags: ["DELIVERED_COMPLETED", "PICKED_UP"], outcome: "delivered", histories: [{ desc: "Delivered", date: "02-11-2026 10:00" }], proofs: [] },
     });
     expect(new URL(m.calls[0].url).searchParams.get("tracking_id")).toBe("JNE1");
   });

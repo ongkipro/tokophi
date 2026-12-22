@@ -1100,6 +1100,25 @@
           "whatItIs": "'Pesanan' — orders list with status tabs; URL params validated before any enum cast."
         },
         {
+          "url": "/pesanan/tiket",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/(admin)/pesanan/tiket/page.tsx",
+          "clients": [
+            "ticket-list.tsx"
+          ],
+          "data": [],
+          "actions": [],
+          "gate": [
+            "session"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "'Tiket Kurir' — the store's Mengantar tickets and claims, read live; a row opens its order's conversation. No table of ours."
+        },
+        {
           "url": "/plugin/[id]",
           "kind": "page",
           "methods": [],
@@ -5002,6 +5021,16 @@
           "createCollection",
           "deleteCollection",
           "updateCollection"
+        ]
+      },
+      {
+        "module": "courier-ticket.ts",
+        "exports": [
+          "createCourierTicket",
+          "loadCourierCare",
+          "loadCourierTicket",
+          "replyCourierTicket",
+          "uploadCourierPhoto"
         ]
       },
       {

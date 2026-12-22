@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bell, BellRing, Banknote, CheckCheck, LifeBuoy, PackageOpen, Settings, ShoppingBag, Star, Truck, UserPlus, Volume2, VolumeX, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, Banknote, CheckCheck, LifeBuoy, MessageSquareWarning, PackageOpen, Settings, ShoppingBag, Star, Truck, UserPlus, Volume2, VolumeX, type LucideIcon } from "lucide-react";
 import { timeAgo } from "@tokophi/lib/format";
 import { Button } from "@tokophi/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@tokophi/ui/sheet";
@@ -38,6 +38,7 @@ const KIND: Record<NotifKind, { icon: LucideIcon; tone: StatusTone }> = {
   affiliate: { icon: UserPlus, tone: "info" },
   review: { icon: Star, tone: "info" },
   ticket: { icon: LifeBuoy, tone: "info" },
+  courier: { icon: MessageSquareWarning, tone: "warn" },
 };
 
 type Filter = "semua" | "pesanan" | "tugas";

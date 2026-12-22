@@ -7986,3 +7986,14 @@ Verification:
 - What fills the disk has not been measured. (Corrected 2026-12-22: the "0 B reclaimed" line came from the scheduled cleanup log, not from the owner's prune.)
 - Merging #647 (MCP-5b) is held until root cleanup brings the disk under 65%. SSH from the workstation currently times out after its IP changed.
 - MCP-5c stays on its branch until #647 merges; review fixes are in `6418f60e`.
+
+## 2026-12-22 16:15 UTC — Main Session — COURIER-CARE-1222 (delivery proof + courier tickets)
+- **Files**
+  - New: `packages/lib/src/{courier-ticket,mengantar-ticket}.ts` + `mengantar-ticket.test.ts`; `apps/admin/lib/courier-care.ts`; `apps/admin/lib/actions/courier-ticket.ts`; `apps/admin/components/admin/pesanan/{courier-care-card,courier-photos,courier-ticket-status}.tsx`; `apps/admin/app/(admin)/pesanan/tiket/`.
+  - Changed: `packages/lib/src/mengantar.ts` (proof fields, multipart body), `lib/data/{order-detail,notifications}.ts`, `lib/{nav,notif-feed,search-model}.ts`, `notification-center.tsx`, order detail page, MCP `get_order` (`cod_fee_idr`), Panduan, maps.
+- **What**
+  - Order page: the courier's delivery photos and the parcel's tickets, live from the store's Mengantar account; create, reply, attach photos.
+  - `/pesanan/tiket`: every ticket of the store; a bell task when one waits for the seller's answer.
+  - Fixed on the way: the order total check ignored the COD fee the buyer pays, so the page called correct orders "tidak cocok" (169 of 352 in the production copy, all explained by that fee).
+- **Proof**: `test:db` 397 files / 3,554 tests; tsc 0; lint 0 errors; four mutations red (COD fee, ticket of another parcel ×2, https-only links). Browser at 1366 and 390 with a stubbed provider: photos, create with a photo, reply, list, no horizontal overflow.
+- **Not proven**: the real Ticket API and real proof photos.

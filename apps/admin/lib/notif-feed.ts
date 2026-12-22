@@ -3,7 +3,7 @@
 // (`notif-feed.test.ts`).
 
 /** `order` = a buyer placed an order (an EVENT). Every other kind is a standing TASK with a count. */
-export type NotifKind = "order" | "payment" | "shipping" | "stock" | "affiliate" | "review" | "ticket";
+export type NotifKind = "order" | "payment" | "shipping" | "stock" | "affiliate" | "review" | "ticket" | "courier";
 
 export type Notif = {
   /** Stable for an event (`order-PHI-4517`); for a task it carries the count (`shipping-25`), so a

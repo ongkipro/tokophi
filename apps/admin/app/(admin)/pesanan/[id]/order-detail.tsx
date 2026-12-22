@@ -72,6 +72,7 @@ import { useStoreName } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { ProductThumb } from "@/components/admin/product-thumb";
+import { CourierCareCard } from "@/components/admin/pesanan/courier-care-card";
 import { OrderMoneyCard } from "@/components/admin/pesanan/order-money-card";
 import { promoLabel } from "@tokophi/lib/affiliate";
 import { IDR, timeAgo, waLink } from "@tokophi/lib/format";
@@ -964,6 +965,12 @@ export function OrderDetail({
                       : IDR(money.shipping)}
                   </span>
                 </div>
+                {money.codFee > 0 && (
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Biaya COD</span>
+                    <span className="tabular-nums">{IDR(money.codFee)}</span>
+                  </div>
+                )}
                 {money.tax > 0 && (
                   <div className="flex justify-between text-muted-foreground">
                     <span>{money.taxInclusive ? "Termasuk PPN" : "PPN"}</span>
@@ -997,8 +1004,8 @@ export function OrderDetail({
                     </div>
                     <div>
                       {money.taxInclusive
-                        ? "Subtotal − diskon + ongkir (PPN termasuk)"
-                        : "Subtotal − diskon + ongkir + pajak"}{" "}
+                        ? "Subtotal − diskon + ongkir + biaya COD (PPN termasuk)"
+                        : "Subtotal − diskon + ongkir + biaya COD + pajak"}{" "}
                       ={" "}
                       <span className="tabular-nums text-foreground">
                         {IDR(money.computedTotal)}
@@ -1060,8 +1067,9 @@ export function OrderDetail({
               ) : (
                 <ol className="relative">
                   {TIMELINE.map((t, i) => {
-                    const done = i < step;
-                    const isCurrent = i === step;
+                    // The last step has nothing after it: reached is finished.
+                    const done = i < step || order.status === "selesai";
+                    const isCurrent = i === step && !done;
                     const Icon = t.icon;
                     const last = i === TIMELINE.length - 1;
                     return (
@@ -1426,6 +1434,8 @@ export function OrderDetail({
               )}
             </CardContent>
           </Card>
+
+          {shipment.courierCare && <CourierCareCard orderNumber={order.id.replace("#", "")} delivered={order.status === "selesai"} />}
 
           {/* Pembayaran */}
           <Card>

@@ -7,6 +7,7 @@ import { getPendingAffiliateCount } from "./affiliates";
 import { mayRead } from "@/lib/read-gate";
 import { getDashboardOrderCounts } from "./orders";
 import { unreadTicketCount } from "./support";
+import { repliedCourierTickets } from "@/lib/courier-care";
 
 // The Seller notification feed (2026-12-19). DERIVED, not stored: every row is read live from the
 // tables that own the fact, so the feed cannot disagree with the screens it links to.
@@ -21,14 +22,14 @@ import { unreadTicketCount } from "./support";
 // cleared tasks. Upgrade: a store-scoped table written by the order route and the status writer.
 const ORDER_WINDOW_HOURS = 48;
 const ORDER_LIMIT = 15;
-const ORDER_KINDS: ReadonlySet<Notif["kind"]> = new Set<Notif["kind"]>(["order", "payment", "shipping"]);
+const ORDER_KINDS: ReadonlySet<Notif["kind"]> = new Set<Notif["kind"]>(["order", "payment", "shipping", "courier"]);
 const LOW_STOCK_THRESHOLD = 20; // same threshold as the dashboard's "Stok menipis"
 
 export async function getNotificationFeed(): Promise<NotifFeed> {
   const [counts, affiliateWaiting, own] = await Promise.all([
     getDashboardOrderCounts(),
     getPendingAffiliateCount(),
-    withCurrentTenant(async (db: Tx) => {
+    withCurrentTenant(async (db: Tx, storeId: string) => {
       const orders = (await db.execute(sql`
         select o.number as "number", coalesce(c.name, 'Pembeli') as "buyer", o.total_idr::bigint as "total", o.placed_at as "placedAt"
           from orders o
@@ -54,7 +55,7 @@ export async function getNotificationFeed(): Promise<NotifFeed> {
       // Unread platform replies (internal notes excluded) — not `status = 'answered'`, which stayed lit
       // after the Seller had read the reply and would light for an internal note (0142).
       const ticket = await unreadTicketCount(db);
-      return { orders, stock: stock?.n ?? 0, review: review?.n ?? 0, ticket };
+      return { orders, stock: stock?.n ?? 0, review: review?.n ?? 0, ticket, courier: repliedCourierTickets(storeId) };
     }),
   ]);
 
@@ -76,6 +77,7 @@ export async function getNotificationFeed(): Promise<NotifFeed> {
   task("affiliate", affiliateWaiting, `${num(affiliateWaiting)} pendaftar affiliate menunggu`, "Terima atau tolak", "/affiliate");
   task("review", own.review, `${num(own.review)} ulasan perlu ditinjau`, "Menunggu moderasi", "/pelanggan/ulasan");
   task("ticket", own.ticket, `${num(own.ticket)} balasan tiket belum dibaca`, "Dari tim TokoΦ Support", "/bantuan");
+  task("courier", own.courier, `${num(own.courier)} tiket kurir perlu dibalas`, "Dari Mengantar atau kurir", "/pesanan/tiket");
   // Order rows name the buyer: only for roles that may open Pesanan.
   return { items: (await mayRead("orders:read")) ? items : items.filter((n) => !ORDER_KINDS.has(n.kind)) };
 }

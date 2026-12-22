@@ -33,6 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
           // the badge counts), so the sub-item was the same view offered three times.
           { label: "Pengiriman Massal", href: "/pesanan/massal" },
           { label: "Pengembalian/Pembatalan", href: "/pesanan?tab=pengembalian" },
+          { label: "Tiket Kurir", href: "/pesanan/tiket" },
         ],
       },
       // Keuangan. This REVERSES the old "Saldo is deliberately not in the sidebar" rule (Shopify's

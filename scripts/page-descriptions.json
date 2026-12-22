@@ -43,6 +43,7 @@
     "admin:/pesanan": "'Pesanan' — orders list with status tabs; URL params validated before any enum cast.",
     "admin:/pesanan/[id]": "Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service without exceeding buyer-charged shipping (SOM-6a: no ledger debit), label, tracking.",
     "admin:/pesanan/baru": "'Buat pesanan' — the Seller records a WhatsApp or counter order; written by the same handler as a storefront order (server price, re-quoted ongkir, stock lock), channel `other`, no conversion event.",
+    "admin:/pesanan/tiket": "'Tiket Kurir' — the store's Mengantar tickets and claims, read live; a row opens its order's conversation. No table of ours.",
     "admin:/pesanan/massal": "'Pesanan massal' — bulk booking with the service the shopper paid for, bulk labels, 'sudah/belum dicetak'.",
     "admin:/produk": "'Produk' — product list (archive-delete), 'Berat belum diisi' warnings.",
     "admin:/produk/baru": "New product.",
