@@ -8,6 +8,7 @@ import { ADS_EVENT, enqueuePurchase } from "@/lib/tracking-events";
 import { adsCredentials, sendGoogleAdsPurchase } from "@/lib/google-ads-server";
 import { cronIntervalSec, recordCronRun } from "../record-run";
 import { cronAuthorized } from "@/lib/cron-auth";
+import { drainOrderEmails } from "@/lib/order-email";
 
 // CONVERSION DELIVERY WORKER (ADR 0012 §0.1, §16, §23) — the drain half of `tracking_event_deliveries`.
 // TokoΦ has no worker process, so this is a secured API route hit on a schedule, exactly like
@@ -198,6 +199,16 @@ export async function GET(req: NextRequest) {
     console.error("[cron/tracking-events] retention purge failed", err);
   }
 
+  // ── ORDER EMAILS (0149) ─────────────────────────────────────────────────────────────────────────
+  // The other outbox, on the same 60 s tick. BEFORE the claim below, so a slow mail provider never ages rows this
+  // tick has already claimed; it stops at the first temporary refusal.
+  let emails = { sent: 0, failed: 0, skipped: 0 };
+  try {
+    emails = await drainOrderEmails();
+  } catch (err) {
+    console.error("[cron/tracking-events] order emails failed", err);
+  }
+
   // CLAIM — ONE atomic `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED) RETURNING`.
   //
   // ⚠️ This MUST stay a single statement. A SELECT-then-UPDATE cannot be made safe here: two ticks
@@ -247,7 +258,7 @@ export async function GET(req: NextRequest) {
   // recorded: this queue is empty most of the time, so "nothing to do" is the normal healthy shape and
   // recording only the busy ticks would make a healthy quiet day look identical to a dead container.
   if (claimed.length === 0) {
-    const idle = { claimed: 0, sent: 0, failed: 0, dead: 0, released, backfilled };
+    const idle = { claimed: 0, sent: 0, failed: 0, dead: 0, released, backfilled, emails };
     await recordCronRun("tracking-events", { ok: true, startedAt, intervalSec: cronIntervalSec(req), result: idle });
     return NextResponse.json({ ok: true, ...idle });
   }
@@ -421,7 +432,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const summary = { claimed: claimed.length, sent, failed, dead, released, backfilled };
+  const summary = { claimed: claimed.length, sent, failed, dead, released, backfilled, emails };
   await recordCronRun("tracking-events", { ok: true, startedAt, intervalSec: cronIntervalSec(req), result: summary });
   return NextResponse.json({ ok: true, ...summary });
 }

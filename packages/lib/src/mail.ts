@@ -21,10 +21,12 @@ export type MailMessage = {
   subject: string;
   text: string;
   html: string;
-  replyTo?: string;
+  /** Shown as the sender name; the address is always noreply@tokophi.com, so nobody reads a reply. */
+  fromName?: string;
 };
 
-export type MailResult = { ok: true } | { ok: false; reason: "not-configured" | "invalid" | "provider" };
+/** `retry`: the refusal is temporary (quota, outage, token), so a queue may try the same message again. */
+export type MailResult = { ok: true } | { ok: false; reason: "not-configured" | "invalid" } | { ok: false; reason: "provider"; retry: boolean };
 
 /** The account id + token, or null when either is missing (the sender is OFF). */
 export function mailConfig(env: Env = process.env): { accountId: string; token: string } | null {
@@ -74,11 +76,10 @@ export async function sendMail(msg: MailMessage, env: Env = process.env, fetcher
   }
   const body = {
     to: msg.to,
-    from: MAIL_FROM,
+    from: { address: MAIL_FROM.address, name: msg.fromName?.replace(/[\p{C}"<>@]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80) || MAIL_FROM.name },
     subject: msg.subject.slice(0, 200),
     text: msg.text,
     html: msg.html,
-    ...(msg.replyTo && EMAIL.test(msg.replyTo) ? { reply_to: msg.replyTo } : {}),
   };
   try {
     const res = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${cfg.accountId}/email/sending/send`, {
@@ -90,9 +91,10 @@ export async function sendMail(msg: MailMessage, env: Env = process.env, fetcher
     const data = (await res.json().catch(() => null)) as { success?: boolean; errors?: { code?: number; message?: string }[] } | null;
     if (res.ok && data?.success) return { ok: true };
     console.error("[mail] send refused", res.status, JSON.stringify(data?.errors ?? []).slice(0, 300));
-    return { ok: false, reason: "provider" };
+    // 400 / 422 = this message or recipient (invalid, suppressed); the same request can never succeed.
+    return { ok: false, reason: "provider", retry: res.status !== 400 && res.status !== 422 };
   } catch (e) {
     console.error("[mail] send failed", e instanceof Error ? e.message : e);
-    return { ok: false, reason: "provider" };
+    return { ok: false, reason: "provider", retry: true };
   }
 }

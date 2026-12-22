@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { collectCodOnDelivery, type Db } from "./ledger-credit";
 import { onOrderStatusForAffiliate } from "./affiliate-attribution";
 import { defaultInventoryLevelId } from "./inventory-location";
+import { forgetShippedEmail, queueOrderEmail } from "./order-email-queue";
 import type { OrderStatusRefusal } from "./order-status-refusal";
 
 export type OrderStatus = "baru" | "diproses" | "dikirim" | "selesai" | "batal" | "retur";
@@ -139,6 +140,9 @@ export async function applyOrderStatusChange(
   }
   // Affiliate commission (0125, F-A7): voided with the order, or its hold window started — same txn.
   await onOrderStatusForAffiliate(db, { storeId, orderId: order.id, status });
+  // Order email (0149): queued in this txn, sent later by the cron. A voided shipment forgets its announcement.
+  if (status === "dikirim" || status === "batal") await queueOrderEmail(db, { storeId, orderId: order.id, kind: status });
+  else if (order.status === "dikirim" && status === "diproses") await forgetShippedEmail(db, { storeId, orderId: order.id });
 
   return { applied: true };
 }

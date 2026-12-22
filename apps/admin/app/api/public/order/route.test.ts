@@ -466,6 +466,10 @@ afterAll(async () => {
        where store_id in (select id from stores where account_id = ${accountId})
     `;
     await sql`
+      delete from order_emails
+       where store_id in (select id from stores where account_id = ${accountId})
+    `;
+    await sql`
       delete from tracking_event_deliveries
        where store_id in (select id from stores where account_id = ${accountId})
     `;
@@ -595,6 +599,13 @@ suite("POST /api/public/order — public store availability", () => {
       before.discounts[0].used_count + 1,
     );
     expect(after.trackingDeliveries).toEqual(before.trackingDeliveries);
+  });
+
+  it("freezes the typed email on the order and queues no email while the seller's switch is off (0149)", async () => {
+    const [o] = await client`
+      select o.buyer_email, (select count(*)::int from order_emails e where e.order_id = o.id) as queued
+        from orders o where o.store_id = ${fixtures.active!.id} order by o.placed_at desc limit 1`;
+    expect(o).toEqual({ buyer_email: "budi@example.test", queued: 0 });
   });
 
   it.each([
@@ -994,6 +1005,20 @@ suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)"
        where c.order_id = ${order!.id}
     `;
   }
+
+  it("queues the 'diterima' email with the order when the seller's switch is on (0149)", async () => {
+    const storeId = fixtures.aff!.id;
+    await client`update store_settings set buyer_email_enabled = true where store_id = ${storeId}`;
+    try {
+      await place("aff");
+      const rows = await client`
+        select e.kind, e.status from order_emails e join orders o on o.id = e.order_id
+         where o.store_id = ${storeId}`;
+      expect(rows.map((r) => `${r.kind}:${r.status}`)).toEqual(["diterima:antre"]);
+    } finally {
+      await client`update store_settings set buyer_email_enabled = false where store_id = ${storeId}`;
+    }
+  });
 
   it("a typed code attaches ONE pending commission: 10% of goods after the voucher (Rp100.000 − Rp1.000)", async () => {
     const rows = await place("aff", { affiliateCode: AFF_CODE.toLowerCase() });

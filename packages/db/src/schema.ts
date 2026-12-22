@@ -990,6 +990,8 @@ export const orders = pgTable("orders", {
   shipPhone: text(),
   shipAddress: text(), // street + RT/RW
   shipPostcode: text(),
+  /** Email typed on THIS order (0149). Order emails go here, never to `customers.email` (overwritten by phone match). */
+  buyerEmail: text(),
   // The KiriminAja district the ongkir was quoted against and the parcel is booked to. The
   // authoritative destination — a typed city name is a claim, a district id is what the courier acts on.
   shipDistrictId: integer(),
@@ -1236,6 +1238,29 @@ export const payments = pgTable("payments", {
   uniqueIndex("payments_store_request_key_unique")
     .on(t.storeId, t.requestKey)
     .where(sql`${t.requestKey} is not null`),
+]);
+
+/** Outbox of order emails to buyers (0149): one row per order and kind, written in the txn that makes the fact true. */
+export const orderEmails = pgTable("order_emails", {
+  id: pk(),
+  storeId: uuid()
+    .notNull()
+    .references(() => stores.id),
+  orderId: uuid()
+    .notNull()
+    .references(() => orders.id),
+  /** diterima | dibayar | dikirim | batal (CHECK). */
+  kind: text().notNull(),
+  /** antre | terkirim | gagal | dilewati (CHECK). */
+  status: text().notNull().default("antre"),
+  attempts: integer().notNull().default(0),
+  nextAttemptAt: ts().notNull().defaultNow(),
+  createdAt: createdAt(),
+  sentAt: ts(),
+}, (t) => [
+  unique("order_emails_order_id_kind_unique").on(t.orderId, t.kind),
+  index("order_emails_store_idx").on(t.storeId),
+  index("order_emails_due_idx").on(t.nextAttemptAt).where(sql`${t.status} = 'antre'`),
 ]);
 
 export const fulfillments = pgTable("fulfillments", {
@@ -2215,6 +2240,8 @@ export const storeSettings = pgTable("store_settings", {
   affiliateEnabled: boolean().notNull().default(false),
   affiliateRateBps: integer().notNull().default(1000),
   affiliateHoldDays: integer().notNull().default(3),
+  /** Order emails to buyers (0149). The SELLER's switch, OFF by default. */
+  buyerEmailEnabled: boolean().notNull().default(false),
   // Automatic free shipping (PROMO P1) — when enabled, an order whose goods subtotal ≥ free_ship_min_idr
   // gets its ongkir zeroed by /api/public/order (server-priced, never a client claim). 0 min = always.
   freeShipEnabled: boolean().notNull().default(false),

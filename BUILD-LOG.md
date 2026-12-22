@@ -8,6 +8,14 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 07:18 UTC] — ORDER-EMAIL (G-12, G-21) · Main Session
+- **What:** buyers can receive order emails (received, paid, shipped with waybill, cancelled) from `noreply@tokophi.com` in the store's name. The seller turns it on in Pengaturan → Notifikasi; it is OFF by default for every store. Design: `specs/docs/FLOWS.md` §10.
+- **Personal address removed:** the affiliate app no longer shows or replies to the owner's Gmail; emails name no reply address and the fallback links to tokophi.com/kontak.
+- **Migration:** `0149_order_emails` (`order_emails` with RLS, `orders.buyer_email`, `store_settings.buyer_email_enabled`), idempotent. Not applied to the shared dev database or production.
+- **Files:** `apps/admin/lib/order-email{,-queue}.ts`, order route, `order-status.ts`, both settlement writers, `cron/tracking-events`, settings card, `packages/lib/src/mail.ts`, storefront checkout, affiliate reset, landing privacy page, Panduan.
+- **Verification:** `npm run test:db` 381 files / 3,359 tests passed; 16 code mutations red (two survived at first, tests added); `tsc`, lint, `astro check` (affiliate, storefront, landing) 0 errors; `verify-rls`, `verify-migrations`, OpenAPI, doc checks and Panduan routes green. Chromium at 1440 and 390 px: switch saves and survives a reload, the checkout sentence follows it, 0 console errors. The real cron route sent two emails and skipped an untrue one, with the provider stubbed.
+- **Not checked:** no real email was delivered; the Panduan was route-checked, not built; no independent review.
+
 ### [2026-12-22 06:42 UTC] — AFFILIATE-DASH (F-A20) · Main Session
 - **What:** the affiliate portal has one page per job. Dashboard = summary of the chosen period (orders, goods value, commission, clicks, daily chart, commission status, latest orders, top links) with no payout account. New: Link promosi (saved links, archive), Laporan (per link / store / day, CSV), Toko, Rekening. Sidebar from 1024 px; five tabs plus a profile menu on phones. `/gabung` redirects to Toko.
 - **Clicks:** the storefront posts `/api/ref` once per tab session and link; a daily counter moves only for an active affiliate of that store with the programme on. No visitor data. Rate-limited per IP, always 204.

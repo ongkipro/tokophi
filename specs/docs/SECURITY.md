@@ -508,6 +508,7 @@ architecture decision before the PostgREST cutover.
 | `ongkir:<ip>` | 60 | 1 min | live courier quote (provider quota) |
 | `promo:<ip>` | 30 | 1 min | voucher lookup |
 | `chat:*:<ip>` / `chat:send:v:<visitor>` | see `LIMITS`, `apps/storefront/src/lib/chat.ts` | 1 min / 1 h / 10 min | shopper ⇄ merchant chat |
+| order email (`PER_ADDRESS_PER_DAY`, `order-email.ts`) | 10 "diterima" per address | 24 h, all stores | anyone can type a stranger's email at checkout; counted from `order_emails`, not the shared counter |
 | `loginfail:<surface>:<email>` | audit at 5/25/125… · **sign-in refused at 25** | 15 min idle | the per-ACCOUNT brake an edge rule cannot be |
 
 Over-limit answers **429** with `Retry-After` in whole seconds (`rateLimited()`,

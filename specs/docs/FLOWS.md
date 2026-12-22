@@ -685,3 +685,19 @@ SELLER (tokophi_app, RLS): Pelanggan → Akun Pembeli / "Terdaftar" badge / "Ter
 - **Return window / complaint period** (Seller → Pengaturan → Layanan Pembeli): shown on an order only once
   it is `dikirim`/`selesai`, and only when declared; the complaint button opens the store's own WhatsApp.
 
+## 10. Order emails to buyers (0149, ORDER-EMAIL)
+
+1. **Switch:** `store_settings.buyer_email_enabled` (Pengaturan → Notifikasi, `settings:write`), OFF by default. The
+   checkout says "Status pesanan dikirim ke email ini" only while it is on.
+2. **Address:** `orders.buyer_email`, frozen when the order is placed. Never `customers.email`: that row is matched by
+   WhatsApp number and overwritten by the next order.
+3. **Queue:** `queueOrderEmail()` runs in the transaction that makes the fact true: `diterima` in `/api/public/order` (in a
+   savepoint), `dikirim` and `batal` in `applyOrderStatusChange`, `dibayar` in `markTransferPaidInTenant` and
+   `settlePluginPaymentCallback`. One row per order and kind. Voiding a shipment deletes its `dikirim` row, so the new waybill
+   is announced. Orders entered by the seller queue nothing.
+4. **Send:** `drainOrderEmails()` on the 60 s `cron/tracking-events` tick, 10 rows at most. It re-reads the order and skips a
+   row that is older than 24 hours, switched off, no longer true, or the 11th "diterima" to one address in 24 hours.
+5. **Failure:** a temporary refusal (429, outage) ends the tick and retries after 5, 20, 80, 320 minutes, five attempts in
+   all; a refused message (400) is `gagal` at once. The provider quota is shared with password resets.
+   `terkirim` = accepted by the provider. A crash between acceptance and the write can repeat one email.
+6. **Content:** nothing the shopper typed is echoed (no name, address or note), because anyone can type someone else's email.

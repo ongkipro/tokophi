@@ -1,6 +1,8 @@
 # SUPPORT-EMAIL-1208 — a real support address on tokophi.com (owner: "catat dulu, kita coba nanti")
 
-Status: **parked 2026-12-08** — the owner will try option A later. Nothing is built yet.
+Status: **partly superseded 2026-12-22.** Every email is sent as `noreply@tokophi.com` with no reply address, and the
+affiliate fallback links to `tokophi.com/kontak`; `SUPPORT_EMAIL` no longer exists. Left for the owner: steps 1–3 below, so
+that the published `hello@tokophi.com` receives mail. Step 4 and "Done when" need no code any more.
 
 ## Why
 Affiliate "Lupa kata sandi?" (support fallback) and the `reply_to` of every email TokoΦ sends
@@ -33,7 +35,7 @@ affiliates reset by email, buyers talk to the seller).
 2. Pick one:
    - **Into an existing Workspace mailbox** (e.g. `ongki@tokophi.com`):
      Directory → Users → that user → *Alternate email addresses (email aliases)* → add `hello` → Save.
-   - **Into the personal Gmail** (`ongkiardiansyah@gmail.com`):
+   - **Into the personal Gmail** :
      Directory → Groups → Create group → address `hello@tokophi.com` → add the Gmail address as a member →
      group settings: *Who can post* = **Anyone on the web**; allow external members if asked.
 3. Wait a few minutes (up to a few hours), then send a test from another address to `hello@tokophi.com`.

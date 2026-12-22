@@ -1,5 +1,6 @@
 "use client"
 
+import { BuyerEmailCard } from "@/components/admin/pengaturan/buyer-email-card";
 import { NotificationSettings } from "@/components/admin/pengaturan/notification-settings";
 import * as React from "react"
 import { redirect, useSearchParams } from "next/navigation"
@@ -66,7 +67,7 @@ const SECTIONS: {
   {
     id: "notifikasi",
     label: "Notifikasi",
-    desc: "Daftar & suara",
+    desc: "Suara & email pembeli",
     icon: <Bell />,
   },
 ]
@@ -227,7 +228,12 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
           {section === "affiliate" && <AffiliateCard />}
 
           {/* NOTIFIKASI */}
-          {section === "notifikasi" && <NotificationSettings />}
+          {section === "notifikasi" && (
+            <div className="space-y-5">
+              <NotificationSettings />
+              <BuyerEmailCard />
+            </div>
+          )}
         </div>
       </div>
     </div>

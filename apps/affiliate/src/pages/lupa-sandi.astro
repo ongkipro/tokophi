@@ -13,7 +13,7 @@ import { mailConfigured } from "@tokophi/lib/mail";
 import { requestReset } from "../lib/password-reset";
 import { affiliateOrigin } from "../lib/availability";
 import { clientIp } from "../lib/session";
-import { SUPPORT_EMAIL } from "../lib/view";
+import { SUPPORT_URL } from "../lib/view";
 import { RESET_TTL_MIN } from "../data/auth";
 
 const enabled = mailConfigured();
@@ -32,7 +32,7 @@ if (enabled && Astro.request.method === "POST") {
 <FrontDoor title="Lupa kata sandi" heading="Lupa kata sandi" lead={enabled ? "Masukkan email akun affiliate Anda. Kami kirim link untuk membuat kata sandi baru." : "Reset kata sandi lewat email belum aktif. Minta kata sandi sementara ke tim TokoΦ."} side="right">
         {!enabled ? (
           <p class="text-sm text-muted-foreground">
-            Hubungi <a class="font-medium text-foreground underline underline-offset-4 wrap-anywhere" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Lupa kata sandi Affiliate TokoΦ")}`}>{SUPPORT_EMAIL}</a> dari email akun Anda untuk meminta kata sandi sementara.
+            Hubungi <a class="font-medium text-foreground underline underline-offset-4 wrap-anywhere" href={SUPPORT_URL}>tim TokoΦ</a> dan sebutkan email akun Anda untuk meminta kata sandi sementara.
           </p>
         ) : sent ? (
           <Alert variant="success" role="status">

@@ -4925,6 +4925,13 @@
         ]
       },
       {
+        "module": "buyer-email.ts",
+        "exports": [
+          "getBuyerEmailSetting",
+          "setBuyerEmailEnabled"
+        ]
+      },
+      {
         "module": "chat.ts",
         "exports": [
           "markThreadRead",
@@ -5660,6 +5667,7 @@
           "recentProducts",
           "storeAffiliateEnabled",
           "storeAffiliateTerms",
+          "storeBuyerEmailEnabled",
           "storeCodEnabled",
           "storeCodPolicy",
           "storeFreeShip",

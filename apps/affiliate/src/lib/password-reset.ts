@@ -7,7 +7,6 @@ import { rateLimit } from "@tokophi/lib/cache";
 import { mailConfigured, renderMail, sendMail, type MailMessage, type MailResult } from "@tokophi/lib/mail";
 import { normalizeEmail } from "@tokophi/lib/validate";
 import { requestPasswordReset, RESET_TTL_MIN, type Db } from "../data/auth";
-import { SUPPORT_EMAIL } from "./view";
 
 export const RESET_PER_IP_PER_HOUR = 10;
 export const RESET_PER_EMAIL_PER_HOUR = 3;
@@ -27,7 +26,7 @@ export function resetEmail(p: { to: string; name: string; link: string }): MailM
     ],
     action: { label: "Atur kata sandi baru", url: p.link },
   });
-  return { to: p.to, subject: "Atur ulang kata sandi Affiliate TokoΦ", ...body, replyTo: SUPPORT_EMAIL };
+  return { to: p.to, subject: "Atur ulang kata sandi Affiliate TokoΦ", ...body };
 }
 
 export async function requestReset(
@@ -35,7 +34,7 @@ export async function requestReset(
   p: { ip: string; email: unknown; origin: string },
   send: (m: MailMessage) => Promise<MailResult> = (m) => sendMail(m),
 ): Promise<ResetRequestOutcome> {
-  if (!mailConfigured()) return { ok: false, error: `Reset lewat email belum tersedia. Hubungi ${SUPPORT_EMAIL}.` };
+  if (!mailConfigured()) return { ok: false, error: "Reset lewat email belum tersedia. Hubungi tim TokoΦ." };
   const email = normalizeEmail(p.email);
   if (!email) return { ok: false, error: "Masukkan email akun Anda." };
   if (!rateLimit(`pwreset:ip:${p.ip}`, RESET_PER_IP_PER_HOUR, 3_600_000).ok || !rateLimit(`pwreset:email:${email}`, RESET_PER_EMAIL_PER_HOUR, 3_600_000).ok) {
