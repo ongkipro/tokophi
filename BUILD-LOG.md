@@ -8,6 +8,16 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 13:10 UTC] — ORDER-MONEY-1222: one order calculation, sales per affiliate, commission invoice, demo refresh, Mengantar docs sync, code maps · Main Session + 2 agents
+- **Owner:** is Rekonsiliasi still needed, the demo is full of old data, show sales per affiliate on an invoice, sync Mengantar, refresh the code maps.
+- **Order page:** the Rekonsiliasi card compared an order with the ledger that has been frozen since SOM-6a. `OrderMoneyCard` replaces it: buyer paid → store revenue → courier, COD fee, commission → what the store keeps. A warning shows only when the stored figures disagree.
+- **Laporan:** "Penjualan per affiliate"; CSV gains affiliate, code and commission base. `/invoice-komisi/[id]` is printable and carries no buyer data, margin or HPP. Both need `finance:read`.
+- **Demo:** `seed:recent` writes the current model (order_financials, Mengantar, transfer/COD, cost snapshot, 3 affiliates, 60 days) and nothing bookable. `demo:refresh` (dry run by default) replaces orders without `order_financials`. On a copy of production: 390 orders, 371 ledger rows, 2 payouts and 945 seeded carts deleted; 5 real checkouts and the other stores' 5 orders kept; 342 orders added; 0 bookable, 0 in the future; `verify-ledger` green. **Not run on production.**
+- **Mengantar (docs unchanged: public 2.4.0, partner 2.2.0):** `pay-unpaid` for SPX/POS/Lion/AnterAja was read as "outcome unknown" after a successful payment; middle-mile and return-in-progress statuses now map; SPX pickup windows and AnterAja Sundays respected; COD refused above the courier's own maximum; reasons for refused bookings and cancels reach the seller. Tested against mocked HTTP only.
+- **Code maps:** `CODEMAP.md`, `CODE_MAP.md`, `SYSTEM_MAP.md` corrected against source (109 tables, 151 migrations, 26 capabilities; deleted payout/refund code no longer described as live).
+- **Proof:** browser at 1366 and 390 on the refreshed copy: order, Laporan, Penghasilan, Affiliate, invoice and its PDF; no horizontal overflow; the only console errors were product images missing from the throwaway build. `test:db`: 396 files, 3,522 tests passed; `tsc` 0; lint 0 errors.
+- **Deploy of `404605a1` (#657 + #658):** the once-a-few-seconds sampling during the container swap saw 503 and never a redirect to `.tokophi.id` (620 requests).
+
 ### [2026-12-22 11:25 UTC] — app.tokophi.com sent to .tokophi.id during a deploy; `a0f5a51d` live · Main Session
 - **Reported by the owner.** Cause: the Traefik rule `<slug>.tokophi.com` → `.tokophi.id` also matched the platform hosts and relied on losing by priority. During a container swap nothing outranked it, so it answered a PERMANENT redirect, and the `.id` platform rule sent the browser back: a loop the browser remembered.
 - **Fix (installed on the server 11:24 UTC, old files kept outside the watched directory):** `ops/tokophi-com-to-id-redirect.yaml` excludes the platform hosts and gives them an uncached 503 fallback; `ops/tokophi-id-platform-redirect.yaml` is temporary now.

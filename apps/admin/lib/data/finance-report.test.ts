@@ -18,6 +18,7 @@ let client: ReturnType<typeof postgres>;
 let db: ReturnType<typeof drizzle>;
 type Db = typeof db;
 let financeReportRows: (typeof import("./finance-report"))["financeReportRows"];
+let affiliateInvoice: (typeof import("./affiliate-invoice"))["affiliateInvoice"];
 let earningsRows: (typeof import("./finance"))["earningsRows"];
 let dailyStatsRows: (typeof import("./analytics"))["dailyStatsRows"];
 
@@ -25,6 +26,7 @@ beforeAll(async () => {
   if (!URL) return;
   process.env.DATABASE_URL ??= URL;
   ({ financeReportRows } = await import("./finance-report"));
+  ({ affiliateInvoice } = await import("./affiliate-invoice"));
   ({ earningsRows } = await import("./finance"));
   ({ dailyStatsRows } = await import("./analytics"));
   client = postgres(URL, { max: 1 });
@@ -167,6 +169,17 @@ suite("Laporan Transaksi (real Postgres, under RLS)", () => {
       expect(t.collected.hppOrders).toBe(2);
       expect(t.collected.hppUnknownOrders).toBe(2);
       expect(t.collected.commissionOwed).toBe(20_000);
+      // Per affiliate: the same set K, so it adds up to the total; the cancelled order's commission counts nowhere.
+      expect(t.byAffiliate).toEqual({
+        [aff.id as string]: { orders: 1, total: a.total, entitlement: ra.entitlement, netEst: ra.netEst, name: "Rina", code: ra.affiliateCode, commission: 20_000, commissionPaid: 0 },
+      });
+      // The invoice lists every order of that affiliate, and only a non-cancelled one is owed.
+      const inv = (await affiliateInvoice(T(tx), storeId, aff.id as string, span()))!;
+      expect(inv.lines.map((l) => [l.number, l.commission, l.state]).sort()).toEqual([[a.number, 20_000, "belum_selesai"], [e.number, 7_000, "batal"]].sort());
+      expect(inv.totals).toEqual({ orders: 1, base: 200_000, commission: 20_000, dibayar: 0, ditahan: 20_000, siap: 0 });
+      // Another store cannot open it, and a malformed id is a 404 rather than a query error.
+      expect(await affiliateInvoice(T(tx), other.storeId, aff.id as string, span())).toBeNull();
+      expect(await affiliateInvoice(T(tx), storeId, "x", span())).toBeNull();
       expect(t.unpaid).toEqual({ orders: 1, total: d.total });
       expect(t.codInTransit).toEqual({ orders: 1, total: f.total });
       expect(t.cancelled).toBe(1);

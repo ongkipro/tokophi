@@ -41,6 +41,12 @@ describe("role gate on buyer and money pages", () => {
     expect(refusal).toBeGreaterThan(0);
     expect(refusal).toBeLessThan(src.search(/await\s+getFinanceReportAll\s*\(/));
   });
+  it("the printable commission invoice refuses the role before it reads", () => {
+    const src = textWithoutComments(readFileSync(join(ROOT, "../invoice-komisi/[id]/page.tsx"), "utf8"));
+    const refusal = src.search(/if\s*\(\s*!\s*\(\s*await\s+mayRead\s*\(\s*"finance:read"\s*\)\s*\)\s*\)\s*return\b/);
+    expect(refusal).toBeGreaterThan(0);
+    expect(refusal).toBeLessThan(src.search(/await\s+getAffiliateInvoice\s*\(/));
+  });
   it("who may read what", () => {
     const who = (cap: string) => (Object.keys(ROLE_CAPS) as Role[]).filter((r) => (ROLE_CAPS[r] as readonly string[]).includes(cap));
     expect(who("finance:read")).toEqual(["owner", "admin"]);

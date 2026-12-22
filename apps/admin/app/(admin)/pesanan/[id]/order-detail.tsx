@@ -72,6 +72,7 @@ import { useStoreName } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { ProductThumb } from "@/components/admin/product-thumb";
+import { OrderMoneyCard } from "@/components/admin/pesanan/order-money-card";
 import { promoLabel } from "@tokophi/lib/affiliate";
 import { IDR, timeAgo, waLink } from "@tokophi/lib/format";
 import type { Order, OrderStatus } from "@/lib/types/domain";
@@ -1690,150 +1691,13 @@ export function OrderDetail({
                 )}
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Komisi dihitung dari nilai barang setelah diskon (tanpa ongkir, biaya, dan pajak) dan dibayar seller
-                  langsung ke affiliate. Tidak memotong saldo atau rekonsiliasi pesanan ini.
+                  langsung ke affiliate.
                 </p>
               </CardContent>
             </Card>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-2">
-                Rekonsiliasi
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    financial.reconciliationStatus === "cocok"
-                      ? "bg-success/10 text-success"
-                      : "bg-warning/10 text-warning"
-                  }`}
-                >
-                  {financial.reconciliationStatus === "cocok"
-                    ? "Cocok"
-                    : financial.reconciliationStatus === "legacy"
-                      ? "Data lama"
-                      : "Ada selisih"}
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">Hasil barang</span>
-                <span className="tabular-nums">
-                  {IDR(financial.goodsProceeds)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Ongkir dibayar pembeli
-                </span>
-                <span className="tabular-nums">
-                  {IDR(financial.shippingCharged)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Biaya kurir aktual
-                </span>
-                <span className="tabular-nums">
-                  {financial.shippingActual == null
-                    ? "Belum dibooking"
-                    : IDR(financial.shippingActual)}
-                </span>
-              </div>
-              {/* Historic (pre-SOM-9) bookings only: Mengantar bookings debit nothing and carry no margin. */}
-              {financial.sellerShippingDebit > 0 && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Selisih ongkir Seller (riwayat)</span>
-                  <span className="tabular-nums">−{IDR(financial.sellerShippingDebit)}</span>
-                </div>
-              )}
-              {financial.platformShippingMargin > 0 && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Margin ongkir TokoΦ (riwayat)</span>
-                  <span className="tabular-nums">{IDR(financial.platformShippingMargin)}</span>
-                </div>
-              )}
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">Biaya gateway</span>
-                <span className="tabular-nums">
-                  {IDR(financial.gatewayFeeActual)}
-                </span>
-              </div>
-              {financial.codFeeBeforeVat + financial.codFeeVat > 0 && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Biaya COD (termasuk PPN)</span>
-                  <span className="tabular-nums">{IDR(financial.codFeeBeforeVat + financial.codFeeVat)}</span>
-                </div>
-              )}
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">PPN penjualan</span>
-                <span className="tabular-nums">
-                  {IDR(financial.salesTaxLiability)}
-                </span>
-              </div>
-              <Separator />
-              <div className="flex justify-between gap-3 font-semibold">
-                <span>Hak Seller (omzet)</span>
-                <span className="tabular-nums">
-                  {IDR(financial.sellerEntitlement)}
-                </span>
-              </div>
-              {/* 0135: what Mengantar takes back out of the seller's wallet — estimates until settlement. */}
-              {financial.netEst !== financial.sellerEntitlement && (
-                <>
-                  {financial.shippingDeductionEst > 0 && (
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Ongkir kurir (perkiraan)</span>
-                      <span className="tabular-nums">−{IDR(financial.shippingDeductionEst)}</span>
-                    </div>
-                  )}
-                  {financial.codDeductionEst > 0 && (
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Biaya COD Mengantar (perkiraan)</span>
-                      <span className="tabular-nums">−{IDR(financial.codDeductionEst)}</span>
-                    </div>
-                  )}
-                  {financial.gatewayFeeActual > 0 && (
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Biaya admin pembayaran</span>
-                      <span className="tabular-nums">−{IDR(financial.gatewayFeeActual)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between gap-3 font-semibold">
-                    <span>Hasil bersih (perkiraan)</span>
-                    <span className="tabular-nums">{IDR(financial.netEst)}</span>
-                  </div>
-                </>
-              )}
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Total dibayar pembeli
-                </span>
-                <span className="tabular-nums">
-                  {IDR(financial.buyerPayable)}
-                </span>
-              </div>
-              {/* SOM-6a: ledger rows exist only on pre-freeze orders; a new order has none, by design. */}
-              {financial.ledgerSum !== 0 && (
-                <>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-muted-foreground">Saldo platform (riwayat)</span>
-                    <span className="tabular-nums">{IDR(financial.ledgerSum)}</span>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-muted-foreground">Saldo yang diharapkan (riwayat)</span>
-                    <span className="tabular-nums">{IDR(financial.ledgerExpected)}</span>
-                  </div>
-                </>
-              )}
-              {financial.source === "legacy" && (
-                <p className="rounded-md bg-warning/10 p-2 text-xs text-warning">
-                  Pesanan lama tidak memiliki pembagian diskon barang/ongkir.
-                  Nilai historis tidak diubah otomatis.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          <OrderMoneyCard f={financial} affiliate={affiliate} cancelled={order.status === "batal" || order.status === "retur"} />
         </div>
       </div>
 

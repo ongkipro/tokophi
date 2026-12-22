@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 66 | 4 | 29 |
+| Seller (merchant panel) | 67 | 4 | 29 |
 | Super Admin (platform control plane) | 17 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 12 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-66 pages · 4 layouts · 29 API routes
+67 pages · 4 layouts · 29 API routes
 
 ### Pages
 
@@ -91,9 +91,9 @@
 | `/halaman/[id]` | Static page editor. | page | `apps/admin/app/(admin)/halaman/[id]/page.tsx` | `page-editor.tsx` | `pages` | `pages` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/halaman/baru` | New static page. | page | `apps/admin/app/(admin)/halaman/baru/page.tsx` | — | — | — | — | — |  | — |
 | `/halaman` | 'Halaman' — static pages list. | page | `apps/admin/app/(admin)/halaman/page.tsx` | `halaman-client.tsx` | `pages` | `pages` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
-| `/keuangan/laporan` | 'Laporan Transaksi' — one row per order: buyer paid, Hak Seller, third-party deductions (est.), affiliate commission, HPP, margin; totals over paid orders (FIN-REPORT-1220). | page | `apps/admin/app/(admin)/keuangan/laporan/page.tsx` | `period-picker.tsx` | `finance-report` `finance-report-model` | — | — | — | ✓ | — |
+| `/keuangan/laporan` | 'Laporan Transaksi' — one row per order: buyer paid, Hak Seller, third-party deductions (est.), affiliate commission, HPP, margin; totals over paid orders (FIN-REPORT-1220). | page | `apps/admin/app/(admin)/keuangan/laporan/page.tsx` | — | `finance-report` `finance-report-model` | — | — | — | ✓ | — |
 | `/keuangan` | 'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits). | page | `apps/admin/app/(admin)/keuangan/page.tsx` | — | `finance` | — | — | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` |
-| `/keuangan/penghasilan` | 'Penghasilan' — per-order earnings breakdown (fees, PPN, shipping delta). | page | `apps/admin/app/(admin)/keuangan/penghasilan/page.tsx` | `period-tabs.tsx` | `finance` `reconciliation` | — | — | — | ✓ | — |
+| `/keuangan/penghasilan` | 'Penghasilan' — per-order earnings breakdown (fees, PPN, shipping delta). | page | `apps/admin/app/(admin)/keuangan/penghasilan/page.tsx` | — | `finance` `reconciliation` | — | — | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/(admin)/layout.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` `not-found.tsx` | `affiliates` `billing` `domain` `notifications` `orders` `plugin-nav` `search` `store` | — | `session` | — |  | — |
 | `/navigasi` | 'Navigasi' — storefront menus; Simpan = delete + re-insert the tree. | page | `apps/admin/app/(admin)/navigasi/page.tsx` | `navigasi-client.tsx` | `menus` | `menus` | — | — | ✓ | `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` |
 | `/obrolan` | 'Obrolan' — the storefront chat inbox (WhatsApp-style, per store). | page | `apps/admin/app/(admin)/obrolan/page.tsx` | `obrolan-client.tsx` | `chat` | `chat` | — | — | ✓ | — |
@@ -130,7 +130,8 @@
 | `/tema` | 'Tema' (Store Builder) — homepage/category/product templates list. | page | `apps/admin/app/(admin)/tema/page.tsx` | `tema-client.tsx` | `theme` | `theme` | `session` | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/atur-sandi` | Set a new Seller password from an emailed one-time link (0145). | page | `apps/admin/app/atur-sandi/page.tsx` | `set-form.tsx` | — | `password-reset` | — | — |  | `apps/admin/lib/password-reset.test.ts` |
 | `/daftar` | Self-serve store sign-up → review queue in Super Admin. | page | `apps/admin/app/daftar/page.tsx` | `daftar-form.tsx` `google-button.tsx` | — | `register` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mengantar-consent.test.ts` |
-| `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | `print-button.tsx` | `billing` | `billing` | `session` | — | ✓ | — |
+| `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | — | `billing` | `billing` | `session` | — | ✓ | — |
+| `/invoice-komisi/[id]` | Invoice Komisi — printable list of the orders one affiliate brought in a period and the commission owed (finance:read, no buyer data). | page | `apps/admin/app/invoice-komisi/[id]/page.tsx` | — | `affiliate-invoice` | — | `session` | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/layout.tsx` | `not-found.tsx` | — | — | — | — |  | — |
 | `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/auth-ui-polish.test.ts` `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/google-callback.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
 | `/lupa-sandi` | Request a Seller password reset link by email; same answer for known and unknown addresses. | page | `apps/admin/app/lupa-sandi/page.tsx` | `request-form.tsx` | — | `password-reset` | — | — | ✓ | — |
@@ -346,6 +347,7 @@
 | module | exports |
 |---|---|
 | `activity.ts` | `getActivityFeed` |
+| `affiliate-invoice.ts` | `affiliateInvoice` `getAffiliateInvoice` `invoiceTotals` |
 | `affiliates.ts` | `COMMISSION_LIST_CAP` `getAffiliateProgram` `getPendingAffiliateCount` |
 | `analytics.ts` | `SERIES_DAYS` `dailyStatsRows` `getCategorySales` `getChannelSalesDaily` `getCustomerMix` `getDailyStats` `getHourlyStats` `getOrderStats` `getProductSalesDaily` `getRegionSales` `hourlyStatsRows` `productSalesDailyRows` |
 | `areas.ts` | `areaById` `kelurahanForDistrict` `kelurahanWithKaIdForDistrict` `mengantarDestination` `pickMengantarLiveArea` `provinceForDistrict` `resolveArea` `resolveDestinationKelurahan` `resolveMengantarDestinationFallback` `searchAreaLocal` |

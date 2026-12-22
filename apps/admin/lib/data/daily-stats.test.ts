@@ -302,28 +302,6 @@ suite("daily series, derived from orders (real Postgres, under RLS)", () => {
     });
   });
 
-  // SOM-6a (ADR 0023): a sale after the freeze writes NO ledger rows. A collected order whose snapshot
-  // is consistent and whose ledger is EMPTY is correct and must not be reported; an order that DOES
-  // have ledger rows (pre-freeze history) is still held to them.
-  it("a collected order with no ledger rows is not a mismatch; one with a wrong ledger still is", async () => {
-    await inTxn(async (tx) => {
-      const mine = await mkStore(tx);
-      const fresh = await mkOrder(tx, mine, `${await wibDate(tx)} 10:00`, 120_000);
-      const historic = await mkOrder(tx, mine, `${await wibDate(tx)} 11:00`, 120_000);
-      await tx.execute(sql`update orders set financial_status = 'dibayar' where id in (${fresh}, ${historic})`);
-      await tx.execute(sql`
-        insert into order_financials (store_id, order_id, goods_proceeds_idr, shipping_charged_idr, order_payable_idr)
-        values (${mine}, ${fresh}, 100000, 20000, 120000), (${mine}, ${historic}, 100000, 20000, 120000)`);
-      await tx.execute(sql`
-        insert into ledger_entries (store_id, order_id, kind, status, amount_idr)
-        values (${mine}, ${historic}, 'sale', 'available', 1)`);
-      await asTenant(tx, mine);
-
-      const report = await reconciliationMismatchRows(tx as unknown as Tx, mine);
-      expect(report.map((r) => r.ledgerNet)).toEqual([1]);
-    });
-  });
-
   it("the checkout allocation is immutable after insert", async () => {
     await inTxn(async (tx) => {
       const storeId = await mkStore(tx);

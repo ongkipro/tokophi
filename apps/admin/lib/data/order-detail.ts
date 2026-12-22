@@ -52,31 +52,17 @@ export type OrderMoney = {
 };
 
 export type OrderFinancialBreakdown = {
-  source: "snapshot" | "legacy";
-  goodsDiscount: number;
-  shippingDiscount: number;
-  goodsProceeds: number;
   shippingCharged: number;
   shippingActual: number | null;
-  shippingDelta: number;
-  sellerShippingDebit: number;
-  platformShippingMargin: number;
   sellerEntitlement: number;
   /** 0135 estimates (Mengantar orders): courier tariff + Mengantar COD fee the seller's wallet pays. */
   shippingDeductionEst: number;
   codDeductionEst: number;
   /** sellerEntitlement − deductions − gateway fee (view `net_est_idr`). */
   netEst: number;
-  salesTaxLiability: number;
-  codFeeBeforeVat: number;
-  codFeeVat: number;
-  gatewayFeeExpected: number;
-  gatewayFeeActual: number;
   buyerPayable: number;
-  ledgerSum: number;
-  ledgerExpected: number;
-  bookingCount: number;
-  reconciliationStatus: "cocok" | "selisih" | "legacy";
+  /** Our own checkout record disagrees with the bill we issued. */
+  mismatch: boolean;
 };
 
 export type OrderShipment = {
@@ -623,11 +609,6 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
            shipping_deduction_est_idr::bigint as ship, cod_deduction_est_idr::bigint as cod, net_est_idr::bigint as net
       from order_seller_entitlements where order_id = ${o.id}
   `)) as unknown as { v: string | number; goods: string | number; ship: string | number; cod: string | number; net: string | number }[];
-  const [ledger] = (await db.execute(sql`
-    select coalesce(sum(amount_idr), 0)::bigint as total, count(*)::int as rows
-      from ledger_entries
-     where store_id = ${storeId} and order_id = ${o.id}
-  `)) as unknown as { total: string | number; rows: number }[];
   // Legacy (no snapshot) goods = subtotal − discount, from the view — not o.total, which carried ongkir.
   const goodsProceeds = Number(financial?.goodsProceedsIdr ?? entitlement?.goods ?? o.total);
   const shippingCharged = Number(financial?.shippingChargedIdr ?? o.shipping);
@@ -643,12 +624,6 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
       : (financial?.orderPayableIdr ?? o.total),
   );
   const sellerEntitlement = Number(entitlement?.v ?? goodsProceeds - sellerDebit);
-  const isManualTransfer = p?.method === "transfer" || p?.provider === "manual";
-  // SOM-1b: manual bank transfers go straight to the seller's bank account — 0 platform ledger rows.
-  let ledgerExpected = isManualTransfer ? 0 : sellerEntitlement;
-  if (!isManualTransfer && (o.status === "batal" || o.status === "retur"))
-    ledgerExpected = -sellerDebit;
-  const ledgerSum = Number(ledger?.total ?? 0);
   const mismatch =
     !!financial &&
     (Number(financial.orderPayableIdr) !== o.total ||
@@ -658,37 +633,16 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
       (!!p && gatewayExpected !== gatewayActual) ||
       (!!acceptedBooking &&
         Number(acceptedBooking.shippingDeltaIdr) !==
-          shippingActual! - shippingCharged) ||
-      // SOM-6a: only an order that HAS ledger rows (pre-freeze history) is held to the ledger.
-      (o.financialStatus === "dibayar" && Number(ledger?.rows ?? 0) > 0 && ledgerSum !== ledgerExpected));
+          shippingActual! - shippingCharged));
   const financialBreakdown: OrderFinancialBreakdown = {
-    source: financial ? "snapshot" : "legacy",
-    goodsDiscount: Number(financial?.goodsDiscountIdr ?? o.discount),
-    shippingDiscount: Number(financial?.shippingDiscountIdr ?? 0),
-    goodsProceeds,
     shippingCharged,
     shippingActual,
-    shippingDelta: Number(acceptedBooking?.shippingDeltaIdr ?? 0),
-    sellerShippingDebit: sellerDebit,
-    platformShippingMargin: Number(acceptedBooking?.platformMarginIdr ?? 0),
     sellerEntitlement,
     shippingDeductionEst: Number(entitlement?.ship ?? 0),
     codDeductionEst: Number(entitlement?.cod ?? 0),
     netEst: Number(entitlement?.net ?? sellerEntitlement),
-    salesTaxLiability: o.tax,
-    codFeeBeforeVat: Number(financial?.codFeeBeforeVatIdr ?? 0),
-    codFeeVat: Number(financial?.codFeeVatIdr ?? 0),
-    gatewayFeeExpected: gatewayExpected,
-    gatewayFeeActual: gatewayActual,
     buyerPayable,
-    ledgerSum,
-    ledgerExpected,
-    bookingCount: bookings.length,
-    reconciliationStatus: financial
-      ? mismatch
-        ? "selisih"
-        : "cocok"
-      : "legacy",
+    mismatch,
   };
 
   // Billable weight — the number the booking declares to the courier (label's "Isi" header).

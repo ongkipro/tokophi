@@ -615,9 +615,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/admin/app/(admin)/keuangan/laporan/page.tsx",
-          "clients": [
-            "period-picker.tsx"
-          ],
+          "clients": [],
           "data": [
             "finance-report",
             "finance-report-model"
@@ -656,9 +654,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/admin/app/(admin)/keuangan/penghasilan/page.tsx",
-          "clients": [
-            "period-tabs.tsx"
-          ],
+          "clients": [],
           "data": [
             "finance",
             "reconciliation"
@@ -2035,9 +2031,7 @@
           "kind": "page",
           "methods": [],
           "file": "apps/admin/app/faktur/[number]/page.tsx",
-          "clients": [
-            "print-button.tsx"
-          ],
+          "clients": [],
           "data": [
             "billing"
           ],
@@ -2093,6 +2087,25 @@
             "packages/lib/src/session-cookie.test.ts"
           ],
           "whatItIs": "One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator."
+        },
+        {
+          "url": "/invoice-komisi/[id]",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/invoice-komisi/[id]/page.tsx",
+          "clients": [],
+          "data": [
+            "affiliate-invoice"
+          ],
+          "actions": [],
+          "gate": [
+            "session"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "Invoice Komisi — printable list of the orders one affiliate brought in a period and the commission owed (finance:read, no buyer data)."
         },
         {
           "url": "/",
@@ -4443,6 +4456,14 @@
         "module": "activity.ts",
         "exports": [
           "getActivityFeed"
+        ]
+      },
+      {
+        "module": "affiliate-invoice.ts",
+        "exports": [
+          "affiliateInvoice",
+          "getAffiliateInvoice",
+          "invoiceTotals"
         ]
       },
       {

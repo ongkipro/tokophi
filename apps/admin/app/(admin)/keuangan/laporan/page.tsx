@@ -1,6 +1,6 @@
 import { readGate } from "@/lib/read-gate";
 import Link from "next/link";
-import { Download, FileSpreadsheet, ShoppingBag, CreditCard, Landmark } from "lucide-react";
+import { Download, FileSpreadsheet, HandCoins, ReceiptText, ShoppingBag, CreditCard, Landmark } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Widget } from "@tokophi/ui/admin/widget";
@@ -25,7 +25,7 @@ import {
 } from "@/lib/data/finance-report-model";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import type { OrderStatus } from "@/lib/types/domain";
-import { ReportPeriodPicker } from "./period-picker";
+import { PeriodPicker } from "@/components/admin/keuangan/period-picker";
 
 // Laporan Transaksi (FIN-REPORT-1220) — one row per order, every rupiah named: what the buyer paid,
 // what the Seller is entitled to, what third parties take back (estimates), the affiliate's commission,
@@ -66,6 +66,14 @@ function HppCell({ r }: { r: ReportRow }) {
 function Flag({ r }: { r: ReportRow }) {
   const label = ARM_LABEL[r.arm];
   return label ? <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{label}</span> : null;
+}
+
+function InvoiceLink({ id, name, q }: { id: string; name: string; q: string }) {
+  return (
+    <Button size="sm" variant="outline" nativeButton={false} aria-label={`Invoice komisi ${name}`} render={<Link href={`/invoice-komisi/${id}?${q}`} />}>
+      <ReceiptText aria-hidden /> Invoice
+    </Button>
+  );
 }
 
 function discountOf(r: ReportRow) {
@@ -127,6 +135,10 @@ export default async function LaporanTransaksiPage({
     .map(([key, b]) => ({ ...b, key, label: DESTINATION_LABEL[key] }))
     .sort((a, b) => b.total - a.total);
 
+  const byAffiliate = Object.entries(report.totals.byAffiliate)
+    .map(([id, b]) => ({ id, ...b }))
+    .sort((a, b) => b.total - a.total);
+
   return (
     <div className="space-y-5">
       <PageHeader icon={FileSpreadsheet}
@@ -138,7 +150,7 @@ export default async function LaporanTransaksiPage({
         </Button>
       </PageHeader>
 
-      <ReportPeriodPicker span={span} preset={preset} today={today} />
+      <PeriodPicker span={span} preset={preset} today={today} />
 
       <div className="rounded-lg bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
         <p>
@@ -194,6 +206,50 @@ export default async function LaporanTransaksiPage({
         <BreakdownTable title="Per tujuan dana" rows={byDestination} />
       </div>
 
+      {byAffiliate.length > 0 && (
+        <Widget icon={HandCoins} id="laporan-affiliate" title="Penjualan per affiliate" note="Pesanan yang sudah dibayar" bodyClassName="p-0">
+          <ResponsiveTable
+            table={
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Affiliate</TableHead>
+                    <TableHead className="text-right">Pesanan</TableHead>
+                    <TableHead className="text-right">Total pembeli</TableHead>
+                    <TableHead className="text-right">Bersih (perk.)</TableHead>
+                    <TableHead className="text-right">Komisi</TableHead>
+                    <TableHead className="text-right">Sisa untuk toko</TableHead>
+                    <TableHead><span className="sr-only">Invoice</span></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {byAffiliate.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell><span className="font-medium">{a.name}</span> <span className="font-mono text-xs text-muted-foreground">{a.code}</span></TableCell>
+                      <TableCell className="text-right tabular-nums">{num(a.orders)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{IDR(a.total)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{IDR(a.netEst)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{minus(a.commission)}</TableCell>
+                      <TableCell className="text-right font-medium tabular-nums">{IDR(a.netEst - a.commission)}</TableCell>
+                      <TableCell className="text-right"><InvoiceLink id={a.id} name={a.name} q={q} /></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            }
+            cards={byAffiliate.map((a) => (
+              <DataCard key={a.id} title={a.name} meta={<span className="font-mono">{a.code}</span>} badge={<InvoiceLink id={a.id} name={a.name} q={q} />}>
+                <DataRow label="Pesanan">{num(a.orders)}</DataRow>
+                <DataRow label="Total pembeli">{IDR(a.total)}</DataRow>
+                <DataRow label="Bersih (perk.)">{IDR(a.netEst)}</DataRow>
+                <DataRow label="Komisi">{minus(a.commission)}</DataRow>
+                <DataRow label="Sisa untuk toko" strong>{IDR(a.netEst - a.commission)}</DataRow>
+              </DataCard>
+            ))}
+          />
+        </Widget>
+      )}
+
       <Widget icon={ShoppingBag} id="laporan-pesanan" title="Pesanan" note={`${num(report.total)} pesanan · ${periodLabel}`} bodyClassName="p-0">
         {report.total === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">Belum ada pesanan pada periode ini.</p>
@@ -247,7 +303,7 @@ export default async function LaporanTransaksiPage({
                         <TableCell className="text-right font-medium tabular-nums">{IDR(r.entitlement)}</TableCell>
                         <TableCell className="text-right tabular-nums">{minus(r.deductionsEst)}</TableCell>
                         <TableCell className="text-right tabular-nums">{IDR(r.netEst)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{money(r.commissionOwed)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{money(r.commissionOwed)}{r.affiliateCode && <div className="font-mono text-xs text-muted-foreground">{r.affiliateCode}</div>}</TableCell>
                         <TableCell className="text-right tabular-nums"><HppCell r={r} /></TableCell>
                         <TableCell className="text-right tabular-nums">{money(r.margin)}</TableCell>
                       </TableRow>

@@ -11,7 +11,8 @@ import { isInstantCourier } from "@tokophi/lib/couriers";
 //   4. platform_cod.allowed_provinces    — the buyer's province is listed (empty = anywhere)
 //   5. store_settings.cod_couriers       — the picked courier is one this store lets collect cash
 //      (default ['spx']), intersected with the platform-enabled, non-instant couriers;
-//   6. Mengantar's live per-route flag (`providerRateCod`) — always wins.
+//   6. Mengantar's live per-route flag (`providerRateCod`) — always wins;
+//   7. the courier's own COD maximum (`COURIER_COD_MAX_IDR`).
 // The per-service `platform_couriers.services[].codAllowed` flag of the KiriminAja era is read by
 // nothing any more (stage D of SHIP-CONFIG-1204 removed its last reader and its Super Admin switch).
 //
@@ -63,6 +64,22 @@ export type CodPolicyInput = {
 };
 
 export const DEFAULT_MENGANTAR_COD_COURIERS = ["spx"] as const;
+
+/**
+ * The most each courier collects on delivery (Mengantar docs, Check Shipping Fee → Courier limits). The
+ * estimate does not enforce it (except SPX), but booking refuses the order, so it is refused here first.
+ */
+const COURIER_COD_MAX_IDR: Record<string, number> = {
+  jne: 5_000_000,
+  sicepat: 5_000_000,
+  sap: 2_000_000,
+  idx: 5_000_000,
+  jnt: 5_000_000,
+  lion: 5_000_000,
+  anteraja: 2_000_000,
+  pos: 2_000_000,
+  spx: 5_000_000,
+};
 
 export const normProvince = (s: string) =>
   s
@@ -144,6 +161,10 @@ export function buildCodPolicy(input: CodPolicyInput): CodPolicy {
       if (!courier) return "COD memerlukan layanan pengiriman yang mendukung COD.";
       if (!allowedCourierSet.has(courier.trim().toLowerCase())) {
         return "Kurir yang dipilih belum diaktifkan untuk COD oleh toko ini.";
+      }
+      const courierMax = COURIER_COD_MAX_IDR[courier.trim().toLowerCase()];
+      if (courierMax && typeof total === "number" && total > courierMax) {
+        return `Kurir yang dipilih hanya menerima COD sampai ${idr(courierMax)}. Pilih kurir atau metode pembayaran lain.`;
       }
       return null;
     },
