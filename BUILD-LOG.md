@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 05:41 UTC] — CROSS-SURFACE-ORDER-TEST (G-09, Task 9.10) · Main Session
+- **What:** `test/order-across-surfaces.test.ts` places orders through the real public API (affiliate code + voucher), claims them as a buyer and works them with the real Seller actions. After every step it reads the order as eight reads do (Seller list, detail, Affiliate, transaction report, affiliate ledger and totals, buyer list and detail) and requires one status, total, payment state and commission; the store totals are compared with the Seller Dashboard and Super Admin at the end. Covers transfer, COD, return before and after the commission payout, and cancellation.
+- **Limits:** the session cookie, the courier quote, the area lookup and the COD policy are faked; no real courier, payment or e-mail is involved.
+- **Verification:** 3/3 passed; six deliberate breaks, one per module, each turned it red. Full suite 377 files / 3322 tests passed plus the page map, regenerated afterwards.
+
 ### [2026-12-22 05:37 UTC] — BUYER-ACCOUNT-TOOLS (G-06, G-07) · Main Session
 - **G-07:** a saved, unpaid bank-transfer order in `apps/account` shows the bank, number and holder captured on the payment when the order was placed (never today's setting), the amount, copy buttons and "Kirim bukti lewat WhatsApp". Hidden once paid or cancelled, and never shown half complete.
 - **G-06:** Super Admin → Akun Pembeli (`/pembeli`, floor `admin`): search, linked stores, number of saved orders, suspend (reason required, sessions revoked) and restore. Audit lines name the account by id, never by email. No migration. ADR 0016 amended.

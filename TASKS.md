@@ -57,7 +57,7 @@
 - **Target Files:** `apps/admin/app/login/`, `apps/admin/lib/actions/`, `packages/db/drizzle/` (Seller reset tokens), `apps/super-admin/app/(platform)/` (buyer accounts), one cross-surface DB test.
 - **Change:** The items with no task yet: Seller self-service password reset (`G-04`), buyer-account support tooling in Super Admin (`G-06`), and one test that follows an order across all surfaces (`G-09`). `G-01` stays in Task 9.1; `G-07` and `G-19` stay in Task 9.3.
 - **Done when:** `G-04`, `G-06` and `G-09` each meet the "Done when" in the analysis, with tests and browser proof.
-- **Status:** `[~]` **IN PROGRESS — `G-04` done 2026-12-22 on `feat/polish-integration-1222` (0145, not deployed); `G-06` done 2026-12-22 on the same branch; `G-09` in progress**.
+- **Status:** `[x]` **DONE 2026-12-22 on `feat/polish-integration-1222`** — `G-04` (0145), `G-06`, `G-09`; not merged or deployed yet, and the independent review of `G-04` is still owed.
 
 ### Task 9.6: CI Action SHA Pinning & Watchdog Default UUID Parameterization
 - **Requirement:** `NF-14`

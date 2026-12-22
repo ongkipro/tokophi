@@ -11,7 +11,7 @@ at the open worktrees. No page was opened in a browser and no flow was run end t
 
 
 > **Update 2026-12-22 (branch `feat/polish-integration-1222`, not merged or deployed yet):**
-> - **Fixed:** G-01, G-02, G-04, G-06, G-07, G-16, and the F-A14 half of G-15.
+> - **Fixed:** G-01, G-02, G-04, G-06, G-07, G-09, G-16, and the F-A14 half of G-15.
 > - **Checked in a browser:** 86 screens of five surfaces at 390 px and 1440 px on a seeded throwaway database. No horizontal overflow and no console error. Detail screens were sampled, not covered in full.
 > - **New G-20 (P2, M):** Segmen never evaluated anything. The counts came from the demo seed, and the create dialog promised automatic rules that do not exist. The false figures and the promise are removed; counting members by rule is still to be built.
 > - **New G-21 (P2, Owner):** the affiliate "Lupa kata sandi" page prints a personal support address whenever the mail sender is not configured. Choose a TokoΦ address.
