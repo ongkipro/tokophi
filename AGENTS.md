@@ -41,6 +41,9 @@ are building one product together, not racing. Everything below was learned by b
     the seed running out, not a trend). `seed:recent` only INSERTS, touches one store, and is idempotent
     — it fills only days with zero orders, so a second run does nothing. Re-running it is free; truncating
     the shared DB costs someone else their afternoon.
+  - 🧹 **Demo orders in an OLD money model?** `npm run demo:refresh -w @tokophi/db` counts them; `-- --apply` deletes
+    ONLY the demo store's orders without an `order_financials` row (plus its frozen ledger, payouts, seeded carts) and
+    tops the demo up in the current model. On production it is a delete: get the owner's yes with the counts first.
   - ⚠️ **The same rot hits WRITES, not only charts (found 2026-09-08, Task 8.13).** `stores.current_period_end`
     is seeded at a fixed date; once the wall clock passes it, `computeBilling()` returns `readOnly` and EVERY
     admin save fails with `SuspendedError` — surfacing as "Gagal menyimpan produk" on a store nobody suspended.

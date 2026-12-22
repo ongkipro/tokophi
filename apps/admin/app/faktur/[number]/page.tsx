@@ -6,7 +6,7 @@ import { getFaktur } from "@/lib/data/billing";
 import { getInvoicePayment } from "@/lib/actions/billing";
 import { IDR } from "@tokophi/lib/format";
 import { BILLING } from "@tokophi/lib/billing";
-import { PrintButton } from "./print-button";
+import { PrintButton } from "@/components/admin/print-button";
 import { PaymentView } from "@/components/admin/pengaturan/pay-subscription";
 
 export const dynamic = "force-dynamic";

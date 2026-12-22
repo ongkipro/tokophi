@@ -19,20 +19,24 @@
 // Run it twice and the second run inserts nothing. Run it next week and it fills just the new gap.
 //
 // HONESTY RULES BAKED IN
-// - Destinations, couriers and service types are SAMPLED FROM REAL ROWS already in `orders`, never
-//   invented — a made-up ship_district_id would not resolve in `kiriminaja_areas` and the order could
-//   never actually be booked. Dummy data that cannot travel the real code path is a trap, not a demo.
-// - `shipping_idr` is populated. The main seed writes `subtotal = total` and leaves shipping at 0,
-//   which is why "Ongkir dibayar pembeli" reads Rp 0 across 96 orders. These rows carry a real ongkir
-//   so the number means something.
-// - The ledger is DERIVED from `payments`, using the same SQL shape as seed.ts. It is never written
-//   beside the orders: two sources for one balance is two versions of the truth about money.
+// - Every order is written in the CURRENT money model, the way /api/public/order writes it: shipping_provider
+//   `mengantar`, an `order_financials` split from `calculateOrderFinance`, one payment (bank transfer or COD), a
+//   cost snapshot per line. No ledger rows and no payouts: TokoΦ holds no seller money since SOM-6a.
+// - NOTHING IT WRITES CAN BE BOOKED WITH A COURIER. The demo store owns a real Mengantar account, so an order is
+//   either unpaid, already shipped under a `DEMO…` waybill without a Mengantar id (the tracking sweep skips it),
+//   or finished. No paid-and-unshipped order exists for someone to book by accident.
+// - Destinations are the fictional pool of `demo-addresses.ts`; buyers are the seed's own customers.
 // - Deterministic (mulberry32, never Math.random) so the same gap always produces the same orders.
 import { pathToFileURL } from "node:url";
+import { computeAffiliateCommission } from "@tokophi/lib/affiliate";
+import { calculateOrderFinance } from "@tokophi/lib/order-finance";
 import { db, client } from "./client";
+import { DESTINATIONS, buildAddress, mulberry32 } from "./demo-addresses";
 import { sql, type SQL } from "drizzle-orm";
 
-const SLUG = "batiknusantara";
+export const SLUG = "batiknusantara";
+/** Two 30-day windows, so "vs 30 hari sebelumnya" compares with something. */
+const DAYS = 60;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // stores.current_period_end — the ONE column whose rot blocks WRITES, not charts (Task 8.13).
@@ -69,18 +73,8 @@ export async function seedBillingPeriod(exec: Exec, storeId: string): Promise<st
   return rows.length ? String(rows[0].until) : null;
 }
 
-function mulberry32(seed: number) {
-  return function () {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-type Row = Record<string, string | number | null>;
-const q = async (s: ReturnType<typeof sql>) => (await db.execute(s)) as unknown as Row[];
+export type Row = Record<string, string | number | null>;
+export const q = async (s: ReturnType<typeof sql>) => (await db.execute(s)) as unknown as Row[];
 
 // Populate the /promo hub for the demo store: a LIVE flash sale, the hub banner copy, the thematic
 // voucher codes refreshed to a live window, and automatic free ongkir. Every step is idempotent.
@@ -136,13 +130,38 @@ async function seedPromo(storeId: string) {
   console.log("✓ Halaman promo (/promo) siap: banner, voucher, gratis ongkir.");
 }
 
-async function seedOrders(storeId: string, storeName: string) {
-  // Gap = every calendar day (Asia/Jakarta) in the last 30 that has no order at all for this store.
-  // Bounded to 30 days on purpose: this tops the demo up, it does not rewrite history.
+/** Customers the seed itself made: the ones behind its own short-numbered orders, never a real demo shopper. */
+export async function seedCustomers(storeId: string): Promise<Row[]> {
+  return q(sql`
+    select c.id, c.name, c.phone from customers c
+     where c.store_id = ${storeId} and c.registered_at is null
+       and exists (select 1 from orders o where o.customer_id = c.id and o.number ~ '^PHI-[0-9]{1,6}$')
+       and not exists (select 1 from orders o where o.customer_id = c.id and o.number !~ '^PHI-[0-9]{1,6}$')
+     order by c.id`);
+}
+
+const DEMO_AFFILIATES = [["Rina Maharani", "RINA10"], ["Dimas Prakoso", "DIMASGAYA"], ["Sari Wulandari", "SARISTYLE"]] as const;
+
+/** The three demo affiliates, created once. Their numbers are placeholders, not anyone's. */
+async function seedAffiliates(storeId: string): Promise<string[]> {
+  for (const [i, [name, code]] of DEMO_AFFILIATES.entries())
+    await q(sql`
+      insert into affiliates (store_id, name, code, phone, status, bank_name, bank_account, bank_holder, approved_at)
+      values (${storeId}, ${name}, ${code}, ${`62812000000${i + 1}`}, 'aktif', 'BCA', ${`000000000${i + 1}`}, ${name}, now())
+      on conflict do nothing`);
+  const rows = await q(sql`
+    select id from affiliates
+     where store_id = ${storeId} and status = 'aktif' and code in (${sql.join(DEMO_AFFILIATES.map(([, c]) => sql`${c}`), sql`, `)})
+     order by code`);
+  return rows.map((r) => String(r.id));
+}
+
+export async function seedOrders(storeId: string, storeName: string, customers: Row[]) {
+  // Gap = every calendar day (Asia/Jakarta) in the window that has no order at all for this store.
   const gap = await q(sql`
     with span as (
       select generate_series(
-        (now() at time zone 'Asia/Jakarta')::date - interval '29 days',
+        (now() at time zone 'Asia/Jakarta')::date - make_interval(days => ${DAYS - 1}),
         (now() at time zone 'Asia/Jakarta')::date,
         '1 day'
       )::date as day
@@ -157,149 +176,128 @@ async function seedOrders(storeId: string, storeName: string) {
     order by s.day
   `);
   if (!gap.length) {
-    console.log("✓ Tidak ada hari kosong dalam 30 hari terakhir — tidak ada yang perlu ditambahkan.");
+    console.log(`✓ Tidak ada hari kosong dalam ${DAYS} hari terakhir — tidak ada yang perlu ditambahkan.`);
     return;
   }
-
-  const customers = await q(sql`select id, name, phone from customers where store_id = ${storeId}`);
   const variants = await q(sql`
     select v.id, p.title as title, v.price_idr as price
     from product_variants v
     join products p on p.id = v.product_id
     where p.store_id = ${storeId} and p.archived_at is null
+    order by v.id
   `);
-  // Real destinations + real courier/service pairs, lifted from orders that already exist.
-  //
-  // ⚠️ **No `ship_kelurahan_name` here, and do not put it back without a migration.** It used to be
-  // selected AND inserted, and the column exists in no `.sql` and in no `schema.ts` entry on this
-  // branch: it arrived from `0049_shipping_kelurahan`, which lost its slot to a second `0049`
-  // (`0049_watery_supernaut`) and was never re-numbered. It survives on the shared dev container
-  // only because that database had the losing migration applied before the collision — so this
-  // script was green on dev and **could not run against production at all**, which has 86 applied
-  // migrations, 77 tables and no such column (verified 2026-08-03). Nothing in `apps/` ever read it.
-  let dests = await q(sql`
-    select distinct on (ship_district_id, courier)
-           ship_recipient, ship_phone, ship_address, ship_district_id,
-           ship_postcode, city, province, courier, service_type
-    from orders
-    where store_id = ${storeId} and ship_district_id is not null and courier is not null
-      and service_type is not null
-    limit 40
-  `);
-  // A database that holds ONLY the main seed has no such order: that seed writes city and province
-  // but no district, courier or service (and no area table to quote against). This script used to
-  // stop here on every fresh seed. Fall back to what the seed does write, so the charts fill; the
-  // new orders are then exactly as bookable as the seeded ones around them, which is not at all.
-  if (!dests.length) {
-    dests = await q(sql`
-      select distinct on (city)
-             ship_recipient, ship_phone, ship_address, null::integer as ship_district_id,
-             ship_postcode, city, province, null::text as courier, null::text as service_type
-      from orders
-      where store_id = ${storeId} and city is not null
-      limit 40
-    `);
-    if (dests.length) console.log("  (tidak ada pesanan berkurir untuk dicontoh: pesanan baru dibuat tanpa kurir/kecamatan, seperti seed utama)");
-  }
-  if (!customers.length || !variants.length || !dests.length)
-    throw new Error("Store has no customers / variants / shippable orders to sample from.");
+  if (!customers.length || !variants.length) throw new Error("Store has no seed customers or no products to sample from.");
+  const [settings] = await q(sql`select affiliate_rate_bps as rate, affiliate_hold_days as hold from store_settings where store_id = ${storeId}`);
+  const rateBps = Number(settings?.rate ?? 1000);
+  const holdDays = Number(settings?.hold ?? 3);
+  const affiliates = await seedAffiliates(storeId);
 
-  // Continue the SEED's own short numbering (PHI-5201, 5202, …) and ignore real checkout orders.
-  //
-  // ⚠️ This filter is load-bearing. A real order is `PHI-<9-digit timestamp><3 base36>` — e.g.
-  // PHI-202951778F2Y — so stripping non-digits yields 2_029_517_782, which is (barely) inside int4
-  // and would make the next seeded order PHI-2029517783. A slightly longer number overflows and the
-  // script dies with "integer out of range". Neither is wanted: seeded rows should look seeded.
-  // `orders.number` is UNIQUE **globally** (orders_number_unique), not per store, so a collision here
-  // is an insert error, not silent corruption — but the range must still not be shared with the live
-  // generator's.
+  // Continue the SEED's own short numbering (PHI-5201, …). A real order is `PHI-<9 digits><3 base36>`, which the
+  // pattern below ignores; `orders.number` is unique across ALL stores, so the maximum is taken across all.
   const [maxRow] = await q(sql`
-    select coalesce(max(substring(number from 5)::int), 5200) as n
-    from orders
-    where store_id = ${storeId} and number ~ '^PHI-[0-9]{1,6}$'
+    select coalesce(max(substring(number from 5)::int), 5200) as n from orders where number ~ '^PHI-[0-9]{1,6}$'
   `);
   let next = Number(maxRow.n) + 1;
 
   const rnd = mulberry32(0x70b1); // fixed seed → same gap, same orders, every run
-  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
+  const pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
+  // COD goes only where the shop could really offer it.
+  const codDests = DESTINATIONS.filter((d) => d.bucket === "cod-spx");
   let made = 0;
 
   for (const g of gap) {
     const day = String(g.day);
     const ageDays = Math.round((Date.now() - Date.parse(`${day}T12:00:00+07:00`)) / 86_400_000);
-    const perDay = 3 + Math.floor(rnd() * 7); // 3–9/day — the density the seed itself produces
+    const perDay = 3 + Math.floor(rnd() * 7); // 3–9/day
 
     for (let i = 0; i < perDay; i++) {
       const cust = pick(customers);
-      const dest = pick(dests);
-      const lines = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => pick(variants));
-      const subtotal = lines.reduce((a, v) => a + Number(v.price), 0);
-      // A real ongkir band for JVA-scale domestic parcels. The main seed leaves this 0.
-      const shipping = 9_000 + Math.floor(rnd() * 27_000);
-
-      // Money is only "available" once the order is `selesai`. Fresh days stay in flight so the
-      // pending balance, the "perlu dikirim" badge and the shipping queue all have something real to
-      // show — the demo should exercise the states, not just the happy ending.
       const roll = rnd();
       const status =
-        ageDays <= 2 ? (roll < 0.5 ? "baru" : "diproses")
-        : ageDays <= 5 ? (roll < 0.35 ? "diproses" : roll < 0.8 ? "dikirim" : "selesai")
-        : roll < 0.06 ? "batal"
-        : roll < 0.12 ? "dikirim"
+        ageDays <= 2 ? (roll < 0.4 ? "baru" : "dikirim")
+        : ageDays <= 5 ? (roll < 0.7 ? "dikirim" : "selesai")
+        : roll < 0.05 ? "batal"
+        : roll < 0.08 ? "retur"
         : "selesai";
-      const paid = status !== "batal";
-
-      // Spread across the working day in WIB, not at midnight — the hour buckets on other screens
-      // would otherwise show one absurd spike.
-      const at = sql`(${`${day} 09:00:00`}::timestamp at time zone 'Asia/Jakarta') + (${Math.floor(rnd() * 660)} || ' minutes')::interval`;
+      // A new COD order would be ready to ship, so an open order is always an unpaid transfer.
+      const cod = status !== "baru" && rnd() < 0.55;
+      const dest = pick(cod ? codDests : DESTINATIONS);
       const number = `PHI-${next++}`;
+      const [district, city, province] = dest.label.split(", ");
 
-      const [ord] = await q(sql`
-        insert into orders (store_id, number, customer_id, status, financial_status, channel,
-                            subtotal_idr, discount_idr, shipping_idr, tax_idr, total_idr,
-                            city, province, placed_at, courier, service_type,
-                            ship_recipient, ship_phone, ship_address, ship_district_id,
-                            ship_postcode)
-        values (${storeId}, ${number}, ${cust.id}, ${status}::order_status,
-                ${paid ? "dibayar" : "pending"}::financial_status,
-                ${pick(["organic", "meta_ads", "tiktok_ads", "google_ads", "other"])}::order_channel,
-                ${subtotal}, 0, ${shipping}, 0, ${subtotal + shipping},
-                ${dest.city}, ${dest.province}, ${at}, ${dest.courier}, ${dest.service_type},
-                ${cust.name}, ${cust.phone}, ${dest.ship_address}, ${dest.ship_district_id},
-                ${dest.ship_postcode})
-        returning id
-      `);
-      const orderId = String(ord.id);
+      const lines = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => {
+        const v = pick(variants);
+        const price = Number(v.price);
+        return { id: String(v.id), title: String(v.title), price, qty: rnd() < 0.15 ? 2 : 1, cost: Math.round((price * (0.5 + rnd() * 0.15)) / 500) * 500 };
+      });
+      const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
+      const f = calculateOrderFinance({
+        subtotalIdr: subtotal,
+        goodsDiscountIdr: rnd() < 0.2 ? Math.round((subtotal * 0.1) / 1000) * 1000 : 0,
+        shippingListIdr: 9_000 + Math.floor(rnd() * 27) * 1_000,
+        paymentKind: cod ? "cod" : "prepaid",
+      });
+      const collected = status === "selesai" || (!cod && (status === "dikirim" || status === "retur"));
+      const financial = status === "retur" && !cod ? "refund" : collected ? "dibayar" : "pending";
+      const paymentStatus = collected ? "berhasil" : status === "batal" ? "gagal" : "menunggu";
 
-      for (const v of lines) {
-        await db.execute(sql`
-          insert into order_line_items (order_id, variant_id, title, qty, price_idr, total_idr)
-          values (${orderId}, ${v.id}, ${v.title}, 1, ${Number(v.price)}, ${Number(v.price)})
-        `);
-      }
-      await db.execute(sql`
-        insert into payments (order_id, store_id, method, amount_idr, status, paid_at)
-        values (${orderId}, ${storeId}, ${pick(["transfer", "qris", "va", "gopay", "cod"])}::payment_method,
-                ${subtotal + shipping}, ${paid ? "berhasil" : "gagal"}::payment_status,
-                ${paid ? at : null})
-      `);
+      // Inside the working day in WIB, and never in the future.
+      const at = new Date(Math.min(Date.parse(`${day}T09:00:00+07:00`) + Math.floor(rnd() * 660) * 60_000, Date.now() - (5 + i * 7) * 60_000)).toISOString();
+      const shipped = status === "dikirim" || status === "selesai" || status === "retur";
+      const affiliate = affiliates.length && rnd() < 0.28 ? pick(affiliates) : null;
+      const viaCode = rnd() < 0.5;
+
+      await db.transaction(async (tx) => {
+        const [ord] = (await tx.execute(sql`
+          insert into orders (store_id, number, customer_id, status, financial_status, channel,
+                              subtotal_idr, discount_idr, shipping_idr, tax_idr, total_idr,
+                              city, province, placed_at, courier, service_type, awb, shipping_provider,
+                              ship_recipient, ship_phone, ship_address, ship_district_id, returned_at)
+          values (${storeId}, ${number}, ${cust.id}, ${status}::order_status, ${financial}::financial_status,
+                  ${pick(["organic", "meta_ads", "tiktok_ads", "google_ads", "other"])}::order_channel,
+                  ${subtotal}, ${f.goodsDiscountIdr}, ${f.shippingChargedIdr}, 0, ${f.orderPayableIdr},
+                  ${city}, ${province}, ${at}::timestamptz, 'spx', '1', ${shipped ? `DEMO${number.slice(4)}` : null}, 'mengantar',
+                  ${cust.name}, ${cust.phone}, ${buildAddress(rnd, district)}, ${dest.id},
+                  ${status === "retur" ? sql`${at}::timestamptz + interval '6 days'` : null})
+          returning id`)) as unknown as Row[];
+        const orderId = String(ord.id);
+        await tx.execute(sql`
+          insert into order_financials (store_id, order_id, goods_discount_idr, goods_proceeds_idr, shipping_charged_idr,
+                                        cod_fee_before_vat_idr, cod_fee_vat_idr, cod_fee_final_idr, order_payable_idr)
+          values (${storeId}, ${orderId}, ${f.goodsDiscountIdr}, ${f.goodsProceedsIdr}, ${f.shippingChargedIdr},
+                  ${f.codFeeBeforeVatIdr}, ${f.codFeeVatIdr}, ${f.codFeeFinalIdr}, ${f.orderPayableIdr})`);
+        for (const l of lines)
+          await tx.execute(sql`
+            insert into order_line_items (order_id, variant_id, title, qty, price_idr, total_idr, unit_cost_idr)
+            values (${orderId}, ${l.id}, ${l.title}, ${l.qty}, ${l.price}, ${l.price * l.qty}, ${l.cost})`);
+        await tx.execute(sql`
+          insert into payments (order_id, store_id, method, provider, amount_idr, admin_fee, total, status, paid_at)
+          values (${orderId}, ${storeId}, ${cod ? "cod" : "transfer"}::payment_method, ${cod ? "cod" : "manual"},
+                  ${f.orderPayableIdr}, 0, ${f.orderPayableIdr}, ${paymentStatus}::payment_status,
+                  ${collected ? sql`${at}::timestamptz + make_interval(days => ${cod ? 3 : 0}, mins => 20)` : null})`);
+        if (affiliate) {
+          const c = computeAffiliateCommission({
+            lines: lines.map((l) => ({ totalIdr: l.price * l.qty, rateBps: null })),
+            subtotalIdr: subtotal,
+            goodsProceedsIdr: f.goodsProceedsIdr,
+            defaultRateBps: rateBps,
+          });
+          const cancelled = status === "batal" || status === "retur";
+          const done = status === "selesai";
+          const paid = done && ageDays > 30;
+          await tx.execute(sql`
+            insert into affiliate_commissions (store_id, affiliate_id, order_id, source, base_idr, commission_idr, rate_note,
+                                               status, eligible_at, paid_at, paid_note, utm_source, created_at)
+            values (${storeId}, ${affiliate}, ${orderId}, ${viaCode ? "kode" : "link"}, ${c.baseIdr}, ${c.commissionIdr}, ${c.rateNote},
+                    ${cancelled ? "batal" : paid ? "dibayar" : "pending"}::affiliate_commission_status,
+                    ${done ? sql`${at}::timestamptz + make_interval(days => ${3 + holdDays})` : null},
+                    ${paid ? sql`${at}::timestamptz + interval '14 days'` : null}, ${paid ? "Transfer BCA" : null},
+                    ${viaCode ? null : pick(["instagram", "tiktok"])}, ${at}::timestamptz)`);
+        }
+      });
       made++;
     }
   }
-
-  // Ledger — DERIVED from the payments just written, exactly as seed.ts derives it. Only for orders
-  // that have no entry yet, so a re-run cannot double-credit anyone's balance.
-  await db.execute(sql`
-    insert into ledger_entries (store_id, order_id, payment_id, kind, status, amount_idr, note, created_at, available_at)
-    select o.store_id, o.id, p.id, 'sale'::ledger_kind,
-           case when o.status in ('selesai','retur') then 'available' else 'pending' end::ledger_status,
-           p.amount_idr, 'Penjualan ' || o.number, coalesce(p.paid_at, o.placed_at),
-           case when o.status in ('selesai','retur') then coalesce(p.paid_at, o.placed_at) end
-      from payments p
-      join orders o on o.id = p.order_id
-     where o.store_id = ${storeId} and p.status = 'berhasil'
-       and not exists (select 1 from ledger_entries l where l.order_id = o.id and l.kind = 'sale')
-  `);
 
   // customers.last_order_at is DERIVED, never typed in beside the orders (0044).
   await db.execute(sql`
@@ -308,37 +306,6 @@ async function seedOrders(storeId: string, storeName: string) {
              where store_id = ${storeId} and customer_id is not null group by customer_id) o
      where o.customer_id = c.id
   `);
-
-  // A withdrawal and a return, so "Sudah ditarik" / "Ditarik kembali" stop reading Rp 0. Both are
-  // NEGATIVE available entries — that is how getBalance() derives them (`-sum(...) filter kind=...`),
-  // and a payout that did not reduce the balance would be a payout that never happened.
-  const [hasPayout] = await q(sql`select count(*)::int as n from payouts where store_id = ${storeId}`);
-  if (Number(hasPayout.n) === 0) {
-    for (const [amount, daysAgo] of [[15_000_000, 12], [8_500_000, 4]] as const) {
-      const [po] = await q(sql`
-        insert into payouts (store_id, amount_idr, status, bank_name, bank_account, bank_holder, requested_at, paid_at)
-        values (${storeId}, ${amount}, 'selesai'::payout_status, 'BCA', '1234567890', 'Ongki Pratama',
-                now() - (${daysAgo} || ' days')::interval, now() - (${daysAgo - 1} || ' days')::interval)
-        returning id
-      `);
-      await db.execute(sql`
-        insert into ledger_entries (store_id, payout_id, kind, status, amount_idr, note, created_at, available_at)
-        values (${storeId}, ${String(po.id)}, 'payout'::ledger_kind, 'available'::ledger_status,
-                ${-amount}, 'Penarikan ke BCA ••••7890', now() - (${daysAgo} || ' days')::interval,
-                now() - (${daysAgo} || ' days')::interval)
-      `);
-    }
-    // One returned parcel, charged back against a real order that actually came back.
-    await db.execute(sql`
-      insert into ledger_entries (store_id, order_id, kind, status, amount_idr, note, created_at, available_at)
-      select o.store_id, o.id, 'retur'::ledger_kind, 'available'::ledger_status,
-             -o.total_idr, 'Retur ' || o.number, now() - interval '6 days', now() - interval '6 days'
-        from orders o
-       where o.store_id = ${storeId} and o.status = 'selesai' and o.total_idr > 0
-         and not exists (select 1 from ledger_entries l where l.order_id = o.id and l.kind = 'retur')
-       order by o.placed_at desc limit 2
-    `);
-  }
 
   console.log(`✓ ${made} pesanan ditambahkan untuk ${storeName} — mengisi ${gap.length} hari kosong (${gap[0].day} → ${gap[gap.length - 1].day}).`);
 }
@@ -380,7 +347,7 @@ async function seedCheckoutSessions(storeId: string) {
   const gap = await q(sql`
     with span as (
       select generate_series(
-        (now() at time zone 'Asia/Jakarta')::date - interval '29 days',
+        (now() at time zone 'Asia/Jakarta')::date - make_interval(days => ${DAYS - 1}),
         (now() at time zone 'Asia/Jakarta')::date,
         '1 day'
       )::date as day
@@ -395,7 +362,7 @@ async function seedCheckoutSessions(storeId: string) {
      order by s.day
   `);
   if (!gap.length) {
-    console.log("✓ Keranjang: tidak ada hari kosong dalam 30 hari terakhir — tidak ada yang perlu ditambahkan.");
+    console.log(`✓ Keranjang: tidak ada hari kosong dalam ${DAYS} hari terakhir — tidak ada yang perlu ditambahkan.`);
     return;
   }
 
@@ -406,7 +373,7 @@ async function seedCheckoutSessions(storeId: string) {
            to_char((placed_at at time zone 'Asia/Jakarta')::date, 'YYYY-MM-DD') as day,
            to_json(placed_at) #>> '{}' as at
       from orders
-     where store_id = ${storeId} and placed_at >= now() - interval '30 days'
+     where store_id = ${storeId} and placed_at >= now() - make_interval(days => ${DAYS})
      order by placed_at
   `);
   const byDay = new Map<string, Row[]>();
@@ -581,7 +548,8 @@ async function seedCheckoutSessions(storeId: string) {
   );
 }
 
-async function main() {
+/** Everything the demo needs, in order. `customers` is passed by the refresh, which reads them before it deletes. */
+export async function main(customers?: Row[]) {
   const [store] = await q(sql`select id, name from stores where slug = ${SLUG}`);
   if (!store) throw new Error(`Store ${SLUG} not found — nothing to top up.`);
   const storeId = String(store.id);
@@ -599,7 +567,7 @@ async function main() {
   // populated, even when there are no empty order days. All now()-relative (the anchored main seed
   // can't make a flash sale that is live TODAY) and idempotent, so it is safe on prod.
   await seedPromo(storeId);
-  await seedOrders(storeId, String(store.name));
+  await seedOrders(storeId, String(store.name), customers ?? (await seedCustomers(storeId)));
   // AFTER the orders, always — the cart volume is derived per day from that day's orders, so running
   // it first would leave every day the top-up just filled without a single cart, and the NEXT run
   // would insert them: a script that only settles on the third run is not idempotent.

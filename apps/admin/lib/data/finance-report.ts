@@ -56,6 +56,13 @@ export async function financeReportRows(db: Tx, storeId: string, span: DaySpan):
            exists (select 1 from ledger_entries l where l.order_id = o.id and l.store_id = o.store_id) as "viaLedger",
            ac.commission_idr                          as "commission",
            ac.status::text                            as "commissionStatus",
+           ac.base_idr                                as "commissionBase",
+           ac.rate_note                               as "commissionRate",
+           (ac.eligible_at is not null)               as "commissionEligible",
+           coalesce(ac.status = 'pending' and ac.eligible_at <= now(), false) as "commissionReady",
+           af.id::text                                as "affiliateId",
+           af.name                                    as "affiliateName",
+           af.code                                    as "affiliateCode",
            coalesce(h.hpp, 0)                         as "hppSum",
            coalesce(h.lines, 0)                       as "lines",
            coalesce(h.unknown, 0)                     as "linesUnknownCost",
@@ -72,6 +79,7 @@ export async function financeReportRows(db: Tx, storeId: string, span: DaySpan):
          limit 1
       ) p on true
       left join affiliate_commissions ac on ac.order_id = o.id and ac.store_id = o.store_id
+      left join affiliates af on af.id = ac.affiliate_id and af.store_id = o.store_id
       -- order_line_items has no store_id: it is reached only through this store's own order row.
       left join lateral (
         select sum(li.qty * coalesce(li.unit_cost_idr, v.cost_idr))                                as hpp,
@@ -124,6 +132,13 @@ function coerce(r: Record<string, unknown>): RawReportRow {
     viaLedger: Boolean(r.viaLedger),
     commission: nn(r.commission),
     commissionStatus: (r.commissionStatus as string | null) ?? null,
+    commissionBase: nn(r.commissionBase),
+    commissionRate: (r.commissionRate as string | null) ?? null,
+    commissionEligible: Boolean(r.commissionEligible),
+    commissionReady: Boolean(r.commissionReady),
+    affiliateId: (r.affiliateId as string | null) ?? null,
+    affiliateName: (r.affiliateName as string | null) ?? null,
+    affiliateCode: (r.affiliateCode as string | null) ?? null,
     hppSum: n(r.hppSum),
     lines: n(r.lines),
     linesUnknownCost: n(r.linesUnknownCost),

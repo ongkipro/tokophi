@@ -95,6 +95,15 @@ export type RawReportRow = {
   viaLedger: boolean;
   commission: number | null;
   commissionStatus: string | null;
+  /** What the commission was computed from and at which rate, both frozen at order time. */
+  commissionBase: number | null;
+  commissionRate: string | null;
+  commissionEligible: boolean;
+  /** pending AND past the return window — may be paid now */
+  commissionReady: boolean;
+  affiliateId: string | null;
+  affiliateName: string | null;
+  affiliateCode: string | null;
   /** Σ qty × coalesce(unit_cost_idr, current cost) over lines where one of the two is known */
   hppSum: number;
   lines: number;
@@ -205,6 +214,8 @@ export type ReportTotals = {
   };
   byMethod: Record<string, Bucket>;
   byDestination: Partial<Record<Destination, Bucket>>;
+  /** Sales an affiliate brought, by affiliate id. Same set K, so Σ commission = `collected.commissionOwed`. */
+  byAffiliate: Record<string, Bucket & { name: string; code: string; commission: number; commissionPaid: number }>;
   /** Outside set K — each its own set, labelled on screen. */
   codInTransit: { orders: number; total: number };
   unpaid: { orders: number; total: number };
@@ -223,7 +234,7 @@ export function summarize(rows: ReportRow[]): ReportTotals {
     hppOrders: 0, hppEstimatedOrders: 0, hppUnknownOrders: 0, margin: 0, legacyOrders: 0, preMengantarOrders: 0,
   };
   const t: ReportTotals = {
-    collected: c, byMethod: {}, byDestination: {}, codInTransit: { orders: 0, total: 0 }, unpaid: { orders: 0, total: 0 },
+    collected: c, byMethod: {}, byDestination: {}, byAffiliate: {}, codInTransit: { orders: 0, total: 0 }, unpaid: { orders: 0, total: 0 },
     cancelled: 0, returned: 0, refunded: 0, allOrders: rows.length,
   };
   for (const r of rows) {
@@ -260,7 +271,14 @@ export function summarize(rows: ReportRow[]): ReportTotals {
     }
     const m = (t.byMethod[r.method ?? "—"] ??= bucket());
     const d = (t.byDestination[r.destination] ??= bucket());
-    for (const b of [m, d]) { b.orders++; b.total += r.total; b.entitlement += r.entitlement; b.netEst += r.netEst; }
+    const buckets = [m, d];
+    if (r.affiliateId) {
+      const a = (t.byAffiliate[r.affiliateId] ??= { ...bucket(), name: r.affiliateName ?? "", code: r.affiliateCode ?? "", commission: 0, commissionPaid: 0 });
+      a.commission += r.commissionOwed ?? 0;
+      if (r.commissionStatus === "dibayar") a.commissionPaid += r.commission ?? 0;
+      buckets.push(a);
+    }
+    for (const b of buckets) { b.orders++; b.total += r.total; b.entitlement += r.entitlement; b.netEst += r.netEst; }
   }
   return t;
 }

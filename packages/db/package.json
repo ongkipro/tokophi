@@ -36,6 +36,7 @@
     "verify-rls": "dotenv -e ../../.env -e ../../../../../.env -- tsx src/verify-rls.ts",
     "verify-rls-app": "dotenv -e ../../.env -e ../../../../../.env -- tsx src/verify-rls-app.ts",
     "seed:recent": "dotenv -e ../../.env -e ../../../../../.env -- tsx src/seed-recent.ts",
+    "demo:refresh": "dotenv -e ../../.env -e ../../../../../.env -- tsx src/demo-refresh.ts",
     "backfill:ship-address": "dotenv -e ../../.env -e ../../../../../.env -- tsx src/backfill-ship-address.ts",
     "rename:batik-slug": "dotenv -e ../../.env -e ../../../../../.env -- tsx src/rename-batik-slug.ts",
     "verify-migrations": "dotenv -e ../../.env -e ../../../../../.env -- tsx src/verify-migrations.ts",

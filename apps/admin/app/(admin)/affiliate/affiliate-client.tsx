@@ -11,7 +11,7 @@ import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertCircle, AlertTriangle, Check, CirclePause, Coins, Copy, Download, Loader2, MessageCircle, Pencil, Plus, RotateCcw, Save, Settings, Trash2, UserCheck, UserPlus, Users, UserX, Handshake, HandshakeIcon, PercentIcon } from "lucide-react";
+import { AlertCircle, AlertTriangle, Check, CirclePause, Coins, Copy, Download, Loader2, MessageCircle, Pencil, Plus, ReceiptText, RotateCcw, Save, Settings, Trash2, UserCheck, UserPlus, Users, UserX, Handshake, HandshakeIcon, PercentIcon } from "lucide-react";
 
 import { PageHeader } from "@tokophi/ui/admin/page-header";
 import { SearchInput } from "@tokophi/ui/admin/search-input";
@@ -915,6 +915,7 @@ function InviteDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
 
 function AffiliateList({ program }: { program: AffiliateProgram }) {
   const canWrite = useCan("affiliates:write");
+  const canFinance = useCan("finance:read");
   const router = useRouter();
   const { pending, run } = useAction();
   const [, startRefresh] = useActionTransition();
@@ -955,6 +956,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
 
   const linkOf = (a: AffiliateRow, source?: string) => buildAffiliateLink(`https://${program.storeHost}`, a.code, "", { source });
   const waHref = (a: AffiliateRow) => waLink(a.phone ?? "", `Halo ${a.name}, kode affiliate Anda: ${a.code}\nLink: ${linkOf(a)}`);
+  const invoiceHref = (a: AffiliateRow) => `/invoice-komisi/${a.id}?dari=${program.exportRange.from}&sampai=${program.exportRange.to}`;
   const canInvite = (a: AffiliateRow) => program.invites && a.status === "aktif" && !a.linked;
   const payBatch = async (a: AffiliateRow, note: string) => {
     const r = await markAffiliateCommissionsPaid(a.id, { count: a.readyCount, totalIdr: a.owedIdr }, note);
@@ -1060,6 +1062,12 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                         WhatsApp
                       </Button>
                     )}
+                    {canFinance && a.orders > 0 && (
+                      <Button size="sm" variant="outline" className="h-10 flex-1" nativeButton={false} render={<Link href={invoiceHref(a)} />}>
+                        <ReceiptText aria-hidden />
+                        Invoice komisi
+                      </Button>
+                    )}
                     {canInvite(a) && <InviteDialog a={a} wide />}
                   </div>
                 </li>
@@ -1125,6 +1133,11 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                               render={<a href={waHref(a)} target="_blank" rel="noreferrer" />}
                             >
                               <MessageCircle aria-hidden />
+                            </Button>
+                          )}
+                          {canFinance && a.orders > 0 && (
+                            <Button size="icon-sm" variant="ghost" nativeButton={false} aria-label={`Invoice komisi ${a.name}`} title="Invoice komisi" render={<Link href={invoiceHref(a)} />}>
+                              <ReceiptText aria-hidden />
                             </Button>
                           )}
                           {canInvite(a) && <InviteDialog a={a} />}

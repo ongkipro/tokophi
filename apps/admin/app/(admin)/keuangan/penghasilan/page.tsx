@@ -10,7 +10,7 @@ import { matchPreset, presetLabel, formatSpan, wibDay } from "@tokophi/lib/date-
 import { pickSpan } from "@/lib/day-span";
 import { getReconciliationMismatches } from "@/lib/data/reconciliation";
 import { IDR, num } from "@tokophi/lib/format";
-import { PeriodTabs } from "./period-tabs";
+import { PeriodPicker } from "@/components/admin/keuangan/period-picker";
 import { EarningsChart } from "@/components/admin/keuangan/earnings-chart";
 import { ChannelChart } from "@/components/admin/channel-chart";
 
@@ -52,13 +52,13 @@ export default async function PenghasilanPage({
     <div className="space-y-5">
       <PageHeader icon={TrendingUp} title="Penghasilan" desc="Omzet dan hasil bersih dari pesanan yang sudah dibayar." />
 
-      <PeriodTabs span={span} preset={preset} today={today} />
+      <PeriodPicker span={span} preset={preset} today={today} />
       {mismatches.length > 0 && (
         <Alert variant="warning" role="note" className="border-transparent p-4">
           <AlertTriangle aria-hidden />
-          <AlertTitle>{num(mismatches.length)} pesanan perlu direkonsiliasi</AlertTitle>
+          <AlertTitle>{num(mismatches.length)} pesanan punya catatan angka yang tidak cocok</AlertTitle>
           <AlertDescription>
-            Periksa alokasi checkout, biaya admin yang kita tagihkan, dan ledger pada{" "}
+            Kirim nomor pesanan ini lewat menu Bantuan:{" "}
             {mismatches.slice(0, 3).map((row, index) => (
               <span key={row.orderNumber}>
                 {index > 0 && ", "}

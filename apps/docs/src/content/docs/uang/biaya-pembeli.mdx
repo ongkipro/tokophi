@@ -32,19 +32,21 @@ Di ringkasan checkout, pembeli melihat **Subtotal**, **Diskon** (bila ada), **On
 - Untuk **Transfer Bank**: setelah memesan, pembeli melihat salinan nomor rekening toko, tombol salin nominal, batas waktu pembayaran **24 jam**, dan tautan kirim bukti transfer via WhatsApp ke toko Anda.
 - Untuk **AutoLaris** (QRIS / Virtual Account): setelah memesan, pembeli melihat kode QR atau nomor Virtual Account dari akun AutoLaris Anda beserta batas waktu bayar.
 
-## Membaca kartu Rekonsiliasi di detail pesanan
+## Membaca kartu Hitungan pesanan
 
-Buka pesanan dari menu **Pesanan**, lalu lihat kartu **Rekonsiliasi** di halaman detail:
+Buka pesanan dari menu **Pesanan**, lalu lihat kartu **Hitungan pesanan** di halaman detail:
 
-- **Hak Seller (omzet)**: total nilai pesanan yang menjadi hak toko (termasuk ongkir & biaya COD pada pengiriman Mengantar).
+- **Dibayar pembeli**: total yang dibayar pembeli untuk pesanan ini.
+- **Omzet toko**: total nilai pesanan yang menjadi hak toko (termasuk ongkir & biaya COD pada pengiriman Mengantar).
 - **Ongkir kurir (perkiraan)**: estimasi ongkos kirim yang dibebankan kurir ke akun Mengantar Anda.
 - **Biaya COD Mengantar (perkiraan)**: biaya COD yang dipotong Mengantar saat pencairan (hanya pada pesanan COD).
 - **Biaya admin pembayaran**: biaya admin pembayaran bila ada.
-- **Hasil bersih (perkiraan)**: omzet dikurangi perkiraan ongkir kurir, biaya COD, dan biaya admin pembayaran.
+- **Komisi affiliate**: hanya tampil bila pesanan datang dari affiliate.
+- **Sisa untuk toko**: omzet dikurangi semua potongan dan komisi di atas.
 
 ## Kalau ada masalah
 
 - **Pembeli bertanya kenapa total COD lebih besar dari harga barang + ongkir.** Jelaskan bahwa biaya COD **3,33% termasuk PPN (minimal Rp2.775)** adalah biaya layanan bayar di tempat dari kurir dan sudah ditampilkan di ringkasan checkout sebelum pembeli menekan bayar.
 - **Pilihan QRIS atau Virtual Account tidak tampil di checkout.** Metode pembayaran online otomatis hanya tampil bila Anda mengaktifkan plugin **AutoLaris Payment Gateway** dan menyalakan channel-nya di [Toko Online → Plugin](/tampilan/plugin/).
 - **Pilihan COD tidak muncul di checkout.** Pastikan akun Mengantar toko sudah terhubung, saklar **Terima COD** menyala di **Pengaturan → Pengiriman**, tujuan berada di provinsi yang didukung, total pesanan ≤ Rp2.000.000, dan rute didukung COD oleh kurir. Lihat [Pilih jasa kirim dan atur COD](/mulai/pengiriman-dan-cod/).
-- **Kartu Rekonsiliasi bertanda Ada selisih.** Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) dan sertakan nomor pesanannya.
+- **Kartu Hitungan pesanan menulis *"Catatan angka pesanan ini tidak cocok"*.** Buka tiket di menu [**Bantuan**](https://app.tokophi.com/bantuan) dan sertakan nomor pesanannya.
