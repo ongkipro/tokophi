@@ -13,7 +13,7 @@ export const RESET_PER_EMAIL_PER_HOUR = 3;
 
 export type ResetRequestOutcome = { ok: true } | { ok: false; error: string };
 
-/** The page path a link opens; the token rides in the query string (the page sends no Referer). */
+/** The page path a link opens; the token rides in the FRAGMENT, which no browser sends to a server or a log. */
 export const RESET_PATH = "/atur-sandi";
 
 export function resetEmail(p: { to: string; name: string; link: string }): MailMessage {
@@ -33,6 +33,8 @@ export async function requestReset(
   db: Db,
   p: { ip: string; email: unknown; origin: string },
   send: (m: MailMessage) => Promise<MailResult> = (m) => sendMail(m),
+  /** The lookup and the email run AFTER the answer: waiting for them told a known address from an unknown one by time. */
+  later: (work: () => Promise<void>) => void = (work) => void work().catch((e) => console.error("[affiliate] reset request failed", e)),
 ): Promise<ResetRequestOutcome> {
   if (!mailConfigured()) return { ok: false, error: "Reset lewat email belum tersedia. Hubungi tim TokoΦ." };
   const email = normalizeEmail(p.email);
@@ -40,12 +42,13 @@ export async function requestReset(
   if (!rateLimit(`pwreset:ip:${p.ip}`, RESET_PER_IP_PER_HOUR, 3_600_000).ok || !rateLimit(`pwreset:email:${email}`, RESET_PER_EMAIL_PER_HOUR, 3_600_000).ok) {
     return { ok: false, error: "Terlalu banyak permintaan. Coba lagi dalam 1 jam." };
   }
-  const minted = await requestPasswordReset(db, email);
-  if (minted) {
-    const link = `${p.origin}${RESET_PATH}?t=${encodeURIComponent(minted.token)}`;
+  later(async () => {
+    const minted = await requestPasswordReset(db, email);
+    if (!minted) return;
+    const link = `${p.origin}${RESET_PATH}#t=${minted.token}`;
     const r = await send(resetEmail({ to: minted.email, name: minted.name, link }));
     if (!r.ok) console.error("[affiliate] reset email not sent:", r.reason);
-  }
+  });
   // Same answer for: no account, disabled account, mail failure, mail sent.
   return { ok: true };
 }

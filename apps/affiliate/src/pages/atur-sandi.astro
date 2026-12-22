@@ -1,7 +1,7 @@
 ---
-// Set a new password from an emailed link (AFFILIATE-PW-RESET, 0136). The token is in `?t=`; the middleware
-// already sends `Referrer-Policy: no-referrer` and `no-store`, so it does not leak through a Referer or a
-// cache. The link is spent by ONE conditional UPDATE (data/auth.ts `resetPassword`), which also revokes every
+// Set a new password from an emailed link (AFFILIATE-PW-RESET, 0136). The token is in `#t=`: only the
+// browser sees it, the script below moves it into the form and scrubs the address bar, and it reaches the
+// server once, in the POST body. The link is spent by ONE conditional UPDATE (data/auth.ts `resetPassword`), which also revokes every
 // session; the user then signs in with the new password.
 import FrontDoor from "../components/FrontDoor.astro";
 import { Button } from "@tokophi/ui/button";
@@ -9,10 +9,10 @@ import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import PasswordField from "../components/PasswordField.astro";
 import { db } from "@tokophi/db";
 import { rateLimit } from "@tokophi/lib/cache";
-import { PASSWORD_MIN, resetPassword, resetTokenLive } from "../data/auth";
+import { PASSWORD_MIN, resetPassword } from "../data/auth";
 import { clientIp } from "../lib/session";
 
-const token = Astro.url.searchParams.get("t") ?? "";
+let token = "";
 let done = false;
 let error: { field: "next" | "link"; text: string } | null = null;
 if (Astro.request.method === "POST") {
@@ -20,12 +20,13 @@ if (Astro.request.method === "POST") {
     error = { field: "link", text: "Terlalu banyak percobaan. Coba lagi dalam 1 jam." };
   } else {
     const f = await Astro.request.formData();
+    token = String(f.get("t") ?? "");
     const r = await resetPassword(db, token, String(f.get("next") ?? ""));
     if (r.ok) done = true;
     else error = { field: r.field, text: r.error };
   }
 }
-const live = done || error?.field === "next" ? true : error ? false : await resetTokenLive(db, token);
+const live = done || error?.field !== "link";
 ---
 <FrontDoor title="Atur kata sandi baru" heading="Atur kata sandi baru" side="right">
         {done ? (
@@ -42,7 +43,13 @@ const live = done || error?.field === "next" ? true : error ? false : await rese
             <a class="inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-medium" href="/lupa-sandi">Minta link baru</a>
           </div>
         ) : (
-          <form method="post" novalidate class="flex flex-col gap-4">
+          <noscript><p class="text-sm">Aktifkan JavaScript di browser untuk mengganti kata sandi.</p></noscript>
+          <div id="no-link" hidden class="flex flex-col gap-4">
+            <Alert variant="destructive"><AlertTitle>Link ini tidak lengkap. Buka lagi dari email, atau minta link baru.</AlertTitle></Alert>
+            <a class="inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-medium" href="/lupa-sandi">Minta link baru</a>
+          </div>
+          <form id="reset-form" method="post" novalidate class="flex flex-col gap-4">
+            <input type="hidden" name="t" value={token} />
             <div class="flex min-w-0 flex-col gap-2">
               <PasswordField id="next" name="next" label="Kata sandi baru" autocomplete="new-password" minlength={PASSWORD_MIN} error={error?.field === "next" ? error.text : null} describedBy="next-help" autofocus>
                 <p class="text-sm text-muted-foreground" id="next-help">Minimal {PASSWORD_MIN} karakter.</p>
@@ -52,3 +59,21 @@ const live = done || error?.field === "next" ? true : error ? false : await rese
           </form>
         )}
 </FrontDoor>
+<script is:inline>
+  (() => {
+    const form = document.getElementById("reset-form");
+    if (!form) return;
+    const read = () => {
+      const t = new URLSearchParams(location.hash.slice(1)).get("t");
+      if (t) {
+        form.elements.t.value = t;
+        history.replaceState(history.state, "", location.pathname);
+      }
+      const ready = !!form.elements.t.value;
+      form.classList.toggle("hidden", !ready);
+      document.getElementById("no-link").hidden = ready;
+    };
+    read();
+    addEventListener("hashchange", read);
+  })();
+</script>

@@ -154,7 +154,7 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 > - The token rides in the URL fragment (`#t=`), so no access log or Referer can hold it; the page scrubs it from the address bar.
 > - The link's origin comes from `ADMIN_URL`, never the Host header. A reset signs nobody in, ends every session, and leaves 2FA on.
 >
-> **Gap.** The affiliate reset link still carries its token in `?t=`, which an access log can record; it is single use and lives 30 minutes.
+> The affiliate reset link (0136) carries its token in the fragment the same way.
 > **Gap.** Affiliate accounts (`apps/affiliate`) have no second factor yet (planned as a follow-up).
 > **Gap.** A lost authenticator AND lost recovery codes still needs a database write by an operator;
 > there is no operator "reset 2FA" button yet.

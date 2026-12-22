@@ -1,6 +1,7 @@
 ---
 // Akun: profile update (name/WhatsApp), change password (revokes every other session), sign out (one or all devices).
 import Layout from "../layouts/Layout.astro";
+import { ThemePreference } from "@tokophi/ui/admin/theme-preference";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
@@ -116,6 +117,14 @@ if (Astro.request.method === "POST") {
             <Button type="submit" className="min-h-11 self-start"><Icon name="save" />Simpan kata sandi</Button>
           </form>
           <div class="rounded-lg bg-muted/50 px-3"><ForgotPassword /></div>
+        </div>
+      </CardContent>
+    </Card>
+    <Card role="region" aria-labelledby="theme-h">
+      <CardContent>
+        <div class="flex flex-col gap-4">
+          <h2 id="theme-h">Tampilan</h2>
+          <ThemePreference client:load />
         </div>
       </CardContent>
     </Card>

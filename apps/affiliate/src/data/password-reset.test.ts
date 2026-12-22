@@ -100,11 +100,15 @@ suite("affiliate password reset by email", () => {
         const sent: string[] = [];
         const send = async (m: { to: string; text: string }) => {
           sent.push(m.to);
-          expect(m.text).toContain("https://affiliate.example/atur-sandi?t=");
+          expect(m.text).toContain("https://affiliate.example/atur-sandi#t=");
           return { ok: true as const };
         };
-        const known = await requestReset(tx, { ip: `ip-${seq}`, email: a.email, origin: "https://affiliate.example" }, send);
-        const unknown = await requestReset(tx, { ip: `ip-${seq}`, email: "nobody-x@demo.local", origin: "https://affiliate.example" }, send);
+        const jobs: (() => Promise<void>)[] = [];
+        const later = (w: () => Promise<void>) => void jobs.push(w);
+        const known = await requestReset(tx, { ip: `ip-${seq}`, email: a.email, origin: "https://affiliate.example" }, send, later);
+        const unknown = await requestReset(tx, { ip: `ip-${seq}`, email: "nobody-x@demo.local", origin: "https://affiliate.example" }, send, later);
+        expect(sent).toEqual([]); // answered before any lookup
+        for (const w of jobs) await w();
         expect(known).toEqual({ ok: true });
         expect(unknown).toEqual(known);
         expect(sent).toEqual([a.email]);
@@ -117,10 +121,10 @@ suite("affiliate password reset by email", () => {
 
 describe("reset email content", () => {
   it("names the expiry, carries the link in both halves, and escapes the name", () => {
-    const m = resetEmail({ to: "a@b.co", name: "<Rina>", link: "https://affiliate.tokophi.com/atur-sandi?t=abc" });
+    const m = resetEmail({ to: "a@b.co", name: "<Rina>", link: "https://affiliate.tokophi.com/atur-sandi#t=abc" });
     expect(m.text).toContain("30 menit");
-    expect(m.text).toContain("https://affiliate.tokophi.com/atur-sandi?t=abc");
-    expect(m.html).toContain("https://affiliate.tokophi.com/atur-sandi?t=abc");
+    expect(m.text).toContain("https://affiliate.tokophi.com/atur-sandi#t=abc");
+    expect(m.html).toContain("https://affiliate.tokophi.com/atur-sandi#t=abc");
     expect(m.html).not.toContain("<Rina>");
   });
 });

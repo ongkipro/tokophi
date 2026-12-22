@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 08:09 UTC] — Affiliate reset link in the fragment, theme choice · Main Session
+- The affiliate reset link moves its token from `?t=` to `#t=`; an inline script puts it in the form and scrubs the address bar. The request page now answers before the account lookup, so its timing no longer tells a known address from an unknown one. The page needs JavaScript.
+- `ThemePreference` (Terang / Gelap / Sistem) moved from the account app to `@tokophi/ui/admin` and is on the affiliate Akun page.
+- **Verification:** `npm run test:db` 386 files / 3388 tests passed; `astro check` 0 errors in both apps; the affiliate production build in Chromium at 390 px (13 checks, 0 console errors). The account app was type-checked only.
+- **Open:** letting an affiliate change a bank account is not built; it changes where money goes and needs an owner decision.
+
 ### [2026-12-22 07:57 UTC] — G-04 review fixes, AGY review (4 items), Task 9.2, Update Log · Main Session
 - **G-04, independent review (Claude CLI via `ai-ask`):** CHANGES REQUIRED, fixed. The reset token moved from `?t=` to the URL fragment, so no access log or Referer can hold it; `Referrer-Policy: strict-origin`; `spendReset` locks the user first (the old order deadlocked against a new request, reproduced as `40P01`); a Google-only account is refused at the write too; a session keeps its name when `users.name` is null. The page now needs JavaScript. Not changed: the `X-Forwarded-For` fallback (origin accepts Cloudflare only) and the affiliate link's `?t=` (recorded in SECURITY).
 - **AGY review of `08e7ca85` (APPROVE WITH MINOR FIXES):** the sample email goes to the operator under impersonation and links the active primary domain; `ADMIN_URL` and `CF_EMAIL_*` are in `/api/health/env`, and the census now also reads bare `env.X`; segment actions refuse a malformed id before the database.
