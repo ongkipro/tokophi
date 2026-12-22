@@ -42,7 +42,7 @@
    purpose: the topbar keeps its 32px boxes with an overlay tap zone (a wider box there brings the 320px
    overflow back), so the shared Button primitive must not change. Below md only; desktop is untouched. */
 @media (max-width: 767px) {
-  :where(main, [role="dialog"]) :where([data-slot="button"], [data-slot="dialog-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="pagination-link"], [data-slot="input"], input[type="date"], select:not([multiple])) {
+  :where(main, [role="dialog"]) :where([data-slot="button"], [data-slot="dialog-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="popover-trigger"], [data-slot="pagination-link"], [data-slot="input"], input[type="date"], select:not([multiple])) {
     min-height: 2.75rem;
   }
   :where(main, [role="dialog"]) :where([data-slot="button"], [data-slot="dialog-trigger"], [data-slot="dropdown-menu-trigger"]):where([class*="size-7"], [class*="size-8"], [class*="size-9"]) {

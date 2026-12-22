@@ -1150,6 +1150,20 @@ suite("courier care — delivery proof and courier tickets come from the order's
     expect(await money()).toMatchObject({ mismatch: true });
   });
 
+  it("Buat tiket offers only this store's Mengantar orders with a waybill, troubled first", async () => {
+    const [a, b] = [await newStore(), await newStore()];
+    const calm = await booked(a, "8", "dikirim");
+    const stuck = await booked(a, "9", "dikirim");
+    await client`update orders set problem_at = now(), placed_at = now() - interval '9 days' where id = ${stuck.id}`;
+    await booked(a, "10", "batal");
+    await newOrder(a);
+    await booked(b, "11", "dikirim");
+    expect((await care.findTicketableOrders(a, "")).map((o) => [o.number, o.problem])).toEqual([[stuck.number, true], [calm.number, false]]);
+    expect((await care.findTicketableOrders(a, `#${calm.number}`)).map((o) => o.number)).toEqual([calm.number]);
+    expect((await care.findTicketableOrders(a, `awb9-${runId}`)).map((o) => o.number)).toEqual([stuck.number]);
+    expect(await care.findTicketableOrders(a, "%")).toEqual([]);
+  });
+
   it("the bell count answers at once and refreshes behind", async () => {
     const s = await newStore();
     const p = fakeProvider({ ticket: () => ({ body: { success: true, data: { order: { byStatus: { Replied: 4 } } } } }) });

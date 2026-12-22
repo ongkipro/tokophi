@@ -1,5 +1,5 @@
 "use server";
-import { createCourierTicketFor, getCourierCare, getCourierTicket, replyCourierTicketFor, uploadCourierPhotoFor, type TicketInput } from "@/lib/courier-care";
+import { createCourierTicketFor, findTicketableOrders, getCourierCare, getCourierTicket, replyCourierTicketFor, uploadCourierPhotoFor, type TicketInput } from "@/lib/courier-care";
 import { getSession } from "@/lib/auth";
 import { checkCapability, requireCapability } from "@/lib/rbac";
 
@@ -15,6 +15,10 @@ async function readerStore(): Promise<string> {
 
 export async function loadCourierCare(orderNumber: string) {
   return getCourierCare(await readerStore(), String(orderNumber));
+}
+
+export async function searchTicketableOrders(q: string) {
+  return findTicketableOrders(await readerStore(), String(q));
 }
 
 export async function loadCourierTicket(orderNumber: string, ticketId: string) {

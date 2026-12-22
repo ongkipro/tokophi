@@ -1011,6 +1011,7 @@ components:
         cost: { type: number, minimum: 0 }
         etd: { type: string }
         cod: { type: boolean }
+        codMax: { type: number, minimum: 0, description: "Most this courier collects on delivery (IDR, buyer total). Absent = no known limit." }
         group:
           type: string
           enum: [cargo, regular, next_day, economy, one_day]

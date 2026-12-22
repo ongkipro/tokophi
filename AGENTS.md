@@ -355,7 +355,7 @@ Shopper/checkout routes (`ongkir` · `order` · `promo` · `pay/retry`), payment
 
 ## ⚠️ shadcn/ui here runs on **Base UI (`@base-ui/react`), NOT Radix** — the #1 source of mistakes:
 - **Triggers use the `render` prop, NOT `asChild`:** `<DropdownMenuTrigger render={<Button>…</Button>} />` (same for Sheet/Dialog/Tooltip).
-- **Do NOT use the `Select` component** (Base UI API differs) — use `DropdownMenu`, `Tabs`, or buttons for pickers/filters.
+- **There is no `Select` component** in `@tokophi/ui` — use `DropdownMenu`, `Tabs`, or buttons for pickers/filters.
 - **`Button` rendered AS a Link/anchor needs `nativeButton={false}`:** `<Button nativeButton={false} render={<Link href=… />}>` — otherwise Base UI logs a console.error ("expected a native <button>") shown as "1 Issue" in the dev overlay.
 - `DropdownMenuItem` supports `onClick`; can also be `render={<Link/>}`.
 - Base UI event props: `onValueChange` (Tabs/Select), `onCheckedChange` (Switch/Checkbox).

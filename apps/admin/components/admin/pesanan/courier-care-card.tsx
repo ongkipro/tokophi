@@ -34,7 +34,8 @@ export function CourierCareCard({ orderNumber, delivered }: { orderNumber: strin
   const params = useSearchParams();
   const openId = params.get("tiket");
   const [care, setCare] = React.useState<CourierCare | null>(null);
-  const [creating, setCreating] = React.useState(false);
+  // `?buat=1` comes from Tiket Kurir → Buat tiket: the form opens as soon as the free types are known.
+  const [creating, setCreating] = React.useState(params.get("buat") === "1");
 
   const load = React.useCallback(
     () =>
@@ -45,6 +46,8 @@ export function CourierCareCard({ orderNumber, delivered }: { orderNumber: strin
   );
   React.useEffect(() => { void load(); }, [load]);
   const show = (id: string | null) => router.replace(id ? `?tiket=${encodeURIComponent(id)}` : `/pesanan/${encodeURIComponent(orderNumber)}`, { scroll: false });
+
+  const closeForm = () => { setCreating(false); if (params.has("buat")) show(null); };
 
   return (
     <Card>
@@ -104,7 +107,7 @@ export function CourierCareCard({ orderNumber, delivered }: { orderNumber: strin
           </>
         )}
       </CardContent>
-      {creating && care && <NewTicket orderNumber={orderNumber} types={care.canOpen} onClose={() => setCreating(false)} onDone={() => { setCreating(false); void load(); }} />}
+      {creating && canWrite && !!care?.canOpen.length && <NewTicket orderNumber={orderNumber} types={care.canOpen} onClose={closeForm} onDone={() => { closeForm(); void load(); }} />}
       {openId && <Thread key={openId} orderNumber={orderNumber} ticketId={openId} canWrite={canWrite} onClose={() => show(null)} onChanged={() => void load()} />}
     </Card>
   );

@@ -417,11 +417,11 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
               {invoices.map((inv, i) => (
                 <div key={inv.number}>
                   {i > 0 && <Separator />}
-                  <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-2.5 text-sm sm:grid-cols-[1.2fr_1fr_1fr_1fr]">
                     <span className="font-mono text-xs text-muted-foreground">{inv.number}</span>
-                    <span className="tabular-nums">{IDR(inv.amount)}</span>
-                    <InvoiceBadge status={inv.status} />
-                    <span className="w-20 text-right text-xs text-muted-foreground">{inv.daysAgo} hari lalu</span>
+                    <span className="text-right tabular-nums">{IDR(inv.amount)}</span>
+                    <span className="max-sm:order-last max-sm:justify-self-end sm:pl-4"><InvoiceBadge status={inv.status} /></span>
+                    <span className="text-xs text-muted-foreground tabular-nums sm:text-right">{inv.daysAgo} hari lalu</span>
                   </div>
                 </div>
               ))}

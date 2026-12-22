@@ -69,6 +69,9 @@ export const DEFAULT_MENGANTAR_COD_COURIERS = ["spx"] as const;
  * The most each courier collects on delivery (Mengantar docs, Check Shipping Fee → Courier limits). The
  * estimate does not enforce it (except SPX), but booking refuses the order, so it is refused here first.
  */
+/** What a quote tells the checkout, so it stops offering what the order API will refuse. undefined = no known limit. */
+export const courierCodMax = (courier: string): number | undefined => COURIER_COD_MAX_IDR[courier.trim().toLowerCase()];
+
 const COURIER_COD_MAX_IDR: Record<string, number> = {
   jne: 5_000_000,
   sicepat: 5_000_000,
@@ -162,7 +165,7 @@ export function buildCodPolicy(input: CodPolicyInput): CodPolicy {
       if (!allowedCourierSet.has(courier.trim().toLowerCase())) {
         return "Kurir yang dipilih belum diaktifkan untuk COD oleh toko ini.";
       }
-      const courierMax = COURIER_COD_MAX_IDR[courier.trim().toLowerCase()];
+      const courierMax = courierCodMax(courier);
       if (courierMax && typeof total === "number" && total > courierMax) {
         return `Kurir yang dipilih hanya menerima COD sampai ${idr(courierMax)}. Pilih kurir atau metode pembayaran lain.`;
       }
