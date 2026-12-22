@@ -47,7 +47,10 @@ function CheckIcon({ status }: { status: CheckStatus }) {
   return <Icon className={cn("size-4 shrink-0", checkToneClass[status])} />;
 }
 
-export function StoreDetail({ store, health, billing, invoices, users, activity, comp, billingIfUncomped, mrrContribution = 0 }: {
+export function StoreDetail({ store, health, billing, invoices, users, activity, comp, billingIfUncomped, mrrContribution = 0, canManage, canOwn }: {
+  /** Rank of the signed-in operator. Courtesy only: `platformGate` in each action is the boundary. */
+  canManage: boolean;
+  canOwn: boolean;
   store: Store; health: StoreHealth | null; billing: BillingState | null;
   invoices: StoreInvoiceRow[]; users: StoreUserRow[]; activity: PActivity[];
   comp: { comped: boolean; reason: string | null };
@@ -120,6 +123,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
       else toast.error(r.error ?? "Gagal membuka Dashboard Seller.");
     });
   }
+  const locked = pending || !canManage;
   const liftSuspend = () => run(() => liftSuspension(store.id));
   const approve = () => run(() => approveStore(store.id));
   const confirmSuspend = () =>
@@ -230,12 +234,20 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
           </div>
         </div>
         <div className="flex gap-2">
-          <Button className="gap-1.5" disabled={pending} onClick={openAdmin}><ExternalLink className="size-4" /> Buka Dashboard Seller</Button>
-          <Button variant="ghost" disabled={pending} className={cn(!suspended && "text-destructive hover:text-destructive")} onClick={suspended ? liftSuspend : () => setSusOpen(true)}>
+          <Button className="gap-1.5" disabled={pending || !canOwn} onClick={openAdmin}><ExternalLink className="size-4" /> Buka Dashboard Seller</Button>
+          <Button variant="ghost" disabled={locked} className={cn(!suspended && "text-destructive hover:text-destructive")} onClick={suspended ? liftSuspend : () => setSusOpen(true)}>
             {suspended ? <><Play className="size-4" /> Cabut penangguhan</> : <><Ban className="size-4" /> Tangguhkan</>}
           </Button>
         </div>
       </div>
+
+      {!canOwn && (
+        <p className="rounded-lg bg-card p-3 text-sm text-muted-foreground">
+          {canManage
+            ? "Buka Dashboard Seller dan reset password hanya untuk Owner platform."
+            : "Peran Anda hanya bisa melihat toko ini. Mengubahnya butuh Admin; Dashboard Seller dan reset password butuh Owner."}
+        </p>
+      )}
 
       {/* Operator suspension — stated first, and stated as an OUTCOME: what is actually locked. */}
       {suspended && !pendingApproval && (
@@ -244,7 +256,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
             <Ban className="size-4" /> <b>Ditangguhkan oleh platform</b> — panel Seller baca-saja (semua penyimpanan ditolak); storefront tetap melayani pembeli.
             {billing?.suspendedReason ? ` Alasan: ${billing.suspendedReason}` : ""}
           </span>
-          <Button size="sm" variant="outline" disabled={pending} onClick={liftSuspend}>Cabut penangguhan</Button>
+          <Button size="sm" variant="outline" disabled={locked} onClick={liftSuspend}>Cabut penangguhan</Button>
         </div>
       )}
 
@@ -260,7 +272,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
               <b>{store.email || "—"}</b>. Panel Seller-nya baca-saja sampai disetujui; email ini belum terverifikasi.
             </span>
           </span>
-          <Button size="sm" disabled={pending} onClick={approve}>Setujui pendaftaran</Button>
+          <Button size="sm" disabled={locked} onClick={approve}>Setujui pendaftaran</Button>
         </div>
       )}
 
@@ -268,7 +280,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
       {comp.comped && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm dark:bg-primary/20">
           <span className="flex items-center gap-2 text-primary"><Crown className="size-4 shrink-0" /> <b>VIP</b> — langganan dibebaskan{comp.reason ? ` · ${comp.reason}` : ""}. Tidak ada tagihan bulanan.</span>
-          <Button size="sm" variant="outline" disabled={pending} onClick={askRevertVip}>Cabut VIP</Button>
+          <Button size="sm" variant="outline" disabled={locked} onClick={askRevertVip}>Cabut VIP</Button>
         </div>
       )}
 
@@ -323,7 +335,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
             <CardHeader className="flex-row items-center justify-between space-y-0">
               <CardTitle className="flex items-center gap-2"><Users className="size-4 text-muted-foreground" /> Pengguna toko</CardTitle>
               <Dialog open={addOpen} onOpenChange={setAddOpen}>
-                <DialogTrigger render={<Button variant="outline" size="sm" className="gap-1.5"><UserPlus className="size-4" /> Tambah</Button>} />
+                <DialogTrigger render={<Button variant="outline" size="sm" className="gap-1.5" disabled={!canManage}><UserPlus className="size-4" /> Tambah</Button>} />
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader><DialogTitle>Tambah pengguna ke {store.name}</DialogTitle></DialogHeader>
                   <div className="flex flex-col gap-4 py-2">
@@ -363,7 +375,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                         <Badge variant="secondary" className="border-transparent bg-primary/12 text-primary">Owner</Badge>
                       ) : (
                         <DropdownMenu>
-                          <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="gap-1">{ROLE_LABEL[u.role] ?? u.role}</Button>} />
+                          <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="gap-1" disabled={locked}>{ROLE_LABEL[u.role] ?? u.role}</Button>} />
                           <DropdownMenuContent align="end">
                             {(["admin", "staff", "gudang", "advertiser", "cs"] as const).map((r) => (
                               <DropdownMenuItem key={r} disabled={r === u.role} onClick={() => run(() => setStoreUserRole(store.id, u.id, r), "Peran diperbarui.")}>{ROLE_LABEL[r]}</DropdownMenuItem>
@@ -371,9 +383,9 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                           </DropdownMenuContent>
                         </DropdownMenu>
                       )}
-                      <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Reset password" onClick={() => ask(`Reset password ${u.email}?`, "Password lama langsung tidak berlaku dan semua sesinya keluar. Password sementara tampil sekali untuk diberikan ke orangnya.", "Ya, reset", () => resetUser(u))}><KeyRound className="size-4" /></Button>
+                      <Button variant="ghost" size="icon-sm" disabled={pending || !canOwn} aria-label="Reset password" onClick={() => ask(`Reset password ${u.email}?`, "Password lama langsung tidak berlaku dan semua sesinya keluar. Password sementara tampil sekali untuk diberikan ke orangnya.", "Ya, reset", () => resetUser(u))}><KeyRound className="size-4" /></Button>
                       {u.role !== "owner" && (
-                        <Button variant="ghost" size="icon-sm" disabled={pending} aria-label="Hapus" className="text-destructive hover:text-destructive" onClick={() => ask(`Keluarkan ${u.email} dari toko?`, "Aksesnya ke Dashboard Seller toko ini berakhir saat itu juga. Akunnya tidak dihapus; menambahkannya lagi tidak mengembalikan password lama.", "Ya, keluarkan", () => run(() => removeStoreUser(store.id, u.id), "User dikeluarkan dari toko."))}><Trash2 className="size-4" /></Button>
+                        <Button variant="ghost" size="icon-sm" disabled={locked} aria-label="Hapus" className="text-destructive hover:text-destructive" onClick={() => ask(`Keluarkan ${u.email} dari toko?`, "Aksesnya ke Dashboard Seller toko ini berakhir saat itu juga. Akunnya tidak dihapus; menambahkannya lagi tidak mengembalikan password lama.", "Ya, keluarkan", () => run(() => removeStoreUser(store.id, u.id), "User dikeluarkan dari toko."))}><Trash2 className="size-4" /></Button>
                       )}
                     </div>
                   </div>
@@ -432,7 +444,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
               <div className="flex items-center gap-2"><Mail className="size-4 text-muted-foreground" /><span className="truncate">{store.email}</span></div>
               <div className="flex items-center gap-2"><MapPin className="size-4 text-muted-foreground" /><span>{store.city}</span></div>
               <Separator />
-              <Button variant="outline" size="sm" className="w-full justify-start gap-2" disabled={pending} onClick={() => ask("Reset password owner?", "Password owner yang lama langsung tidak berlaku dan semua sesinya keluar. Password sementara tampil sekali untuk diberikan ke pemilik toko.", "Ya, reset", resetOwner)}><KeyRound className="size-4" /> Reset password owner</Button>
+              <Button variant="outline" size="sm" className="w-full justify-start gap-2" disabled={pending || !canOwn} onClick={() => ask("Reset password owner?", "Password owner yang lama langsung tidak berlaku dan semua sesinya keluar. Password sementara tampil sekali untuk diberikan ke pemilik toko.", "Ya, reset", resetOwner)}><KeyRound className="size-4" /> Reset password owner</Button>
             </CardContent>
           </Card>
 
@@ -466,24 +478,24 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
           <Card>
             <CardHeader><CardTitle>Kontrol langganan</CardTitle></CardHeader>
             <CardContent className="space-y-2">
-              <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={openAdmin}><ExternalLink className="size-4" /> Buka Dashboard Seller</Button>
-              <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={giveComp}><Gift className="size-4" /> Gratiskan 1 bulan</Button>
-              <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={giveTrial}><Clock className="size-4" /> Perpanjang trial 7 hari</Button>
+              <Button variant="outline" className="w-full justify-start gap-2" disabled={pending || !canOwn} onClick={openAdmin}><ExternalLink className="size-4" /> Buka Dashboard Seller</Button>
+              <Button variant="outline" className="w-full justify-start gap-2" disabled={locked} onClick={giveComp}><Gift className="size-4" /> Gratiskan 1 bulan</Button>
+              <Button variant="outline" className="w-full justify-start gap-2" disabled={locked} onClick={giveTrial}><Clock className="size-4" /> Perpanjang trial 7 hari</Button>
               {!comp.comped && (
                 <>
-                  <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={makeInvoice}><Receipt className="size-4" /> Buat tagihan (VA)</Button>
-                  <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={remind}><Send className="size-4" /> Catat pengingat bayar</Button>
+                  <Button variant="outline" className="w-full justify-start gap-2" disabled={locked} onClick={makeInvoice}><Receipt className="size-4" /> Buat tagihan (VA)</Button>
+                  <Button variant="outline" className="w-full justify-start gap-2" disabled={locked} onClick={remind}><Send className="size-4" /> Catat pengingat bayar</Button>
                 </>
               )}
               {comp.comped ? (
-                <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={askRevertVip}><Crown className="size-4" /> Cabut VIP (kembali berbayar)</Button>
+                <Button variant="outline" className="w-full justify-start gap-2" disabled={locked} onClick={askRevertVip}><Crown className="size-4" /> Cabut VIP (kembali berbayar)</Button>
               ) : (
-                <Button variant="outline" className="w-full justify-start gap-2 text-primary hover:text-primary" disabled={pending} onClick={() => setVipOpen(true)}><Crown className="size-4" /> Jadikan VIP (hapus langganan)</Button>
+                <Button variant="outline" className="w-full justify-start gap-2 text-primary hover:text-primary" disabled={locked} onClick={() => setVipOpen(true)}><Crown className="size-4" /> Jadikan VIP (hapus langganan)</Button>
               )}
               {suspended ? (
-                <Button variant="outline" className="w-full justify-start gap-2" disabled={pending} onClick={liftSuspend}><Play className="size-4" /> Cabut penangguhan</Button>
+                <Button variant="outline" className="w-full justify-start gap-2" disabled={locked} onClick={liftSuspend}><Play className="size-4" /> Cabut penangguhan</Button>
               ) : (
-                <Button variant="outline" className="w-full justify-start gap-2 text-destructive hover:text-destructive" disabled={pending} onClick={() => setSusOpen(true)}><Ban className="size-4" /> Tangguhkan</Button>
+                <Button variant="outline" className="w-full justify-start gap-2 text-destructive hover:text-destructive" disabled={locked} onClick={() => setSusOpen(true)}><Ban className="size-4" /> Tangguhkan</Button>
               )}
             </CardContent>
           </Card>
@@ -522,7 +534,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
           </div>
           <DialogFooter>
             <DialogClose render={<Button variant="outline">Batal</Button>} />
-            <Button disabled={pending} onClick={confirmVip}>{pending ? "Menyimpan…" : "Jadikan VIP"}</Button>
+            <Button disabled={locked} onClick={confirmVip}>{pending ? "Menyimpan…" : "Jadikan VIP"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

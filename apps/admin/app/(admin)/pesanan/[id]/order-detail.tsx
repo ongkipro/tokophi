@@ -8,7 +8,7 @@ import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft,
+  ArrowLeft,
   Printer,
   PackageCheck,
   Truck,
@@ -20,6 +20,7 @@ import {
   MapPin,
   Store,
   Copy,
+  ScanBarcode,
   Undo2,
   AlertTriangle,
   Mail,
@@ -71,11 +72,16 @@ import { useStoreName } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { ProductThumb } from "@/components/admin/product-thumb";
+import { promoLabel } from "@tokophi/lib/affiliate";
 import { IDR, timeAgo, waLink } from "@tokophi/lib/format";
 import type { Order, OrderStatus } from "@/lib/types/domain";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@tokophi/ui/card";
-import { COMMISSION_STATE } from "@/lib/commission-state";
+import {
+  COMMISSION_POST_PAID_WARNING,
+  COMMISSION_STATE,
+  isCommissionPostPaidReversed,
+} from "@/lib/commission-state";
 import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
 import { Badge } from "@tokophi/ui/badge";
 import { Button } from "@tokophi/ui/button";
@@ -117,6 +123,8 @@ function initials(name: string) {
 
 // ------- timeline -------
 
+const EMAIL_KIND: Record<string, string> = { diterima: "pesanan diterima", dibayar: "pembayaran diterima", dikirim: "paket dikirim", batal: "pesanan dibatalkan" };
+const EMAIL_STATUS: Record<string, string> = { antre: "Antre", terkirim: "Terkirim", gagal: "Gagal", dilewati: "Tidak dikirim" };
 const TIMELINE = [
   {
     key: "dibuat",
@@ -223,7 +231,7 @@ export function OrderDetail({
 }) {
   // Everything below is REAL: `detail` comes from order_line_items / orders / customers /
   // customer_addresses / payments.
-  const { lines, money, shipment, buyer, address, payment, paymentAttempts, refund, affiliate, sender, financial } =
+  const { lines, money, shipment, buyer, emails, address, payment, paymentAttempts, refund, affiliate, sender, financial } =
     detail;
   // The order's own destination (orders.city/province) — the only city this parcel is tied to.
   const destination =
@@ -739,7 +747,7 @@ export function OrderDetail({
             render={<Link href="/pesanan" />}
             aria-label="Kembali ke Pesanan"
           >
-            <ChevronLeft />
+            <ArrowLeft />
           </Button>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">
@@ -878,7 +886,7 @@ export function OrderDetail({
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-[48%]">Produk</TableHead>
                     <TableHead className="text-center">Qty</TableHead>
-                    <TableHead className="text-right">Harga</TableHead>
+                    <TableHead className="text-right max-sm:hidden">Harga</TableHead>
                     <TableHead className="text-right">Subtotal</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -910,7 +918,7 @@ export function OrderDetail({
                       <TableCell className="text-center tabular-nums text-muted-foreground">
                         {l.qty}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">
+                      <TableCell className="text-right max-sm:hidden tabular-nums text-muted-foreground">
                         {IDR(l.price)}
                       </TableCell>
                       <TableCell className="text-right font-medium tabular-nums">
@@ -1151,6 +1159,16 @@ export function OrderDetail({
                   </span>
                 </div>
               </div>
+              {emails.length > 0 && (
+                <ul className="space-y-1 text-xs text-muted-foreground" aria-label="Email ke pembeli">
+                  {emails.map((e) => (
+                    <li key={e.kind} className="flex justify-between gap-2">
+                      <span>Email {EMAIL_KIND[e.kind] ?? e.kind}</span>
+                      <span className={e.status === "gagal" ? "font-medium text-destructive" : undefined}>{EMAIL_STATUS[e.status] ?? e.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
 
@@ -1197,11 +1215,25 @@ export function OrderDetail({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-muted-foreground">
-                  <Copy className="size-4" /> No. resi
+                  <ScanBarcode className="size-4" /> No. resi
                 </span>
                 {shipment.awb ? (
-                  <span className="font-mono text-xs font-medium">
-                    {shipment.awb}
+                  <span className="flex items-center gap-1">
+                    <span className="font-mono text-xs font-medium">{shipment.awb}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="max-md:size-11"
+                      aria-label="Salin nomor resi"
+                      onClick={() =>
+                        navigator.clipboard.writeText(shipment.awb!).then(
+                          () => toast.success("Nomor resi disalin."),
+                          () => toast.error("Gagal menyalin. Salin nomornya manual."),
+                        )
+                      }
+                    >
+                      <Copy className="size-4" />
+                    </Button>
                   </span>
                 ) : booked ? (
                   <span className="text-warning">
@@ -1631,7 +1663,7 @@ export function OrderDetail({
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Dari</span>
-                  <span className="font-medium">{affiliate.source === "kode" ? "Kode diketik di checkout" : "Link ?ref="}</span>
+                  <span className="text-right font-medium wrap-anywhere">{promoLabel(affiliate)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Dasar komisi{affiliate.rateNote ? ` (${affiliate.rateNote})` : ""}</span>
@@ -1647,6 +1679,14 @@ export function OrderDetail({
                 )}
                 {affiliate.state === "dibayar" && affiliate.paidAtLabel && (
                   <p className="text-xs text-muted-foreground">Ditandai dibayar {affiliate.paidAtLabel}.</p>
+                )}
+                {affiliate.state === "dibayar" && affiliate.paidNote && (
+                  <p className="text-xs text-muted-foreground">Catatan: {affiliate.paidNote}</p>
+                )}
+                {isCommissionPostPaidReversed(affiliate.state, order.status) && (
+                  <p className="rounded-md bg-warning/10 px-2.5 py-2 text-xs font-medium text-warning">
+                    {COMMISSION_POST_PAID_WARNING}. Angka komisi tidak diubah otomatis; koordinasikan dengan affiliate bila perlu penyesuaian manual.
+                  </p>
                 )}
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Komisi dihitung dari nilai barang setelah diskon (tanpa ongkir, biaya, dan pajak) dan dibayar seller

@@ -1,0 +1,52 @@
+---
+// Toko: every programme I joined, its status and rate, and the way into a new one.
+import Layout from "../../layouts/Layout.astro";
+import ActionLink from "../../components/ActionLink.astro";
+import Icon from "../../components/Icon.astro";
+import NoStores from "../../components/NoStores.astro";
+import PageHead from "../../components/PageHead.astro";
+import { Alert, AlertDescription, AlertTitle } from "@tokophi/ui/alert";
+import { StatusCell } from "@tokophi/ui/admin/status-cell";
+import { PROGRAMME_STATUS_META } from "../../components/status-meta";
+import { db } from "@tokophi/db";
+import { IDR, num } from "@tokophi/lib/format";
+import { myAffiliateStores } from "../../data/affiliate";
+import { signInUrl } from "../../lib/nav";
+import { STATUS_NOTE, byStatus, ratePct } from "../../lib/view";
+
+const account = Astro.locals.account;
+if (!account) return Astro.redirect(signInUrl(Astro.url));
+const stores = (await myAffiliateStores(db, account.id)).sort(byStatus);
+---
+<Layout title="Toko" active="toko">
+  <div class="flex flex-col gap-4 sm:gap-5">
+    <PageHead title="Toko" icon="store">
+      {stores.length > 0 && <ActionLink href="/gabung"><Icon name="plus" />Gabung toko</ActionLink>}
+    </PageHead>
+    {Astro.url.searchParams.get("daftar") === "1" && stores.some((s) => s.status === "menunggu") && (
+      <Alert variant="success" role="status"><AlertTitle>Pendaftaran terkirim</AlertTitle><AlertDescription>Statusnya berubah di halaman ini setelah seller menyetujui.</AlertDescription></Alert>
+    )}
+    {stores.length === 0 ? <NoStores /> : (
+      <ul role="list" class="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        {stores.map((s) => (
+          <li class="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-4 sm:p-5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h2 class="text-base wrap-anywhere">{s.storeName}</h2>
+                <p class="text-sm text-muted-foreground">Kode {s.code}</p>
+              </div>
+              <StatusCell tone={PROGRAMME_STATUS_META[s.status].tone} weight="soft">{PROGRAMME_STATUS_META[s.status].label}</StatusCell>
+            </div>
+            {s.status !== "aktif" && <p class="text-sm text-muted-foreground">{STATUS_NOTE[s.status]}</p>}
+            <dl class="grid grid-cols-3 gap-2 text-sm tabular-nums">
+              <div><dt class="text-xs text-muted-foreground">Komisi dasar</dt><dd class="font-medium">{s.rateBps === null ? "—" : ratePct(s.rateBps)}</dd></div>
+              <div><dt class="text-xs text-muted-foreground">Pesanan</dt><dd class="font-medium">{num(s.orders)}</dd></div>
+              <div><dt class="text-xs text-muted-foreground">Total komisi</dt><dd class="font-medium wrap-anywhere">{IDR(s.readyIdr + s.heldIdr + s.paidIdr)}</dd></div>
+            </dl>
+            <ActionLink href={`/toko/${s.affiliateId}`} variant="secondary" class="mt-auto self-start" aria-label={`Detail ${s.storeName}`}>Detail<Icon name="chevron-right" /></ActionLink>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</Layout>

@@ -19,10 +19,15 @@ describe("affiliate contact masking (F-A12)", () => {
     });
   });
 
-  it("short and missing values never leak", () => {
+  it("short and missing values never leak; bankName empty still shows masked account/holder", () => {
     expect(maskTail("123")).toBe("••••");
     expect(maskEmail("not-an-email")).toBe("••••");
-    expect(affiliateContactView({ ...sari, email: null, bankName: null }, false)).toMatchObject({ email: null, bank: null });
+    expect(affiliateContactView({ ...sari, email: null, bankName: null }, false)).toMatchObject({
+      email: null,
+      bank: "••••7890 · a.n. Sari",
+    });
+    expect(affiliateContactView({ ...sari, bankName: null }, true).bank).toBe("1234567890 · a.n. Sari");
+    expect(affiliateContactView({ ...sari, bankName: null, bankAccount: null, bankHolder: null }, false).bank).toBeNull();
   });
 
   it("staff, cs and gudang are masked; the data layer gates on affiliates:write", () => {

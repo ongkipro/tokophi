@@ -23,6 +23,8 @@ import {
   UserRound,
   Users,
   ChevronRight,
+  Layers,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -32,7 +34,6 @@ import { BoardGroup } from "@tokophi/ui/admin/board-group";
 import { ViewSwitch } from "@tokophi/ui/admin/view-switch";
 import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
-import { Checkbox } from "@tokophi/ui/checkbox";
 import { Avatar, AvatarFallback } from "@tokophi/ui/avatar";
 import {
   Table,
@@ -260,17 +261,23 @@ function AddCustomerDialog() {
   );
 }
 
-export function PelangganClient({ customers, total }: { customers: CustomerRow[]; total: number }) {
+export function PelangganClient({ customers, total, segment }: {
+  customers: CustomerRow[]; total: number;
+  /** Set by `?segmen=<id>`: every row and figure below is that segment's only. */
+  segment: { id: string; name: string; rule: string } | null;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const view: ViewKey = params.get("view") === "grup" ? "grup" : "tabel";
-  const viewHref = (key: ViewKey) => (key === "tabel" ? pathname : `${pathname}?view=${key}`);
+  const viewHref = (key: ViewKey) => {
+    const q = new URLSearchParams({ ...(key === "tabel" ? {} : { view: key }), ...(segment ? { segmen: segment.id } : {}) }).toString();
+    return q ? `${pathname}?${q}` : pathname;
+  };
   const [tab, setTab] = useState<"semua" | Segment>("semua");
   const [account, setAccount] = useState<AccountTab>("semua");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("spent");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // ---- stats ----
   // Every one of these is counted from the rows on this page. The old "Total Pelanggan: 3.128
@@ -303,10 +310,12 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
     if (tab !== "semua") list = list.filter((c) => c.segment === tab);
     if (account !== "semua") list = list.filter((c) => (account === "terdaftar" ? c.registered : !c.registered));
     const q = query.trim().toLowerCase();
+    // Phones are stored as 62…, sellers type 08….
+    const phoneQ = q.replace(/\D/g, "").replace(/^0/, "62");
     if (q) {
       list = list.filter(
         (c) =>
-          c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q),
+          c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || (phoneQ.length >= 3 && c.phone.includes(phoneQ)),
       );
     }
     list.sort((a, b) => {
@@ -317,27 +326,9 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
     return list;
   }, [customers, tab, account, query, sort]);
 
-  const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
-  function toggleAll() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allSelected) rows.forEach((r) => next.delete(r.id));
-      else rows.forEach((r) => next.add(r.id));
-      return next;
-    });
-  }
-  function toggleOne(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
   const stats = [
     {
-      label: "Total Pelanggan",
+      label: segment ? "Pelanggan di segmen" : "Total Pelanggan",
       value: num(total),
       delta: `${num(registeredCount)} terdaftar · ${num(guestCount)} tamu`,
     },
@@ -379,8 +370,21 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
         <AddCustomerDialog />
       </PageHeader>
 
+      {segment && (
+        <div className="flex items-center gap-3 rounded-lg bg-primary/8 py-2 pr-2 pl-3" data-segment-filter>
+          <Layers aria-hidden className="size-4 shrink-0 text-primary" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="block font-medium break-words">{segment.name}</span>
+            <span className="block text-muted-foreground">{segment.rule}</span>
+          </p>
+          <Button variant="ghost" size="sm" className="shrink-0 max-sm:h-11" nativeButton={false} render={<Link href="/pelanggan" />}>
+            <X aria-hidden /> Semua<span className="max-sm:sr-only"> pelanggan</span>
+          </Button>
+        </div>
+      )}
+
       {/* stat cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map((s) => (
           <KpiTile key={s.label} label={s.label} value={s.value} caption={<span className="tabular-nums">{s.delta}</span>} />
         ))}
@@ -429,7 +433,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
               label="Cari pelanggan"
               value={query}
               onValueChange={setQuery}
-              placeholder="Cari nama atau email…"
+              placeholder="Cari nama, email, atau WA…"
               inputClassName="h-8 w-full sm:w-64"
             />
             <DropdownMenu>
@@ -507,14 +511,7 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-10 pl-4">
-                    <Checkbox
-                      checked={allSelected}
-                      onCheckedChange={toggleAll}
-                      aria-label="Pilih semua"
-                    />
-                  </TableHead>
-                  <TableHead>Pelanggan</TableHead>
+                  <TableHead className="pl-4">Pelanggan</TableHead>
                   <TableHead className="hidden xl:table-cell">Kota</TableHead>
                   <TableHead className="text-right">Pesanan</TableHead>
                   <TableHead className="text-right">Total Belanja</TableHead>
@@ -531,20 +528,9 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                   <TableRow
                     key={c.id}
                     className="cursor-pointer"
-                    data-state={selected.has(c.id) ? "selected" : undefined}
                     onClick={() => router.push(`/pelanggan/${c.id}`)}
                   >
-                    <TableCell
-                      className="pl-4"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Checkbox
-                        checked={selected.has(c.id)}
-                        onCheckedChange={() => toggleOne(c.id)}
-                        aria-label={`Pilih ${c.name}`}
-                      />
-                    </TableCell>
-                    <TableCell>
+                    <TableCell className="pl-4">
                       <div className="flex items-center gap-2.5">
                         <Avatar className="size-8">
                           <AvatarFallback className="bg-muted text-xs font-medium">
@@ -619,16 +605,6 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
                 <DataCard
                   key={c.id}
                   href={`/pelanggan/${c.id}`}
-                  lead={
-                    <span className="flex size-11 items-center justify-center">
-                      <Checkbox
-                        checked={selected.has(c.id)}
-                        onCheckedChange={() => toggleOne(c.id)}
-                        aria-label={`Pilih ${c.name}`}
-                        className="after:-inset-x-3.5 after:-inset-y-3.5"
-                      />
-                    </span>
-                  }
                   title={
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{c.name}</p>
@@ -652,7 +628,6 @@ export function PelangganClient({ customers, total }: { customers: CustomerRow[]
           <span>
             Menampilkan {num(rows.length)} pelanggan
             {total > customers.length && ` dari ${num(total)} (yang belanja terbanyak)`}
-            {selected.size > 0 && ` · ${num(selected.size)} dipilih`}
           </span>
         </div>
       </Card>

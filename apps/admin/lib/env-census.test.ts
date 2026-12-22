@@ -41,7 +41,8 @@ function envNamesReadBy(dirs: string[]): string[] {
   const found = new Set<string>();
   for (const rel of files) {
     // `codeOnly` joins tokens with single spaces, so the member access arrives spaced out.
-    for (const m of codeOfFile(rel).matchAll(/process\s*\.\s*env\s*\.\s*([A-Z][A-Z0-9_]*)/g)) found.add(m[1]);
+    // Bare `env.X` counts too: ADMIN_URL and CF_EMAIL_* are read through an `env = process.env` parameter.
+    for (const m of codeOfFile(rel).matchAll(/\benv\s*\.\s*([A-Z][A-Z0-9_]*)/g)) found.add(m[1]);
   }
   return [...found].filter((n) => !NOT_OPERATOR_SET.has(n)).sort();
 }

@@ -17,6 +17,7 @@ interface Props {
   side?: "left" | "right";
 }
 const { title, heading, lead, side = "left" } = Astro.props;
+const MARKETING_HOME = "https://tokophi.com";
 const PHI = "M2421 -335A305 262 0 1 1 3031 -335A305 262 0 1 1 2421 -335ZM2534 -335A192 230 0 1 0 2918 -335A192 230 0 1 0 2534 -335Z M2678.0 -772h96v968h-96Z M2616.0 -772h220v34h-220Z M2616.0 162h220v34h-220Z";
 const FLOW = [
   { k: "Pesanan", t: "Pesanan lewat link atau kode Anda dicatat." },
@@ -40,7 +41,7 @@ const FLOW = [
           <div aria-hidden="true" class="pointer-events-none absolute inset-0 lg:hidden" style="background-image: var(--band-grid); background-size: 32px 32px;"></div>
           <svg aria-hidden="true" viewBox="2400 -790 660 1006" class="pointer-events-none absolute -right-8 -bottom-14 h-60 w-auto text-primary opacity-30 lg:hidden"><path fill="currentColor" d={PHI} /></svg>
           <div class="relative mx-auto max-w-[26rem] lg:max-w-none">
-            <a class="inline-flex min-h-11 items-center gap-2 rounded-md font-bold tracking-tight max-lg:[&_.fill-primary]:fill-[oklch(0.74_0.15_277)]" href="/masuk">
+            <a class="inline-flex min-h-11 items-center gap-2 rounded-md font-bold tracking-tight max-lg:[&_.fill-primary]:fill-[oklch(0.74_0.15_277)]" href={MARKETING_HOME} aria-label="TokoΦ — ke beranda">
               <Logo /> <span class="text-sm font-medium text-muted-foreground max-lg:text-white/65">Affiliate</span>
             </a>
             <h1 class="mt-5 text-[clamp(1.6rem,3vw,2.1rem)] [@media(max-height:700px)]:max-lg:mt-3">{heading}</h1>

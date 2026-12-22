@@ -75,7 +75,7 @@ export function NotificationSettings() {
         </div>
 
         <p className="text-sm text-muted-foreground">
-          Pengaturan ini tersimpan di perangkat ini saja. Browser baru bisa berbunyi setelah Anda mengeklik sesuatu di halaman, dan tab yang ditutup tidak berbunyi. Notifikasi lewat email atau WhatsApp belum tersedia.
+          Pengaturan ini tersimpan di perangkat ini saja. Browser baru bisa berbunyi setelah Anda mengeklik sesuatu di halaman, dan tab yang ditutup tidak berbunyi. Notifikasi untuk Anda lewat email atau WhatsApp belum tersedia.
         </p>
       </CardContent>
     </Card>

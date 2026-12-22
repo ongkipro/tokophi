@@ -1,7 +1,8 @@
 // Who TokoΦ legally is, and how to reach us.
 //
 // The defaults below are the owner's own statement (2026-10-14): entity, registered address, the
-// support mailbox and the platform WhatsApp. Nothing else may be put here — a placeholder rendered on
+// platform WhatsApp. EMAIL has no default since 2026-12-22: the owner confirmed hello@tokophi.com receives no mail yet,
+// and an address nobody reads must not be published. Set PUBLIC_CONTACT_EMAIL at build time once it does. Nothing else may be put here — a placeholder rendered on
 // a legal page IS a published claim. A build env var still overrides each one; an empty value falls
 // back to the default, and a field with neither renders as an explicit "belum dicantumkan" notice:
 //
@@ -17,7 +18,7 @@ export const IDENTITY = {
   address:
     (import.meta.env.PUBLIC_LEGAL_ADDRESS as string | undefined) ||
     "Perumahan The Gayungsari, Jl. Gayungsari Timur Blok H-I No. 01, Gayungan, Kec. Gayungan, Surabaya, Jawa Timur 60234",
-  email: (import.meta.env.PUBLIC_CONTACT_EMAIL as string | undefined) || "hello@tokophi.com",
+  email: (import.meta.env.PUBLIC_CONTACT_EMAIL as string | undefined) || null,
   whatsapp: (import.meta.env.PUBLIC_CONTACT_WHATSAPP as string | undefined) || "6281283098098",
 } as { legalName: string | null; address: string | null; email: string | null; whatsapp: string | null };
 

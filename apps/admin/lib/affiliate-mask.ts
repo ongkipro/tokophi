@@ -16,7 +16,8 @@ export function maskEmail(value: string): string {
 }
 
 export type AffiliateContact = {
-  phone: string;
+  /** Null = the Seller erased this person's data (F-A17). */
+  phone: string | null;
   email: string | null;
   bankName: string | null;
   bankAccount: string | null;
@@ -25,11 +26,15 @@ export type AffiliateContact = {
 
 /** The phone / email / bank line the Seller panel may show for this viewer. */
 export function affiliateContactView(a: AffiliateContact, full: boolean) {
-  const account = a.bankAccount && (full ? a.bankAccount : maskTail(a.bankAccount));
+  const bankName = a.bankName?.trim() || null;
+  const rawAccount = a.bankAccount?.trim() || null;
+  const account = rawAccount && (full ? rawAccount : maskTail(rawAccount));
+  const holder = a.bankHolder?.trim() || null;
+  const bankParts = [bankName, account, holder && `a.n. ${holder}`].filter(Boolean);
   return {
-    phone: full ? a.phone : maskTail(a.phone),
+    phone: a.phone && (full ? a.phone : maskTail(a.phone)),
     email: a.email && (full ? a.email : maskEmail(a.email)),
-    bank: a.bankName ? [a.bankName, account, a.bankHolder && `a.n. ${a.bankHolder}`].filter(Boolean).join(" · ") : null,
+    bank: bankParts.length ? bankParts.join(" · ") : null,
     contactMasked: !full,
   };
 }

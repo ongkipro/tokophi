@@ -223,6 +223,9 @@ export type OrderPayment = {
   /** Only while the payment waits: what the buyer needs to pay. Never the QR string, never provider ids. */
   virtualAccount: string | null;
   url: string | null;
+  /** The store's own bank account AS CAPTURED on the payment when the order was placed (never today's
+   *  setting: the seller may have changed it since). Only while the payment waits, and only when complete. */
+  transfer: schema.TransferDestination | null;
 };
 
 export type OrderLine = { title: string; qty: number; priceIdr: number; totalIdr: number; thumb: string | null };
@@ -301,12 +304,13 @@ export async function myOrder(db: Db, buyerId: string, number: string): Promise<
     .orderBy(asc(li.title), asc(li.id));
   const p = schema.payments;
   const [pay] = await db
-    .select({ method: p.method, status: p.status, amountIdr: p.amountIdr, adminFee: p.adminFee, total: p.total, channel: p.channelCode, va: p.virtualAccount, url: p.url })
+    .select({ method: p.method, status: p.status, amountIdr: p.amountIdr, adminFee: p.adminFee, total: p.total, channel: p.channelCode, va: p.virtualAccount, url: p.url, transfer: p.transferDestination })
     .from(p)
     .where(and(eq(p.orderId, r.id), eq(p.storeId, r.storeId)))
     .orderBy(latestPaymentFirst())
     .limit(1);
   const waiting = pay?.status === "menunggu" && r.status !== "batal" && r.status !== "retur";
+  const td = waiting && pay.method === "transfer" ? pay.transfer : null;
   return {
     number: r.number,
     placedAt: r.placedAt,
@@ -336,6 +340,7 @@ export async function myOrder(db: Db, buyerId: string, number: string): Promise<
           channel: pay.channel,
           virtualAccount: waiting ? pay.va : null,
           url: waiting && pay.url && /^https:\/\//i.test(pay.url) ? pay.url : null,
+          transfer: td?.bank && td.account && td.holder ? { bank: td.bank, account: td.account, holder: td.holder } : null,
         }
       : null,
     ship: { recipient: r.recipient, phone: r.phone, address: r.address, kelurahan: r.kelurahan, city: r.city, province: r.province, postcode: r.postcode },

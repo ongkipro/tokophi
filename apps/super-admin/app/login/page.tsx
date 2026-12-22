@@ -5,6 +5,8 @@ import { Button } from "@tokophi/ui/button";
 import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import { BrandWordmark } from "@tokophi/ui/brand-wordmark";
+import { PasswordInput } from "@tokophi/ui/admin/password-input";
+import { FieldErrorText, errorProps, firstInvalid, revealField, type FieldError } from "@tokophi/ui/admin/field-error";
 
 /**
  * THE CONTROL PLANE'S FRONT DOOR — the same shape the Seller's `/login` moved to on 2026-08-06, and
@@ -26,6 +28,7 @@ const MARKETING_HOME = process.env.NEXT_PUBLIC_MARKETING_URL || "https://tokophi
 export default function LoginPage() {
   const [state, action, pending] = useActionState(signIn, {});
   const [recovery, setRecovery] = useState(false);
+  const [fieldError, setFieldError] = useState<FieldError | null>(null);
   const [, startTransition] = useTransition();
   // `onSubmit` + `startTransition`, NOT `<form action>`: React 19 resets uncontrolled fields after a
   // form action settles, which wiped email AND password the moment the 2FA field appeared — and the
@@ -36,6 +39,12 @@ export default function LoginPage() {
   // once hydrated `submit` calls `preventDefault`, which stops React's own dispatch.
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const invalid = firstInvalid(e.currentTarget);
+    if (invalid) {
+      setFieldError({ id: invalid.id, message: invalid.message });
+      revealField(invalid.id);
+      return;
+    }
     const data = new FormData(e.currentTarget);
     startTransition(() => action(data));
   };
@@ -67,14 +76,14 @@ export default function LoginPage() {
               <p className="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground max-lg:text-white/60 lg:mt-6">Super Admin · control plane</p>
               {/* The page's only h1. */}
               <h1 className="mt-2 text-[clamp(1.75rem,3.4vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.035em]">Masuk ke panel platform</h1>
-              <p className="mt-2.5 text-base leading-snug text-muted-foreground max-lg:max-w-[20rem] max-lg:text-white/70 [@media(max-height:700px)]:max-lg:hidden lg:text-[0.9375rem] lg:leading-relaxed">Kelola semua toko, tagihan, pencairan, dan tiket dari satu tempat.</p>
+              <p className="mt-2.5 text-base leading-snug text-muted-foreground max-lg:max-w-[20rem] max-lg:text-white/70 [@media(max-height:700px)]:max-lg:hidden lg:text-[0.9375rem] lg:leading-relaxed">Kelola semua toko, tagihan, pengiriman, dan tiket dari satu tempat.</p>
             </div>
           </header>
 
           <div className="relative flex-1 bg-background max-lg:-mt-6 max-lg:rounded-t-[10px] max-lg:px-6 max-lg:pt-6 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-lg:px-10 lg:flex-none">
             <div className="mx-auto max-w-[26rem] lg:max-w-none">
-              <form action={action} onSubmit={submit} className="flex flex-col gap-4 pb-1 lg:mt-7">
-                <div className="flex flex-col gap-2">
+              <form action={action} onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4 pb-1 lg:mt-7">
+                <div data-field className="flex flex-col gap-2">
                   <Label htmlFor="email">Email</Label>
                   {/* ⚠️ NO `defaultValue`, and this is the CONTROL PLANE. It pre-filled the seeded
                       operator's address — an account the seed genuinely creates on deploy — so the page
@@ -82,17 +91,68 @@ export default function LoginPage() {
                       The login limiter is keyed on IP, not on account (AGENTS.md), so nothing anywhere
                       records that one specific operator is being tried. The `placeholder` shows the
                       shape without naming anyone. `no-published-credentials.test.ts` guards it. */}
-                  <Input id="email" name="email" type="email" placeholder="nama@tokophi.id" required autoComplete="email" className="h-11" />
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    inputMode="email"
+                    enterKeyHint="next"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder="nama@tokophi.id"
+                    required
+                    autoComplete="email"
+                    className="h-11"
+                    {...errorProps("email", fieldError)}
+                  />
+                  <FieldErrorText id="email" error={fieldError} />
                 </div>
-                <div className="flex flex-col gap-2">
+                <div data-field className="flex flex-col gap-2">
                   <Label htmlFor="password">Kata sandi</Label>
-                  <Input id="password" name="password" type="password" placeholder="Masukkan kata sandi" required autoComplete="current-password" className="h-11" />
+                  <PasswordInput
+                    id="password"
+                    name="password"
+                    placeholder="Masukkan kata sandi"
+                    required
+                    enterKeyHint={state?.need2fa ? "next" : "go"}
+                    autoComplete="current-password"
+                    className="h-11"
+                    {...errorProps("password", fieldError)}
+                  />
+                  <FieldErrorText id="password" error={fieldError} />
                 </div>
                 {state?.need2fa && (
-                  <div className="flex flex-col gap-2">
+                  <div data-field className="flex flex-col gap-2">
                     <Label htmlFor="code">{recovery ? "Kode cadangan" : "Kode autentikasi (2FA)"}</Label>
-                    <Input key={recovery ? "r" : "t"} id="code" name="code" required autoFocus inputMode={recovery ? "text" : "numeric"} autoCapitalize={recovery ? "characters" : "none"} autoComplete="one-time-code" maxLength={recovery ? 11 : 6} placeholder={recovery ? "XXXXX-XXXXX" : "6 angka dari aplikasi"} className="h-11 font-mono tracking-widest" />
-                    <button type="button" onClick={() => setRecovery((v) => !v)} className="-my-2 inline-flex min-h-11 items-center self-start text-[0.8125rem] font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline lg:text-xs">
+                    <Input
+                      key={recovery ? "r" : "t"}
+                      id="code"
+                      name="code"
+                      required
+                      autoFocus
+                      inputMode={recovery ? "text" : "numeric"}
+                      autoCapitalize={recovery ? "characters" : "none"}
+                      autoComplete="one-time-code"
+                      enterKeyHint="go"
+                      maxLength={12}
+                      onChange={(e) => {
+                        const clean = e.currentTarget.value.replace(/\s+/g, "");
+                        if (clean !== e.currentTarget.value) e.currentTarget.value = clean;
+                      }}
+                      placeholder={recovery ? "XXXXX-XXXXX" : "6 angka dari aplikasi"}
+                      className="h-11 font-mono tracking-widest"
+                      {...errorProps("code", fieldError)}
+                    />
+                    <FieldErrorText id="code" error={fieldError} />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRecovery((v) => !v);
+                        setFieldError((err) => (err?.id === "code" ? null : err));
+                      }}
+                      className="-my-2 inline-flex min-h-11 items-center self-start text-[0.8125rem] font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline lg:text-xs"
+                    >
                       {recovery ? "Pakai kode dari aplikasi" : "Ponsel tidak ada? Pakai kode cadangan"}
                     </button>
                   </div>
@@ -124,7 +184,7 @@ export default function LoginPage() {
           <p className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.03em]">Setiap tindakan di sini menjangkau semua toko — dan tercatat.</p>
           <ul className="mt-9 space-y-5 text-[0.9375rem] leading-relaxed text-white/70">
             {/* Every line is a property of the code, not a promise. */}
-            <Rule k="Peran">Dibaca ulang dari <span className="text-white">platform_admins</span> pada setiap permintaan — bukan dari cookie.</Rule>
+            <Rule k="Peran">Diperiksa ulang pada setiap permintaan, jadi perubahan peran langsung berlaku.</Rule>
             <Rule k="Jejak">Setiap aksi yang mengubah data merchant ditulis ke <span className="text-white">Log Sistem</span> dengan nama operatornya.</Rule>
             <Rule k="Buka toko">Masuk sebagai merchant lewat pertukaran sekali pakai, sesi <span className="text-white">30 menit</span>, dua identitas di setiap catatan.</Rule>
             <Rule k="Kata sandi">Mengubahnya mencabut semua sesi lain seketika, di perangkat mana pun.</Rule>

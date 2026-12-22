@@ -4,6 +4,7 @@ import { refusalOr } from "@/lib/gate-error";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import * as React from "react";
 import Link from "next/link";
+import { cn } from "@tokophi/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Percent, Tag, Truck, Dice5, Trash2, CalendarDaysIcon, CircleDotIcon, EyeIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -122,11 +123,10 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
         }
         router.push("/diskon");
         router.refresh();
-      } catch {
-        // Precise now, because a clash can only be inside THIS store. It used to say "mungkin"
-        // because the constraint was platform-wide, so the code could have been taken by a shop the
-        // merchant cannot see — which also made the rejection a way to probe a competitor's codes.
-        toast.error(`Gagal menyimpan diskon — kode "${code.trim().toUpperCase()}" sudah dipakai di toko ini.`);
+      } catch (error) {
+        // A refusal (read-only store, missing role) says why. Anything else is usually a code clash inside
+        // this store, but production hides the cause, so the sentence asks instead of asserting it.
+        toast.error(refusalOr(error, `Gagal menyimpan diskon. Cek apakah kode "${code.trim().toUpperCase()}" sudah dipakai di toko ini.`));
       }
     });
   }
@@ -162,7 +162,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
             Diskon
           </Link>
           <div className="flex items-center gap-2.5">
-            <h1 className="font-mono text-lg font-semibold tracking-tight">
+            <h1 className={cn("text-lg font-semibold tracking-tight", isEdit && "font-mono")}>
               {topBarTitle}
             </h1>
             {/* The SAVED state, as the list shows it (kadaluarsa and habis are derived on the server and the
@@ -199,7 +199,8 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* A native fieldset switches off every control inside it for a role that can only read. */}
+      <fieldset disabled={!canWrite} className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
         {/* MAIN column */}
         <div className="flex flex-col gap-4 lg:col-span-2">
           <Card>
@@ -419,7 +420,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

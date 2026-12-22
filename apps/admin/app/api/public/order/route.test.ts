@@ -302,6 +302,7 @@ function orderRequest(
     sessionId?: string;
     affiliateCode?: string;
     refCode?: string;
+    refUtm?: { source?: string; campaign?: string };
   } = {},
 ) {
   const fixture = fixtures[key]!;
@@ -315,6 +316,7 @@ function orderRequest(
     body: JSON.stringify({
       ...(opts.affiliateCode === undefined ? {} : { affiliateCode: opts.affiliateCode }),
       ...(opts.refCode === undefined ? {} : { refCode: opts.refCode }),
+      ...(opts.refUtm === undefined ? {} : { refUtm: opts.refUtm }),
       storeSlug: fixture.slug,
       sessionId: opts.sessionId ?? sessionId,
       items: [
@@ -464,6 +466,10 @@ afterAll(async () => {
        where store_id in (select id from stores where account_id = ${accountId})
     `;
     await sql`
+      delete from order_emails
+       where store_id in (select id from stores where account_id = ${accountId})
+    `;
+    await sql`
       delete from tracking_event_deliveries
        where store_id in (select id from stores where account_id = ${accountId})
     `;
@@ -593,6 +599,13 @@ suite("POST /api/public/order — public store availability", () => {
       before.discounts[0].used_count + 1,
     );
     expect(after.trackingDeliveries).toEqual(before.trackingDeliveries);
+  });
+
+  it("freezes the typed email on the order and queues no email while the seller's switch is off (0149)", async () => {
+    const [o] = await client`
+      select o.buyer_email, (select count(*)::int from order_emails e where e.order_id = o.id) as queued
+        from orders o where o.store_id = ${fixtures.active!.id} order by o.placed_at desc limit 1`;
+    expect(o).toEqual({ buyer_email: "budi@example.test", queued: 0 });
   });
 
   it.each([
@@ -784,6 +797,40 @@ async function stampOf(storeId: string) {
   `;
 }
 
+suite("POST /api/public/order — a Rp0 item is refused, never given away (G-19)", () => {
+  it.each(["variant", "flash"] as const)("%s price 0 → 400 with a sentence, nothing written", async (kind) => {
+    const key = `zero-${kind}`;
+    await addStore(key, { status: "active", approvedAt: new Date(), suspendedAt: null });
+    const { id } = fixtures[key]!;
+    let saleId: string | null = null;
+    if (kind === "variant") await client`update product_variants set price_idr = 0 where store_id = ${id}`;
+    else {
+      const [sale] = await client<{ id: string }[]>`
+        insert into flash_sales (store_id, name, starts_at, ends_at, status)
+        values (${id}, 'Salah harga', now() - interval '1 hour', now() + interval '1 hour', 'aktif') returning id`;
+      saleId = sale.id;
+      await client`insert into flash_sale_items (flash_sale_id, product_id, sale_price_idr)
+        select ${sale.id}, p.id, 0 from products p where p.store_id = ${id}`;
+    }
+    try {
+      const before = await mutationState(id);
+      // The cart holds the same Rp0 the row does, which is exactly the case the moved-price check lets through.
+      const base = orderRequest(key, { ip: kind === "variant" ? "203.0.113.91" : "203.0.113.92" });
+      const body = (await base.clone().json()) as { items: { price: number }[] };
+      body.items[0]!.price = 0;
+      const res = await POST(new Request(base.url, { method: "POST", headers: base.headers, body: JSON.stringify(body) }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ ok: false, field: "items", error: expect.stringContaining("belum diatur oleh toko") });
+      expect(await mutationState(id)).toEqual(before);
+    } finally {
+      if (saleId) {
+        await client`delete from flash_sale_items where flash_sale_id = ${saleId}`;
+        await client`delete from flash_sales where id = ${saleId}`;
+      }
+    }
+  });
+});
+
 suite("POST /api/public/order — Mengantar quote (SHIP-MENGANTAR phase 1)", () => {
   it("stamps shipping_provider + ship_mengantar_area_id from the re-made quote, at OUR price", async () => {
     const f = fixtures.mgPrepaid!;
@@ -942,7 +989,7 @@ suite("POST /api/public/order — the first bill's failure modes (PAY-RETRY)", (
 suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)", () => {
   let n = 0;
   /** A fresh checkout session + client IP per order, so idempotency and the per-IP limit stay out of the way. */
-  async function place(key: string, o: { affiliateCode?: string; refCode?: string } = {}) {
+  async function place(key: string, o: { affiliateCode?: string; refCode?: string; refUtm?: { source?: string; campaign?: string } } = {}) {
     n += 1;
     const res = await POST(orderRequest(key, { ...o, sessionId: `aff-${runId}-${n}`, ip: `198.51.100.${n}` }));
     const body = (await res.json()) as { ok?: boolean; orderNumber?: string };
@@ -959,6 +1006,20 @@ suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)"
     `;
   }
 
+  it("queues the 'diterima' email with the order when the seller's switch is on (0149)", async () => {
+    const storeId = fixtures.aff!.id;
+    await client`update store_settings set buyer_email_enabled = true where store_id = ${storeId}`;
+    try {
+      await place("aff");
+      const rows = await client`
+        select e.kind, e.status from order_emails e join orders o on o.id = e.order_id
+         where o.store_id = ${storeId}`;
+      expect(rows.map((r) => `${r.kind}:${r.status}`)).toEqual(["diterima:antre"]);
+    } finally {
+      await client`update store_settings set buyer_email_enabled = false where store_id = ${storeId}`;
+    }
+  });
+
   it("a typed code attaches ONE pending commission: 10% of goods after the voucher (Rp100.000 − Rp1.000)", async () => {
     const rows = await place("aff", { affiliateCode: AFF_CODE.toLowerCase() });
     expect([...rows]).toEqual([{ code: AFF_CODE, source: "kode", base_idr: "99000", commission_idr: "9900", status: "pending" }]);
@@ -967,6 +1028,12 @@ suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)"
   it("a captured ?ref= alone attributes as `link`", async () => {
     const rows = await place("aff", { refCode: AFF_CODE });
     expect(rows.map((r) => [r.code, r.source])).toEqual([[AFF_CODE, "link"]]);
+  });
+
+  it("the UTM captured with the ?ref= is frozen on the commission (F-A19)", async () => {
+    await place("aff", { refCode: AFF_CODE, refUtm: { source: "instagram", campaign: "promo-gajian" } });
+    const [row] = await client`select utm_source, utm_campaign from affiliate_commissions where store_id = ${fixtures.aff!.id} and utm_source is not null`;
+    expect(row).toEqual({ utm_source: "instagram", utm_campaign: "promo-gajian" });
   });
 
   it("a typed code beats the captured ?ref=; an unknown typed code falls back to the ?ref=", async () => {

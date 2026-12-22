@@ -1,0 +1,47 @@
+---
+// Rekening: which payout account each of my stores holds. Masked and read-only: the seller changes it.
+import Layout from "../layouts/Layout.astro";
+import ActionLink from "../components/ActionLink.astro";
+import Icon from "../components/Icon.astro";
+import NoStores from "../components/NoStores.astro";
+import PageHead from "../components/PageHead.astro";
+import { db } from "@tokophi/db";
+import { waLink } from "@tokophi/lib/format";
+import { myPayouts } from "../data/affiliate";
+import { signInUrl } from "../lib/nav";
+import { byStatus } from "../lib/view";
+
+const account = Astro.locals.account;
+if (!account) return Astro.redirect(signInUrl(Astro.url));
+const payouts = (await myPayouts(db, account.id)).filter((p) => p.status !== "ditolak").sort(byStatus);
+---
+<Layout title="Rekening" active="rekening">
+  <div class="flex flex-col gap-4 sm:gap-5">
+    <PageHead title="Rekening" icon="landmark" desc="Toko mentransfer komisi langsung ke rekening ini, di luar TokoΦ." />
+    {payouts.length === 0 ? <NoStores /> : (
+      <>
+        <ul role="list" class="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          {payouts.map((p) => (
+            <li class="flex min-w-0 flex-col items-start gap-3 rounded-lg bg-card p-4 sm:p-5">
+              <h2 class="text-base wrap-anywhere">{p.storeName}</h2>
+              {p.account ? (
+                <dl class="grid w-full grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dt class="text-muted-foreground">Bank</dt><dd class="font-medium wrap-anywhere">{p.bankName ?? "—"}</dd>
+                  <dt class="text-muted-foreground">Nomor</dt><dd class="font-medium tabular-nums">{p.account}</dd>
+                  <dt class="text-muted-foreground">Atas nama</dt><dd class="font-medium">{p.holder ?? "—"}</dd>
+                </dl>
+              ) : <p class="flex items-center gap-2 text-sm text-warning"><Icon name="landmark" />Belum ada rekening tercatat.</p>}
+              {!p.account && !p.storeWhatsapp && <p class="text-sm text-muted-foreground">Kirim nomor rekening Anda langsung ke seller.</p>}
+              {p.storeWhatsapp && (
+                <ActionLink variant="secondary" class="mt-auto" href={waLink(p.storeWhatsapp, `Halo ${p.storeName}, saya affiliate dengan kode ${p.code}. Saya ingin ${p.account ? "mengubah" : "menambahkan"} rekening komisi.`)} target="_blank" rel="noopener noreferrer">
+                  <Icon name="message" />{p.account ? "Minta ubah rekening" : "Kirim rekening ke toko"}<span class="sr-only"> (membuka WhatsApp)</span>
+                </ActionLink>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p class="max-w-prose text-sm text-muted-foreground">Hanya seller yang bisa menambah atau mengubah rekening, supaya komisi Anda tidak bisa dialihkan orang lain.</p>
+      </>
+    )}
+  </div>
+</Layout>

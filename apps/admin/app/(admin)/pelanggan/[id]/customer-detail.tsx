@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { updateCustomer } from "@/lib/actions/customers";
 import { useCan } from "@/components/admin/permissions";
 import {
-  ChevronLeft,
+  ArrowLeft,
   MessageCircle,
   Mail,
   Phone,
@@ -152,7 +152,7 @@ export function CustomerDetail({
             render={<Link href="/pelanggan" />}
             aria-label="Kembali ke Pelanggan"
           >
-            <ChevronLeft />
+            <ArrowLeft />
           </Button>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">
@@ -230,8 +230,8 @@ export function CustomerDetail({
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="pl-5">Pesanan</TableHead>
-                    <TableHead>Waktu</TableHead>
-                    <TableHead className="text-right">Item</TableHead>
+                    <TableHead className="max-sm:hidden">Waktu</TableHead>
+                    <TableHead className="text-right max-sm:hidden">Item</TableHead>
                     <TableHead className="text-right">Total</TableHead>
                     <TableHead className="pr-5">Status</TableHead>
                   </TableRow>
@@ -246,11 +246,12 @@ export function CustomerDetail({
                             Tersimpan di Akun TokoΦ
                           </span>
                         )}
+                        <span className="block font-sans text-xs font-normal text-muted-foreground sm:hidden">{timeAgo(o.minutesAgo)}</span>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground tabular-nums">
+                      <TableCell className="max-sm:hidden text-sm text-muted-foreground tabular-nums">
                         {timeAgo(o.minutesAgo)}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell className="text-right max-sm:hidden tabular-nums">
                         {num(o.items)}
                       </TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">

@@ -21,6 +21,22 @@ export async function getStoreSlug(storeId: string): Promise<string | null> {
   });
 }
 
+/** Resolve the store's canonical host inside an active tenant transaction (active primary custom domain or `<slug>.<base>`). */
+export async function resolveStoreHost(db: Tx, storeId: string, slug: string): Promise<string> {
+  const [dom] = await db
+    .select({ host: schema.storeDomains.host })
+    .from(schema.storeDomains)
+    .where(
+      and(
+        eq(schema.storeDomains.storeId, storeId),
+        eq(schema.storeDomains.isPrimary, true),
+        eq(schema.storeDomains.status, "active"),
+      ),
+    )
+    .limit(1);
+  return dom?.host ?? systemDomainFor(slug);
+}
+
 /**
  * The store's CANONICAL storefront host — the one a link we send a shopper must use.
  *
@@ -38,17 +54,6 @@ export async function getStorefrontHost(storeId: string): Promise<string | null>
   return withTenant(storeId, async (db: Tx) => {
     const [s] = await db.select({ slug: schema.stores.slug }).from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1);
     if (!s?.slug) return null;
-    const [dom] = await db
-      .select({ host: schema.storeDomains.host })
-      .from(schema.storeDomains)
-      .where(
-        and(
-          eq(schema.storeDomains.storeId, storeId),
-          eq(schema.storeDomains.isPrimary, true),
-          eq(schema.storeDomains.status, "active"),
-        ),
-      )
-      .limit(1);
-    return dom?.host ?? systemDomainFor(s.slug);
+    return resolveStoreHost(db, storeId, s.slug);
   });
 }

@@ -81,7 +81,7 @@ const TABS: { key: TemplateType; label: string; desc: string; icon: LucideIcon }
   },
 ];
 
-const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
 export function TemaClient({ templates, collections, products, brandColor, galleryLayout, storeTheme }: Props) {
   const canWrite = useCan("theme:write");

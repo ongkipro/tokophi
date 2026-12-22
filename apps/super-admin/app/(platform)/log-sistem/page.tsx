@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { ScrollText, Search, X } from "lucide-react";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { getActivityLog, getStoreOptions } from "@/lib/data";
@@ -49,6 +49,7 @@ export default async function LogSistemPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={ScrollText}
         title="Log Sistem"
         desc="Jejak audit platform: setiap tindakan operator dan peristiwa sistem, terbaru di atas. Tindakan pada satu toko juga tampil di halaman toko tersebut."
       >

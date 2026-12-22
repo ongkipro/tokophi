@@ -990,6 +990,8 @@ export const orders = pgTable("orders", {
   shipPhone: text(),
   shipAddress: text(), // street + RT/RW
   shipPostcode: text(),
+  /** Email typed on THIS order (0149). Order emails go here, never to `customers.email` (overwritten by phone match). */
+  buyerEmail: text(),
   // The KiriminAja district the ongkir was quoted against and the parcel is booked to. The
   // authoritative destination — a typed city name is a claim, a district id is what the courier acts on.
   shipDistrictId: integer(),
@@ -1236,6 +1238,29 @@ export const payments = pgTable("payments", {
   uniqueIndex("payments_store_request_key_unique")
     .on(t.storeId, t.requestKey)
     .where(sql`${t.requestKey} is not null`),
+]);
+
+/** Outbox of order emails to buyers (0149): one row per order and kind, written in the txn that makes the fact true. */
+export const orderEmails = pgTable("order_emails", {
+  id: pk(),
+  storeId: uuid()
+    .notNull()
+    .references(() => stores.id),
+  orderId: uuid()
+    .notNull()
+    .references(() => orders.id),
+  /** diterima | dibayar | dikirim | batal (CHECK). */
+  kind: text().notNull(),
+  /** antre | terkirim | gagal | dilewati (CHECK). */
+  status: text().notNull().default("antre"),
+  attempts: integer().notNull().default(0),
+  nextAttemptAt: ts().notNull().defaultNow(),
+  createdAt: createdAt(),
+  sentAt: ts(),
+}, (t) => [
+  unique("order_emails_order_id_kind_unique").on(t.orderId, t.kind),
+  index("order_emails_store_idx").on(t.storeId),
+  index("order_emails_due_idx").on(t.nextAttemptAt).where(sql`${t.status} = 'antre'`),
 ]);
 
 export const fulfillments = pgTable("fulfillments", {
@@ -1971,6 +1996,22 @@ export const affiliateSessions = pgTable(
   },
   (t) => [index("affiliate_sessions_account_idx").on(t.accountId)],
 );
+/** One-time password reset links for Seller `users` (0145, SELLER-PW-RESET). Same rules as the affiliate table
+ *  below: sha256(token) only, one conditional UPDATE, RLS on with no policy. Global like `users`: no store_id. */
+export const userPasswordResets = pgTable(
+  "user_password_resets",
+  {
+    id: pk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text().notNull().unique(),
+    createdAt: createdAt(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: ts(),
+  },
+  (t) => [index("user_password_resets_user_idx").on(t.userId)],
+);
 /** One-time password reset links (0136, AFFILIATE-PW-RESET). Only sha256(token) is stored; redeemed by one
  *  conditional UPDATE (`used_at is null and expires_at > now()`). RLS on with no policy, like the accounts. */
 export const affiliatePasswordResets = pgTable(
@@ -2000,8 +2041,9 @@ export const affiliates = pgTable(
     /** Upper-case, `[A-Z0-9]{3,20}` — what the shopper types and what `?ref=` carries. Unique per store. */
     code: text().notNull(),
     name: text().notNull(),
-    /** Canonical `62…` (normalizePhone) — unique per store, and the self-referral check against the buyer. */
-    phone: text().notNull(),
+    /** Canonical `62…` (normalizePhone) — unique per store, and the self-referral check against the buyer.
+     *  NULL only once the Seller erased the person's data (F-A17, 0146); every create path requires it. */
+    phone: text(),
     email: text(),
     bankName: text(),
     bankAccount: text(),
@@ -2042,6 +2084,9 @@ export const affiliateCommissions = pgTable(
       .references(() => orders.id),
     /** `kode` = typed at checkout · `link` = captured `?ref=` (check constraint). */
     source: text().notNull(),
+    /** F-A19 (0147): the UTM of the SAME click as the credited `?ref=`. Shown, never used for credit or money. */
+    utmSource: text(),
+    utmCampaign: text(),
     /** Goods value after discount that the rate applied to (frozen at order time). ≥ 0 (check). */
     baseIdr: money().notNull().default(0),
     /** ≥ 0 (check). */
@@ -2064,6 +2109,62 @@ export const affiliateCommissions = pgTable(
     index("affiliate_commissions_store_idx").on(t.storeId, t.status),
     // The affiliate's own ledger joins and filters on this pair; the store index cannot serve it.
     index("affiliate_commissions_affiliate_idx").on(t.affiliateId, t.status),
+  ],
+);
+
+/** A promotion link an affiliate saved in the portal (0148, F-A20). `(source, campaign)` is its UTM: a commission
+ *  whose frozen UTM matches belongs to it. Archived, never deleted: its results stay in the reports. */
+export const affiliateLinks = pgTable(
+  "affiliate_links",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id),
+    affiliateId: uuid().notNull(),
+    name: text().notNull(),
+    /** `utm_source`, lower-case: one of PROMO_SOURCES or `affiliate`. */
+    source: text().notNull(),
+    /** `utm_campaign`: the slug of `name`. */
+    campaign: text().notNull(),
+    /** Store path the link opens, e.g. `/produk/batik`. */
+    path: text().notNull().default("/"),
+    createdAt: createdAt(),
+    archivedAt: ts(),
+  },
+  (t) => [
+    unique("affiliate_links_affiliate_id_source_campaign_unique").on(t.affiliateId, t.source, t.campaign),
+    foreignKey({
+      name: "affiliate_links_affiliate_store_fk",
+      columns: [t.affiliateId, t.storeId],
+      foreignColumns: [affiliates.id, affiliates.storeId],
+    }),
+    index("affiliate_links_store_idx").on(t.storeId),
+  ],
+);
+/** Daily counter of affiliate link opens (0148, F-A20). No visitor data. `linkId` null = not a saved link. */
+export const affiliateClicks = pgTable(
+  "affiliate_clicks",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id),
+    affiliateId: uuid().notNull(),
+    linkId: uuid().references(() => affiliateLinks.id),
+    /** WIB calendar day. */
+    day: date().notNull(),
+    clicks: integer().notNull().default(0),
+  },
+  (t) => [
+    unique("affiliate_clicks_affiliate_id_link_id_day_unique").on(t.affiliateId, t.linkId, t.day).nullsNotDistinct(),
+    foreignKey({
+      name: "affiliate_clicks_affiliate_store_fk",
+      columns: [t.affiliateId, t.storeId],
+      foreignColumns: [affiliates.id, affiliates.storeId],
+    }),
+    index("affiliate_clicks_store_day_idx").on(t.storeId, t.day),
+    index("affiliate_clicks_link_idx").on(t.linkId),
   ],
 );
 
@@ -2139,6 +2240,8 @@ export const storeSettings = pgTable("store_settings", {
   affiliateEnabled: boolean().notNull().default(false),
   affiliateRateBps: integer().notNull().default(1000),
   affiliateHoldDays: integer().notNull().default(3),
+  /** Order emails to buyers (0149). The SELLER's switch, OFF by default. */
+  buyerEmailEnabled: boolean().notNull().default(false),
   // Automatic free shipping (PROMO P1) — when enabled, an order whose goods subtotal ≥ free_ship_min_idr
   // gets its ongkir zeroed by /api/public/order (server-priced, never a client claim). 0 min = always.
   freeShipEnabled: boolean().notNull().default(false),

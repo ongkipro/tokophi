@@ -1,0 +1,14 @@
+---
+// What every section shows an account that has not joined a store yet: the one next step.
+import { Card, CardContent } from "@tokophi/ui/card";
+import ActionLink from "./ActionLink.astro";
+import Icon from "./Icon.astro";
+---
+<Card><CardContent>
+  <div class="flex flex-col items-start gap-4">
+    <h2>Belum ada toko</h2>
+    <p class="max-w-prose text-sm text-muted-foreground">Ajukan pendaftaran ke toko yang ingin Anda promosikan. Setelah seller menyetujui, link dan komisi Anda tampil di sini.</p>
+    <ActionLink href="/gabung"><Icon name="search" />Cari toko</ActionLink>
+    <p class="max-w-prose text-sm text-muted-foreground">Sudah tercatat sebagai affiliate? Minta link undangan dari seller, lalu buka link itu saat masuk dengan akun ini.</p>
+  </div>
+</CardContent></Card>

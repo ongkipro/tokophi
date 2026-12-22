@@ -27,7 +27,7 @@ if (Astro.request.method === "POST") {
 }
 const invite = error ? null : await previewInvite(db, token);
 ---
-<Layout title="Undangan affiliate" active="gabung">
+<Layout title="Undangan affiliate" active="toko">
   <div class="mx-auto flex max-w-md flex-col gap-5">
     {invite ? (
       <>
@@ -52,7 +52,7 @@ const invite = error ? null : await previewInvite(db, token);
         <Card><CardContent><div class="flex flex-col gap-4">
           <Alert variant="destructive"><AlertTitle>{error ?? "Link ini sudah dipakai, kedaluwarsa, atau dibatalkan. Minta seller mengirim undangan baru."}</AlertTitle></Alert>
           <div class="flex flex-wrap gap-2">
-            <ActionLink href="/">Ke Ringkasan</ActionLink>
+            <ActionLink href="/">Ke Dashboard</ActionLink>
             <ActionLink variant="outline" href="/gabung">Gabung program toko</ActionLink>
           </div>
         </div></CardContent></Card>

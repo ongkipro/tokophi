@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Search, ChevronRight } from "lucide-react";
+import { History, Search, ChevronRight } from "lucide-react";
 import { Input } from "@tokophi/ui/input";
 import { Card } from "@tokophi/ui/card";
 import { num } from "@tokophi/lib/format";
@@ -97,7 +97,7 @@ export function UpdateLogClient() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Update Log" desc="Riwayat perubahan platform: masalahnya, perbaikannya, dan buktinya.">
+      <PageHeader icon={History} title="Update Log" desc="Riwayat perubahan platform: masalahnya, perbaikannya, dan buktinya.">
         <p className="text-sm text-muted-foreground tabular-nums">
           Terbaru <span className="font-mono font-medium text-foreground">{LATEST.version}</span> · {formatDate(LATEST.date)} ·{" "}
           {num(DEV_LOGS.length)} catatan

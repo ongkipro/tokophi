@@ -1,4 +1,5 @@
 import { platformRouteGate } from "@/lib/platform-auth";
+import { clearsRank } from "@/lib/platform-rank";
 import { RouteDenied } from "@/components/route-denied";
 import { notFound } from "next/navigation";
 import { isUuid } from "@tokophi/lib/uuid";
@@ -38,6 +39,7 @@ export default async function StoreDetailPage({ params }: { params: Promise<{ id
     <StoreDetail
       store={store} health={health} billing={billing} invoices={invoices} users={users} activity={activity} comp={comp}
       billingIfUncomped={billingIfUncomped} mrrContribution={mrrContribution}
+      canManage={clearsRank(gate.admin.role, "admin")} canOwn={clearsRank(gate.admin.role, "owner")}
     />
   );
 }

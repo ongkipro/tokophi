@@ -12,6 +12,7 @@
 // unions — IS derived, below. The status enums come from the DB, so a value added in a migration
 // reaches the screen's union without a second edit; the ones with a DIFFERENT vocabulary from their
 // column (`DiscountType`, `NavItemType`, `LeadSource`) are the data layer's own and stay spelled out.
+import type { SegmentRule } from "@/lib/segment-rule";
 import type {
   customerSegment,
   followupStatus,
@@ -127,7 +128,8 @@ export type Customer = {
   orders: number; spent: number; segment: Segment; joinedDaysAgo: number;
   tags?: string[]; notes?: string;
 };
-export type CustSegment = { id: string; name: string; count: number; growth: number; description: string };
+/** `rule` null = a note; `members` is then null too ("no figure"), never 0. */
+export type CustSegment = { id: string; name: string; description: string; rule: SegmentRule | null; members: number | null };
 
 export type ReviewStatus = Values<typeof reviewStatus>;
 export type Review = { id: string; customer: string; product: string; emoji: string; rating: number; text: string; reply?: string; status: ReviewStatus; daysAgo: number };

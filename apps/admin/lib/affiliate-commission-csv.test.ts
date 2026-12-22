@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EXPORT_MAX_DAYS, commissionCsv, csvCell, parseExportRange } from "./affiliate-commission-csv";
+import { csvCell } from "@tokophi/lib/csv";
+import { EXPORT_MAX_DAYS, commissionCsv, parseExportRange } from "./affiliate-commission-csv";
 
 describe("csvCell — CSV-injection safe (F-A11)", () => {
   it.each([
@@ -44,6 +45,8 @@ describe("commissionCsv", () => {
         affiliateName: "Sari",
         affiliateCode: "SARI10",
         source: "link",
+        utmSource: "instagram",
+        utmCampaign: "=promo",
         baseIdr: 100000,
         rateNote: "10%",
         commissionIdr: 10000,
@@ -53,6 +56,37 @@ describe("commissionCsv", () => {
       },
     ]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
-    expect(csv.slice(1).split("\r\n")[1]).toBe("TPH-1,2026-11-14 00:30,Sari,SARI10,Link,100000,10%,10000,Siap dibayar,,");
+    expect(csv.slice(1).split("\r\n")[1]).toBe("TPH-1,2026-11-14 00:30,Sari,SARI10,Link,instagram,'=promo,100000,10%,10000,Siap dibayar,,");
+  });
+
+  it("supports includeBank columns (CSV-injection safe) and F-A14 post-paid retur/batal flag", () => {
+    const csv = commissionCsv(
+      [
+        {
+          orderNumber: "TPH-2",
+          orderStatus: "retur",
+          placedAt: new Date("2026-11-14T02:00:00Z"),
+          affiliateName: "Sari",
+          affiliateCode: "SARI10",
+          source: "kode",
+          utmSource: null,
+          utmCampaign: null,
+          baseIdr: 100000,
+          rateNote: "10%",
+          commissionIdr: 10000,
+          state: "dibayar",
+          paidAt: new Date("2026-11-15T02:00:00Z"),
+          paidNote: "BCA 123",
+          bankName: "=CMD()",
+          bankAccount: "1234567890",
+          bankHolder: "+Sari",
+        },
+      ],
+      { includeBank: true },
+    );
+    const [header, row] = csv.slice(1).split("\r\n");
+    expect(header).toMatch(/,Bank \/ E-wallet,No\. rekening,Atas nama$/);
+    expect(row).toContain("Dibayar (Pesanan retur/batal setelah komisi dibayar)");
+    expect(row).toContain(",'=CMD(),1234567890,'+Sari");
   });
 });

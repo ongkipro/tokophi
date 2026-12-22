@@ -1,0 +1,31 @@
+---
+// Store + date filter shared by the Dashboard, Link promosi, Komisi and Laporan. Both live in the URL.
+import RangeFilter from "./RangeFilter";
+import type { DaySpan } from "@tokophi/lib/date-range";
+import type { MyStore } from "../data/affiliate";
+
+interface Props {
+  stores: Pick<MyStore, "affiliateId" | "storeName">[];
+  store: string | null;
+  span: DaySpan | null;
+  today: string;
+  allowAllTime?: boolean;
+  /** Other query values this page must keep when the store changes. */
+  keep?: Record<string, string | null>;
+}
+const { stores, store, span, today, allowAllTime = false, keep = {} } = Astro.props;
+const hidden = Object.entries({ ...keep, dari: span?.from ?? null, sampai: span?.to ?? null }).filter(([, v]) => v);
+---
+<div class="flex flex-wrap items-center gap-2">
+  {stores.length > 1 && (
+    <form method="get" class="flex items-center gap-2">
+      {hidden.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+      <select name="toko" aria-label="Toko" onchange="this.form.submit()" class="h-9 max-w-52 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 pointer-coarse:text-base">
+        <option value="">Semua toko</option>
+        {stores.map((s) => <option value={s.affiliateId} selected={store === s.affiliateId}>{s.storeName}</option>)}
+      </select>
+      <noscript><button type="submit" class="h-9 rounded-md border border-input bg-card px-3 text-sm font-medium">Terapkan</button></noscript>
+    </form>
+  )}
+  <div class="[&_[data-date-range-trigger]]:pointer-coarse:h-11"><RangeFilter client:load {span} {today} {allowAllTime} /></div>
+</div>

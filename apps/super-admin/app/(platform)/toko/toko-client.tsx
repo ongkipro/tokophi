@@ -75,6 +75,7 @@ import { impersonateStore, liftSuspension, createStore, setStoreComped, approveS
 import { refused } from "@/lib/refused";
 import { IDR, num } from "@tokophi/lib/format";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
+import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { Tabs, TabsList, TabsTrigger } from "@tokophi/ui/tabs";
 import { TabStrip } from "@tokophi/ui/admin/tab-strip";
@@ -119,7 +120,12 @@ export function TokoClient({
   healthById,
   initialQuery = "",
   view = "tabel",
+  canManage,
+  canOwn,
 }: {
+  /** Rank of the signed-in operator. Courtesy only: `platformGate` in each action is the boundary. */
+  canManage: boolean;
+  canOwn: boolean;
   stores: Store[];
   healthById: Record<string, HealthVerdict>;
   /** `?q=` — the header's store search lands here (page keys this component on it). */
@@ -216,6 +222,8 @@ export function TokoClient({
     });
   }
 
+  // Revoking VIP can put a store straight into read-only, so it asks first, like the store page does.
+  const [vipAsk, setVipAsk] = useState<Store | null>(null);
   function toggleVip(s: Store) {
     startTransition(async () => {
       const no = refused(await setStoreComped(s.id, !s.comped, s.comped ? undefined : `${s.orders30d} pesanan/30 hari — dibebaskan platform`));
@@ -254,26 +262,26 @@ export function TokoClient({
           <DropdownMenuItem render={<Link href={`/toko/${s.id}`} />}>
             <Eye className="size-4" /> Lihat & kontrol
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={pending} onClick={() => openAdmin(s)}>
+          <DropdownMenuItem disabled={pending || !canOwn} onClick={() => openAdmin(s)}>
             <ExternalLink className="size-4" /> Buka Dashboard Seller
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={pending} onClick={() => toggleVip(s)}>
+          <DropdownMenuItem disabled={pending || !canManage} onClick={() => (s.comped ? setVipAsk(s) : toggleVip(s))}>
             <Crown className="size-4" /> {s.comped ? "Cabut VIP" : "Jadikan VIP (gratis)"}
           </DropdownMenuItem>
           {s.pendingApproval ? (
             // The signup queue's exit. Offered instead of "Cabut penangguhan" because
             // that verb undoes a penalty nobody imposed — and `approveStore` is what
             // stamps `approved_at`, i.e. what takes the store OUT of the queue for good.
-            <DropdownMenuItem disabled={pending} onClick={() => approve(s)}>
+            <DropdownMenuItem disabled={pending || !canManage} onClick={() => approve(s)}>
               <CircleCheck className="size-4" /> Setujui pendaftaran
             </DropdownMenuItem>
           ) : s.operatorSuspended ? (
-            <DropdownMenuItem disabled={pending} onClick={() => liftSuspend(s)}>
+            <DropdownMenuItem disabled={pending || !canManage} onClick={() => liftSuspend(s)}>
               <Play className="size-4" /> Cabut penangguhan
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem variant="destructive" render={<Link href={`/toko/${s.id}`} />}>
+            <DropdownMenuItem variant="destructive" disabled={!canManage} render={<Link href={`/toko/${s.id}`} />}>
               <Ban className="size-4" /> Tangguhkan…
             </DropdownMenuItem>
           )}
@@ -417,9 +425,9 @@ export function TokoClient({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Toko">
+      <PageHeader icon={StoreIcon} title="Toko">
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogTrigger render={<Button className="gap-1.5"><Plus className="size-4" /> Tambah toko</Button>} />
+          <DialogTrigger render={<Button className="gap-1.5" disabled={!canManage}><Plus className="size-4" /> Tambah toko</Button>} />
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Tambah toko baru</DialogTitle>
@@ -558,6 +566,19 @@ export function TokoClient({
         password={createdCred?.password ?? ""}
         description="Berikan kredensial login pemilik toko ini dan minta ia mengganti kata sandinya setelah masuk."
         closeLabel="Sudah disalin · buka halaman toko"
+      />
+      <ConfirmDelete
+        open={!!vipAsk}
+        onOpenChange={(o) => !o && setVipAsk(null)}
+        title={`Cabut VIP “${vipAsk?.name ?? ""}”?`}
+        description="Toko kembali ke langganan berbayar. Jika masa uji coba atau periode berbayarnya sudah lewat, toko langsung baca-saja sampai tagihan dibayar. Tercatat di log aktivitas."
+        confirmLabel="Ya, cabut VIP"
+        pending={pending}
+        onConfirm={() => {
+          const s = vipAsk;
+          setVipAsk(null);
+          if (s) toggleVip(s);
+        }}
       />
     </div>
   );

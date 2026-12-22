@@ -3,6 +3,7 @@ import type { TransferDestination } from "@tokophi/db/schema";
 import { and, eq, notInArray } from "drizzle-orm";
 import { IDR } from "@tokophi/lib/format";
 import { applyOrderStatusChange } from "@/lib/order-status";
+import { queueOrderEmail } from "@/lib/order-email-queue";
 import type { Tx } from "@/lib/tenant";
 
 export type MarkTransferPaidResult =
@@ -130,6 +131,8 @@ export async function markTransferPaidInTenant(
       },
     );
   }
+
+  await queueOrderEmail(db, { storeId: args.storeId, orderId: order.id, kind: "dibayar" });
 
   const dest = paid.transferDestination as TransferDestination | null;
   const destNote = dest ? ` → ${dest.bank} ${dest.account}` : "";

@@ -121,13 +121,18 @@ export async function changePlatformPassword(current: string, next: string): Pro
   const session = await getPlatformSession();
   if (!session) return { ok: false, error: "Sesi berakhir. Masuk lagi lalu ulangi." };
   if (next.length < 8) return { ok: false, error: "Kata sandi baru minimal 8 karakter." };
+  if (next === current) return { ok: false, error: "Kata sandi baru harus berbeda dari yang sekarang." };
 
   const [row] = await db
     .select({ hash: schema.platformAdmins.passwordHash })
     .from(schema.platformAdmins)
     .where(eq(schema.platformAdmins.id, session.adminId))
     .limit(1);
-  if (!row || !verifyPassword(current, row.hash)) return { ok: false, error: "Kata sandi saat ini salah." };
+  if (!row) return { ok: false, error: "Sesi berakhir. Masuk lagi lalu ulangi." };
+  if (!rateLimit(`pw-change:platform:${session.adminId}`, 10, 15 * 60_000).ok) {
+    return { ok: false, error: "Terlalu banyak percobaan kata sandi. Coba lagi dalam 15 menit." };
+  }
+  if (!verifyPassword(current, row.hash)) return { ok: false, error: "Kata sandi saat ini salah." };
   // Re-saving the same string would report success while stamping nothing — the trigger is
   // `is distinct from`, so no rotation, no revocation, and a leaked credential still live.
   if (verifyPassword(next, row.hash)) return { ok: false, error: "Kata sandi baru harus berbeda dari yang sekarang." };

@@ -344,7 +344,7 @@ export function PembelianClient({ orders, products }: { orders: PurchaseOrder[];
       </PageHeader>
 
       {/* Stat cards */}
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2">
         <KpiTile label="Pesanan aktif" value={num(stats.aktif)} caption="Draf, dipesan & sebagian" />
         <KpiTile label="Nilai dipesan" value={IDR(stats.nilaiDipesan, { compact: true })} caption="Belum diterima" />
         <KpiTile label="Akan tiba minggu ini" value={num(stats.tibaMingguIni)} caption="Estimasi 0–7 hari" />

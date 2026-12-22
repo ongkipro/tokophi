@@ -72,7 +72,7 @@ export default async function PenghasilanPage({
       {/* Gross → deductions → net, the order a seller reconciles with their Mengantar wallet. The net is an
           ESTIMATE (booking tariff or quoted ongkir, the order's own 3,33 % COD fee, plugin admin fee)
           until Mengantar settlement is read. TokoΦ holds no balance (Saldo removed 2026-12-20). */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <KpiTile label={`Omzet ${periodLabel}`} value={IDR(gross)} />
         <KpiTile label="Potongan (perkiraan)" value={gross - net > 0 ? `−${IDR(gross - net)}` : IDR(0)} />
         <KpiTile label="Hasil bersih (perkiraan)" value={IDR(net)} />

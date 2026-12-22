@@ -2,7 +2,7 @@ import "server-only";
 import { schema } from "@tokophi/db";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { withCurrentTenant } from "@/lib/tenant";
-import { systemDomainFor } from "@/lib/data/domain";
+import { resolveStoreHost } from "@/lib/data/store";
 import { getSession } from "@/lib/auth";
 import { can } from "@/lib/rbac-policy";
 import { affiliateContactView } from "@/lib/affiliate-mask";
@@ -20,7 +20,8 @@ export type AffiliateRow = {
   id: string;
   code: string;
   name: string;
-  phone: string;
+  /** Null once the personal data was erased (F-A17): no contact, no edit, no re-activation. */
+  phone: string | null;
   email: string | null;
   bank: string | null;
   /** True when phone/email/bank above are masked for this viewer (F-A12) — no WhatsApp link then. */
@@ -31,8 +32,11 @@ export type AffiliateRow = {
   note: string | null;
   /** Bound to an affiliate account (0125) — the affiliate sees this store's commissions at affiliate.tokophi.com. */
   linked: boolean;
+  /** True when an unexpired, unclaimed invite exists for this row (never exposes the hash). */
+  hasPendingInvite: boolean;
   createdAt: string;
   orders: number;
+  readyCount: number;
   owedIdr: number; // siap dibayar
   heldIdr: number; // pending, not yet payable
   paidIdr: number;
@@ -40,16 +44,22 @@ export type AffiliateRow = {
 
 export type CommissionRow = {
   id: string;
+  affiliateId: string;
+  orderId: string;
   orderNumber: string;
+  orderStatus: string;
   affiliateName: string;
   affiliateCode: string;
   source: string;
+  utmSource: string | null;
+  utmCampaign: string | null;
   baseIdr: number;
   commissionIdr: number;
   rateNote: string | null;
   state: CommissionState;
   eligibleAt: string | null;
   paidAt: string | null;
+  paidNote: string | null;
   createdAt: string;
 };
 
@@ -57,7 +67,7 @@ export type CommissionRow = {
 export const COMMISSION_LIST_CAP = 300;
 
 export type AffiliateProgram = {
-  /** `<slug>.tokophi.id` — the base of every share link and of the public `/affiliate` form. */
+  /** Active primary custom domain, or `<slug>.tokophi.id` — the base of every share link and `/affiliate`. */
   storeHost: string;
   /** "Undang ke akun affiliate" can be offered: AFFILIATE_APP_URL is configured AND this viewer may write. */
   invites: boolean;
@@ -121,8 +131,10 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
         status: schema.affiliates.status,
         note: schema.affiliates.note,
         linked: sql<boolean>`${schema.affiliates.accountId} is not null`,
+        hasPendingInvite: sql<boolean>`${schema.affiliates.accountId} is null and ${schema.affiliates.inviteHash} is not null and ${schema.affiliates.inviteExpiresAt} > now()`,
         createdAt: schema.affiliates.createdAt,
         orders: sql<number>`count(${c.id}) filter (where ${c.status} <> 'batal')`.mapWith(Number),
+        readyCount: sql<number>`count(${c.id}) filter (where ${ready})`.mapWith(Number),
         owedIdr: sql<number>`coalesce(sum(${c.commissionIdr}) filter (where ${ready}), 0)`.mapWith(Number),
         heldIdr: sql<number>`coalesce(sum(${c.commissionIdr}) filter (where ${c.status} = 'pending' and not (${ready})), 0)`.mapWith(Number),
         paidIdr: sql<number>`coalesce(sum(${c.commissionIdr}) filter (where ${c.status} = 'dibayar'), 0)`.mapWith(Number),
@@ -136,16 +148,22 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
     const commissions = await db
       .select({
         id: c.id,
+        affiliateId: c.affiliateId,
+        orderId: schema.orders.id,
         orderNumber: schema.orders.number,
+        orderStatus: schema.orders.status,
         affiliateName: schema.affiliates.name,
         affiliateCode: schema.affiliates.code,
         source: c.source,
+        utmSource: c.utmSource,
+        utmCampaign: c.utmCampaign,
         baseIdr: c.baseIdr,
         commissionIdr: c.commissionIdr,
         rateNote: c.rateNote,
         status: c.status,
         eligibleAt: c.eligibleAt,
         paidAt: c.paidAt,
+        paidNote: c.paidNote,
         createdAt: c.createdAt,
         isReady: sql<boolean>`${ready}`,
       })
@@ -184,10 +202,11 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
       .orderBy(schema.products.title)
       .limit(1000);
 
+    const storeHost = await resolveStoreHost(db, storeId, store?.slug ?? "");
     const iso = (d: Date | null) => (d ? d.toISOString() : null);
     const todayWib = new Intl.DateTimeFormat("sv-SE", { timeZone: STORE_TZ }).format(new Date()); // YYYY-MM-DD
     return {
-      storeHost: systemDomainFor(store?.slug ?? ""),
+      storeHost,
       invites: fullContact && affiliateAppUrl() !== null,
       settings: { enabled: s?.enabled ?? false, rateBps: s?.rateBps ?? 1000, holdDays: s?.holdDays ?? 3 },
       affiliates: affiliates.map((a) => ({
@@ -199,24 +218,32 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
         status: a.status,
         note: a.note,
         linked: a.linked,
+        hasPendingInvite: a.hasPendingInvite,
         createdAt: a.createdAt.toISOString(),
         orders: a.orders,
+        readyCount: a.readyCount,
         owedIdr: a.owedIdr,
         heldIdr: a.heldIdr,
         paidIdr: a.paidIdr,
       })),
       commissions: commissions.map((r) => ({
         id: r.id,
+        affiliateId: r.affiliateId,
+        orderId: r.orderId,
         orderNumber: r.orderNumber,
+        orderStatus: r.orderStatus,
         affiliateName: r.affiliateName,
         affiliateCode: r.affiliateCode,
         source: r.source,
+        utmSource: r.utmSource,
+        utmCampaign: r.utmCampaign,
         baseIdr: r.baseIdr,
         commissionIdr: r.commissionIdr,
         rateNote: r.rateNote,
         state: commissionState({ status: r.status, isReady: r.isReady, hasEligibleAt: !!r.eligibleAt }),
         eligibleAt: iso(r.eligibleAt),
         paidAt: iso(r.paidAt),
+        paidNote: r.paidNote,
         createdAt: r.createdAt.toISOString(),
       })),
       totals: totals ?? { readyIdr: 0, readyCount: 0, commissionCount: 0 },

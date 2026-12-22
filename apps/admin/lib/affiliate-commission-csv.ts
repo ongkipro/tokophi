@@ -1,7 +1,13 @@
 // F-A11 (specs/AFFILIATE_SPEC.md): the commission export's PURE half — date-range parsing and the CSV text.
 // The read lives in `exportAffiliateCommissionsCsv` (lib/actions/affiliates.ts, `affiliates:write`,
 // inside `withTenant`); this module only turns rows into a file, so it can be tested without a database.
-import { COMMISSION_STATE, type CommissionState } from "@/lib/commission-state";
+import { csvCell } from "@tokophi/lib/csv";
+import {
+  COMMISSION_POST_PAID_WARNING,
+  COMMISSION_STATE,
+  isCommissionPostPaidReversed,
+  type CommissionState,
+} from "@/lib/commission-state";
 
 /** Longest range one export may cover — a bookkeeping year plus a day (leap years). */
 export const EXPORT_MAX_DAYS = 366;
@@ -26,31 +32,24 @@ export function parseExportRange(from: unknown, to: unknown): ExportRange {
   return { ok: true, from, to };
 }
 
-/**
- * One CSV cell. CSV-INJECTION SAFE: a cell a spreadsheet would read as a formula (`=`, `+`, `-`, `@`, or a
- * leading tab / carriage return) gets a leading apostrophe, the OWASP recommendation. Affiliate names,
- * codes and the seller's payment note are typed by people outside this store, so they are untrusted.
- * Numbers are written as numbers (a negative amount cannot occur: CHECK `commission_idr >= 0`).
- */
-export function csvCell(v: string | number | null | undefined): string {
-  if (v == null) return "";
-  if (typeof v === "number") return Number.isFinite(v) ? String(v) : "";
-  const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-  return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 export type CommissionExportRow = {
   orderNumber: string;
+  orderStatus?: string | null;
   placedAt: Date;
   affiliateName: string;
   affiliateCode: string;
   source: string;
+  utmSource: string | null;
+  utmCampaign: string | null;
   baseIdr: number;
   rateNote: string | null;
   commissionIdr: number;
   state: CommissionState;
   paidAt: Date | null;
   paidNote: string | null;
+  bankName?: string | null;
+  bankAccount?: string | null;
+  bankHolder?: string | null;
 };
 
 const HEADER = [
@@ -59,6 +58,8 @@ const HEADER = [
   "Nama affiliate",
   "Kode affiliate",
   "Sumber",
+  "utm_source",
+  "utm_campaign",
   "Nilai produk (Rp)",
   "Tarif",
   "Komisi (Rp)",
@@ -67,6 +68,8 @@ const HEADER = [
   "Catatan pembayaran",
 ];
 
+const BANK_HEADERS = ["Bank / E-wallet", "No. rekening", "Atas nama"];
+
 /** `2026-11-14 09:05` in WIB — sortable, and what the merchant's own calendar says. */
 const wib = (d: Date | null) =>
   d
@@ -74,26 +77,32 @@ const wib = (d: Date | null) =>
     : "";
 
 /** The whole file: UTF-8 BOM (Excel otherwise reads it as ANSI), CRLF line ends (RFC 4180). */
-export function commissionCsv(rows: CommissionExportRow[]): string {
-  const lines = [HEADER.map(csvCell).join(",")];
+export function commissionCsv(rows: CommissionExportRow[], opts?: { includeBank?: boolean }): string {
+  const includeBank = !!opts?.includeBank;
+  const header = includeBank ? [...HEADER, ...BANK_HEADERS] : HEADER;
+  const lines = [header.map(csvCell).join(",")];
   for (const r of rows) {
-    lines.push(
-      [
-        r.orderNumber,
-        wib(r.placedAt),
-        r.affiliateName,
-        r.affiliateCode,
-        r.source === "kode" ? "Kode diketik" : "Link",
-        r.baseIdr,
-        r.rateNote,
-        r.commissionIdr,
-        COMMISSION_STATE[r.state].label,
-        wib(r.paidAt),
-        r.paidNote,
-      ]
-        .map(csvCell)
-        .join(","),
-    );
+    const baseLabel = COMMISSION_STATE[r.state].label;
+    const statusLabel = isCommissionPostPaidReversed(r.state, r.orderStatus ?? "")
+      ? `${baseLabel} (${COMMISSION_POST_PAID_WARNING})`
+      : baseLabel;
+    const cells: (string | number | null | undefined)[] = [
+      r.orderNumber,
+      wib(r.placedAt),
+      r.affiliateName,
+      r.affiliateCode,
+      r.source === "kode" ? "Kode diketik" : "Link",
+      r.utmSource,
+      r.utmCampaign,
+      r.baseIdr,
+      r.rateNote,
+      r.commissionIdr,
+      statusLabel,
+      wib(r.paidAt),
+      r.paidNote,
+    ];
+    if (includeBank) cells.push(r.bankName ?? null, r.bankAccount ?? null, r.bankHolder ?? null);
+    lines.push(cells.map(csvCell).join(","));
   }
   return "﻿" + lines.join("\r\n") + "\r\n";
 }

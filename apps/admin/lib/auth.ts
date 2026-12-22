@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { db, schema } from "@tokophi/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { authSecretBytes } from "@tokophi/lib/secret";
 import { hashPassword, verifyPassword } from "@tokophi/lib/password";
 import { sessionOutlivesPassword } from "@tokophi/lib/session-revocation";
@@ -130,7 +130,13 @@ export async function getSession(): Promise<Session | null> {
   if (!claims?.userId || !claims?.storeId) return null;
   try {
     const [membership] = await db
-      .select({ role: schema.storeUsers.role, passwordChangedAt: schema.users.passwordChangedAt, totpEnabled: schema.users.totpEnabled })
+      .select({
+        role: schema.storeUsers.role,
+        name: schema.users.name,
+        email: schema.users.email,
+        passwordChangedAt: schema.users.passwordChangedAt,
+        totpEnabled: schema.users.totpEnabled,
+      })
       .from(schema.storeUsers)
       .innerJoin(schema.users, eq(schema.users.id, schema.storeUsers.userId))
       .where(and(eq(schema.storeUsers.userId, claims.userId), eq(schema.storeUsers.storeId, claims.storeId)))
@@ -146,13 +152,34 @@ export async function getSession(): Promise<Session | null> {
     // what makes enrolling end a session someone opened with a stolen password (review 2026-12-20).
     if (!sessionHoldsSecondFactor(claims, membership.totpEnabled)) return null;
     // `...claims` carries `imp` through when there is one — the operator identity is part of the
-    // signed payload, so it survives every re-check without a second lookup, and `role` is still
-    // overwritten from the row. An impersonated session is a merchant session in every respect that
-    // decides what may be DONE; `imp` only decides what gets WRITTEN DOWN.
-    return { ...claims, role: membership.role };
+    // signed payload, so it survives every re-check without a second lookup, and `role`/`name`/`email`
+    // are overwritten from the live rows so profile edits and demotions take effect immediately.
+    return { ...claims, role: membership.role, name: membership.name ?? claims.name, email: membership.email };
   } catch (err) {
     // A database blip must not silently hand back a stale role. Fail closed: the user re-authenticates.
     console.error("[auth] session membership re-check failed", err);
     return null;
+  }
+}
+
+/**
+ * Stamp `store_users.accepted_at` on the invitee's first successful sign-in (Task 5.3 / SEC-15).
+ * Conditional on `accepted_at IS NULL` so subsequent logins preserve the original acceptance instant;
+ * never throws into the login path.
+ */
+export async function noteAccepted(userId: string, storeId: string): Promise<void> {
+  try {
+    await db
+      .update(schema.storeUsers)
+      .set({ acceptedAt: new Date() })
+      .where(
+        and(
+          eq(schema.storeUsers.userId, userId),
+          eq(schema.storeUsers.storeId, storeId),
+          isNull(schema.storeUsers.acceptedAt),
+        ),
+      );
+  } catch (e) {
+    console.error("[auth] invitation acceptance stamp failed", e);
   }
 }

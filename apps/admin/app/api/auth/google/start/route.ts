@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   const cfg = googleConfig();
-  if (!cfg) return NextResponse.redirect(new URL("/login", req.url)); // feature-flagged off
+  if (!cfg) return new NextResponse(null, { status: 307, headers: { Location: "/login" } }); // feature-flagged off (relative Location: behind a proxy req.url is internal)
   const mode = req.nextUrl.searchParams.get("mode") === "daftar" ? "daftar" : "login";
   // ADR 0019 — a signup code typed on /daftar. A malformed one is refused HERE, before the round trip to
   // Google, with the same notice the callback gives an unknown one (relative Location, see the callback).

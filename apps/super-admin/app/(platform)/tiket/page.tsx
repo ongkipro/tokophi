@@ -1,3 +1,4 @@
+import { LifeBuoy } from "lucide-react";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { getPlatformAdmins, getTicketInbox, type TicketFilters, type TicketStatusKey } from "@/lib/data";
@@ -45,7 +46,7 @@ export default async function TiketPage({ searchParams }: { searchParams: Promis
   ]);
   return (
     <div className="space-y-5">
-      <PageHeader title="Tiket Support" desc="Satu antrean untuk tiket dari semua toko. Balas, beri catatan internal, dan tugaskan." />
+      <PageHeader icon={LifeBuoy} title="Tiket Support" desc="Satu antrean untuk tiket dari semua toko. Balas, beri catatan internal, dan tugaskan." />
       <TiketClient
         inbox={inbox}
         filters={{ ...filters, status: showAll ? undefined : effective.status }}

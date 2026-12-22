@@ -50,40 +50,40 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 64 | 4 | 29 |
-| Super Admin (platform control plane) | 16 | 2 | 2 |
-| Storefront (multi-tenant shopper site) | 19 | — | 11 |
+| Seller (merchant panel) | 66 | 4 | 29 |
+| Super Admin (platform control plane) | 17 | 2 | 2 |
+| Storefront (multi-tenant shopper site) | 19 | — | 12 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
 | Akun TokoΦ (buyer account, account.tokophi.com, SSR auth — ADR 0016) | 11 | — | 5 |
-| Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) | 12 | — | 2 |
+| Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) | 17 | — | 3 |
 
 ## Seller (merchant panel) — `apps/admin`
 
-64 pages · 4 layouts · 29 API routes
+66 pages · 4 layouts · 29 API routes
 
 ### Pages
 
 | URL | what it is | kind | file | client component(s) | lib/data | lib/actions (page + client) | gate (page) | gate (client) | dyn | tests |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `/affiliate` | 'Affiliate' (Pelanggan → Affiliate since 2026-11-16, ADR 0022) — the store's affiliate programme: applicants to approve/reject, add/deactivate affiliates, invite to an affiliate account, commission list with 'Tandai dibayar' (paid OUTSIDE TokoΦ), default rate + hold days, per-product rates. Contact/bank masked without `affiliates:write`. | page | `apps/admin/app/(admin)/affiliate/page.tsx` | `affiliate-client.tsx` | `affiliates` | `affiliates` | — | — | ✓ | `apps/admin/lib/nav-crm.test.ts` |
-| `/akun/keamanan` | 'Keamanan' — change password (revokes other sessions), 2FA/TOTP. | page | `apps/admin/app/(admin)/akun/keamanan/page.tsx` | `security-client.tsx` | — | `security` | — | — | ✓ | — |
-| `/akun/langganan` | 'Langganan' — the store's plan, trial/period countdown, payment history, link to the printable faktur. | page | `apps/admin/app/(admin)/akun/langganan/page.tsx` | — | `billing` `platform-finance` | `billing` `payment-settings` | — | — | ✓ | — |
-| `/akun` | layout | layout | `apps/admin/app/(admin)/akun/layout.tsx` | `akun-nav.tsx` | — | — | — | — |  | `apps/admin/lib/mobile-touch-css.test.ts` |
-| `/akun/profil` | 'Profil' — the signed-in user's name/email/avatar. | page | `apps/admin/app/(admin)/akun/profil/page.tsx` | `profil-client.tsx` | — | `profile` | — | — | ✓ | — |
+| `/akun/keamanan` | 'Keamanan' — change password (revokes other sessions), 2FA/TOTP. | page | `apps/admin/app/(admin)/akun/keamanan/page.tsx` | `security-client.tsx` | — | `security` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
+| `/akun/langganan` | 'Langganan' — the store's plan, trial/period countdown, payment history, link to the printable faktur. | page | `apps/admin/app/(admin)/akun/langganan/page.tsx` | — | `billing` `platform-finance` | `billing` `payment-settings` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
+| `/akun` | layout | layout | `apps/admin/app/(admin)/akun/layout.tsx` | `akun-nav.tsx` | — | — | — | — |  | `apps/admin/lib/actions/account-credentials-polish.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/search-model.test.ts` |
+| `/akun/profil` | 'Profil' — the signed-in user's name/email/avatar. | page | `apps/admin/app/(admin)/akun/profil/page.tsx` | `profil-client.tsx` | — | `profile` | — | — | ✓ | `apps/admin/lib/actions/account-credentials-polish.test.ts` `apps/admin/lib/search-model.test.ts` |
 | `/analitik` | 'Analitik' — sales, funnel, devices, products; every figure from `orders`/`analytics_events`, '—' when there is no source. | page | `apps/admin/app/(admin)/analitik/page.tsx` | `analitik-client.tsx` | `analytics` `funnel` `products` | — | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` |
 | `/bantuan/[id]` | One support ticket thread; UUID-guarded. | page | `apps/admin/app/(admin)/bantuan/[id]/page.tsx` | `thread-client.tsx` | `support` | `support` | — | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` |
-| `/bantuan` | 'Bantuan' — the merchant's support tickets list (writes go to the Super Admin ticket desk). | page | `apps/admin/app/(admin)/bantuan/page.tsx` | `bantuan-client.tsx` `ticket-status.tsx` | `support` | `support` | — | — | ✓ | `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/bantuan` | 'Bantuan' — the merchant's support tickets list (writes go to the Super Admin ticket desk). | page | `apps/admin/app/(admin)/bantuan/page.tsx` | `bantuan-client.tsx` `ticket-status.tsx` | `support` | `support` | — | — | ✓ | `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/blog/[id]` | Article editor (content:write); media upload. | page | `apps/admin/app/(admin)/blog/[id]/page.tsx` | `article-editor.tsx` | `articles` | `articles` `media` | — | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` |
 | `/blog/baru` | New article. | page | `apps/admin/app/(admin)/blog/baru/page.tsx` | — | `articles` | — | — | — | ✓ | — |
 | `/blog` | 'Blog' — article list. | page | `apps/admin/app/(admin)/blog/page.tsx` | `blog-client.tsx` | `articles` | `articles` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
-| `/crm/followup` | 'Follow-up' — due follow-ups, mark done → `followups.status`. | page | `apps/admin/app/(admin)/crm/followup/page.tsx` | `followup-client.tsx` | `crm` | `crm` | — | — | ✓ | — |
-| `/crm` | layout | layout | `apps/admin/app/(admin)/crm/layout.tsx` | — | `store` | — | `session` | — |  | `apps/admin/lib/nav-crm.test.ts` |
-| `/crm` | 'CRM' landing — redirects/overview of pipeline, follow-ups, templates. | page | `apps/admin/app/(admin)/crm/page.tsx` | — | `crm` `store` | — | `session` | — |  | `apps/admin/lib/nav-crm.test.ts` |
-| `/crm/pipeline` | 'Pipeline' — leads by stage (drag/drop). | page | `apps/admin/app/(admin)/crm/pipeline/page.tsx` | `pipeline-client.tsx` | `crm` | `crm` | — | — | ✓ | — |
-| `/crm/template` | 'Template' — WhatsApp message templates used by CRM and abandoned-cart recovery. | page | `apps/admin/app/(admin)/crm/template/page.tsx` | `template-client.tsx` | `crm` | `crm` | — | — | ✓ | — |
+| `/crm/followup` | 'Follow-up' — due follow-ups, mark done → `followups.status`. | page | `apps/admin/app/(admin)/crm/followup/page.tsx` | `followup-client.tsx` | `crm` | `crm` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
+| `/crm` | layout | layout | `apps/admin/app/(admin)/crm/layout.tsx` | — | `store` | — | `session` | — |  | `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` |
+| `/crm` | 'CRM' landing — redirects/overview of pipeline, follow-ups, templates. | page | `apps/admin/app/(admin)/crm/page.tsx` | — | `crm` `store` | — | `session` | — |  | `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` |
+| `/crm/pipeline` | 'Pipeline' — leads by stage (drag/drop). | page | `apps/admin/app/(admin)/crm/pipeline/page.tsx` | `pipeline-client.tsx` | `crm` | `crm` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
+| `/crm/template` | 'Template' — WhatsApp message templates used by CRM and abandoned-cart recovery. | page | `apps/admin/app/(admin)/crm/template/page.tsx` | `template-client.tsx` | `crm` | `crm` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/diskon/[id]` | Voucher editor — a blank period = no end date; an edit never moves `starts_at`. | page | `apps/admin/app/(admin)/diskon/[id]/page.tsx` | `discount-editor.tsx` | `discounts` | `discounts` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/diskon/baru` | New voucher. | page | `apps/admin/app/(admin)/diskon/baru/page.tsx` | — | — | — | — | — |  | — |
-| `/diskon` | 'Diskon' (vouchers) — list; status shown from `nonaktif` + dates, never dates alone. | page | `apps/admin/app/(admin)/diskon/page.tsx` | `diskon-client.tsx` | `discounts` | `discounts` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/diskon` | 'Diskon' (vouchers) — list; status shown from `nonaktif` + dates, never dates alone. | page | `apps/admin/app/(admin)/diskon/page.tsx` | `diskon-client.tsx` | `discounts` | `discounts` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/files` | 'File' — media library (uploads under `/api/uploads`). | page | `apps/admin/app/(admin)/files/page.tsx` | `files-client.tsx` | — | `media` | — | — | ✓ | `test/pagination-keyboard.test.ts` |
 | `/flash-sale/[id]` | Flash sale editor — price reaches variant rows, not only the headline. | page | `apps/admin/app/(admin)/flash-sale/[id]/page.tsx` | `flash-editor.tsx` | `flash` | `flash` | — | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` |
 | `/flash-sale/baru` | New flash sale. | page | `apps/admin/app/(admin)/flash-sale/baru/page.tsx` | — | `flash` | — | — | — | ✓ | — |
@@ -92,27 +92,27 @@
 | `/halaman/baru` | New static page. | page | `apps/admin/app/(admin)/halaman/baru/page.tsx` | — | — | — | — | — |  | — |
 | `/halaman` | 'Halaman' — static pages list. | page | `apps/admin/app/(admin)/halaman/page.tsx` | `halaman-client.tsx` | `pages` | `pages` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/keuangan/laporan` | 'Laporan Transaksi' — one row per order: buyer paid, Hak Seller, third-party deductions (est.), affiliate commission, HPP, margin; totals over paid orders (FIN-REPORT-1220). | page | `apps/admin/app/(admin)/keuangan/laporan/page.tsx` | `period-picker.tsx` | `finance-report` `finance-report-model` | — | — | — | ✓ | — |
-| `/keuangan` | 'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits). | page | `apps/admin/app/(admin)/keuangan/page.tsx` | — | `finance` | — | — | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` |
+| `/keuangan` | 'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits). | page | `apps/admin/app/(admin)/keuangan/page.tsx` | — | `finance` | — | — | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` |
 | `/keuangan/penghasilan` | 'Penghasilan' — per-order earnings breakdown (fees, PPN, shipping delta). | page | `apps/admin/app/(admin)/keuangan/penghasilan/page.tsx` | `period-tabs.tsx` | `finance` `reconciliation` | — | — | — | ✓ | — |
-| `/` | layout | layout | `apps/admin/app/(admin)/layout.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` | `affiliates` `billing` `domain` `notifications` `orders` `plugin-nav` `search` `store` | — | `session` | — |  | — |
+| `/` | layout | layout | `apps/admin/app/(admin)/layout.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` `not-found.tsx` | `affiliates` `billing` `domain` `notifications` `orders` `plugin-nav` `search` `store` | — | `session` | — |  | — |
 | `/navigasi` | 'Navigasi' — storefront menus; Simpan = delete + re-insert the tree. | page | `apps/admin/app/(admin)/navigasi/page.tsx` | `navigasi-client.tsx` | `menus` | `menus` | — | — | ✓ | `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` |
 | `/obrolan` | 'Obrolan' — the storefront chat inbox (WhatsApp-style, per store). | page | `apps/admin/app/(admin)/obrolan/page.tsx` | `obrolan-client.tsx` | `chat` | `chat` | — | — | ✓ | — |
-| `/` | Dashboard Seller — today's sales, orders, KPIs and the 7/30-day chart, all derived live from `orders` (never `analytics_daily`). | page | `apps/admin/app/(admin)/page.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` | `activity` `analytics` `funnel` `orders` `products` `returns` `reviews` `store` `support` | `mengantar` `rekening` | `session` | — | ✓ | — |
+| `/` | Dashboard Seller — today's sales, orders, KPIs and the 7/30-day chart, all derived live from `orders` (never `analytics_daily`). | page | `apps/admin/app/(admin)/page.tsx` | `dashboard-client.tsx` `error.tsx` `loading.tsx` `not-found.tsx` | `activity` `analytics` `funnel` `orders` `products` `returns` `reviews` `store` `support` | `mengantar` `rekening` | `session` | — | ✓ | — |
 | `/pelanggan/[id]` | Customer detail: orders, tags, notes. | page | `apps/admin/app/(admin)/pelanggan/[id]/page.tsx` | `customer-detail.tsx` | `customers` | `customers` | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/pelanggan/akun` | 'Akun Pembeli' (ADR 0016) — this store's customers who saved an order to a TokoΦ Account: count, since when. Merchant projection only, never the account itself. | page | `apps/admin/app/(admin)/pelanggan/akun/page.tsx` | — | `customers` | — | — | — | ✓ | `apps/admin/lib/buyer-account-gate.test.ts` |
 | `/pelanggan/keranjang` | 'Keranjang ditinggal' — abandoned checkouts; recovery over WhatsApp ('WA dibuka', never 'terkirim'); rate = rescued/abandoned only. | page | `apps/admin/app/(admin)/pelanggan/keranjang/page.tsx` | `keranjang-client.tsx` | `checkout` | `checkout` | — | — | ✓ | — |
-| `/pelanggan` | 'Pelanggan' — customers list; guests (`registered_at IS NULL`) are the normal case. | page | `apps/admin/app/(admin)/pelanggan/page.tsx` | `pelanggan-client.tsx` | `customers` | `customers` | — | — | ✓ | `apps/admin/lib/buyer-account-gate.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
-| `/pelanggan/segmen` | 'Segmen' — customer segments (create/delete). | page | `apps/admin/app/(admin)/pelanggan/segmen/page.tsx` | `segmen-client.tsx` | `segments` | `segments` | — | — | ✓ | — |
+| `/pelanggan` | 'Pelanggan' — customers list; guests (`registered_at IS NULL`) are the normal case. | page | `apps/admin/app/(admin)/pelanggan/page.tsx` | `pelanggan-client.tsx` | `customers` `segments` | `customers` | — | — | ✓ | `apps/admin/lib/buyer-account-gate.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/pelanggan/segmen` | 'Segmen' — customer segments (create/delete). | page | `apps/admin/app/(admin)/pelanggan/segmen/page.tsx` | `segmen-client.tsx` | `segments` | `segments` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/pelanggan/ulasan` | 'Ulasan' — product reviews moderation. | page | `apps/admin/app/(admin)/pelanggan/ulasan/page.tsx` | `ulasan-client.tsx` | `reviews` | `reviews` | — | — | ✓ | — |
 | `/pemasaran/[platform]` | Pemasaran → one ad platform's Kelola page (meta, google, tiktok): pixel/tag id, Google Ads destination (google), server-side token + test, delivery health, 'Lanjutan' (test code, remove token). READ gated on integrations:write (owner + advertiser). | page | `apps/admin/app/(admin)/pemasaran/[platform]/page.tsx` | `platform-settings.tsx` | `tracking` | `tracking` | `session` | — | ✓ | — |
-| `/pemasaran` | 'Pemasaran' — one card per ad platform (Meta Ads, Google Analytics 4, Google Ads, TikTok Ads) opening its Kelola page, Katalog Iklan feed + catalog id scheme, sales per channel 'dari pesanan toko Anda', never 'menurut Meta'. No credential on this page. | page | `apps/admin/app/(admin)/pemasaran/page.tsx` | `feed-card.tsx` `pemasaran-client.tsx` | `feed` `marketing` `tracking` | `tracking` | `session` | — | ✓ | `apps/admin/app/(admin)/pemasaran/platforms.test.ts` |
-| `/pengaturan` | 'Pengaturan' — store profile, pickup address ('Alamat': kecamatan + kelurahan → the courier's ids), shipping ('Pengiriman'/'Jasa Kirim' per service, COD opt-in), 'Layanan Pembeli' (return window + complaint-resolution days a buyer reads in the Akun TokoΦ, ADR 0016), domains, users/roles. Payment channels are NOT here (platform decision). | page | `apps/admin/app/(admin)/pengaturan/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/actions/users.test.ts` `apps/admin/lib/bank-readiness.test.ts` `apps/admin/lib/mengantar-readiness.test.ts` |
+| `/pemasaran` | 'Pemasaran' — one card per ad platform (Meta Ads, Google Analytics 4, Google Ads, TikTok Ads) opening its Kelola page, Katalog Iklan feed + catalog id scheme, sales per channel 'dari pesanan toko Anda', never 'menurut Meta'. No credential on this page. | page | `apps/admin/app/(admin)/pemasaran/page.tsx` | `feed-card.tsx` `pemasaran-client.tsx` | `feed` `marketing` `tracking` | `tracking` | `session` | — | ✓ | `apps/admin/app/(admin)/pemasaran/platforms.test.ts` `apps/admin/lib/search-model.test.ts` |
+| `/pengaturan` | 'Pengaturan' — store profile, pickup address ('Alamat': kecamatan + kelurahan → the courier's ids), shipping ('Pengiriman'/'Jasa Kirim' per service, COD opt-in), 'Layanan Pembeli' (return window + complaint-resolution days a buyer reads in the Akun TokoΦ, ADR 0016), domains, users/roles. Payment channels are NOT here (platform decision). | page | `apps/admin/app/(admin)/pengaturan/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/actions/users.test.ts` `apps/admin/lib/bank-readiness.test.ts` `apps/admin/lib/mengantar-readiness.test.ts` `apps/admin/lib/search-model.test.ts` |
 | `/pesanan/[id]` | Order detail — status actions (one writer: `applyOrderStatusChange`), 'Cek Ongkir' → book any service without exceeding buyer-charged shipping (SOM-6a: no ledger debit), label, tracking. | page | `apps/admin/app/(admin)/pesanan/[id]/page.tsx` | `order-detail.tsx` | `order-detail` `orders` | `mengantar` `orders` `payments` `plugins` `shipping` `transfer-payment` | `tenant` | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` |
 | `/pesanan/baru` | 'Buat pesanan' — the Seller records a WhatsApp or counter order; written by the same handler as a storefront order (server price, re-quoted ongkir, stock lock), channel `other`, no conversion event. | page | `apps/admin/app/(admin)/pesanan/baru/page.tsx` | `manual-order-client.tsx` | `manual-order` | `manual-order` | — | — | ✓ | — |
 | `/pesanan/massal` | 'Pesanan massal' — bulk booking with the service the shopper paid for, bulk labels, 'sudah/belum dicetak'. | page | `apps/admin/app/(admin)/pesanan/massal/page.tsx` | `massal-client.tsx` | `bulk-shipping` | `bulk-shipping` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/pesanan` | 'Pesanan' — orders list with status tabs; URL params validated before any enum cast. | page | `apps/admin/app/(admin)/pesanan/page.tsx` | `pesanan-client.tsx` | `orders` `returns` | `orders` | — | — | ✓ | `apps/admin/lib/actions/orders.test.ts` `apps/admin/lib/data/action-queue.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/p2-polish-guards.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` `apps/admin/lib/uuid-guard.test.ts` `packages/lib/src/autolaris-submit.test.ts` `test/pagination-keyboard.test.ts` |
 | `/plugin/[id]` | One plugin's own page (PLUG-NAV-2, 2026-12-19): its Aktif switch, 'Hapus koneksi', and its connection + settings — Kelola CRM's credential, abandoned-cart switch and 7-day send summary; AutoLaris Payment Gateway's per-seller API key, channel sync and checkout channels. Linked from the sidebar as a child of Plugin only while the plugin is active. Unknown id = 404. `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/[id]/page.tsx` | — | — | — | — | — |  | — |
-| `/plugin` | 'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — the LIST only: every compiled-in first-party plugin with this store's state, its Aktif switch and a 'Pengaturan' link. Switching one on opens `/plugin/<id>`. Nothing is typed here (PLUG-NAV-2, 2026-12-19). `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/plugins/payment-hooks.test.ts` |
+| `/plugin` | 'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — the LIST only: every compiled-in first-party plugin with this store's state, its Aktif switch and a 'Pengaturan' link. Switching one on opens `/plugin/<id>`. Nothing is typed here (PLUG-NAV-2, 2026-12-19). `plugins:manage` = owner only. | page | `apps/admin/app/(admin)/plugin/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/plugins/payment-hooks.test.ts` `apps/admin/lib/search-model.test.ts` |
 | `/produk/[id]` | Product editor — variants grid, media (upload/drag), dimensions (they price ongkir), taxonomy. | page | `apps/admin/app/(admin)/produk/[id]/page.tsx` | `archive-product.tsx` `product-editor-dialogs.tsx` `product-editor.tsx` `taxonomy-field.tsx` | `products` | `media` `products` `purchases` `taxonomy` | — | — | ✓ | `apps/admin/lib/form-labels.test.tsx` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/product-text.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/produk/baru` | New product. | page | `apps/admin/app/(admin)/produk/baru/page.tsx` | — | `products` | — | — | — | ✓ | — |
 | `/produk/inventori` | 'Inventori' — stock per variant/location, bulk save. | page | `apps/admin/app/(admin)/produk/inventori/page.tsx` | `inventori-client.tsx` | `inventory` `products` | `inventory` | — | — | ✓ | `apps/admin/lib/actions/inventory.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/search-model.test.ts` `apps/admin/lib/seller-entity-links.test.ts` |
@@ -128,10 +128,12 @@
 | `/saldo` | Saldo removed 2026-12-20 (TokoΦ holds no seller money) — this route only redirects to /keuangan. | page | `apps/admin/app/(admin)/saldo/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/admin-h1-floor.test.ts` |
 | `/tema/[id]` | Puck editor for one template; palette is per template type. | page | `apps/admin/app/(admin)/tema/[id]/page.tsx` | `builder-client.tsx` | `theme` | `theme` | `session` | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/tema` | 'Tema' (Store Builder) — homepage/category/product templates list. | page | `apps/admin/app/(admin)/tema/page.tsx` | `tema-client.tsx` | `theme` | `theme` | `session` | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/atur-sandi` | Set a new Seller password from an emailed one-time link (0145). | page | `apps/admin/app/atur-sandi/page.tsx` | `set-form.tsx` | — | `password-reset` | — | — |  | `apps/admin/lib/password-reset.test.ts` |
 | `/daftar` | Self-serve store sign-up → review queue in Super Admin. | page | `apps/admin/app/daftar/page.tsx` | `daftar-form.tsx` `google-button.tsx` | — | `register` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mengantar-consent.test.ts` |
 | `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | `print-button.tsx` | `billing` | `billing` | `session` | — | ✓ | — |
-| `/` | layout | layout | `apps/admin/app/layout.tsx` | — | — | — | — | — |  | — |
-| `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/` | layout | layout | `apps/admin/app/layout.tsx` | `not-found.tsx` | — | — | — | — |  | — |
+| `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/auth-ui-polish.test.ts` `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/google-callback.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/lupa-sandi` | Request a Seller password reset link by email; same answer for known and unknown addresses. | page | `apps/admin/app/lupa-sandi/page.tsx` | `request-form.tsx` | — | `password-reset` | — | — | ✓ | — |
 | `/oauth/authorize` | Seller MCP consent screen: a signed-in Owner/Admin picks the store and the read scopes an AI assistant gets; refuses impersonation; 404 while MCP_ISSUER is unset. | page | `apps/admin/app/oauth/authorize/page.tsx` | — | — | `mcp-consent` | `session` `rate-limit` | — | ✓ | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 
 ### API routes
@@ -141,9 +143,9 @@
 | `/keuangan/laporan/export` | CSV export of Laporan Transaksi for the picked WIB span — every order, all pages. | GET | `apps/admin/app/(admin)/keuangan/laporan/export/route.ts` | `session` |  | — |
 | `/api/admin/labels` | Renders 100×150 mm shipping labels (Code 128) for orders that already have a real AWB; prints the courier's sorting code above the barcode (always drawn for SPX/ID Express/J&T/J&T Cargo) and returns `missingSortingCode`. | POST | `apps/admin/app/api/admin/labels/route.ts` | `cap:orders:write` |  | — |
 | `/api/admin/notifications` | Seller notification feed (incoming orders + standing tasks), re-read by the bell every 45 s; 401 without a session | GET | `apps/admin/app/api/admin/notifications/route.ts` | `session` |  | `apps/admin/lib/data/notifications.test.ts` |
-| `/api/auth/google/callback` | Google sign-in callback → session cookie. | GET | `apps/admin/app/api/auth/google/callback/route.ts` | — | ✓ | `apps/admin/lib/google-second-factor.test.ts` `packages/lib/src/session-cookie.test.ts` |
-| `/api/auth/google/start` | Google sign-in start. | GET | `apps/admin/app/api/auth/google/start/route.ts` | — |  | — |
-| `/api/auth/signout` | Deletes the session cookie (a Server Component cannot). | GET | `apps/admin/app/api/auth/signout/route.ts` | — |  | — |
+| `/api/auth/google/callback` | Google sign-in callback → session cookie. | GET | `apps/admin/app/api/auth/google/callback/route.ts` | — | ✓ | `apps/admin/lib/google-callback.test.ts` `apps/admin/lib/google-second-factor.test.ts` `packages/lib/src/session-cookie.test.ts` |
+| `/api/auth/google/start` | Google sign-in start. | GET | `apps/admin/app/api/auth/google/start/route.ts` | — |  | `apps/admin/lib/auth-ui-polish.test.ts` |
+| `/api/auth/signout` | Deletes the session cookie (a Server Component cannot). | GET | `apps/admin/app/api/auth/signout/route.ts` | — |  | `apps/admin/lib/auth-ui-polish.test.ts` |
 | `/api/cron/billing` | Daily billing sweep: trial/period status, renewal invoices, suspension for non-payment (honours `comped`, never `stores.status`). | GET | `apps/admin/app/api/cron/billing/route.ts` | `cron` | ✓ | `apps/admin/lib/actions/users.test.ts` `apps/admin/lib/cron-auth.test.ts` |
 | `/api/cron/domains` | Custom-domain verification sweep. | GET | `apps/admin/app/api/cron/domains/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` |
 | `/api/cron/order-expiry` | Expires unpaid prepaid orders after their window. | GET | `apps/admin/app/api/cron/order-expiry/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` |
@@ -155,7 +157,7 @@
 | `/api/health/env` | Reports which integrations are configured (header-gated), used by the deploy probe. | GET | `apps/admin/app/api/health/env/route.ts` | `cron` |  | `apps/admin/lib/cron-auth.test.ts` `apps/admin/lib/env-census.test.ts` |
 | `/api/public/mengantar/webhook` | Mengantar partner webhook (0137): verified status deliveries for every seller TokoΦ registered trigger a tracking pull of that order. Dormant (404) without the env's Webhook Secret. | POST | `apps/admin/app/api/public/mengantar/webhook/route.ts` | `public-body` |  | — |
 | `/api/public/ongkir` | Storefront quote: area search + live Mengantar rates from the seller's pickup area over the seller's catalogue weight; effective COD flag per rate. | OPTIONS POST | `apps/admin/app/api/public/ongkir/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/app/api/public/ongkir/route.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` |
-| `/api/public/order` | THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment. | OPTIONS POST | `apps/admin/app/api/public/order/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/lib/commerce-lifecycle.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` `apps/admin/lib/inventory-location.test.ts` `apps/admin/lib/manual-order.test.ts` `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/plugins/order-hook-position.test.ts` `apps/admin/lib/plugins/payment-hook-position.test.ts` `apps/admin/lib/public-guard.test.ts` `apps/storefront/src/lib/order-forms-affiliate-ref.test.ts` `packages/lib/src/provider-label.test.ts` |
+| `/api/public/order` | THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment. | OPTIONS POST | `apps/admin/app/api/public/order/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/lib/commerce-lifecycle.test.ts` `apps/admin/lib/destination-kelurahan.test.ts` `apps/admin/lib/inventory-location.test.ts` `apps/admin/lib/manual-order.test.ts` `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/plugins/order-hook-position.test.ts` `apps/admin/lib/plugins/payment-hook-position.test.ts` `apps/admin/lib/public-guard.test.ts` `apps/storefront/src/lib/order-forms-affiliate-ref.test.ts` `packages/lib/src/provider-label.test.ts` `test/order-across-surfaces.test.ts` |
 | `/api/public/pay/callback/[plugin]/[handle]` | Per-store payment plugin callback (SOM-4) — resolves one store by opaque handle, authenticates with that store's sealed callback secret (`?cb=` per-payment HMAC or `x-callback-token`), and atomically settles buyer `payments` + `orders` with zero ledger writes. | POST | `apps/admin/app/api/public/pay/callback/[plugin]/[handle]/route.ts` | `rate-limit` | ✓ | — |
 | `/api/public/pay/callback` | PSP subscription payment callback (SOM-5) — signed per-invoice `?cb=`, settles TokoΦ `invoices` (`kind='subscription'`) only; never mutates buyer `payments`. | POST | `apps/admin/app/api/public/pay/callback/route.ts` | `callback-auth` `public-body` `rate-limit` | ✓ | `apps/admin/app/api/public/pay/callback/route.retry.test.ts` `apps/admin/lib/fee-truth.test.ts` `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/plugins/autolaris/wire.test.ts` |
 | `/api/public/pay/retry` | "Bayar ulang" (PAY-RETRY) — a NEW plugin payment bill for the SAME order once the last one expired or failed; one-order token, row-locked, never two live bills; refuses transfer & platform channels. | OPTIONS POST | `apps/admin/app/api/public/pay/retry/route.ts` | `public-body` `rate-limit` | ✓ | `apps/admin/lib/no-platform-autolaris-in-orders.test.ts` `apps/admin/lib/pay-retry.test.ts` |
@@ -170,21 +172,22 @@
 
 ## Super Admin (platform control plane) — `apps/super-admin`
 
-16 pages · 2 layouts · 2 API routes
+17 pages · 2 layouts · 2 API routes
 
 ### Pages
 
 | URL | what it is | kind | file | client component(s) | lib/data | lib/actions (page + client) | gate (page) | gate (client) | dyn | tests |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `/affiliate` | 'Akun Affiliate' (ADR 0022, AFFILIATE-PW-RESET interim) — every affiliate account (email, name, stores joined), with reset password (minted once, sessions revoked) and disable / enable; floor admin. | page | `apps/super-admin/app/(platform)/affiliate/page.tsx` | `affiliate-accounts-client.tsx` | — | `affiliate-accounts` | `route:/affiliate` | — | ✓ | `apps/super-admin/lib/o19-o20-guards.test.ts` |
+| `/affiliate` | 'Akun Affiliate' (ADR 0022, AFFILIATE-PW-RESET interim) — every affiliate account (email, name, stores joined), with reset password (minted once, sessions revoked) and disable / enable; floor admin. | page | `apps/super-admin/app/(platform)/affiliate/page.tsx` | `affiliate-accounts-client.tsx` | — | `affiliate-accounts` | `route:/affiliate` | — | ✓ | `apps/super-admin/lib/o19-o20-guards.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/analitik` | Platform analytics + cron liveness cards (billing, tracking, conversions, payment advice). | page | `apps/super-admin/app/(platform)/analitik/page.tsx` | — | `data` | — | — | — | ✓ | `apps/super-admin/lib/o19-o20-guards.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
-| `/keamanan` | 'Keamanan' — the operator's own two-factor authentication (enrol, recovery codes, disable); an owner without 2FA is sent here and nowhere else. | page | `apps/super-admin/app/(platform)/keamanan/page.tsx` | `security-client.tsx` | — | `security` | `route:/keamanan` | — | ✓ | `apps/super-admin/lib/two-factor-policy.test.ts` |
+| `/keamanan` | 'Keamanan' — the operator's own two-factor authentication (enrol, recovery codes, disable); an owner without 2FA is sent here and nowhere else. | page | `apps/super-admin/app/(platform)/keamanan/page.tsx` | `security-client.tsx` | — | `security` | `route:/keamanan` | — | ✓ | `apps/super-admin/lib/route-roles.test.ts` `apps/super-admin/lib/two-factor-policy.test.ts` |
 | `/kode-daftar` | 'Kode Daftar' (ADR 0019) — signup codes: each maps a self-serve store to a shipping provider (KiriminAja / Mengantar) and may carry a first-invoice discount (ADR 0020) via /daftar?kode=; list with derived usage count, create, deactivate / re-activate (never delete). Floor + actions = SHIPPING_PROVIDER_MIN_RANK (owner). | page | `apps/super-admin/app/(platform)/kode-daftar/page.tsx` | `kode-daftar-client.tsx` | — | `actions` | `route:/kode-daftar` | — | ✓ | `apps/super-admin/lib/route-roles.test.ts` `apps/super-admin/lib/store-shipping-provider.test.ts` |
 | `/` | layout | layout | `apps/super-admin/app/(platform)/layout.tsx` | `error.tsx` `loading.tsx` `not-found.tsx` `platform-shell.tsx` `revenue-chart.tsx` | `data` | `auth` | `platform-session` | — | ✓ | — |
 | `/log-sistem` | 'Log Sistem' — the whole `platform_activity` audit log, filtered and paged in the database. | page | `apps/super-admin/app/(platform)/log-sistem/page.tsx` | — | `data` | — | `route:/log-sistem` | — | ✓ | `apps/super-admin/lib/activity-log.test.ts` `apps/super-admin/lib/audit-writes.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/` | Platform dashboard (MRR, revenue, merchant float, latest invoices) — `admin` rank; support is forwarded to its landing. | page | `apps/super-admin/app/(platform)/page.tsx` | `error.tsx` `loading.tsx` `not-found.tsx` `platform-shell.tsx` `revenue-chart.tsx` | `data` | `auth` | `route:/` | — | ✓ | `apps/super-admin/lib/o19-o20-guards.test.ts` |
 | `/paket` | 'Paket' — the single plan's prices/trial (legacy tiers unused). | page | `apps/super-admin/app/(platform)/paket/page.tsx` | `paket-client.tsx` | `data` | `actions` | `route:/paket` | — | ✓ | `apps/super-admin/lib/invoice-flip-is-bookkeeping.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
-| `/pelacakan` | 'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only. | page | `apps/super-admin/app/(platform)/pelacakan/page.tsx` | — | `tracking-health` | — | `route:/pelacakan` | — | ✓ | — |
+| `/pelacakan` | 'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only. | page | `apps/super-admin/app/(platform)/pelacakan/page.tsx` | — | `tracking-health` | — | `route:/pelacakan` | — | ✓ | `apps/super-admin/lib/route-roles.test.ts` |
+| `/pembeli` | 'Akun Pembeli' (ADR 0016, G-06) — every buyer account (email, name, linked stores, saved-order count) with suspend (reason required, sessions revoked) and restore; no order contents; floor admin. | page | `apps/super-admin/app/(platform)/pembeli/page.tsx` | `buyer-accounts-client.tsx` | — | `buyer-accounts` | `route:/pembeli` | — | ✓ | `apps/super-admin/lib/route-roles.test.ts` |
 | `/pengaturan` | 'Pengaturan' — payment channels/gateway, couriers + COD policy (SPX only), KiriminAja test/sync + env badge, finance (PPN toggle), operators. | page | `apps/super-admin/app/(platform)/pengaturan/page.tsx` | `mengantar-panel.tsx` `pengaturan-client.tsx` `provider-keys.tsx` | `data` | `actions` | `route:/pengaturan` | — | ✓ | `apps/super-admin/lib/audit-writes.test.ts` `apps/super-admin/lib/gateway-enabled-is-not-a-gate.test.ts` `apps/super-admin/lib/kurir-panel-layout.test.ts` `apps/super-admin/lib/o19-o20-guards.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/pengiriman` | 'Pengiriman' — Mengantar Partner Business API oversight: every store's own Mengantar seller account (state, seller id, last error; admin retries registration, owner rotates the key) and unknown-outcome bookings (owner adopts from a verified pull with the store's key, or releases; reason required). | page | `apps/super-admin/app/(platform)/pengiriman/page.tsx` | `kurir-cod.tsx` `pengiriman-client.tsx` | `data` | `actions` | `route:/pengiriman` | — | ✓ | `apps/super-admin/lib/aggregator-enabled-is-not-a-gate.test.ts` `apps/super-admin/lib/kurir-panel-layout.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/tiket/[id]` | One ticket thread (reply, close). | page | `apps/super-admin/app/(platform)/tiket/[id]/page.tsx` | `thread-client.tsx` | `data` | `actions` | `route:/tiket` | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` |
@@ -193,18 +196,18 @@
 | `/toko` | 'Toko' — all stores by lifecycle segment (trial / first invoice / regular / VIP) + review queue. | page | `apps/super-admin/app/(platform)/toko/page.tsx` | `toko-client.tsx` | `data` | `actions` | `route:/toko` | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` `apps/super-admin/lib/add-store-user.test.ts` `apps/super-admin/lib/o19-o20-guards.test.ts` `apps/super-admin/lib/route-roles.test.ts` `test/password-form-post.test.ts` |
 | `/update-log` | 'Update Log' — the product changelog shown to operators (`dev-logs.ts`), paged. | page | `apps/super-admin/app/(platform)/update-log/page.tsx` | `update-log-client.tsx` | — | — | `route:/update-log` | — |  | `apps/super-admin/lib/list-page.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/` | layout | layout | `apps/super-admin/app/layout.tsx` | — | — | — | — | — |  | — |
-| `/login` | Operator login (front door, rank re-read from `platform_admins` on every request). | page | `apps/super-admin/app/login/page.tsx` | — | — | `auth` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/login` | Operator login (front door, rank re-read from `platform_admins` on every request). | page | `apps/super-admin/app/login/page.tsx` | — | — | `auth` | — | — |  | `apps/admin/lib/auth-ui-polish.test.ts` `apps/admin/lib/front-door-sides.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
 
 ### API routes
 
 | URL | what it is | methods | file | gate | owner `db` | tests |
 |---|---|---|---|---|---|---|
-| `/api/auth/signout` | Deletes the operator cookie. | GET | `apps/super-admin/app/api/auth/signout/route.ts` | — |  | — |
+| `/api/auth/signout` | Deletes the operator cookie. | GET | `apps/super-admin/app/api/auth/signout/route.ts` | — |  | `apps/admin/lib/auth-ui-polish.test.ts` |
 | `/api/csp-report` | CSP Report-Only receiver (session-gated): logs one query-stripped line per browser report, writes nothing. | POST | `apps/super-admin/app/api/csp-report/route.ts` | — |  | — |
 
 ## Storefront (multi-tenant shopper site) — `apps/storefront`
 
-19 pages · 11 endpoints
+19 pages · 12 endpoints
 
 ### Pages
 
@@ -239,8 +242,9 @@
 | `/api/chat/send` | Shopper → store chat message. | POST GET | `apps/storefront/src/pages/api/chat/send.ts` | — | — | ✓ | `rate-limit` | — |
 | `/api/checkout-session` | Progressive checkout capture (debounced beacons; tenant from Host; fails quiet). | POST GET | `apps/storefront/src/pages/api/checkout-session.ts` | — | — | ✓ | `rate-limit` `bot` | — |
 | `/api/csp-report` | CSP Report-Only receiver: per-IP floor, one query-stripped log line per browser report, always 204, writes nothing. | POST | `apps/storefront/src/pages/api/csp-report.ts` | — | — |  | — | — |
+| `/api/ref` | POST — counts one open of an affiliate link (F-A20): an active affiliate of this store with the programme on moves a daily counter; rate-limited per IP, bots ignored, always 204, no visitor data stored. | POST GET | `apps/storefront/src/pages/api/ref.ts` | — | `affiliate-click` `visitor-gate` | ✓ | `rate-limit` `bot` | — |
 | `/api/search` | Search index for the palette; returns per-row srcset built on the server. | GET | `apps/storefront/src/pages/api/search.ts` | `catalog` | — |  | — | — |
-| `/api/track` | First-party page-view/event tracker → `analytics_events` + conversion queue. | POST GET | `apps/storefront/src/pages/api/track.ts` | — | — | ✓ | `rate-limit` `bot` | — |
+| `/api/track` | First-party page-view/event tracker → `analytics_events` + conversion queue. | POST GET | `apps/storefront/src/pages/api/track.ts` | — | `visitor-gate` | ✓ | `rate-limit` `bot` | — |
 | `/feed/google.xml` | Google Merchant product feed (`<g:id>` = `retailerId()` — same id as the pixels). | GET | `apps/storefront/src/pages/feed/google.xml.ts` | — | `product-feed` |  | — | — |
 | `/feed/tiktok.xml` | TikTok catalog feed (same id scheme). | GET | `apps/storefront/src/pages/feed/tiktok.xml.ts` | — | `product-feed` |  | — | — |
 | `/robots.txt` | Per-tenant robots (Cloudflare Managed robots.txt sits in front — see the file's note). | GET | `apps/storefront/src/pages/robots.txt.ts` | — | — |  | — | — |
@@ -303,7 +307,7 @@
 
 ## Affiliate TokoΦ (store affiliates' own accounts, affiliate.tokophi.com, email + password — ADR 0022) — `apps/affiliate`
 
-12 pages · 0 layouts · 0 API routes
+17 pages · 0 layouts · 0 API routes
 
 ### Pages
 
@@ -314,14 +318,20 @@
 | `/atur-sandi` | Set a new password from an emailed one-time link (?t=, 30 min, sha256 stored, one conditional UPDATE); revokes every session (AFFILIATE-PW-RESET, 0136). | page | `apps/affiliate/src/pages/atur-sandi.astro` | — | `auth` | — | `rate-limit` | — |  | — |
 | `/belum-dibuka` | The one page a CLOSED affiliate area answers (503) while AFFILIATE_APP_URL is unset. Reads no row. | page | `apps/affiliate/src/pages/belum-dibuka.astro` | — | — | — | — | — |  | — |
 | `/daftar` | Sign-up: name, email, WhatsApp, password (scrypt). Rate-limited per IP (signup bucket, fails closed). | page | `apps/affiliate/src/pages/daftar.astro` | — | `auth` | — | — | — |  | `apps/affiliate/src/front-door-sides.test.ts` |
-| `/gabung` | 'Gabung toko' — apply to ONE store's programme by slug (`?toko=`): a `menunggu` row with the account's own name + WhatsApp; 5 attempts/account/hour in the DB; a same-phone row the seller added is never taken over. | page | `apps/affiliate/src/pages/gabung.astro` | — | `affiliate` | — | — | — |  | — |
+| `/gabung` | Redirect to `/toko?daftar=1`, keeping `?toko=` (seller application links and older bookmarks). | page | `apps/affiliate/src/pages/gabung.astro` | — | `affiliate` | — | — | — |  | — |
 | `/healthz` | Container healthcheck — 200 while open OR closed, proves the Postgres connection with `select 1`. | endpoint | `apps/affiliate/src/pages/healthz.ts` | — | — | — | — | — |  | — |
-| `/` | 'Ringkasan' — the affiliate's totals across stores (siap / ditahan / dibayar), each programme with status, code and share link `<store>/?ref=CODE`. | page | `apps/affiliate/src/pages/index.astro` | — | `affiliate` | — | — | — |  | `packages/lib/src/provider-label.test.ts` |
+| `/` | 'Dashboard' (F-A20) — order summary of the chosen period and store: orders, goods value, commission, clicks with change vs the previous period, daily chart, commission status, latest orders, top links. No payout account. | page | `apps/affiliate/src/pages/index.astro` | — | `affiliate` `report` | — | — | — |  | `packages/lib/src/provider-label.test.ts` |
 | `/keluar` | POST — revokes this session row and deletes the cookie. | endpoint | `apps/affiliate/src/pages/keluar.ts` | — | `auth` | — | — | — |  | — |
-| `/komisi` | 'Komisi' — one commission ledger across MY programmes, filterable by state; order number and money only, no buyer data. | page | `apps/affiliate/src/pages/komisi.astro` | — | `affiliate` | — | — | — |  | — |
+| `/komisi` | 'Komisi' — one commission ledger across MY programmes, by status, store and order date (default all time); order number and money only, no buyer data. | page | `apps/affiliate/src/pages/komisi.astro` | — | `affiliate` | — | — | — |  | `apps/affiliate/src/lib/range.test.ts` |
+| `/laporan` | 'Laporan' (F-A20) — clicks, orders, conversion, goods value and commission per link, per store or per day (`?lihat=`); every view adds up to the same total. | page | `apps/affiliate/src/pages/laporan.astro` | — | `affiliate` `report` | — | — | — |  | — |
+| `/laporan.csv` | CSV of the same period and store: one row per order, cancelled ones included, no buyer data; at most 10 000 rows. | endpoint | `apps/affiliate/src/pages/laporan.csv.ts` | — | `report` | — | — | — |  | — |
+| `/link/baru` | 'Buat link promosi' — store, place, name and target page; saves the link and previews its URL. | page | `apps/affiliate/src/pages/link/baru.astro` | — | `affiliate` `report` | — | — | — |  | — |
+| `/link` | 'Link promosi' (F-A20) — saved links with clicks, orders and commission; copy, WhatsApp share, archive / restore. | page | `apps/affiliate/src/pages/link/index.astro` | — | `affiliate` `report` | — | — | — |  | — |
 | `/lupa-sandi` | 'Lupa kata sandi' — request a reset link by email; same answer for every address; per-IP + per-address caps; support fallback when the mail sender is off. | page | `apps/affiliate/src/pages/lupa-sandi.astro` | — | `auth` | — | — | — |  | — |
 | `/masuk` | Sign-in: email + password. IP cap + per-account failure streak (surface `affiliate`), opaque session token, sha256 stored. | page | `apps/affiliate/src/pages/masuk.astro` | — | — | — | — | — |  | `apps/affiliate/src/lib/availability.test.ts` |
-| `/toko/[id]` | One of MY programmes: status, code, share link, rate/hold, totals, masked payout account, commission history. Another account's id answers 404. | page | `apps/affiliate/src/pages/toko/[id].astro` | — | `affiliate` | — | — | — |  | — |
+| `/rekening` | 'Rekening' (F-A20) — the masked payout account each store holds; only the seller can change it. | page | `apps/affiliate/src/pages/rekening.astro` | — | `affiliate` | — | — | — |  | — |
+| `/toko/[id]` | One of MY programmes: status, code and main link, rate/hold, commission totals, shortcuts to its links, commissions and report. Another account's id answers 404. | page | `apps/affiliate/src/pages/toko/[id].astro` | — | `affiliate` | — | — | — |  | — |
+| `/toko` | 'Toko' (F-A20) — my programmes with status, rate and totals; `?daftar=1` applies to a store's programme by slug (a `menunggu` row, 5 attempts/account/hour). | page | `apps/affiliate/src/pages/toko/index.astro` | — | `affiliate` | — | — | — |  | `apps/affiliate/src/lib/availability.test.ts` `test/password-form-post.test.ts` |
 | `/undangan` | Accept a seller's invitation (`?t=`, 7 days, single use, sha256 stored): ONE conditional UPDATE binds the row to this account after a confirmation screen. | page | `apps/affiliate/src/pages/undangan.astro` | — | `affiliate` | — | — | — |  | — |
 
 ### API routes
@@ -347,7 +357,7 @@
 | `checkout.ts` | `digits` `getAbandonedCarts` `getCheckoutMetrics` |
 | `collections.ts` | `getCollectionDetail` `getCollections` |
 | `crm.ts` | `getFollowups` `getLeads` `getWaTemplates` |
-| `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerDetailRows` `customerListRows` `customerOrderRows` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
+| `customers.ts` | `CUSTOMER_LIST_CAP` `accountCustomerRows` `countCustomers` `customerCols` `customerDetailRows` `customerListRows` `customerOrderRows` `derivedLastOrderAt` `derivedOrdersCount` `derivedSpentIdr` `getAccountCustomers` `getCustomer` `getCustomerOrders` `getCustomers` `segmentFor` |
 | `dashboard.ts` | `SALES_TILE_NOTE` `customRange` `getActionQueue` `getActivities` `getChannels` `getConversionKpi` `getDeviceSplit` `getFunnel` `getMoneyTiles` `getRecentOrders` `getReturnSummary` `getSeries` `getStatusCounts` `getStuckMoney` `getSummary` `getTopProducts` `getVisitsKpi` `parseCustom` `rangeDates` `rangeLabel` `rangeSpan` `seriesWindow` |
 | `day-bucket.ts` | `STORE_TZ` `dayKey` `dayOf` `hourOf` `midnightDaysAgo` `today` |
 | `discounts.ts` | `discountSavingsFor` `getDiscount` `getDiscountSavings` `getDiscounts` |
@@ -377,8 +387,8 @@
 | `returns.ts` | `getReturnsByCourier` `returnsByCourierRows` |
 | `reviews.ts` | `getReviews` |
 | `search.ts` | `getSearchIndex` `loadSearchIndex` `phoneKeywords` |
-| `segments.ts` | `getSegments` |
-| `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` |
+| `segments.ts` | `countSegment` `getRuledSegment` `getSegments` `segmentRows` `segmentWhere` |
+| `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` `resolveStoreHost` |
 | `support.ts` | `SELLER_VISIBLE` `getMyTickets` `getTicket` `ticketDetailRows` `ticketRows` `unreadTicketCount` |
 | `theme.ts` | `TEMPLATE_TYPES` `TEMPLATE_TYPE_LABELS` `getBrandColor` `getCollectionAssignments` `getPlatformDefaultSections` `getProductAssignments` `getProductGalleryLayout` `getStoreTheme` `getTemplate` `listTemplates` |
 | `tracking.ts` | `emptyEngineSummary` `emptyTrackingConfig` `emptyTrackingHealth` `engineSummaryIn` `getEngineSummary` `getTrackingConfig` `getTrackingHealth` `getTrackingStatus` |
@@ -387,11 +397,12 @@
 
 | module | exports |
 |---|---|
-| `affiliates.ts` | `createAffiliate` `exportAffiliateCommissionsCsv` `getAffiliateProgramEnabled` `inviteAffiliateToAccount` `markCommissionPaid` `saveAffiliateSettings` `setAffiliateProgramEnabled` `setAffiliateStatus` `setProductAffiliateRate` `updateAffiliate` |
+| `affiliates.ts` | `createAffiliate` `eraseAffiliate` `exportAffiliateCommissionsCsv` `getAffiliateProgramEnabled` `inviteAffiliateToAccount` `markAffiliateCommissionsPaid` `markCommissionPaid` `saveAffiliateSettings` `setAffiliateProgramEnabled` `setAffiliateStatus` `setProductAffiliateRate` `updateAffiliate` |
 | `articles.ts` | `createArticle` `deleteArticle` `updateArticle` |
 | `auth.ts` | `completeSecondFactor` `signIn` `signOut` |
 | `billing.ts` | `cancelSubscriptionInvoice` `createSubscriptionPayment` `getInvoicePayment` `getPendingSubscription` |
 | `bulk-shipping.ts` | `bulkFetchResi` `bulkGenerateResi` `markLabelsPrinted` |
+| `buyer-email.ts` | `getBuyerEmailSetting` `sendBuyerEmailSample` `setBuyerEmailEnabled` |
 | `chat.ts` | `markThreadRead` `pollChat` `sendReply` |
 | `checkout.ts` | `recordCartContact` |
 | `collections.ts` | `createCollection` `deleteCollection` `updateCollection` |
@@ -409,6 +420,7 @@
 | `menus.ts` | `createMenu` `saveMenu` |
 | `orders.ts` | `setOrderStatus` |
 | `pages.ts` | `createPage` `deletePage` `updatePage` |
+| `password-reset.ts` | `checkResetLink` `requestPasswordReset` `setNewPassword` |
 | `payment-settings.ts` | `getPlatformChannels` |
 | `payments.ts` | `createOrderPayment` |
 | `pengaduan.ts` | `getComplaintService` `saveComplaintService` |
@@ -424,7 +436,7 @@
 | `retur.ts` | `getReturnWindow` `saveReturnWindow` |
 | `reviews.ts` | `deleteReview` `replyToReview` `setReviewStatus` |
 | `security.ts` | `changePassword` `disable2FA` `enable2FA` `getSecurity` `regenerate2FARecovery` `setup2FA` |
-| `segments.ts` | `createSegment` `deleteSegment` `updateSegment` |
+| `segments.ts` | `deleteSegment` `saveSegment` |
 | `shipping.ts` | `cancelShipment` `createShipment` `getCodEnabled` `getFreeShip` `getPlatformServices` `getSenderAddress` `getShippingRates` `getStoreCodCouriers` `getStoreServices` `kelurahanOptions` `saveSenderAddress` `saveStoreCodCouriers` `saveStoreServices` `searchArea` `setCodEnabled` `setFreeShip` `trackShipment` |
 | `store-profile.ts` | `getStoreProfile` `removeStoreFavicon` `removeStoreLogo` `saveStoreFavicon` `saveStoreLogo` `saveStoreProfile` |
 | `store.ts` | `switchStore` |
@@ -434,7 +446,7 @@
 | `theme.ts` | `assignCollectionTemplate` `assignProductTemplate` `assignTemplateBulk` `createTemplate` `deleteTemplate` `renameTemplate` `saveBrandColor` `saveProductCardAspect` `saveProductGalleryAspect` `saveProductGalleryLayout` `saveStoreTheme` `saveTemplate` `setDefaultTemplate` |
 | `tracking.ts` | `clearTrackingToken` `retryTrackingDeliveries` `setGoogleAdsServer` `setGoogleTagManager` `setTrackingChannel` `switchToStableCatalogIds` `testGoogleAdsServer` `testTrackingConnection` |
 | `transfer-payment.ts` | `markTransferPaid` |
-| `users.ts` | `getStoreUsers` `inviteStoreUser` `removeStoreUser` `setStoreUserRole` |
+| `users.ts` | `getStoreUsers` `inviteStoreUser` `removeStoreUser` `resetPendingInvitePassword` `setStoreUserRole` |
 
 ### Super Admin lib — `apps/super-admin/lib`
 
@@ -445,6 +457,7 @@
 | `affiliate-accounts.ts` | `AFFILIATE_LIST_LIMIT` `listAffiliateAccounts` `resetAffiliatePassword` `setAffiliateDisabled` |
 | `backup-health.ts` | `getBackupHealth` |
 | `backup-verdict.ts` | `BACKUP_STALE_MINUTES` `backupVerdict` |
+| `buyer-accounts.ts` | `BUYER_LIST_LIMIT` `BUYER_STATUSES` `SUSPEND_REASON_MIN` `listBuyerAccounts` `setBuyerSuspended` |
 | `comp-invoice.ts` | `buildCompInvoice` |
 | `data.ts` | `getActivity` `getActivityLog` `getConversion` `getCourierCostAbsorbed` `getCouriers` `getFinanceStats` `getGmvByCity` `getInvoices` `getOpenTicketCount` `getPaymentChannels` `getPaymentGateways` `getPendingApprovals` `getPlatform` `getPlatformAdmins` `getPlatformCod` `getPlatformFinance` `getProviderStatus` `getRevenueSeries` `getRiskQueue` `getServerMetrics` `getStatusDistribution` `getStoreActivity` `getStoreBilling` `getStoreBillingIfUncomped` `getStoreById` `getStoreComp` `getStoreInvoices` `getStoreMrr` `getStoreOptions` `getStoreUsers` `getStores` `getSubscriptionStats` `getSystemStatus` `getTicketAdmin` `getTicketInbox` |
 | `health-types.ts` | `VERDICT_RANK` `checkToneClass` `verdictMeta` |
@@ -460,7 +473,7 @@
 | `platform-session.ts` | `resolvePlatformSession` |
 | `provider-credentials.ts` | `keyError` `saveCredentials` `testStoredKey` |
 | `refused.ts` | `refused` |
-| `route-roles.ts` | `AFFILIATE_ACCOUNT_MIN_RANK` `ROUTE_RULES` `canOpenPath` `landingForRole` `minRoleForPath` `reasonForPath` |
+| `route-roles.ts` | `AFFILIATE_ACCOUNT_MIN_RANK` `BUYER_ACCOUNT_MIN_RANK` `ROUTE_RULES` `canOpenPath` `landingForRole` `minRoleForPath` `reasonForPath` |
 | `shipping-data.ts` | `listSignupCodes` |
 | `store-shipping-provider.ts` | `PROVIDER_LABEL` `SHIPPING_PROVIDER_MIN_RANK` `SIGNUP_CODE_DISCOUNT_MAX_IDR` `SIGNUP_CODE_NOTE_MAX` `createSignupCodeWith` `isShippingProvider` `parseSignupCodeDiscount` `setSignupCodeActiveWith` |
 | `subscription-kpi.ts` | `periodBackedBy` `subscriptionKpiBucket` |
@@ -474,7 +487,7 @@
 | module | exports |
 |---|---|
 | `cache.ts` | `cacheClear` `cached` `ttlMs` |
-| `catalog.ts` | `ADMIN_BASE` `UPLOAD_WIDTHS` `VIRTUAL_COLLECTION_HANDLES` `activeVouchers` `enabledPaymentChannels` `getCatalog` `imageSrcSet` `inStock` `mediaUrl` `paymentKindWords` `promoHub` `randomProducts` `recentProducts` `storeAffiliateEnabled` `storeAffiliateTerms` `storeCodEnabled` `storeCodPolicy` `storeFreeShip` `storeManualTransferOffer` `storeTaxSettings` |
+| `catalog.ts` | `ADMIN_BASE` `UPLOAD_WIDTHS` `VIRTUAL_COLLECTION_HANDLES` `activeVouchers` `enabledPaymentChannels` `getCatalog` `imageSrcSet` `inStock` `mediaUrl` `paymentKindWords` `promoHub` `randomProducts` `recentProducts` `storeAffiliateEnabled` `storeAffiliateTerms` `storeBuyerEmailEnabled` `storeCodEnabled` `storeCodPolicy` `storeFreeShip` `storeManualTransferOffer` `storeTaxSettings` |
 | `checkout.ts` | `getRecoveredCheckout` |
 | `content.ts` | `formatDate` `getArticle` `getArticles` `getPage` `getPages` `parseBody` `readMinutes` |
 | `host-fallback.ts` | `PLATFORM_ZONES` `isNamelessHost` `isReservedStoreLabel` |
@@ -494,6 +507,7 @@
 | module | exports |
 |---|---|
 | `account-link.ts` | `accountClaimUrl` |
+| `affiliate-click.ts` | `countAffiliateClick` |
 | `affiliate-link.ts` | `affiliateJoinUrl` |
 | `breadcrumb.ts` | `breadcrumbLd` `ldScript` |
 | `cart-variant.ts` | `noVariantChoice` |
@@ -505,4 +519,5 @@
 | `recovery.ts` | — |
 | `safe-href.ts` | `safeHref` |
 | `text.ts` | `clamp` |
+| `visitor-gate.ts` | `clientIp` `isBot` `rateLimit` |
 

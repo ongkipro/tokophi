@@ -26,7 +26,7 @@ import { pct } from "@tokophi/lib/format";
  * drawn twice.
  *
  * ── AND THE HIERARCHY, three roles and three steps ───────────────────────────────────────────────
- *   value    24px / 700 / tabular-nums   ← the one thing the tile exists to say
+ *   value    24px (20px on a phone, where a 2-up tile cuts "Rp 7.126.000" at 24) / 700 / tabular-nums   ← the one thing the tile exists to say
  *   label    14px / 500 / muted          ← what the figure IS (no icon beside it — volum contract)
  *   caption  12px / 400 / muted at 75%   ← what it is measured against
  * The label is 14/500 muted and the caption 12/400 at 75%: weight and size both separate them, so the
@@ -115,10 +115,11 @@ export function KpiTile({
               of the 24px figure's leading — the group was reading looser than it measured. */}
           {/* truncate + title: a long IDR figure in a 4-up grid ellipsises on one line instead of
               wrapping with no leading (Gemini review 2026-12-08); the full value stays on hover. */}
-          <div className="truncate text-2xl leading-tight font-bold tracking-[-0.02em] tabular-nums" title={value}>{value}</div>
+          <div className="truncate text-2xl leading-tight font-bold max-sm:text-xl tracking-[-0.02em] tabular-nums" title={value}>{value}</div>
           {caption ? <div className="mt-1 text-xs text-muted-foreground/75">{caption}</div> : null}
         </div>
-        {aside}
+        {/* Two-up on a phone leaves no room beside the figure; the graphic would push it into an ellipsis. */}
+        {aside ? <div className="shrink-0 max-sm:hidden">{aside}</div> : null}
       </div>
       {children}
     </Card>

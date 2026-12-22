@@ -24,3 +24,10 @@ export const COMMISSION_STATE: Record<CommissionState, { label: string; classNam
   dibayar: { label: "Dibayar", className: "bg-muted text-muted-foreground" },
   batal: { label: "Batal", className: "bg-muted text-muted-foreground line-through" },
 };
+
+/** F-A14 (read-only flag): commission was paid before the order later became retur/batal. */
+export const COMMISSION_POST_PAID_WARNING = "Pesanan retur/batal setelah komisi dibayar";
+
+export function isCommissionPostPaidReversed(state: CommissionState, orderStatus: string): boolean {
+  return state === "dibayar" && (orderStatus === "retur" || orderStatus === "batal");
+}

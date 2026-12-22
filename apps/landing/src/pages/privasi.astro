@@ -193,7 +193,8 @@ const description =
         <li>Menerbitkan tagihan pembayaran pesanan dan tagihan langganan.</li>
         <li>
           Mengirim email transaksional, yaitu tautan atur ulang kata sandi dan pemberitahuan status
-          pendaftaran atau komisi affiliate, ke alamat email akun yang bersangkutan.
+          pendaftaran atau komisi affiliate ke alamat email akun yang bersangkutan, serta kabar status pesanan ke
+          email yang diisi pembeli saat checkout jika toko mengaktifkannya.
         </li>
         <li>Menjawab pertanyaan dan menangani keluhan.</li>
         <li>Mencegah penipuan, penyalahgunaan, dan menjaga keamanan sistem.</li>
@@ -322,9 +323,13 @@ const description =
               <>
                 <dt>WhatsApp</dt>
                 <dd>
-                  {/* Plain text, not a link: one contact link per page (ui-audit contact-count). Email
-                      is the formal channel on this page; the number stays here to copy. */}
-                  <span class="select-all">{whatsappDisplay(IDENTITY.whatsapp)}</span>
+                  {/* One contact link per page (ui-audit contact-count): the email when there is one, else this
+                      number. */}
+                  {IDENTITY.email ? (
+                    <span class="select-all">{whatsappDisplay(IDENTITY.whatsapp)}</span>
+                  ) : (
+                    <a href={`https://wa.me/${IDENTITY.whatsapp}`}>{whatsappDisplay(IDENTITY.whatsapp)}</a>
+                  )}
                 </dd>
               </>
             )}

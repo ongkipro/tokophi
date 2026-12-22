@@ -37,7 +37,7 @@ const accountClaim = accountClaimUrl();
         </svg>
       </div>
       <h1 id="ok-title" class="mt-4 text-2xl font-semibold leading-tight text-ink sm:text-3xl">Terima kasih atas pesananmu</h1>
-      {/* No email is sent (the platform has no mailer): the payment instruction is on THIS page,
+      {/* Order emails depend on the seller's switch (0149) and are never the payment step: the instruction is on THIS page,
            and the order number is what identifies the order to the merchant. Promising an email
            that never arrives is how a paid-for order turns into a support ticket. */}
       <p id="ok-sub" class="mx-auto mt-2 max-w-md text-[var(--co-muted)]">
@@ -414,7 +414,7 @@ const accountClaim = accountClaimUrl();
 
     // ── THE TWO PATHS ARE GENUINELY DIFFERENT, AND THE PAGE MUST SAY SO ───────────────────────────
     // AutoLaris (VA/QRIS/e-wallet): the money has NOT moved. This page IS the invoice — nothing is
-    // emailed (there is no mailer), so the number they must act on is the whole point of the screen.
+    // emailed except a bank transfer (0149, seller's switch), so the number they must act on is the whole point of the screen.
     // COD: there is no payment step at all. Rendering "Selesaikan Pembayaran" there would invent a
     // task that does not exist; leaving it blank (what it did) tells a shopper holding a Rp393.000
     // order nothing about what to hand the courier.
@@ -824,8 +824,8 @@ const accountClaim = accountClaimUrl();
       var addrLine = [addr.alamat, addr.kota, addr.provinsi, addr.kodepos]
         .filter(Boolean)
         .join(", ");
-      // What is TRUE about the payment, per case. Nothing is emailed — there is no mailer on the
-      // platform — so the old "Instruksi pembayaran dikirim ke email" sent the shopper to an inbox
+      // What is TRUE about the payment, per case. An email exists only when the seller
+      // turned it on (0149) — so the old "Instruksi pembayaran dikirim ke email" sent the shopper to an inbox
       // that stays empty while their VA number sits unread on this very page.
       // Neither line repeats the panel above it. COD's panel already states the amount and the
       // hand-over; what it does NOT say is that nothing is owed now — which is the question a shopper

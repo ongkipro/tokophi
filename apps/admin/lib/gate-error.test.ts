@@ -47,10 +47,13 @@ describe("no Seller screen uses a bare useTransition", () => {
   const ROOT = join(__dirname, "..");
   const ALLOWED = new Set([
     "components/admin/use-action-transition.ts", // the hook itself
-    // Signed-out front doors: they dispatch a `useActionState` action (`signIn` / `register`) that
+    // Signed-out front doors: they dispatch a `useActionState` action (`signIn` / `completeSecondFactor` / `register`) that
     // returns `{ error }` and never calls `requireCapability` — there is no session to gate on.
     "app/login/login-form.tsx",
+    "app/login/second-factor-form.tsx",
     "app/daftar/daftar-form.tsx",
+    "app/lupa-sandi/request-form.tsx",
+    "app/atur-sandi/set-form.tsx",
   ]);
   const SKIP_DIRS = new Set(["node_modules", ".next", "public"]);
   const files: string[] = [];

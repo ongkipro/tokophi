@@ -128,7 +128,7 @@ cross-origin POSTs (Astro `checkOrigin`).
 - Saved addresses and contact/address **autofill** at checkout (F-K13) — and with it the PKCE/BFF
   handoff to storefronts and custom domains.
 - Phone verification / OTP, phone-based historical claims.
-- Super Admin tooling for buyer accounts (suspend, support lookup).
+- ~~Super Admin tooling for buyer accounts (suspend, support lookup).~~ Built 2026-12-22 (G-06), see the note below.
 
 ## Explicit non-goals (unchanged from the draft)
 
@@ -176,6 +176,14 @@ dulu, affiliate menyusul", AFFILIATE_SPEC F-A15 v1.2). The owner reversed that t
 was accepted: affiliates get their OWN accounts at `affiliate.tokophi.com` (`apps/affiliate`, email + password).
 `apps/account` carries no affiliate page and `buyer_accounts` is referenced by nothing affiliate-related. See
 `0022-affiliate-own-accounts.md`.
+
+## Note 2026-12-22 — operator tooling (G-06)
+
+Super Admin → **Akun Pembeli** (`/pembeli`, floor `admin`) is a second reader of `buyer_accounts` and
+`buyer_sessions`, on the owner connection. It sees the account's name, email, status, linked stores and the
+NUMBER of saved orders, never an order's contents. An operator can suspend (reason required, every session
+revoked) and restore an active account; a closed account cannot be reopened. The audit line names the account
+by id, never by email, so closing an account still removes the person's identity from the platform layer.
 
 ## Alternatives rejected
 

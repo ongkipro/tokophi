@@ -15,7 +15,7 @@
 - **Target Files:** `apps/storefront/src/components/OrderFunnel.astro`, `apps/storefront/src/pages/thanks.astro`, storefront unit/browser checks.
 - **Change:** Include `codFeeAllIn` (`3,33%` incl. PPN, min `Rp2.775`) in `OrderFunnel.astro` `orderTotal()` and `codBlockReason()`, render the `Biaya COD (3,33% termasuk PPN)` row on both funnel checkout and `/thanks`, and reconcile against `/api/public/order`.
 - **Done when:** Funnel COD preview and `/thanks` line items sum to `/api/public/order` `payable` for both minimum-fee and percentage-fee orders, verified in unit tests and real Chromium (`0` console errors).
-- **Status:** `[ ]` **OPEN — P0 money display fix** (missed when `#540`/`#542` updated `checkout.astro` and `checkout/sukses.astro`).
+- **Status:** `[x]` **DONE 2026-12-22 on `feat/polish-integration-1222`, not deployed.** `order-funnel-total.test.ts` + Chromium with the courier and order API stubbed (missed when `#540`/`#542` updated `checkout.astro` and `checkout/sukses.astro`).
 
 ### Task 9.2: Seller & Super Admin UI/UX Polish & Timezone Pinning (`P1-1`, `P1-2`)
 - **Requirement:** `NF-3`
@@ -24,7 +24,7 @@
 - **Target Files:** `apps/admin/app/(admin)/not-found.tsx` (new), `apps/admin/app/(admin)/diskon/[id]/discount-editor.tsx`, `apps/admin/app/(admin)/produk/kategori/[id]/collection-editor.tsx`, `apps/admin/app/(admin)/pelanggan/pelanggan-client.tsx`, `apps/admin/app/(admin)/pesanan/[id]/order-detail.tsx`, `apps/admin/app/(admin)/produk/inventori/inventori-client.tsx`, `apps/admin/app/(admin)/pemasaran/pemasaran-client.tsx`, `apps/admin/app/(admin)/tema/tema-client.tsx`, `apps/super-admin/app/(platform)/toko/toko-client.tsx`, `apps/super-admin/app/(platform)/pengaturan/pengaturan-client.tsx`, `apps/super-admin/app/(platform)/kode-daftar/kode-daftar-client.tsx`, `test/client-date-timezone.test.ts`.
 - **Change:** Fix Seller error masking (`refusalOr`), remove dead `"Template tema"` card and dead customer checkboxes, wire AWB clipboard copy and phone search, gate `!canWrite` inputs and `Advertiser` copy, add Indonesian Seller `not-found.tsx`, wrap `"Cabut VIP"` in `ConfirmDelete`, refresh Super Admin `channels` state after Sync (`O-21`), and pin `timeZone: "Asia/Jakarta"` on `Intl.DateTimeFormat`.
 - **Done when:** All listed UI defects are closed, `test/client-date-timezone.test.ts` catches unpinned `Intl.DateTimeFormat`, `npm run lint` + `npm run test:db` + Chromium checks pass cleanly.
-- **Status:** `[ ]` **OPEN — P1 multi-surface polish**.
+- **Status:** `[x]` **DONE 2026-12-22 on `feat/polish-integration-1222`**. "Template tema" and the pemasaran items were already gone.
 
 ### Task 9.3: Buyer Account Transfer Details, Storefront Checkout Gates & Affiliate UX (`P1-3`)
 - **Requirement:** `F-K11`
@@ -32,7 +32,7 @@
 - **Target Files:** `apps/account/src/pages/orders/[number]/index.astro`, `apps/admin/app/api/public/order/route.ts`, `apps/storefront/src/pages/checkout/sukses.astro`, Seller `Tema` preset (`SF-REDESIGN-C` Phase 6–7), `apps/affiliate/src/**`.
 - **Change:** Render `payments.transfer_destination` on unpaid Transfer Bank orders in `apps/account` before `BUYER-ACCOUNT-ENABLE`; enforce server-side `price <= 0` item refusal in `/api/public/order`; complete `SF-REDESIGN-C` Phases 6–7; add `ThemeToggle`, bank edit, `F-A14` flag, and `F-A17` erasure in Affiliate.
 - **Done when:** Account unpaid transfer instructions display real snapshot data, `price <= 0` orders fail closed, and Affiliate/Storefront browser + vitest checks pass.
-- **Status:** `[ ]` **OPEN — P1** (`apps/account` transfer details block `BUYER-ACCOUNT-ENABLE`).
+- **Status:** `[~]` **PARTIAL — `apps/account` transfer details (`G-07`) done 2026-12-22 on `feat/polish-integration-1222`; `G-19` Rp0 refusal and `F-A17` affiliate erasure (0146) and `F-A19` affiliate UTM (0147) and `F-A20` affiliate portal redesign (0148) and `G-12` order emails to buyers (0149) and `G-20` segment rules done the same day; the other items are open**.
 
 ### Task 9.4: Local DB Sync & Owner-Gated Mengantar / AutoLaris Production Proofs (`OPS-1`, `OPS-2`)
 - **Requirement:** `F-S9`
@@ -47,9 +47,17 @@
 - **Related requirement:** `F-C5`
 - **Tracing:** `AUDIT-BACKLOG-1208` (`specs/docs/tasks/2026-12-08-system-docs-uiux-backlog.md`) (`BUYER-ACCOUNT-ENABLE`, `SUPPORT-EMAIL-1208`)
 - **Target Files:** `apps/storefront/src/pages/lacak.astro` (planned), `apps/admin/app/(admin)/pesanan/baru/` (planned), `apps/admin/lib/actions/media.ts`, `specs/docs/PRIVACY-COMPLIANCE.md`, `.env.coolify.example` / Coolify runtime envs.
-- **Change:** Design and deliver guest order tracking (`/lacak`) + transfer proof upload, Seller manual order creation (`/pesanan/baru`), product media reorder/"jadikan utama", `hello@tokophi.com` workspace support address (`SUPPORT-EMAIL-1208`), S3/R2 media storage migration, and owner UU PDP + Google OAuth sign-off for `BUYER-ACCOUNT-ENABLE`.
+- **Change:** Design and deliver guest order tracking (`/lacak`) + transfer proof upload, ~~Seller manual order creation (`/pesanan/baru`)~~ (shipped, `ORDER-MANUAL`), product media reorder/"jadikan utama", `hello@tokophi.com` workspace support address (`SUPPORT-EMAIL-1208`), S3/R2 media storage migration, and owner UU PDP + Google OAuth sign-off for `BUYER-ACCOUNT-ENABLE`.
 - **Done when:** Approved sub-items are promoted to dedicated implementation tasks and verified end to end.
 - **Status:** `[ ]` **OPEN — owner-gated & roadmap**.
+
+### Task 9.10: Close the Ecosystem Gaps (Seller, Super Admin, Affiliate, Buyer Account)
+- **Requirement:** `F-K11`
+- **Tracing:** `specs/docs/tasks/2026-12-22-ecosystem-gap-audit.md` (gaps `G-01`…`G-19`, evidence and order)
+- **Target Files:** `apps/admin/app/login/`, `apps/admin/lib/actions/`, `packages/db/drizzle/` (Seller reset tokens), `apps/super-admin/app/(platform)/` (buyer accounts), one cross-surface DB test.
+- **Change:** The items with no task yet: Seller self-service password reset (`G-04`), buyer-account support tooling in Super Admin (`G-06`), and one test that follows an order across all surfaces (`G-09`). `G-01` stays in Task 9.1; `G-07` and `G-19` stay in Task 9.3.
+- **Done when:** `G-04`, `G-06` and `G-09` each meet the "Done when" in the analysis, with tests and browser proof.
+- **Status:** `[x]` **DONE 2026-12-22 on `feat/polish-integration-1222`** — `G-04` (0145), `G-06`, `G-09`; not merged or deployed yet, and the independent review of `G-04` is still owed.
 
 ### Task 9.6: CI Action SHA Pinning & Watchdog Default UUID Parameterization
 - **Requirement:** `NF-14`

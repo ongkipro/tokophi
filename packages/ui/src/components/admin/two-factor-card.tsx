@@ -167,11 +167,20 @@ export function TwoFactorCard({
             </p>
             <div className="space-y-1.5">
               <Label htmlFor="tf-code">2. Masukkan 6 angka dari aplikasi</Label>
-              <Input id="tf-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" className="font-mono tracking-widest" />
+              <Input
+                id="tf-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={12}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\s+/g, ""))}
+                placeholder="000000"
+                className="font-mono tracking-widest"
+              />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" disabled={pending} onClick={() => { setSetup(null); setCode(""); }}>Batal</Button>
-              <Button disabled={pending || code.length !== 6} onClick={confirmEnable}>Verifikasi &amp; Aktifkan</Button>
+              <Button disabled={pending || code.replace(/\s/g, "").length !== 6} onClick={confirmEnable}>Verifikasi &amp; Aktifkan</Button>
             </div>
           </div>
         )}
@@ -185,10 +194,18 @@ export function TwoFactorCard({
             <Label htmlFor="tf-manage" className="text-xs font-normal text-muted-foreground">
               Kode dari aplikasi autentikator (untuk menonaktifkan, kode cadangan juga bisa)
             </Label>
-            <Input id="tf-manage" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" className="font-mono tracking-widest" />
+            <Input
+              id="tf-manage"
+              autoComplete="one-time-code"
+              maxLength={12}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\s+/g, ""))}
+              placeholder="000000"
+              className="font-mono tracking-widest"
+            />
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" disabled={pending || code.replace(/\s/g, "").length !== 6} onClick={doRegenerate}>Buat ulang kode cadangan</Button>
-              <Button variant="outline" className="text-destructive hover:text-destructive" disabled={pending || code.trim().length < 6} onClick={doDisable}>Nonaktifkan</Button>
+              <Button variant="outline" className="text-destructive hover:text-destructive" disabled={pending || code.replace(/\s/g, "").length < 6} onClick={doDisable}>Nonaktifkan</Button>
             </div>
           </div>
         )}

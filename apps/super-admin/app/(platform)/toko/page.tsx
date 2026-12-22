@@ -1,4 +1,5 @@
 import { platformRouteGate } from "@/lib/platform-auth";
+import { clearsRank } from "@/lib/platform-rank";
 import { RouteDenied } from "@/components/route-denied";
 import { getStores } from "@/lib/data";
 import { getHealthMap } from "@/lib/health";
@@ -22,5 +23,6 @@ export default async function TokoPage({ searchParams }: { searchParams: Promise
   const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.slice(0, 100) ?? "";
   // `?tampilan=` picks the VIEW of the same rows (tabel, tahap, status). Anything else is the table.
   const view = parseTokoView(Array.isArray(sp.tampilan) ? sp.tampilan[0] : sp.tampilan);
-  return <TokoClient key={q} stores={stores} healthById={healthById} initialQuery={q} view={view} />;
+  return <TokoClient key={q} stores={stores} healthById={healthById} initialQuery={q} view={view}
+    canManage={clearsRank(gate.admin.role, "admin")} canOwn={clearsRank(gate.admin.role, "owner")} />;
 }

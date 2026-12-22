@@ -101,6 +101,65 @@ const commissionRow = async (tx: Db, id: string) =>
 const affiliateRow = async (tx: Db, id: string) =>
   (await rows(tx, sql`select status::text as status, approved_at from affiliates where id = ${id}`))[0];
 
+suite("eraseAffiliate (F-A17) — the person goes, the financial record stays", () => {
+  const person = async (tx: Db, id: string) =>
+    (await rows(tx, sql`select name, phone, email, bank_name, bank_account, bank_holder, note, invite_hash, status::text as status, code from affiliates where id = ${id}`))[0];
+  const fill = (tx: Db, id: string, status: string) =>
+    tx.execute(sql`update affiliates set status = ${status}::affiliate_status, email = 'a@b.test', bank_name = 'BCA', bank_account = '123', bank_holder = 'Sari', note = 'IG @sari', invite_hash = ${"h" + id} where id = ${id}`);
+
+  const link = (tx: Db, storeId: string, id: string) =>
+    tx.execute(sql`with l as (insert into affiliate_links (store_id, affiliate_id, name, source, campaign, path) values (${storeId}, ${id}, 'Reels Sari', 'instagram', 'reels-sari', '/') returning id)
+      insert into affiliate_clicks (store_id, affiliate_id, link_id, day, clicks) select ${storeId}, ${id}, l.id, current_date, 3 from l`);
+  const links = async (tx: Db, id: string) => Number((await rows(tx, sql`select count(*) as n from affiliate_links where affiliate_id = ${id}`))[0].n);
+
+  it.each(["nonaktif", "ditolak"] as const)("%s: personal fields null, code and both commissions kept, and it cannot come back", async (status) => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      h.storeId = a.storeId;
+      const paid = await a.commission({ status: "dibayar" });
+      const ready = await a.commission({ eligible: "past" });
+      await fill(tx, a.affiliateId, status);
+      await link(tx, a.storeId, a.affiliateId);
+      const { code } = await person(tx, a.affiliateId);
+      expect(await act.eraseAffiliate(a.affiliateId)).toEqual({ ok: true });
+      const gone = { name: "Affiliate dihapus", phone: null, email: null, bank_name: null, bank_account: null, bank_holder: null, note: null, invite_hash: null, status, code };
+      expect(await person(tx, a.affiliateId)).toEqual(gone);
+      expect(await links(tx, a.affiliateId)).toBe(0);
+      expect((await commissionRow(tx, paid)).status).toBe("dibayar");
+      expect((await commissionRow(tx, ready)).status).toBe("pending");
+
+      expect((await act.eraseAffiliate(a.affiliateId)).ok).toBe(false);
+      expect((await act.setAffiliateStatus(a.affiliateId, "aktif")).ok).toBe(false);
+      expect((await act.updateAffiliate(a.affiliateId, { name: "Orang Lain", phone: "081234567890" })).ok).toBe(false);
+      expect(await person(tx, a.affiliateId)).toEqual(gone);
+      // The debt is still a debt, and the seller can still record that it was settled.
+      expect(await act.markCommissionPaid(ready)).toEqual({ ok: true });
+    });
+  });
+
+  it("refuses an active or pending affiliate and another store's, and changes nothing", async () => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      const other = await store(tx);
+      h.storeId = a.storeId;
+      await link(tx, a.storeId, a.affiliateId);
+      for (const s of ["aktif", "menunggu"]) {
+        await fill(tx, a.affiliateId, s);
+        const before = await person(tx, a.affiliateId);
+        expect((await act.eraseAffiliate(a.affiliateId)).ok).toBe(false);
+        expect(await person(tx, a.affiliateId)).toEqual(before);
+        expect(await links(tx, a.affiliateId)).toBe(1);
+      }
+      await fill(tx, other.affiliateId, "nonaktif");
+      await link(tx, other.storeId, other.affiliateId);
+      expect((await act.eraseAffiliate(other.affiliateId)).ok).toBe(false);
+      expect(await links(tx, other.affiliateId)).toBe(1);
+      expect((await person(tx, other.affiliateId)).name).toBe("Aff");
+      expect((await act.eraseAffiliate("bukan-uuid")).ok).toBe(false);
+    });
+  });
+});
+
 suite("markCommissionPaid (F-A8) — one statement decides", () => {
   it("pays a READY commission once, and a second click cannot pay it again", async () => {
     await inTxn(async (tx) => {
@@ -227,11 +286,13 @@ suite("createAffiliate", () => {
     await inTxn(async (tx) => {
       const a = await store(tx);
       h.storeId = a.storeId;
-      const r = await act.createAffiliate({ name: "  Sari  ", phone: "081234567893", email: " s@example.test ", bankName: " BCA " });
+      const r = await act.createAffiliate({ name: "  Sari  ", phone: "081234567893", email: " S@Example.Test ", bankName: " BCA ", note: " Kreator IG " });
       expect(r.ok).toBe(true);
-      const [row] = await rows(tx, sql`select name, email, bank_name, status::text as status, approved_at from affiliates where store_id = ${a.storeId} and phone = '6281234567893'`);
-      expect(row).toMatchObject({ name: "Sari", email: "s@example.test", bank_name: "BCA", status: "aktif" });
+      const [row] = await rows(tx, sql`select name, email, bank_name, note, status::text as status, approved_at from affiliates where store_id = ${a.storeId} and phone = '6281234567893'`);
+      expect(row).toMatchObject({ name: "Sari", email: "s@example.test", bank_name: "BCA", note: "Kreator IG", status: "aktif" });
       expect(row.approved_at).not.toBeNull();
+      expect((await act.createAffiliate({ name: "Sari 2", phone: "081234567894" })).ok).toBe(false);
+      expect((await act.createAffiliate({ name: "Sari", phone: "081234567894", email: "bukan-email" })).ok).toBe(false);
     });
   });
 });
@@ -491,6 +552,109 @@ suite("affiliate notices (AFFILIATE-NOTIFY) fire on a REAL change only", () => {
       notices.length = 0;
       expect(await act.setAffiliateStatus(a.affiliateId, "aktif")).toMatchObject({ ok: false });
       expect(notices).toEqual([]);
+    });
+  });
+});
+
+suite("markAffiliateCommissionsPaid — atomic batch payout + single summary notice", () => {
+  it("pays only ready commissions for that affiliate, leaves held/unfinished/other stores untouched, and sends one paidBatch notice", async () => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      const b = await store(tx);
+      const ready1 = await a.commission({ eligible: "past" });
+      const ready2 = await a.commission({ eligible: "past" });
+      const held = await a.commission({ eligible: "future" });
+      const unfinished = await a.commission({ eligible: null });
+      const foreignReady = await b.commission({ eligible: "past" });
+
+      h.storeId = a.storeId;
+      notices.length = 0;
+      const r = await act.markAffiliateCommissionsPaid(a.affiliateId, { count: 2, totalIdr: 20_000 }, "  Batch BCA 101  ");
+      expect(r).toEqual({ ok: true, count: 2, totalIdr: 20_000 });
+      expect((await commissionRow(tx, ready1)).status).toBe("dibayar");
+      expect((await commissionRow(tx, ready1)).paid_note).toBe("Batch BCA 101");
+      expect((await commissionRow(tx, ready2)).status).toBe("dibayar");
+      expect((await commissionRow(tx, held)).status).toBe("pending");
+      expect((await commissionRow(tx, unfinished)).status).toBe("pending");
+      expect((await commissionRow(tx, foreignReady)).status).toBe("pending");
+      expect(notices).toEqual([{ kind: "paidBatch", affiliateId: a.affiliateId, storeId: a.storeId, count: 2, totalIdr: 20_000, note: "Batch BCA 101" }]);
+
+      // Second batch click finds nothing ready and fires no duplicate notice.
+      expect(await act.markAffiliateCommissionsPaid(a.affiliateId, { count: 2, totalIdr: 20_000 })).toEqual({
+        ok: false,
+        error: "Tidak ada komisi yang siap dibayar untuk affiliate ini.",
+      });
+      expect(notices).toHaveLength(1);
+    });
+  });
+
+  it.each([
+    ["one more became payable since the page loaded", { count: 1, totalIdr: 10_000 }],
+    ["the count matches but the total does not", { count: 2, totalIdr: 10_000 }],
+    ["no expectation was sent", undefined as unknown as { count: number; totalIdr: number }],
+  ])("marks NOTHING paid when %s", async (_why, expected) => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      const ids = [await a.commission({ eligible: "past" }), await a.commission({ eligible: "past" })];
+      h.storeId = a.storeId;
+      notices.length = 0;
+      const r = await act.markAffiliateCommissionsPaid(a.affiliateId, expected);
+      expect(r.ok).toBe(false);
+      for (const id of ids) expect((await commissionRow(tx, id)).status).toBe("pending");
+      expect(notices).toHaveLength(0);
+    });
+  });
+
+  it("refuses foreign affiliate, non-UUID, and over-long note", async () => {
+    await inTxn(async (tx) => {
+      const mine = await store(tx);
+      const theirs = await store(tx);
+      await theirs.commission({ eligible: "past" });
+      h.storeId = mine.storeId;
+      expect(await act.markAffiliateCommissionsPaid(theirs.affiliateId, { count: 1, totalIdr: 10_000 })).toEqual({ ok: false, error: "Affiliate tidak ditemukan." });
+      expect(await act.markAffiliateCommissionsPaid("not-a-uuid", { count: 1, totalIdr: 10_000 })).toEqual({ ok: false, error: "Affiliate tidak ditemukan." });
+      expect((await act.markAffiliateCommissionsPaid(mine.affiliateId, { count: 1, totalIdr: 10_000 }, "x".repeat(201))).ok).toBe(false);
+    });
+  });
+});
+
+suite("exportAffiliateCommissionsCsv status filter, bank columns & getAffiliateProgram domain/pending invite", () => {
+  it("filters by state=siap with includeBank and flags F-A14 retur-after-paid in CSV & getAffiliateProgram", async () => {
+    const data = await import("../data/affiliates");
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      await tx.execute(
+        sql`update affiliates set bank_name = 'BCA', bank_account = '99887766', bank_holder = 'Aff', invite_hash = 'hash1', invite_expires_at = now() + interval '3 days' where id = ${a.affiliateId}`,
+      );
+      await tx.execute(
+        sql`insert into store_domains (store_id, host, status, is_primary, verification_token) values (${a.storeId}, 'tokoaff.example.com', 'active', true, 'tok')`,
+      );
+      const readyId = await a.commission({ eligible: "past" });
+      await a.commission({ eligible: "future" });
+      const paidReturId = await a.commission({ status: "dibayar", eligible: "past" });
+      await tx.execute(sql`update orders set status = 'retur' where id = (select order_id from affiliate_commissions where id = ${paidReturId})`);
+
+      h.storeId = a.storeId;
+      const readyCsv = await act.exportAffiliateCommissionsCsv({ from: wibDay(-1), to: wibDay(1), state: "siap", includeBank: true });
+      if (!readyCsv.ok) throw new Error(readyCsv.error);
+      expect(readyCsv.rows).toBe(1);
+      expect(dataRows(readyCsv.csv)[0]).toContain(",Siap dibayar,,,BCA,99887766,Aff");
+
+      const paidCsv = await act.exportAffiliateCommissionsCsv({ from: wibDay(-1), to: wibDay(1), state: "dibayar" });
+      if (!paidCsv.ok) throw new Error(paidCsv.error);
+      expect(paidCsv.rows).toBe(1);
+      expect(dataRows(paidCsv.csv)[0]).toContain("Dibayar (Pesanan retur/batal setelah komisi dibayar)");
+
+      const prog = await data.getAffiliateProgram();
+      expect(prog.storeHost).toBe("tokoaff.example.com");
+      const affRow = prog.affiliates.find((x) => x.id === a.affiliateId)!;
+      expect(affRow.hasPendingInvite).toBe(true);
+      expect(affRow.readyCount).toBe(1);
+      expect(JSON.stringify(affRow)).not.toContain("hash1");
+      const paidRow = prog.commissions.find((c) => c.id === paidReturId)!;
+      expect(paidRow.orderStatus).toBe("retur");
+      const readyRow = prog.commissions.find((c) => c.id === readyId)!;
+      expect(readyRow.orderId).toMatch(/^[0-9a-f-]{36}$/);
     });
   });
 });

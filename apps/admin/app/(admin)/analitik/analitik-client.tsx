@@ -61,6 +61,7 @@ export function AnalitikClient({
   const { points } = getSeries(days, range, hours);
   const salesSpark = points.map((p) => p.sales);
   const orderSpark = points.map((p) => p.orders);
+  const aovSpark = points.map((p) => (p.orders ? p.sales / p.orders : 0));
 
   // Counted from analytics_events — null when the store has no tracking data at all.
   const visits = getVisitsKpi(funnel, days, range);
@@ -76,8 +77,9 @@ export function AnalitikClient({
     // ⚠️ `?? null`, never `?? 0`. No events at all is not "unchanged" — `0` printed a measurement
     // ("0,0%") beside a value that was already honestly "—", so one tile made two different claims
     // about the same missing data.
-    { label: "Pengunjung", value: visits ? num(visits.value) : NO_FIGURE, delta: visits?.delta ?? null, icon: Users, spark: salesSpark },
-    { label: "Nilai Order Rata-rata", value: IDR(s.aov.value, { compact: true }), delta: s.aov.delta, icon: Receipt, spark: salesSpark },
+    // No sparkline: there is no visits-per-day series here, and it used to draw the SALES line over "0".
+    { label: "Pengunjung", value: visits ? num(visits.value) : NO_FIGURE, delta: visits?.delta ?? null, icon: Users, spark: [] },
+    { label: "Nilai Order Rata-rata", value: IDR(s.aov.value, { compact: true }), delta: s.aov.delta, icon: Receipt, spark: aovSpark },
   ];
 
   // Ringkasan: dihitung dari tabel `orders`/`order_line_items` toko ini (di luar pesanan batal).
@@ -110,7 +112,7 @@ export function AnalitikClient({
       </PageHeader>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kpis.map((k) => <KpiCard key={k.label} {...k} compareLabel={s.compareLabel} />)}
       </div>
 

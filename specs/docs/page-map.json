@@ -44,7 +44,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Keamanan' — change password (revokes other sessions), 2FA/TOTP."
         },
         {
@@ -65,7 +67,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Langganan' — the store's plan, trial/period countdown, payment history, link to the printable faktur."
         },
         {
@@ -83,7 +87,9 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/mobile-touch-css.test.ts"
+            "apps/admin/lib/actions/account-credentials-polish.test.ts",
+            "apps/admin/lib/mobile-touch-css.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "layout"
         },
@@ -103,7 +109,10 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/actions/account-credentials-polish.test.ts",
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Profil' — the signed-in user's name/email/avatar."
         },
         {
@@ -173,6 +182,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/actions/menus.test.ts",
+            "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "'Bantuan' — the merchant's support tickets list (writes go to the Super Admin ticket desk)."
@@ -262,7 +272,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Follow-up' — due follow-ups, mark done → `followups.status`."
         },
         {
@@ -282,7 +294,8 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/nav-crm.test.ts"
+            "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "layout"
         },
@@ -304,7 +317,8 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/nav-crm.test.ts"
+            "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'CRM' landing — redirects/overview of pipeline, follow-ups, templates."
         },
@@ -326,7 +340,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Pipeline' — leads by stage (drag/drop)."
         },
         {
@@ -347,7 +363,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Template' — WhatsApp message templates used by CRM and abandoned-cart recovery."
         },
         {
@@ -410,6 +428,7 @@
           "tests": [
             "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "'Diskon' (vouchers) — list; status shown from `nonaktif` + dates, never dates alone."
@@ -622,7 +641,9 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/admin-h1-floor.test.ts"
+            "apps/admin/lib/admin-h1-floor.test.ts",
+            "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits)."
         },
@@ -654,7 +675,8 @@
           "clients": [
             "dashboard-client.tsx",
             "error.tsx",
-            "loading.tsx"
+            "loading.tsx",
+            "not-found.tsx"
           ],
           "data": [
             "affiliates",
@@ -729,7 +751,8 @@
           "clients": [
             "dashboard-client.tsx",
             "error.tsx",
-            "loading.tsx"
+            "loading.tsx",
+            "not-found.tsx"
           ],
           "data": [
             "activity",
@@ -828,7 +851,8 @@
             "pelanggan-client.tsx"
           ],
           "data": [
-            "customers"
+            "customers",
+            "segments"
           ],
           "actions": [
             "customers"
@@ -841,6 +865,7 @@
             "apps/admin/lib/buyer-account-gate.test.ts",
             "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "'Pelanggan' — customers list; guests (`registered_at IS NULL`) are the normal case."
@@ -863,7 +888,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Segmen' — customer segments (create/delete)."
         },
         {
@@ -934,7 +961,8 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/app/(admin)/pemasaran/platforms.test.ts"
+            "apps/admin/app/(admin)/pemasaran/platforms.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Pemasaran' — one card per ad platform (Meta Ads, Google Analytics 4, Google Ads, TikTok Ads) opening its Kelola page, Katalog Iklan feed + catalog id scheme, sales per channel 'dari pesanan toko Anda', never 'menurut Meta'. No credential on this page."
         },
@@ -953,7 +981,8 @@
           "tests": [
             "apps/admin/lib/actions/users.test.ts",
             "apps/admin/lib/bank-readiness.test.ts",
-            "apps/admin/lib/mengantar-readiness.test.ts"
+            "apps/admin/lib/mengantar-readiness.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Pengaturan' — store profile, pickup address ('Alamat': kecamatan + kelurahan → the courier's ids), shipping ('Pengiriman'/'Jasa Kirim' per service, COD opt-in), 'Layanan Pembeli' (return window + complaint-resolution days a buyer reads in the Akun TokoΦ, ADR 0016), domains, users/roles. Payment channels are NOT here (platform decision)."
         },
@@ -1096,7 +1125,8 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/nav-crm.test.ts",
-            "apps/admin/lib/plugins/payment-hooks.test.ts"
+            "apps/admin/lib/plugins/payment-hooks.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — the LIST only: every compiled-in first-party plugin with this store's state, its Aktif switch and a 'Pengaturan' link. Switching one on opens `/plugin/<id>`. Nothing is typed here (PLUG-NAV-2, 2026-12-19). `plugins:manage` = owner only."
         },
@@ -1525,6 +1555,7 @@
           "dynamic": false,
           "ownerDb": true,
           "tests": [
+            "apps/admin/lib/google-callback.test.ts",
             "apps/admin/lib/google-second-factor.test.ts",
             "packages/lib/src/session-cookie.test.ts"
           ],
@@ -1544,7 +1575,9 @@
           "clientGates": [],
           "dynamic": false,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts"
+          ],
           "whatItIs": "Google sign-in start."
         },
         {
@@ -1561,7 +1594,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts"
+          ],
           "whatItIs": "Deletes the session cookie (a Server Component cannot)."
         },
         {
@@ -1830,7 +1865,8 @@
             "apps/admin/lib/plugins/payment-hook-position.test.ts",
             "apps/admin/lib/public-guard.test.ts",
             "apps/storefront/src/lib/order-forms-affiliate-ref.test.ts",
-            "packages/lib/src/provider-label.test.ts"
+            "packages/lib/src/provider-label.test.ts",
+            "test/order-across-surfaces.test.ts"
           ],
           "whatItIs": "THE order boundary: re-normalises every field, re-quotes shipping, prices from `product_variants`, enforces voucher/COD/transfer/plugin payment, writes the order + payment."
         },
@@ -1944,6 +1980,27 @@
           "whatItIs": "Serves merchant uploads with `?w=` resizing."
         },
         {
+          "url": "/atur-sandi",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/atur-sandi/page.tsx",
+          "clients": [
+            "set-form.tsx"
+          ],
+          "data": [],
+          "actions": [
+            "password-reset"
+          ],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": false,
+          "ownerDb": false,
+          "tests": [
+            "apps/admin/lib/password-reset.test.ts"
+          ],
+          "whatItIs": "Set a new Seller password from an emailed one-time link (0145)."
+        },
+        {
           "url": "/daftar",
           "kind": "page",
           "methods": [],
@@ -2034,7 +2091,9 @@
           "kind": "layout",
           "methods": [],
           "file": "apps/admin/app/layout.tsx",
-          "clients": [],
+          "clients": [
+            "not-found.tsx"
+          ],
           "data": [],
           "actions": [],
           "gate": [],
@@ -2062,12 +2121,33 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts",
             "apps/admin/lib/front-door-sides.test.ts",
+            "apps/admin/lib/google-callback.test.ts",
             "apps/admin/lib/mcp/consent-flow.test.ts",
             "apps/super-admin/lib/platform-shell-contract.test.ts",
             "packages/lib/src/no-published-credentials.test.ts"
           ],
           "whatItIs": "Seller login (rate-limited per IP + per account; no published credentials)."
+        },
+        {
+          "url": "/lupa-sandi",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/lupa-sandi/page.tsx",
+          "clients": [
+            "request-form.tsx"
+          ],
+          "data": [],
+          "actions": [
+            "password-reset"
+          ],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "Request a Seller password reset link by email; same answer for known and unknown addresses."
         },
         {
           "url": "/mcp",
@@ -2206,7 +2286,8 @@
           "dynamic": true,
           "ownerDb": true,
           "tests": [
-            "apps/super-admin/lib/o19-o20-guards.test.ts"
+            "apps/super-admin/lib/o19-o20-guards.test.ts",
+            "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "'Akun Affiliate' (ADR 0022, AFFILIATE-PW-RESET interim) — every affiliate account (email, name, stores joined), with reset password (minted once, sessions revoked) and disable / enable; floor admin."
         },
@@ -2249,6 +2330,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/super-admin/lib/route-roles.test.ts",
             "apps/super-admin/lib/two-factor-policy.test.ts"
           ],
           "whatItIs": "'Keamanan' — the operator's own two-factor authentication (enrol, recovery codes, disable); an owner without 2FA is sent here and nowhere else."
@@ -2398,8 +2480,33 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/super-admin/lib/route-roles.test.ts"
+          ],
           "whatItIs": "'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only."
+        },
+        {
+          "url": "/pembeli",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/super-admin/app/(platform)/pembeli/page.tsx",
+          "clients": [
+            "buyer-accounts-client.tsx"
+          ],
+          "data": [],
+          "actions": [
+            "buyer-accounts"
+          ],
+          "gate": [
+            "route:/pembeli"
+          ],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": true,
+          "tests": [
+            "apps/super-admin/lib/route-roles.test.ts"
+          ],
+          "whatItIs": "'Akun Pembeli' (ADR 0016, G-06) — every buyer account (email, name, linked stores, saved-order count) with suspend (reason required, sessions revoked) and restore; no order contents; floor admin."
         },
         {
           "url": "/pengaturan",
@@ -2603,7 +2710,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts"
+          ],
           "whatItIs": "Deletes the operator cookie."
         },
         {
@@ -2653,6 +2762,7 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
+            "apps/admin/lib/auth-ui-polish.test.ts",
             "apps/admin/lib/front-door-sides.test.ts",
             "apps/super-admin/lib/platform-shell-contract.test.ts",
             "packages/lib/src/no-published-credentials.test.ts"
@@ -2802,6 +2912,30 @@
           "whatItIs": "CSP Report-Only receiver: per-IP floor, one query-stripped log line per browser report, always 204, writes nothing."
         },
         {
+          "url": "/api/ref",
+          "kind": "endpoint",
+          "methods": [
+            "POST",
+            "GET"
+          ],
+          "file": "apps/storefront/src/pages/api/ref.ts",
+          "layout": [],
+          "data": [],
+          "lib": [
+            "affiliate-click",
+            "visitor-gate"
+          ],
+          "locals": true,
+          "db": true,
+          "gate": [
+            "rate-limit",
+            "bot"
+          ],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "POST — counts one open of an affiliate link (F-A20): an active affiliate of this store with the programme on moves a daily counter; rate-limited per IP, bots ignored, always 204, no visitor data stored."
+        },
+        {
           "url": "/api/search",
           "kind": "endpoint",
           "methods": [
@@ -2830,7 +2964,9 @@
           "file": "apps/storefront/src/pages/api/track.ts",
           "layout": [],
           "data": [],
-          "lib": [],
+          "lib": [
+            "visitor-gate"
+          ],
           "locals": true,
           "db": true,
           "gate": [
@@ -3965,14 +4101,15 @@
             "affiliate"
           ],
           "lib": [
-            "nav"
+            "nav",
+            "view"
           ],
           "locals": true,
           "db": true,
           "gate": [],
           "setHtml": false,
           "tests": [],
-          "whatItIs": "'Gabung toko' — apply to ONE store's programme by slug (`?toko=`): a `menunggu` row with the account's own name + WhatsApp; 5 attempts/account/hour in the DB; a same-phone row the seller added is never taken over."
+          "whatItIs": "Redirect to `/toko?daftar=1`, keeping `?toko=` (seller application links and older bookmarks)."
         },
         {
           "url": "/healthz",
@@ -4000,10 +4137,12 @@
             "Layout"
           ],
           "data": [
-            "affiliate"
+            "affiliate",
+            "report"
           ],
           "lib": [
             "nav",
+            "range",
             "view"
           ],
           "locals": true,
@@ -4013,7 +4152,7 @@
           "tests": [
             "packages/lib/src/provider-label.test.ts"
           ],
-          "whatItIs": "'Ringkasan' — the affiliate's totals across stores (siap / ditahan / dibayar), each programme with status, code and share link `<store>/?ref=CODE`."
+          "whatItIs": "'Dashboard' (F-A20) — order summary of the chosen period and store: orders, goods value, commission, clicks with change vs the previous period, daily chart, commission status, latest orders, top links. No payout account."
         },
         {
           "url": "/keluar",
@@ -4049,6 +4188,33 @@
           ],
           "lib": [
             "nav",
+            "range",
+            "view"
+          ],
+          "locals": true,
+          "db": true,
+          "gate": [],
+          "setHtml": false,
+          "tests": [
+            "apps/affiliate/src/lib/range.test.ts"
+          ],
+          "whatItIs": "'Komisi' — one commission ledger across MY programmes, by status, store and order date (default all time); order number and money only, no buyer data."
+        },
+        {
+          "url": "/laporan",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/affiliate/src/pages/laporan.astro",
+          "layout": [
+            "Layout"
+          ],
+          "data": [
+            "affiliate",
+            "report"
+          ],
+          "lib": [
+            "nav",
+            "range",
             "view"
           ],
           "locals": true,
@@ -4056,7 +4222,76 @@
           "gate": [],
           "setHtml": false,
           "tests": [],
-          "whatItIs": "'Komisi' — one commission ledger across MY programmes, filterable by state; order number and money only, no buyer data."
+          "whatItIs": "'Laporan' (F-A20) — clicks, orders, conversion, goods value and commission per link, per store or per day (`?lihat=`); every view adds up to the same total."
+        },
+        {
+          "url": "/laporan.csv",
+          "kind": "endpoint",
+          "methods": [
+            "GET"
+          ],
+          "file": "apps/affiliate/src/pages/laporan.csv.ts",
+          "layout": [],
+          "data": [
+            "report"
+          ],
+          "lib": [
+            "nav",
+            "range",
+            "report-csv"
+          ],
+          "locals": false,
+          "db": true,
+          "gate": [],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "CSV of the same period and store: one row per order, cancelled ones included, no buyer data; at most 10 000 rows."
+        },
+        {
+          "url": "/link/baru",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/affiliate/src/pages/link/baru.astro",
+          "layout": [
+            "Layout"
+          ],
+          "data": [
+            "affiliate",
+            "report"
+          ],
+          "lib": [
+            "nav"
+          ],
+          "locals": true,
+          "db": true,
+          "gate": [],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "'Buat link promosi' — store, place, name and target page; saves the link and previews its URL."
+        },
+        {
+          "url": "/link",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/affiliate/src/pages/link/index.astro",
+          "layout": [
+            "Layout"
+          ],
+          "data": [
+            "affiliate",
+            "report"
+          ],
+          "lib": [
+            "nav",
+            "range",
+            "view"
+          ],
+          "locals": true,
+          "db": true,
+          "gate": [],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "'Link promosi' (F-A20) — saved links with clicks, orders and commission; copy, WhatsApp share, archive / restore."
         },
         {
           "url": "/lupa-sandi",
@@ -4102,6 +4337,28 @@
           "whatItIs": "Sign-in: email + password. IP cap + per-account failure streak (surface `affiliate`), opaque session token, sha256 stored."
         },
         {
+          "url": "/rekening",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/affiliate/src/pages/rekening.astro",
+          "layout": [
+            "Layout"
+          ],
+          "data": [
+            "affiliate"
+          ],
+          "lib": [
+            "nav",
+            "view"
+          ],
+          "locals": true,
+          "db": true,
+          "gate": [],
+          "setHtml": false,
+          "tests": [],
+          "whatItIs": "'Rekening' (F-A20) — the masked payout account each store holds; only the seller can change it."
+        },
+        {
           "url": "/toko/[id]",
           "kind": "page",
           "methods": [],
@@ -4121,7 +4378,32 @@
           "gate": [],
           "setHtml": false,
           "tests": [],
-          "whatItIs": "One of MY programmes: status, code, share link, rate/hold, totals, masked payout account, commission history. Another account's id answers 404."
+          "whatItIs": "One of MY programmes: status, code and main link, rate/hold, commission totals, shortcuts to its links, commissions and report. Another account's id answers 404."
+        },
+        {
+          "url": "/toko",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/affiliate/src/pages/toko/index.astro",
+          "layout": [
+            "Layout"
+          ],
+          "data": [
+            "affiliate"
+          ],
+          "lib": [
+            "nav",
+            "view"
+          ],
+          "locals": true,
+          "db": true,
+          "gate": [],
+          "setHtml": false,
+          "tests": [
+            "apps/affiliate/src/lib/availability.test.ts",
+            "test/password-form-post.test.ts"
+          ],
+          "whatItIs": "'Toko' (F-A20) — my programmes with status, rate and totals; `?daftar=1` applies to a store's programme by slug (a `menunggu` row, 5 attempts/account/hour)."
         },
         {
           "url": "/undangan",
@@ -4271,6 +4553,7 @@
           "customerDetailRows",
           "customerListRows",
           "customerOrderRows",
+          "derivedLastOrderAt",
           "derivedOrdersCount",
           "derivedSpentIdr",
           "getAccountCustomers",
@@ -4541,7 +4824,11 @@
       {
         "module": "segments.ts",
         "exports": [
-          "getSegments"
+          "countSegment",
+          "getRuledSegment",
+          "getSegments",
+          "segmentRows",
+          "segmentWhere"
         ]
       },
       {
@@ -4549,7 +4836,8 @@
         "exports": [
           "getStoreName",
           "getStoreSlug",
-          "getStorefrontHost"
+          "getStorefrontHost",
+          "resolveStoreHost"
         ]
       },
       {
@@ -4597,9 +4885,11 @@
         "module": "affiliates.ts",
         "exports": [
           "createAffiliate",
+          "eraseAffiliate",
           "exportAffiliateCommissionsCsv",
           "getAffiliateProgramEnabled",
           "inviteAffiliateToAccount",
+          "markAffiliateCommissionsPaid",
           "markCommissionPaid",
           "saveAffiliateSettings",
           "setAffiliateProgramEnabled",
@@ -4639,6 +4929,14 @@
           "bulkFetchResi",
           "bulkGenerateResi",
           "markLabelsPrinted"
+        ]
+      },
+      {
+        "module": "buyer-email.ts",
+        "exports": [
+          "getBuyerEmailSetting",
+          "sendBuyerEmailSample",
+          "setBuyerEmailEnabled"
         ]
       },
       {
@@ -4782,6 +5080,14 @@
         ]
       },
       {
+        "module": "password-reset.ts",
+        "exports": [
+          "checkResetLink",
+          "requestPasswordReset",
+          "setNewPassword"
+        ]
+      },
+      {
         "module": "payment-settings.ts",
         "exports": [
           "getPlatformChannels"
@@ -4914,9 +5220,8 @@
       {
         "module": "segments.ts",
         "exports": [
-          "createSegment",
           "deleteSegment",
-          "updateSegment"
+          "saveSegment"
         ]
       },
       {
@@ -5023,6 +5328,7 @@
           "getStoreUsers",
           "inviteStoreUser",
           "removeStoreUser",
+          "resetPendingInvitePassword",
           "setStoreUserRole"
         ]
       }
@@ -5105,6 +5411,16 @@
         "exports": [
           "BACKUP_STALE_MINUTES",
           "backupVerdict"
+        ]
+      },
+      {
+        "module": "buyer-accounts.ts",
+        "exports": [
+          "BUYER_LIST_LIMIT",
+          "BUYER_STATUSES",
+          "SUSPEND_REASON_MIN",
+          "listBuyerAccounts",
+          "setBuyerSuspended"
         ]
       },
       {
@@ -5271,6 +5587,7 @@
         "module": "route-roles.ts",
         "exports": [
           "AFFILIATE_ACCOUNT_MIN_RANK",
+          "BUYER_ACCOUNT_MIN_RANK",
           "ROUTE_RULES",
           "canOpenPath",
           "landingForRole",
@@ -5358,6 +5675,7 @@
           "recentProducts",
           "storeAffiliateEnabled",
           "storeAffiliateTerms",
+          "storeBuyerEmailEnabled",
           "storeCodEnabled",
           "storeCodPolicy",
           "storeFreeShip",
@@ -5471,6 +5789,12 @@
         ]
       },
       {
+        "module": "affiliate-click.ts",
+        "exports": [
+          "countAffiliateClick"
+        ]
+      },
+      {
         "module": "affiliate-link.ts",
         "exports": [
           "affiliateJoinUrl"
@@ -5556,6 +5880,14 @@
         "module": "text.ts",
         "exports": [
           "clamp"
+        ]
+      },
+      {
+        "module": "visitor-gate.ts",
+        "exports": [
+          "clientIp",
+          "isBot",
+          "rateLimit"
         ]
       }
     ]

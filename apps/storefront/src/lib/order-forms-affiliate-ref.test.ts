@@ -32,11 +32,14 @@ const orderForms = sources(SRC)
 function sendsRef(raw: string): boolean {
   const code = codeOnly(raw);
   // A literal's other characters are made inert (`·`), so `"tphi:ref"` reads `"tphi·ref"` here.
-  const readsCapture = /localStorage\s*\.\s*getItem\s*\(\s*"tphi.ref"/.test(code);
+  // Bound to `r.v`, the code itself: the UTM reader below opens the same record and must not stand in for it.
+  const readsCapture = /localStorage\s*\.\s*getItem\s*\(\s*"tphi.ref"[^]{0,200}?String\s*\(\s*r\s*\.\s*v\b/.test(code);
   const sendsKey = /refCode\s*:/.test(code);
   // The 30-day window, the same as checkout.astro and as the storefront promises on /affiliate.
   const window30 = /30\s*\*\s*86400000/.test(code);
-  return readsCapture && sendsKey && window30;
+  // F-A19: the UTM of that same click travels with it, from the same record.
+  const sendsUtm = /refUtm\s*:/.test(code) && /source\s*:\s*r\s*\.\s*s\s*,\s*campaign\s*:\s*r\s*\.\s*c\b/.test(code);
+  return readsCapture && sendsKey && window30 && sendsUtm;
 }
 
 describe("every storefront form that submits an order sends the captured affiliate ref (F-A13)", () => {
@@ -53,6 +56,7 @@ describe("every storefront form that submits an order sends the captured affilia
   it("goes red on a funnel that stops sending it", () => {
     const funnel = orderForms.find((f) => f.file.endsWith("OrderFunnel.astro"))!;
     expect(sendsRef(funnel.raw.replace(/refCode:\s*refCode\(\),/, ""))).toBe(false);
+    for (const f of orderForms) expect(sendsRef(f.raw.replace(/refUtm:/, "utm:"))).toBe(false);
     expect(sendsRef(funnel.raw.replace(/\/\/ F-A13[\s\S]*?function refCode\(\)/, "function refCode_off()").replace("tphi:ref", "tphi:other"))).toBe(false);
   });
 });

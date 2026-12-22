@@ -602,11 +602,14 @@ pixel id and the CAPI token belong to the merchant, not to TokoΦ (ADR 0012).
 LANDING (any page)                  MarketingPixels.astro
   ?fbclid / ?gclid / ?ttclid   →    vendor SDKs write _fbc / _gcl_aw; we persist ttclid (28 d)
   ?utm_source / ?utm_medium    →    we persist utm (30 d) — the ONLY signal that says "paid"
+  ?ref=CODE (affiliate)        →    we persist the code WITH its utm_source / utm_campaign (30 d, F-A19)
+                                    and count the open once per tab session and link: POST /api/ref (F-A20, daily counter only)
   PageView · ViewContent (exact variant id, ADR 0013 §7.2)
 
 CHECKOUT  /checkout  or  /promo/<handle> · /lp/<slug>  (OrderFunnel)
   InitiateCheckout — exact ids win; value and units describe the SAME lines as the ids
-  POST /api/public/order  { trackingCookies: { fbp, fbc, ga, gcl, ttp, ttclid, utmSource, utmMedium } }
+  POST /api/public/order  { trackingCookies: { fbp, fbc, ga, gcl, ttp, ttclid, utmSource, utmMedium },
+                             refCode, refUtm: { source, campaign } }   ← affiliate; refUtm is display only
 
 SERVER  api/public/order
   adChannel(trackingCookies)  →  orders.channel        (lib/ad-channel.ts)
@@ -682,3 +685,21 @@ SELLER (tokophi_app, RLS): Pelanggan → Akun Pembeli / "Terdaftar" badge / "Ter
 - **Return window / complaint period** (Seller → Pengaturan → Layanan Pembeli): shown on an order only once
   it is `dikirim`/`selesai`, and only when declared; the complaint button opens the store's own WhatsApp.
 
+## 10. Order emails to buyers (0149, ORDER-EMAIL)
+
+1. **Switch:** `store_settings.buyer_email_enabled` (Pengaturan → Notifikasi, `settings:write`), OFF by default. The
+   checkout says "Status pesanan dikirim ke email ini" only while it is on.
+2. **Address:** `orders.buyer_email`, frozen when the order is placed. Never `customers.email`: that row is matched by
+   WhatsApp number and overwritten by the next order.
+3. **Queue:** `queueOrderEmail()` runs in the transaction that makes the fact true: `diterima` in `/api/public/order` (in a
+   savepoint), `dikirim` and `batal` in `applyOrderStatusChange`, `dibayar` in `markTransferPaidInTenant` and
+   `settlePluginPaymentCallback`. One row per order and kind. Voiding a shipment deletes its `dikirim` row, so the new waybill
+   is announced. Orders entered by the seller queue nothing.
+4. **Send:** `drainOrderEmails()` on the 60 s `cron/tracking-events` tick, 10 rows at most. It re-reads the order and skips a
+   row that is older than 24 hours, switched off, no longer true, or the 11th "diterima" to one address in 24 hours.
+5. **Failure:** a temporary refusal (429, outage) ends the tick and retries after 5, 20, 80, 320 minutes, five attempts in
+   all; a refused message (400) is `gagal` at once. The provider quota is shared with password resets.
+   `terkirim` = accepted by the provider. A crash between acceptance and the write can repeat one email.
+6. **See it:** the order page lists each email with its status; Pengaturan → Notifikasi sends a sample to the signed-in
+   user's own address (5 per hour per store), which is also the check that real sending works.
+7. **Content:** nothing the shopper typed is echoed (no name, address or note), because anyone can type someone else's email.

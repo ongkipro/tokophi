@@ -33,6 +33,9 @@ import { SHIPPING_PROVIDER_MIN_RANK } from "./store-shipping-provider";
 /** ONE floor for the Affiliate screen and both of its actions (lib/actions/affiliate-accounts.ts). */
 export const AFFILIATE_ACCOUNT_MIN_RANK: PlatformRole = "admin";
 
+/** ONE floor for the buyer-account screen and its action (lib/actions/buyer-accounts.ts). */
+export const BUYER_ACCOUNT_MIN_RANK: PlatformRole = "admin";
+
 export type RouteRule = {
   /** Path prefix, matched as `p === prefix || p.startsWith(prefix + "/")`. `/` is exact-only. */
   prefix: string;
@@ -77,6 +80,9 @@ export const ROUTE_RULES: RouteRule[] = [
   // the credential hand-over — support "cannot touch credentials". Not `owner`: an affiliate account is not a
   // merchant's shop and moves no money (bank details live on each store's row, written by the seller).
   { prefix: "/affiliate", min: AFFILIATE_ACCOUNT_MIN_RANK, why: "Akun affiliate di semua toko (email, nomor WhatsApp) serta reset kata sandi dan menonaktifkan akun." },
+  // ADR 0016 (G-06): who a buyer is AND which merchants they bought from. Platform-wide personal data that no
+  // merchant may see, so it is not support-desk context either.
+  { prefix: "/pembeli", min: BUYER_ACCOUNT_MIN_RANK, why: "Akun pembeli lintas toko (nama, email, toko yang terhubung) serta menonaktifkan akun." },
   { prefix: "/pelacakan", min: "admin", why: "Kesehatan kiriman konversi di SEMUA toko: toko mana memasang saluran iklan apa dan berapa yang gagal. Bukan konteks satu toko." },
   { prefix: "/log-sistem", min: "admin", why: "Jejak tindakan operator di SEMUA toko — reset password, suspend, VIP, konfigurasi platform. Bukan konteks satu toko: itu ada di halaman toko." },
 ];

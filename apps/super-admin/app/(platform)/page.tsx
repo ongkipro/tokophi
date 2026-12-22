@@ -10,6 +10,7 @@ import {
   UserPlus,
   LifeBuoy,
   DatabaseBackup,
+  LayoutDashboard,
   LayoutList,
   type LucideIcon,
 } from "lucide-react";
@@ -140,13 +141,13 @@ export default async function PlatformDashboard() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Dashboard" desc="Ringkasan performa seluruh platform" />
+      <PageHeader icon={LayoutDashboard} title="Dashboard" desc="Ringkasan performa seluruh platform" />
 
       {/* KPIs */}
       {/* Two rows of three (UI-UNIFY 4a): our money first (MRR · ARR · Diterima), then operations
           (Toko aktif · Pendaftar baru — "Saldo merchant" went with Saldo on 2026-12-20). At six-up each long caption wrapped to 3-4
           lines in a 180px tile; the shared KpiTile is the same tile Seller's dashboard uses. */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6 [&>*]:lg:col-span-2 [&>:first-child]:max-lg:col-span-2 [&>:nth-child(n+4)]:lg:col-span-3">
         {KPIS.map((k) => (
           <KpiTile key={k.label} label={k.label} value={k.value} caption={k.helper} />
         ))}
