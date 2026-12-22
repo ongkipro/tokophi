@@ -12,12 +12,19 @@
 # www.tokophi.com (Coolify-generated, priority = rule length ≫ 2), so the platform surfaces + the
 # demo host are untouched. Only merchant-slug .com hosts (which nothing else claims) are redirected.
 #
+# 🔴 PLATFORM HOSTS ARE EXCLUDED BY NAME (2026-12-22). Priority alone was not enough: while a deploy replaces the
+# `admin` container its router is GONE, so this rule caught app.tokophi.com and answered a permanent redirect to
+# app.tokophi.id, which the platform rule sent back to .com. Browsers keep a permanent redirect, so a seller who
+# loaded the page in that minute stayed in the loop after the deploy. `tokophi-platform-down` (priority 3) now
+# answers those hosts with an uncached 503 until their own router is back. A NEW platform host must be added to
+# BOTH rules: `test/edge-redirects.test.ts` compares them with the compose file.
+#
 # replacement uses ${1}/${2} (file provider reads these directly — unlike Coolify LABELS, which need
 # $${1}; see the www-apex note in docker-compose.coolify.yml). tls: {} → default Origin CA cert.
 http:
   routers:
     tokophi-com-to-id:
-      rule: 'HostRegexp(`^[a-z0-9-]+\.tokophi\.com$`)'
+      rule: 'HostRegexp(`^[a-z0-9-]+\.tokophi\.com$`) && !HostRegexp(`^(www|app|rich|toko|account|affiliate|panduan|admin|api|cname|status|logs|changelog|pembaruan)\.tokophi\.com$`)'
       entryPoints:
         - https
       priority: 2
@@ -25,7 +32,26 @@ http:
         - tokophi-com-to-id
       service: tokophi-stores@docker
       tls: {}
+    tokophi-platform-down:
+      rule: 'HostRegexp(`^(www|app|rich|toko|account|affiliate|panduan|admin|api|cname|status|logs|changelog|pembaruan)\.tokophi\.com$`)'
+      entryPoints:
+        - https
+      priority: 3
+      middlewares:
+        - tokophi-platform-down
+      service: tokophi-platform-down
+      tls: {}
+  services:
+    # No server on purpose: Traefik answers 503.
+    tokophi-platform-down:
+      loadBalancer:
+        servers: {}
   middlewares:
+    tokophi-platform-down:
+      headers:
+        customResponseHeaders:
+          Cache-Control: no-store
+          Retry-After: '30'
     tokophi-com-to-id:
       redirectRegex:
         regex: '^https?://([a-z0-9-]+)\.tokophi\.com/(.*)'
