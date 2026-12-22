@@ -1,7 +1,8 @@
 import "server-only";
 import { db, schema } from "@tokophi/db";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
-import { ACCESS_TTL_S, GRANT_IDLE_DAYS, REFRESH_TTL_S } from "./config";
+import { grantIsLive } from "@tokophi/db/mcp-grants";
+import { ACCESS_TTL_S, REFRESH_TTL_S } from "./config";
 import { newSecret, pkceS256Matches, scopeString, sha256Hex, type DcrInput } from "./oauth";
 
 /**
@@ -59,8 +60,7 @@ async function liveGrant(tx: Db, grantId: string) {
     .where(
       and(
         eq(G.id, grantId),
-        isNull(G.revokedAt),
-        sql`coalesce(${G.lastUsedAt}, ${G.createdAt}) > now() - make_interval(days => ${GRANT_IDLE_DAYS})`,
+        grantIsLive(),
       ),
     )
     .for("update", { of: G });

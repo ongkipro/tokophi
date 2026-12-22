@@ -11,6 +11,7 @@ import { GRANT_TTL_SECONDS, grantExpiresAt, grantTokenHash, mintGrantToken } fro
 import { tempPassword, hashPassword } from "@tokophi/lib/password";
 import { sendSecurityNotice } from "@tokophi/lib/security-notice";
 import { clearSecondFactor } from "@tokophi/db/second-factor";
+import { endStoreGrants } from "@tokophi/db/mcp-grants";
 import { alTestConnection, alProbeChannels, compareChannelFees, type FeeComparisonRow } from "@tokophi/lib/autolaris";
 import { BILLING, addMonths, computeBilling, type BillingStatus } from "@tokophi/lib/billing";
 
@@ -1220,6 +1221,21 @@ export async function resetStoreUser2fa(storeId: string, userId: string): Promis
   return { ok: true };
 }
 
+/** Incident response: end every AI connection of one store at once. Each Seller can connect again afterwards. */
+export async function revokeStoreAssistants(storeId: string): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate("owner");
+  if (!gate.ok) return gate;
+  if (!isUuid(storeId)) return { ok: false, error: "Toko tidak ditemukan." };
+  const ended = await db.transaction(async (tx) => {
+    const n = await endStoreGrants(tx, { storeId }, "platform");
+    if (n) await tx.insert(schema.platformActivity).values({ kind: "admin", storeId, text: withOperator(gate.admin, `${n} koneksi asisten AI dicabut`) });
+    return n;
+  });
+  if (!ended) return { ok: false, error: "Tidak ada asisten AI yang terhubung." };
+  revalidatePath(`/toko/${storeId}`);
+  return { ok: true };
+}
+
 // Every value `store_users.role` may hold, and the ones an operator may ADD a user as (never the
 // owner — a store has one, made at provisioning). Checked at RUNTIME by the actions below: a Server
 // Action receives whatever the request carries, whatever its TypeScript signature says.
@@ -1283,10 +1299,14 @@ export async function removeStoreUser(storeId: string, storeUserId: string): Pro
     .where(and(eq(schema.storeUsers.id, storeUserId), eq(schema.storeUsers.storeId, storeId))).limit(1);
   if (!su) return { ok: false, error: "Pengguna toko tidak ditemukan." };
   if (su.role === "owner") return { ok: false, error: "Owner tidak bisa dihapus." };
-  const removed = await db
-    .delete(schema.storeUsers)
-    .where(and(eq(schema.storeUsers.id, storeUserId), eq(schema.storeUsers.storeId, storeId)))
-    .returning({ id: schema.storeUsers.id });
+  const removed = await db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(schema.storeUsers)
+      .where(and(eq(schema.storeUsers.id, storeUserId), eq(schema.storeUsers.storeId, storeId)))
+      .returning({ id: schema.storeUsers.id, userId: schema.storeUsers.userId });
+    if (rows.length) await endStoreGrants(tx, { storeId, userId: rows[0].userId }, "member_removed");
+    return rows;
+  });
   if (!removed.length) return { ok: false, error: "Pengguna toko tidak ditemukan." };
   await logStore(gate.admin, storeId, `User ${su.email} dihapus dari toko`);
   revalidatePath(`/toko/${storeId}`);

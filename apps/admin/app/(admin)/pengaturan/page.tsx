@@ -6,6 +6,7 @@ import * as React from "react"
 import { redirect, useSearchParams } from "next/navigation"
 import {
   Bell,
+  Bot,
   Globe,
   Landmark,
   Receipt,
@@ -19,7 +20,7 @@ import {
 
 import { PageHeader } from "@tokophi/ui/admin/page-header"
 import { Card } from "@tokophi/ui/card"
-import { useBuyerAccountsEnabled, useStoreHref } from "@/components/admin/store-context"
+import { useAssistantUrl, useBuyerAccountsEnabled, useStoreHref } from "@/components/admin/store-context"
 import { settingsSectionVisible } from "@/lib/nav"
 import { SenderAddressCard } from "@/components/admin/pengaturan/sender-address-card"
 import { JasaKirimCard } from "@/components/admin/pengaturan/jasa-kirim-card"
@@ -31,6 +32,7 @@ import { PenggunaCard } from "@/components/admin/pengaturan/pengguna-card"
 import { PajakCard } from "@/components/admin/pengaturan/pajak-card"
 import { ReturCard } from "@/components/admin/pengaturan/retur-card"
 import { PengaduanCard } from "@/components/admin/pengaturan/pengaduan-card"
+import { AssistantsCard } from "@/components/admin/pengaturan/assistants-card"
 import { AffiliateCard } from "@/components/admin/pengaturan/affiliate-card"
 
 // NOTE: there is no "pembayaran" section. Payment channels are a PLATFORM decision
@@ -47,6 +49,7 @@ type Section =
   | "pajak"
   | "pengguna"
   | "affiliate"
+  | "asisten"
   | "notifikasi"
 
 const SECTIONS: {
@@ -64,6 +67,7 @@ const SECTIONS: {
   { id: "pengguna", label: "Pengguna", desc: "Anggota & peran", icon: <Users /> },
   // ADR 0022: the store affiliate programme switch, deep link `/pengaturan?section=affiliate`.
   { id: "affiliate", label: "Affiliate", desc: "Program affiliate toko", icon: <Handshake /> },
+  { id: "asisten", label: "Asisten AI", desc: "Hubungkan & putuskan", icon: <Bot /> },
   {
     id: "notifikasi",
     label: "Notifikasi",
@@ -86,7 +90,8 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
   // Layanan Pembeli exists only while the TokoΦ Account feature is ON (ADR 0016) — a typed
   // `?section=pembeli` falls back to Profil when it is off, and the section is not listed.
   const buyerAccounts = useBuyerAccountsEnabled()
-  const sections = SECTIONS.filter((s) => settingsSectionVisible(s.id, buyerAccounts))
+  const assistantUrl = useAssistantUrl()
+  const sections = SECTIONS.filter((s) => settingsSectionVisible(s.id, buyerAccounts) && (s.id !== "asisten" || assistantUrl !== null))
   // `?section=alamat` (Dashboard banner, Panduan, mengantar-readiness) is an ALIAS of Pengiriman since the
   // pickup address became step 1 there (SHIP-CONFIG-1204).
   //
@@ -226,6 +231,9 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
 
           {/* AFFILIATE — the seller's own switch (ADR 0022); the programme itself lives on /affiliate */}
           {section === "affiliate" && <AffiliateCard />}
+
+          {/* ASISTEN AI (ADR 0024) — listed only while the feature is on and the role may connect one */}
+          {section === "asisten" && assistantUrl && <AssistantsCard url={assistantUrl} />}
 
           {/* NOTIFIKASI */}
           {section === "notifikasi" && (

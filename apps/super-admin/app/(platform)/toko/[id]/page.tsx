@@ -6,7 +6,7 @@ import { isUuid } from "@tokophi/lib/uuid";
 
 import {
   getStoreById, getStoreBilling, getStoreBillingIfUncomped, getStoreInvoices, getStoreUsers, getStoreActivity, getStoreComp,
-  getStoreMrr,
+  getStoreMrr, getStoreAssistantCount,
 } from "@/lib/data";
 import { getStoreHealth } from "@/lib/health";
 import { StoreDetail } from "./store-detail";
@@ -23,7 +23,7 @@ export default async function StoreDetailPage({ params }: { params: Promise<{ id
   // A non-UUID segment reaches `eq(x.id, id)` and Postgres THROWS 22P02 — a 500 where a 404 belongs.
   // `/produk/…` takes the catalog NUMBER, so merchants do try `/<this route>/1042`. See @tokophi/lib/uuid.
   if (!isUuid(id)) notFound();
-  const [store, health, billing, invoices, users, activity, comp, billingIfUncomped, mrrContribution] = await Promise.all([
+  const [store, health, billing, invoices, users, activity, comp, billingIfUncomped, mrrContribution, assistants] = await Promise.all([
     getStoreById(id),
     getStoreHealth(id),
     getStoreBilling(id),
@@ -33,12 +33,13 @@ export default async function StoreDetailPage({ params }: { params: Promise<{ id
     getStoreComp(id),
     getStoreBillingIfUncomped(id),
     getStoreMrr(id),
+    getStoreAssistantCount(id),
   ]);
   if (!store) notFound();
   return (
     <StoreDetail
       store={store} health={health} billing={billing} invoices={invoices} users={users} activity={activity} comp={comp}
-      billingIfUncomped={billingIfUncomped} mrrContribution={mrrContribution}
+      billingIfUncomped={billingIfUncomped} mrrContribution={mrrContribution} assistants={assistants}
       canManage={clearsRank(gate.admin.role, "admin")} canOwn={clearsRank(gate.admin.role, "owner")}
     />
   );

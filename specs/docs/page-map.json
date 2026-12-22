@@ -4922,6 +4922,13 @@
         ]
       },
       {
+        "module": "assistants.ts",
+        "exports": [
+          "endAssistant",
+          "getAssistants"
+        ]
+      },
+      {
         "module": "auth.ts",
         "exports": [
           "completeSecondFactor",
@@ -5380,6 +5387,7 @@
           "resetStoreUser2fa",
           "resetStoreUserPassword",
           "retryStoreMengantar",
+          "revokeStoreAssistants",
           "rotateStoreMengantar",
           "saveCouriers",
           "saveGateways",
@@ -5478,6 +5486,7 @@
           "getServerMetrics",
           "getStatusDistribution",
           "getStoreActivity",
+          "getStoreAssistantCount",
           "getStoreBilling",
           "getStoreBillingIfUncomped",
           "getStoreById",

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Bot,
   ChevronLeft, ExternalLink, Ban, Play, ShoppingBag, Package, Wallet, Activity,
   User, Mail, MapPin, UserPlus, Gift, Crown, KeyRound, ShieldCheck, ShieldOff, Clock, Copy, Trash2, Users,
   CircleCheck, AlertTriangle, CircleAlert, Receipt, Send,
@@ -28,7 +29,7 @@ import type { StoreInvoiceRow, StoreUserRow } from "@/lib/data";
 import type { PActivity } from "@/lib/types";
 import {
   impersonateStore, suspendStore, liftSuspension, compStore, extendTrial, setStoreComped,
-  resetOwnerPassword, resetStoreUserPassword, resetStoreUser2fa, setStoreUserRole, removeStoreUser, addStoreUser,
+  resetOwnerPassword, resetStoreUserPassword, resetStoreUser2fa, revokeStoreAssistants, setStoreUserRole, removeStoreUser, addStoreUser,
   createManualInvoice, sendPaymentReminder, approveStore,
 } from "@/lib/actions";
 import { refused } from "@/lib/refused";
@@ -47,7 +48,7 @@ function CheckIcon({ status }: { status: CheckStatus }) {
   return <Icon className={cn("size-4 shrink-0", checkToneClass[status])} />;
 }
 
-export function StoreDetail({ store, health, billing, invoices, users, activity, comp, billingIfUncomped, mrrContribution = 0, canManage, canOwn }: {
+export function StoreDetail({ store, health, billing, invoices, users, activity, comp, billingIfUncomped, mrrContribution = 0, assistants, canManage, canOwn }: {
   /** Rank of the signed-in operator. Courtesy only: `platformGate` in each action is the boundary. */
   canManage: boolean;
   canOwn: boolean;
@@ -58,6 +59,8 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
   billingIfUncomped?: BillingState | null;
   /** True MRR contribution from `subscriptionKpiBucket` (0 for trial/comped/vip/suspended/demo). */
   mrrContribution?: number;
+  /** Live AI connections of this store. */
+  assistants: number;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -298,7 +301,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
         <div className="space-y-5 lg:col-span-2">
           {/* healthcheck */}
           <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle>Healthcheck</CardTitle>
               {health && <HealthBadge verdict={health.verdict} />}
             </CardHeader>
@@ -332,7 +335,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
 
           {/* users of this store */}
           <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="flex items-center gap-2"><Users className="size-4 text-muted-foreground" /> Pengguna toko</CardTitle>
               <Dialog open={addOpen} onOpenChange={setAddOpen}>
                 <DialogTrigger render={<Button variant="outline" size="sm" className="gap-1.5" disabled={!canManage}><UserPlus className="size-4" /> Tambah</Button>} />
@@ -395,6 +398,15 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                 </div>
               ))}
               {users.length === 0 && <p className="py-4 text-sm text-muted-foreground">Belum ada pengguna.</p>}
+              {assistants > 0 && (
+                <>
+                  <Separator />
+                  <div className="flex items-center justify-between gap-3 pt-3 text-sm">
+                    <span className="flex items-center gap-2"><Bot aria-hidden className="size-4 text-muted-foreground" /> {assistants} asisten AI terhubung</span>
+                    <Button variant="outline" size="sm" disabled={pending || !canOwn} onClick={() => ask(`Cabut semua asisten AI ${store.name}?`, "Semua asisten AI toko ini langsung tidak bisa membaca data. Seller bisa menghubungkannya lagi.", "Ya, cabut semua", () => run(() => revokeStoreAssistants(store.id), "Semua asisten AI dicabut."))}>Cabut semua</Button>
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -455,9 +467,9 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
             <CardHeader><CardTitle>Langganan</CardTitle></CardHeader>
             <CardContent>
               <div className="rounded-lg border p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <span className="font-semibold">{SEGMENT_META[store.segment].label}</span>
-                  <StatusBadge status={store.status} />
+                  <StatusBadge status={store.status} className="shrink-0" />
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-2xl font-bold tracking-tight tabular-nums">{comp.comped ? "Gratis" : IDR(billing?.nextAmount ?? BILLING.MONTHLY_IDR)}</span>

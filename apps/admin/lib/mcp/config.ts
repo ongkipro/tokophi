@@ -24,11 +24,10 @@ export const MCP_SCOPE_LABEL: Record<McpScope, { title: string; detail: string }
   "support:read": { title: "Lihat tiket bantuan", detail: "Tiket bantuan toko ke tim TokoΦ beserta balasannya." },
 };
 
-/** Owner decision Q4 (2026-12-21): access 1 h, refresh 30 d rotating, grant idle-expires after 90 d. Code 60 s. */
+/** Owner decision Q4 (2026-12-21): access 1 h, refresh 30 d rotating, grant idle-expires after 90 d (`@tokophi/db/mcp-grants`). Code 60 s. */
 export const ACCESS_TTL_S = 60 * 60;
 export const REFRESH_TTL_S = 30 * 24 * 60 * 60;
 export const CODE_TTL_S = 60;
-export const GRANT_IDLE_DAYS = 90;
 
 /**
  * The issuer origin, or null when MCP is dormant. Accepts an https origin with no path, query or fragment;
