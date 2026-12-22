@@ -1,0 +1,14 @@
+---
+// Title row of a signed-in page: the menu's own icon and word, then the page's filters and its one main action.
+import Icon from "./Icon.astro";
+import type { IconName } from "./icon-paths";
+interface Props { title: string; icon: IconName; desc?: string }
+const { title, icon, desc } = Astro.props;
+---
+<header class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  <div class="min-w-0">
+    <h1 class="flex items-center gap-2.5 wrap-anywhere"><Icon name={icon} class="size-6 shrink-0 text-primary" />{title}</h1>
+    {desc && <p class="mt-1 text-sm text-muted-foreground">{desc}</p>}
+  </div>
+  <div class="flex flex-wrap items-center gap-2 empty:hidden"><slot /></div>
+</header>

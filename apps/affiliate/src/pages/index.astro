@@ -1,112 +1,130 @@
 ---
-// Totals and promotion tools for the signed-in affiliate, across their own stores.
+// Dashboard: how my orders are doing in one period, and what needs a look. Only a summary: links, commissions,
+// reports, stores and the payout account each have their own page (owner 2026-12-22).
 import Layout from "../layouts/Layout.astro";
 import ActionLink from "../components/ActionLink.astro";
+import FilterBar from "../components/FilterBar.astro";
 import Icon from "../components/Icon.astro";
-import { Alert, AlertTitle, AlertDescription } from "@tokophi/ui/alert";
-import { Card, CardContent } from "@tokophi/ui/card";
-import { Widget } from "@tokophi/ui/admin/widget";
+import NoStores from "../components/NoStores.astro";
+import PageHead from "../components/PageHead.astro";
+import { DailyBars } from "@tokophi/ui/admin/daily-bars";
 import { DistributionBar } from "@tokophi/ui/admin/distribution-bar";
+import { DeltaBadge, KpiTile } from "@tokophi/ui/admin/kpi-tile";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
-import ShareBlock from "../components/ShareBlock.astro";
-import MoneySummary from "../components/MoneySummary.astro";
-import HowItWorks from "../components/HowItWorks.astro";
-import { PROGRAMME_STATUS_META, PROGRAMME_STATUS_ORDER } from "../components/status-meta";
+import { Widget } from "@tokophi/ui/admin/widget";
+import { COMMISSION_STATE_META, COMMISSION_STATE_ORDER } from "../components/status-meta";
 import { db } from "@tokophi/db";
+import { formatSpan } from "@tokophi/lib/date-range";
+import { promoLabel } from "@tokophi/lib/affiliate";
 import { IDR, num } from "@tokophi/lib/format";
-import { myAffiliateStores, myCommissions } from "../data/affiliate";
+import { myAffiliateStores, myCommissionStateSummary, myCommissions } from "../data/affiliate";
+import { clicksCountedSince, delta, myDaily, myLinkResults, sumFigures } from "../data/report";
 import { signInUrl } from "../lib/nav";
-import { STATUS_NOTE, byStatus } from "../lib/view";
+import { hrefWith, previousSpan, spanFromUrl, todayWib } from "../lib/range";
+import { MAIN_LINK, clicksText, dateId } from "../lib/view";
 
 const account = Astro.locals.account;
 if (!account) return Astro.redirect(signInUrl(Astro.url));
-// The two states inside "Belum siap dibayar", so each legend row can link to its own /komisi filter.
-// lazy: myCommissions also reads a page of rows we do not show; a totals-by-state read in the data
-// layer would replace both calls.
-const [storesRaw, unfinished, held] = await Promise.all([
-  myAffiliateStores(db, account.id),
-  myCommissions(db, account.id, { state: "belum_selesai" }),
-  myCommissions(db, account.id, { state: "ditahan" }),
+const q = Astro.url.searchParams;
+const today = todayWib();
+const span = spanFromUrl(q, today);
+const stores = await myAffiliateStores(db, account.id);
+const store = stores.some((s) => s.affiliateId === q.get("toko")) ? q.get("toko") : null;
+const before = previousSpan(span);
+const [days, summary, readyNow, latest, links, since] = await Promise.all([
+  myDaily(db, account.id, { from: before.from, to: span.to }, store),
+  myCommissionStateSummary(db, account.id, store, span),
+  myCommissionStateSummary(db, account.id, store),
+  myCommissions(db, account.id, { store, span, limit: 5 }),
+  myLinkResults(db, account.id, span, store),
+  clicksCountedSince(db),
 ]);
-const stores = storesRaw.sort(byStatus);
-let readyIdr = 0;
-let heldIdr = 0;
-let paidIdr = 0;
-let holdDays: number | null = stores[0]?.holdDays ?? null;
-for (const store of stores) {
-  readyIdr += store.readyIdr;
-  heldIdr += store.heldIdr;
-  paidIdr += store.paidIdr;
-  if (store.holdDays !== holdDays) holdDays = null;
-}
-const inReview = stores.some((s) => s.status === "menunggu");
-const programmeSegments = PROGRAMME_STATUS_ORDER.map((key) => ({
+const shown = days.filter((d) => d.day >= span.from);
+const now = sumFigures(shown);
+const prev = sumFigures(days.filter((d) => d.day < span.from));
+const range = { toko: store, dari: span.from, sampai: span.to };
+const waiting = stores.filter((s) => s.status === "menunggu").length;
+const active = stores.some((s) => s.status === "aktif");
+const versus = `dibanding ${formatSpan(before.from, before.to)}`;
+const top = links.filter((l) => l.orders > 0 || l.clicks > 0).slice(0, 5);
+const segments = COMMISSION_STATE_ORDER.map((key) => ({
   key,
-  label: PROGRAMME_STATUS_META[key].label,
-  tone: PROGRAMME_STATUS_META[key].tone,
-  value: stores.filter((s) => s.status === key).length,
+  label: COMMISSION_STATE_META[key].label,
+  tone: COMMISSION_STATE_META[key].tone,
+  value: summary[key].count,
+  href: hrefWith("/komisi", { ...range, state: key }),
 }));
 ---
-<Layout title="Ringkasan" active="ringkasan">
-  <div class="flex flex-col gap-6">
-    <h1>Ringkasan</h1>
-    {Astro.url.searchParams.get("daftar") === "1" && inReview && (
-      <Alert variant="success" role="status"><AlertTitle>Pendaftaran terkirim</AlertTitle><AlertDescription>Pantau persetujuan seller di Toko saya.</AlertDescription></Alert>
-    )}
-
-    {stores.length === 0 ? (
-      <Card>
-        <CardContent>
-          <div class="flex flex-col items-start gap-4">
-            <h2>Belum ada toko</h2>
-            <p class="text-sm text-muted-foreground">Ajukan pendaftaran ke toko yang ingin Anda promosikan. Setelah seller menyetujui, link, kode, dan komisi toko akan tampil di sini.</p>
-            <ActionLink href="/gabung"><Icon name="search" />Cari toko</ActionLink>
-            <p class="text-sm text-muted-foreground">Sudah tercatat sebagai affiliate? Minta link undangan dari seller, lalu buka link itu saat masuk dengan akun ini.</p>
-          </div>
-        </CardContent>
-      </Card>
-    ) : (
+<Layout title="Dashboard" active="dashboard">
+  <div class="flex flex-col gap-4 sm:gap-5">
+    <PageHead title="Dashboard" icon="dashboard">
+      {stores.length > 0 && <FilterBar {stores} {store} {span} {today} />}
+    </PageHead>
+    {stores.length === 0 ? <NoStores /> : (
       <>
-        <div class="grid items-start gap-4 lg:grid-cols-3">
-          <div class="min-w-0 lg:col-span-2">
-            <MoneySummary id="money" {readyIdr} {heldIdr} {paidIdr} {holdDays} label="Komisi semua toko" linked split={{ belumSelesaiIdr: unfinished.commissionIdr, ditahanIdr: held.commissionIdr }}>
-              <ActionLink href="/komisi" variant="secondary" class="self-start"><Icon name="wallet" />Lihat riwayat komisi</ActionLink>
-            </MoneySummary>
-          </div>
-          <Widget id="prog-split" title="Status toko" note={`${num(stores.length)} toko yang Anda ikuti`}>
-            <DistributionBar segments={programmeSegments} format={num} className="sm:[&_ul]:grid-cols-1" />
+        {(waiting > 0 || readyNow.siap.totalIdr > 0) && (
+          <ul role="list" class="flex flex-wrap gap-2" aria-label="Perlu dilihat">
+            {readyNow.siap.totalIdr > 0 && <li><ActionLink variant="soft" href={hrefWith("/komisi", { toko: store, state: "siap" })}><Icon name="wallet" class="size-4 shrink-0 text-success" />{IDR(readyNow.siap.totalIdr)} siap dibayar toko<Icon name="chevron-right" /></ActionLink></li>}
+            {waiting > 0 && <li><ActionLink variant="soft" href="/toko"><Icon name="store" class="size-4 shrink-0 text-warning" />{num(waiting)} toko belum menyetujui<Icon name="chevron-right" /></ActionLink></li>}
+          </ul>
+        )}
+
+        <section aria-label="Ringkasan pesanan" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <KpiTile label="Pesanan" value={num(now.orders)} caption={versus}><DeltaBadge slot="badge" delta={delta(now.orders, prev.orders)} /></KpiTile>
+          <KpiTile label="Nilai barang" value={IDR(now.baseIdr)} caption="setelah diskon, tanpa ongkir"><DeltaBadge slot="badge" delta={delta(now.baseIdr, prev.baseIdr)} /></KpiTile>
+          <KpiTile label="Komisi" value={IDR(now.commissionIdr)} caption="tanpa pesanan batal"><DeltaBadge slot="badge" delta={delta(now.commissionIdr, prev.commissionIdr)} /></KpiTile>
+          <KpiTile label="Klik link" value={clicksText(now.clicks, span, since)} caption={since && since > span.from && since <= span.to ? `dihitung sejak ${formatSpan(since, since)}` : "perkiraan, bot disaring"}>{since !== null && since <= before.from && <DeltaBadge slot="badge" delta={delta(now.clicks, prev.clicks)} />}</KpiTile>
+        </section>
+
+        <div class="grid items-start gap-4 xl:grid-cols-3">
+          <Widget id="trend" title="Perkembangan harian" className="xl:col-span-2">
+            <DailyBars client:visible days={shown} caption={`Pesanan, komisi, dan klik per hari, ${formatSpan(span.from, span.to)}`} series={[{ key: "commissionIdr", label: "Komisi", unit: "idr" }, { key: "orders", label: "Pesanan", unit: "count" }, { key: "clicks", label: "Klik", unit: "count" }]} />
+          </Widget>
+          <Widget id="states" title="Status komisi">
+            <DistributionBar segments={segments} format={num} columns={1} emptyLabel="Belum ada pesanan pada tanggal ini." />
           </Widget>
         </div>
 
-        <section aria-labelledby="prog-h" class="flex flex-col gap-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-baseline gap-2"><h2 id="prog-h">Toko saya</h2><span class="text-sm text-muted-foreground tabular-nums">{num(stores.length)} toko</span></div>
-            <ActionLink href="/gabung" variant="soft"><Icon name="plus" />Gabung toko lain</ActionLink>
-          </div>
-          {stores.map((s) => {
-            const st = PROGRAMME_STATUS_META[s.status];
-            const hasHistory = s.readyIdr > 0 || s.heldIdr > 0 || s.paidIdr > 0;
-            return (
-              <Card role="article" aria-labelledby={`name-${s.affiliateId}`}>
-                <CardContent>
-                  <div class="flex min-w-0 flex-col gap-3">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                      <div class="flex min-w-0 flex-col gap-1.5">
-                        <h3 id={`name-${s.affiliateId}`} class="font-semibold wrap-anywhere">{s.storeName}</h3>
-                        <StatusCell tone={st.tone}>{st.label}</StatusCell>
-                      </div>
-                      <ActionLink href={`/toko/${s.affiliateId}`} variant="ghost" aria-label={`Detail ${s.storeName}`}>Detail toko<Icon name="chevron-right" /></ActionLink>
+        <div class="grid items-start gap-4 xl:grid-cols-3">
+          <Widget id="latest" title="Pesanan terbaru" className="xl:col-span-2">
+            <ActionLink slot="action" variant="ghost" class="-my-2.5 -mr-3 text-muted-foreground" aria-label="Semua pesanan" href={hrefWith("/komisi", range)}>Semua<Icon name="chevron-right" /></ActionLink>
+            {latest.rows.length === 0 ? (
+              <div class="flex flex-col items-start gap-3">
+                <p class="text-sm text-muted-foreground">Belum ada pesanan pada tanggal ini.</p>
+                {active && <ActionLink variant="secondary" href="/link"><Icon name="link" />Bagikan link</ActionLink>}
+              </div>
+            ) : (
+              <ul role="list" class="flex flex-col gap-1">
+                {latest.rows.map((r) => (
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg py-2 text-sm sm:flex-nowrap">
+                    <div class="min-w-0 flex-1 basis-40">
+                      <span class="font-medium wrap-anywhere">{r.orderNumber}</span>
+                      <span class="block text-xs text-muted-foreground wrap-anywhere">{dateId(r.placedAt)} · {r.storeName} · {promoLabel(r)}</span>
                     </div>
-                    {s.status !== "aktif" && <p class="text-sm text-muted-foreground">{STATUS_NOTE[s.status]}</p>}
-                    {hasHistory && <p class="text-sm text-muted-foreground tabular-nums">Siap dibayar <strong class="text-foreground">{IDR(s.readyIdr)}</strong> · Belum siap <strong class="text-foreground">{IDR(s.heldIdr)}</strong> · Dibayar <strong class="text-foreground">{IDR(s.paidIdr)}</strong></p>}
-                    {s.status === "aktif" && <ShareBlock affiliateId={s.affiliateId} storeName={s.storeName} storeSlug={s.storeSlug} code={s.code} />}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </section>
-        <HowItWorks {holdDays} />
+                    <span class="shrink-0 font-semibold tabular-nums">{IDR(r.commissionIdr)}</span>
+                    <StatusCell tone={COMMISSION_STATE_META[r.state].tone} weight="soft" className="sm:w-48">{COMMISSION_STATE_META[r.state].label}</StatusCell>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Widget>
+          <Widget id="top" title="Link teratas">
+            <ActionLink slot="action" variant="ghost" class="-my-2.5 -mr-3 text-muted-foreground" aria-label="Semua link" href={hrefWith("/link", range)}>Semua<Icon name="chevron-right" /></ActionLink>
+            {top.length === 0 ? <p class="text-sm text-muted-foreground">Belum ada klik atau pesanan pada tanggal ini.</p> : (
+              <ol role="list" class="flex flex-col gap-1">
+                {top.map((l) => (
+                  <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                    <div class="min-w-0">
+                      <span class="font-medium wrap-anywhere">{l.name ?? MAIN_LINK}</span>
+                      <span class="block text-xs text-muted-foreground wrap-anywhere">{l.storeName} · {num(l.orders)} pesanan</span>
+                    </div>
+                    <span class="shrink-0 font-semibold tabular-nums">{IDR(l.commissionIdr)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Widget>
+        </div>
       </>
     )}
   </div>

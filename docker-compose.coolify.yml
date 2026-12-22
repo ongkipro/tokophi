@@ -202,6 +202,9 @@ services:
       # `affiliate` service; both empty = no email is sent (the in-app state is unchanged).
       CF_EMAIL_ACCOUNT_ID: ${CF_EMAIL_ACCOUNT_ID:-}
       CF_EMAIL_TOKEN: ${CF_EMAIL_TOKEN:-}
+      # This app's own public origin (same value super-admin and affiliate read). The Seller "Lupa kata sandi?"
+      # link is built from it, never from the request's Host header. Empty = that page stays off.
+      ADMIN_URL: ${ADMIN_URL:-}
       # T-9 / UX-1 — same holder id the storefront reads (see the storefront service's note). The
       # admin uses it for ONE thing: prefilling an empty /tema canvas from the holder's template of
       # the same type, so a new merchant starts from the platform default instead of a blank page.

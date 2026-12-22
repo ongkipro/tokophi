@@ -978,6 +978,16 @@ export async function storeAffiliateEnabled(storeId: string): Promise<boolean> {
   return !!ss?.enabled;
 }
 
+/** Order emails to buyers (0149): lets the checkout say what the email field is for. Uncached, like the switch above. */
+export async function storeBuyerEmailEnabled(storeId: string): Promise<boolean> {
+  const [ss] = await db
+    .select({ enabled: schema.storeSettings.buyerEmailEnabled })
+    .from(schema.storeSettings)
+    .where(eq(schema.storeSettings.storeId, storeId))
+    .limit(1);
+  return !!ss?.enabled;
+}
+
 /** `/affiliate`'s terms: the switch plus the store DEFAULT rate and hold days (per-product overrides are not
  *  shown — the page says "standar"). Same uncached single-row read; null when the programme is off. */
 export async function storeAffiliateTerms(storeId: string): Promise<{ rateBps: number; holdDays: number } | null> {

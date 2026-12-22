@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -84,9 +85,9 @@ export function AffiliateAccountsClient({ rows, filtered }: { rows: Row[]; filte
     r.stores.length ? (
       <ul className="flex flex-wrap gap-1">
         {r.stores.map((s) => (
-          <li key={s.slug}>
-            <Badge variant="outline" className="font-normal">
-              {s.name} · {STATUS[s.status]}
+          <li key={`${s.id}-${s.code}`}>
+            <Badge variant="outline" className="font-normal" render={<Link href={`/toko/${s.id}`} />}>
+              {s.name} · <span className="font-mono">{s.code}</span> · {STATUS[s.status]}
             </Badge>
           </li>
         ))}

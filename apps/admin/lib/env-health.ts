@@ -27,6 +27,10 @@ export const ENV_CHECKS: Record<string, { required: boolean; why: string }> = {
   AUTOLARIS_API_KEY: { required: false, why: "Cadangan kunci PSP untuk tagihan langganan TokoΦ bila Super Admin belum menyimpannya." },
   AUTOLARIS_CALLBACK_SECRET: { required: true, why: "Memverifikasi callback pembayaran tagihan langganan TokoΦ. Kosong = callback tak terverifikasi diterima atau ditolak." },
 
+  ADMIN_URL: { required: false, why: "Origin dashboard Seller untuk link reset sandi lewat email. Kosong = email reset sandi tidak dikirim." },
+  CF_EMAIL_ACCOUNT_ID: { required: false, why: "Akun Cloudflare Email Sending. Kosong = tidak ada email keluar (reset sandi, kabar pesanan, kabar affiliate)." },
+  CF_EMAIL_TOKEN: { required: false, why: "Token Cloudflare Email Sending, sepasang dengan CF_EMAIL_ACCOUNT_ID." },
+
   PUBLIC_APP_URL: { required: false, why: "Dipakai untuk menyusun tautan absolut; ada fallback." },
   STOREFRONT_BASE_DOMAIN: { required: true, why: "Domain induk storefront merchant (<slug>.tokophi.id). Kosong = tautan storefront salah di seluruh panel." },
   CUSTOM_DOMAIN_CNAME_TARGET: { required: false, why: "Target CNAME yang ditampilkan ke merchant saat pasang domain sendiri; ada default." },

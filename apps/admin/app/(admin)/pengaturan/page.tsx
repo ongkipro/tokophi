@@ -1,8 +1,9 @@
 "use client"
 
+import { BuyerEmailCard } from "@/components/admin/pengaturan/buyer-email-card";
 import { NotificationSettings } from "@/components/admin/pengaturan/notification-settings";
 import * as React from "react"
-import { redirect } from "next/navigation"
+import { redirect, useSearchParams } from "next/navigation"
 import {
   Bell,
   Globe,
@@ -66,7 +67,7 @@ const SECTIONS: {
   {
     id: "notifikasi",
     label: "Notifikasi",
-    desc: "Daftar & suara",
+    desc: "Suara & email pembeli",
     icon: <Bell />,
   },
 ]
@@ -88,13 +89,17 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
   const sections = SECTIONS.filter((s) => settingsSectionVisible(s.id, buyerAccounts))
   // `?section=alamat` (Dashboard banner, Panduan, mengantar-readiness) is an ALIAS of Pengiriman since the
   // pickup address became step 1 there (SHIP-CONFIG-1204).
-  const wantedId = wanted === "alamat" ? "pengiriman" : wanted
-  const [section, setSection] = React.useState<Section>(() => sections.find((s) => s.id === wantedId)?.id ?? "profil")
+  //
+  // The section IS the URL. `useSearchParams` follows both a navigation (⌘K, a link) and the
+  // `history.replaceState` in `pick`; the `searchParams` prop only follows navigations, so keeping a copy
+  // in state left ⌘K dead when it aimed at the section the page was first opened on.
+  const inUrl = useSearchParams().get("section")
+  const wantedId = inUrl === "alamat" ? "pengiriman" : inUrl
+  const section: Section = sections.find((s) => s.id === wantedId)?.id ?? "profil"
   // Keep the section in the URL (O-14) so reload, Back and a shared link land on the same section.
   // `history.replaceState` (Next 16 supports it natively) — no navigation, no server round-trip.
   const pick = (id: string) => {
     const next = sections.find((item) => item.id === id)?.id ?? "profil"
-    setSection(next)
     const url = new URL(window.location.href)
     url.searchParams.set("section", next)
     window.history.replaceState(null, "", url)
@@ -104,7 +109,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
     <div>
       <PageHeader icon={Settings}
         title="Pengaturan"
-        desc="Kelola profil toko, pembayaran, pengiriman, dan pengguna."
+        desc="Kelola profil toko, pengiriman, rekening, dan pengguna."
       />
 
       <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -223,7 +228,12 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
           {section === "affiliate" && <AffiliateCard />}
 
           {/* NOTIFIKASI */}
-          {section === "notifikasi" && <NotificationSettings />}
+          {section === "notifikasi" && (
+            <div className="space-y-5">
+              <NotificationSettings />
+              <BuyerEmailCard />
+            </div>
+          )}
         </div>
       </div>
     </div>

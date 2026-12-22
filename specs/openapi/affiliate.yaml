@@ -6,7 +6,7 @@
 # ADR 0022: the storefront's `/affiliate` links to `/gabung?toko=<slug>`, and the Seller's invitation link is
 # `/undangan?t=<token>`.
 #
-# The two non-page endpoints are exempted below. A NEW affiliate endpoint fails `verify:openapi` until
+# The three non-page endpoints are exempted below. A NEW affiliate endpoint fails `verify:openapi` until
 # someone documents it here or says why it is not a contract.
 openapi: 3.1.0
 info:
@@ -14,6 +14,10 @@ info:
   version: 1.0.0
 paths: {}
 x-tokophi-route-exemptions:
+  - app: apps/affiliate
+    path: /laporan.csv
+    methods: [GET]
+    reason: The "Unduh CSV" download of the Laporan page (F-A20). Requires the affiliate session (the middleware redirects to `/masuk` otherwise) and returns only that account's own orders, without buyer data. A file for a person, not an API contract.
   - app: apps/affiliate
     path: /healthz
     methods: [GET]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampBps, computeAffiliateCommission, formatRateBps, normalizeAffiliateCode } from "./affiliate";
+import { buildAffiliateLink, clampBps, computeAffiliateCommission, formatRateBps, normalizeAffiliateCode, normalizeUtm, promoCampaignSlug, promoLabel } from "./affiliate";
 
 describe("computeAffiliateCommission (F-A6)", () => {
   it("the spec's acceptance example: 200k subtotal, 20k voucher, 10% + 20% lines → 27 000", () => {
@@ -120,5 +120,53 @@ describe("suggestAffiliateCode", () => {
     expect(suggestAffiliateCode("Sari Dewi", () => 0.5)).toBe("SARIDE550");
     expect(normalizeAffiliateCode(suggestAffiliateCode("Nur'aini Ç", () => 0))).toBe("NURAIN100");
     expect(normalizeAffiliateCode(suggestAffiliateCode("李", () => 0.999))).toMatch(/^AFF\d{3}$/);
+  });
+});
+
+describe("affiliate links and UTM (F-A19)", () => {
+  const BASE = "https://tokobatik.com";
+  const TAIL = "utm_source=affiliate&utm_medium=affiliate&utm_campaign=RINA10";
+
+  it("every link carries ref and UTM, on the store's own host", () => {
+    expect(buildAffiliateLink(BASE, "RINA10")).toBe(`${BASE}/?ref=RINA10&${TAIL}`);
+    expect(buildAffiliateLink(`${BASE}/`, "RINA10", "produk/batik?warna=biru&ref=LAMA#ulasan")).toBe(`${BASE}/produk/batik?warna=biru&ref=RINA10&${TAIL}`);
+    expect(buildAffiliateLink(BASE, "RINA10", "https://batik.tokophi.id/promo/lebaran")).toBe(`${BASE}/promo/lebaran?ref=RINA10&${TAIL}`);
+  });
+
+  it("a place and a campaign label go in; the code then moves to utm_content", () => {
+    expect(buildAffiliateLink(BASE, "RINA10", "/produk/batik", { source: "instagram", campaign: " Promo Gajian! " })).toBe(
+      `${BASE}/produk/batik?ref=RINA10&utm_source=instagram&utm_medium=affiliate&utm_campaign=promo-gajian&utm_content=RINA10`,
+    );
+  });
+
+  it("a pasted ad URL leaves its ad behind: no click id, no foreign UTM", () => {
+    const link = buildAffiliateLink(BASE, "RINA10", `${BASE}/produk/x?gclid=G1&fbclid=F1&TTCLID=T1&gbraid=B&wbraid=W&utm_medium=cpc&utm_term=t&UTM_ID=9&warna=biru`);
+    expect(link).toBe(`${BASE}/produk/x?warna=biru&ref=RINA10&${TAIL}`);
+  });
+
+  it("never points off-site", () => {
+    for (const bad of ["javascript:alert(1)", "//evil.example/x", "https://[", "data:text/html,x"]) {
+      expect(new URL(buildAffiliateLink(BASE, "RINA10", bad)).origin).toBe(BASE);
+    }
+  });
+
+  it("promoCampaignSlug and normalizeUtm bound what a person or a stranger can write", () => {
+    expect(promoCampaignSlug("Révïew  Batik — #1")).toBe("review-batik-1");
+    expect(promoCampaignSlug("!!!")).toBe("");
+    expect(promoCampaignSlug("a".repeat(90))).toHaveLength(40);
+    expect(normalizeUtm(" insta\u0000gram\n ")).toBe("instagram");
+    expect(normalizeUtm("x".repeat(9999))).toHaveLength(64);
+    for (const none of ["", "  \n", null, undefined, 7, {}, ["a"]]) expect(normalizeUtm(none)).toBeNull();
+  });
+
+  it("promoLabel says what is new and leaves the defaults out", () => {
+    const row = (source: string, utmSource: string | null, utmCampaign: string | null) => promoLabel({ source, utmSource, utmCampaign, code: "RINA10" });
+    expect(row("link", null, null)).toBe("Link");
+    expect(row("link", "affiliate", "RINA10")).toBe("Link");
+    expect(row("link", "instagram", "RINA10")).toBe("Instagram");
+    expect(row("link", "tiktok", "promo-gajian")).toBe("TikTok · promo-gajian");
+    expect(row("link", "affiliate", "promo-gajian")).toBe("Link · promo-gajian");
+    expect(row("kode", "whatsapp", "RINA10")).toBe("Kode · WhatsApp");
+    expect(row("kode", null, null)).toBe("Kode");
   });
 });

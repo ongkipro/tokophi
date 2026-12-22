@@ -2,7 +2,7 @@ import "server-only";
 import { schema } from "@tokophi/db";
 import { withCurrentTenant, type Tx } from "@/lib/tenant";
 import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
-import { and, desc, eq, getTableColumns, max, min, countDistinct, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, max, min, countDistinct, sql, type SQL } from "drizzle-orm";
 import type { Customer, Order } from "@/lib/types/domain";
 
 // ⚠️ THE REAL CLOCK, in both places below. These were frozen to the seed's frames (`2026-06-30` for
@@ -86,7 +86,7 @@ const accountLinkedAt = sql<Date | null>`(select min(l.created_at) from buyer_or
 const ordersOf = sql`from orders o where o.customer_id = "customers"."id" and o.store_id = "customers"."store_id" and o.status <> 'batal'`;
 export const derivedOrdersCount = sql<number>`(select count(*)::int ${ordersOf})`.mapWith(Number);
 export const derivedSpentIdr = sql<number>`(select coalesce(sum(o.total_idr), 0)::bigint ${ordersOf})`.mapWith(Number);
-const derivedLastOrderAt = sql<Date | null>`(select max(o.placed_at) ${ordersOf})`.mapWith((v) => (v ? new Date(v) : null));
+export const derivedLastOrderAt = sql<Date | null>`(select max(o.placed_at) ${ordersOf})`.mapWith((v) => (v ? new Date(v) : null));
 
 /**
  * The segment, from the same two figures (rule unchanged from the seed that used to stamp it):
@@ -112,28 +112,29 @@ export const customerCols = {
 // it bites. Past ~1,000 customers per store, move search/segments/stats to SQL with server pagination.
 export const CUSTOMER_LIST_CAP = 1000;
 
-/** Every customer of this store — the uncapped figure behind "Total Pelanggan". */
-export async function countCustomers(): Promise<number> {
+/** Every customer of this store (or of one segment) — the uncapped figure behind "Total Pelanggan". */
+export async function countCustomers(where?: SQL): Promise<number> {
   return withCurrentTenant(async (db, storeId) => {
     const [row] = await db
       .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(schema.customers)
-      .where(eq(schema.customers.storeId, storeId));
+      .where(and(eq(schema.customers.storeId, storeId), where));
     return row?.n ?? 0;
   });
 }
 
 export async function getCustomers(
-  { limit = CUSTOMER_LIST_CAP, offset = 0 }: { limit?: number; offset?: number } = {},
+  { limit = CUSTOMER_LIST_CAP, offset = 0, where }: { limit?: number; offset?: number; where?: SQL } = {},
 ): Promise<CustomerRow[]> {
-  return withCurrentTenant((db) => customerListRows(db, { limit, offset }));
+  return withCurrentTenant((db) => customerListRows(db, { limit, offset, where }));
 }
 
 /** The query behind the cookie wrapper above, on a caller-supplied tenant transaction (MCP-1). Scoped by the transaction's RLS tenant only — it has no explicit store filter, so call it inside withTenant(storeId). */
-export async function customerListRows(db: Tx, { limit = CUSTOMER_LIST_CAP, offset = 0 }: { limit?: number; offset?: number } = {}): Promise<CustomerRow[]> {
+export async function customerListRows(db: Tx, { limit = CUSTOMER_LIST_CAP, offset = 0, where }: { limit?: number; offset?: number; where?: SQL } = {}): Promise<CustomerRow[]> {
   const rows = await db
     .select(customerCols)
     .from(schema.customers)
+    .where(where)
     .orderBy(desc(derivedSpentIdr), desc(schema.customers.createdAt))
     .limit(limit)
     .offset(offset);

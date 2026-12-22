@@ -5,26 +5,40 @@ import QRCode from "qrcode";
 import { cookies } from "next/headers";
 import { getSession, verifyPassword, signSession, SESSION_COOKIE, SESSION_MAX_AGE, type Session } from "@/lib/auth";
 import { hashPassword } from "@tokophi/lib/password";
+import { rateLimit } from "@tokophi/lib/cache";
 import { otpauthURL } from "@tokophi/lib/totp";
 import { beginEnrolment, confirmEnrolment, disableSecondFactor, regenerateRecoveryCodes, secondFactorStatus } from "@tokophi/db/second-factor";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { revokeUserGrants } from "@/lib/mcp/oauth-store";
 
-export async function getSecurity(): Promise<{ email: string; twoFactor: boolean; recoveryLeft: number } | null> {
+export async function getSecurity(): Promise<{ email: string; twoFactor: boolean; recoveryLeft: number; hasPassword: boolean } | null> {
   const session = await getSession();
   if (!session) return null;
-  const [u] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, session.userId)).limit(1);
+  const [u] = await db
+    .select({ email: schema.users.email, passwordHash: schema.users.passwordHash })
+    .from(schema.users)
+    .where(eq(schema.users.id, session.userId))
+    .limit(1);
   if (!u) return null;
   const f = await secondFactorStatus(db, "seller", session.userId);
-  return { email: u.email, twoFactor: f.enabled, recoveryLeft: f.recoveryLeft };
+  return { email: u.email, twoFactor: f.enabled, recoveryLeft: f.recoveryLeft, hasPassword: Boolean(u.passwordHash) };
 }
 
 export async function changePassword(current: string, next: string): Promise<{ ok: boolean; error?: string }> {
   const session = await getSession();
   if (!session) return { ok: false, error: "Sesi berakhir." };
+  if (session.imp) {
+    return { ok: false, error: "Kata sandi hanya bisa diubah oleh pemilik akun sendiri, bukan dari mode Super Admin." };
+  }
   if (next.length < 8) return { ok: false, error: "Kata sandi baru minimal 8 karakter." };
+  if (next === current) return { ok: false, error: "Kata sandi baru harus berbeda dari yang sekarang." };
   const [u] = await db.select({ hash: schema.users.passwordHash }).from(schema.users).where(eq(schema.users.id, session.userId)).limit(1);
-  if (!u || !verifyPassword(current, u.hash)) return { ok: false, error: "Kata sandi saat ini salah." };
+  if (!u) return { ok: false, error: "Sesi berakhir." };
+  if (!u.hash) return { ok: false, error: "Akun ini masuk lewat Google dan tidak memakai kata sandi TokoΦ." };
+  if (!rateLimit(`pw-change:seller:${session.userId}`, 10, 15 * 60_000).ok) {
+    return { ok: false, error: "Terlalu banyak percobaan kata sandi. Coba lagi dalam 15 menit." };
+  }
+  if (!verifyPassword(current, u.hash)) return { ok: false, error: "Kata sandi saat ini salah." };
   const [rotated] = await db
     .update(schema.users)
     .set({ passwordHash: hashPassword(next) })

@@ -19,7 +19,7 @@ const jenis = (inv: { cycle: string | null; kind: string | null; amount: number 
   : inv.cycle === "annual" ? "Langganan Tahunan"
   : inv.cycle === "monthly" ? "Langganan Bulanan"
   : inv.amount >= 1_000_000 ? "Langganan Tahunan" : "Langganan Bulanan";
-const fmt = (d: Date | string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+const fmt = (d: Date | string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
 export default async function FakturPage({ params }: { params: Promise<{ number: string }> }) {
   const session = await getSession();

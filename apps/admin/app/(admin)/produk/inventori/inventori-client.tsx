@@ -400,7 +400,7 @@ export function InventoriClient({
                             variant="ghost"
                             size="icon-sm"
                             aria-label={`Kurangi stok ${p.name}`}
-                            disabled={stockNumber(qty[p.variants[0].id]) <= 0}
+                            disabled={!canWrite || stockNumber(qty[p.variants[0].id]) <= 0}
                             onClick={() => bump(p.variants![0].id, -1)}
                           >
                             <Minus />
@@ -410,6 +410,7 @@ export function InventoriClient({
                             type="number"
                             min={0}
                             step={1}
+                            disabled={!canWrite}
                             value={qty[p.variants[0].id] ?? 0}
                             onChange={(e) => {
                               const next = e.currentTarget.valueAsNumber;
@@ -428,6 +429,7 @@ export function InventoriClient({
                             variant="ghost"
                             size="icon-sm"
                             aria-label={`Tambah stok ${p.name}`}
+                            disabled={!canWrite}
                             onClick={() => bump(p.variants![0].id, 1)}
                           >
                             <Plus />
@@ -500,7 +502,7 @@ export function InventoriClient({
                             variant="ghost"
                             size="icon-sm"
                             aria-label={`Kurangi stok ${p.name} ${vName}`}
-                            disabled={vq <= 0}
+                            disabled={!canWrite || vq <= 0}
                             onClick={() => bump(v.id, -1)}
                           >
                             <Minus />
@@ -510,6 +512,7 @@ export function InventoriClient({
                             type="number"
                             min={0}
                             step={1}
+                            disabled={!canWrite}
                             value={editedQty}
                             onChange={(e) => {
                               const next = e.currentTarget.valueAsNumber;
@@ -528,6 +531,7 @@ export function InventoriClient({
                             variant="ghost"
                             size="icon-sm"
                             aria-label={`Tambah stok ${p.name} ${vName}`}
+                            disabled={!canWrite}
                             onClick={() => bump(v.id, 1)}
                           >
                             <Plus />

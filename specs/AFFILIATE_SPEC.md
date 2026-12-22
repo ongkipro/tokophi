@@ -6,7 +6,7 @@
 > ("jangan jadikan satu dengan user belanja"). `F-A15` is **changed** accordingly (§8); `F-A18` stays
 > **superseded**. The public storefront form (`F-A2` v1) is **replaced** by applying while signed in.
 > v1 (`F-A1`–`F-A10`), `F-A12` and `F-A15` are built; `F-A11` and `F-A13` are built by AFFILIATE-V11 (2026-11-14,
-> branch `feat/affiliate-v11`); `F-A14`, `F-A16`, `F-A17` are open.
+> branch `feat/affiliate-v11`); `F-A17`, `F-A19` and `F-A20` are built 2026-12-22; `F-A14`, `F-A16` are open.
 > History: v1.2 (2026-10-15, owner: "akun affiliate itu buat seperti akun user") made the buyer account the
 > affiliate identity on the never-merged `feat/accounts-consolidated` (#424/#431/#455); that is reversed.
 > This is the feature PRD — the only one: requirements are `F-A*`, tasks are `specs/docs/TASKS.md`
@@ -112,6 +112,8 @@ PRD). TokoΦ therefore never computes or withholds tax; it gives the merchant a 
 | ~~Signed per-store dashboard link~~ | superseded by F-A15 | — | ~~F-A18~~ |
 | Affiliate notifications | Could (phase 2, blocked on messaging) | Affiliate hears approval / ready / paid | F-A16 |
 | Personal-data erasure | Should (v1.1) | A rejected or departed affiliate's details do not linger | F-A17 |
+| UTM on affiliate links | Should (owner 2026-12-22) | Affiliate and merchant see which promotion brought an order | F-A19 |
+| Portal by job: dashboard, links, commissions, report, stores, account | Must (owner 2026-12-22) | Each question has its own page; the dashboard is a summary only | F-A20 |
 
 ## 8. Requirements
 
@@ -227,9 +229,9 @@ PRD). TokoΦ therefore never computes or withholds tax; it gives the merchant a 
   merchant's `wa.me` link is the channel.
   - Acceptance: Given the messaging channel is live, When an affiliate is approved, Then one message is
     queued to the affiliate's phone and the approval succeeds even if sending fails.
-- **F-A17** (Should, event) When a user with `affiliates:write` erases a `ditolak` or `nonaktif`
-  affiliate, the system shall clear its phone, email and bank fields and replace the name with
-  "Affiliate dihapus", keeping the code and every commission row (the merchant's financial record).
+- **F-A17** (Should, event) — **built 2026-12-22** (`eraseAffiliate`, 0146: `affiliates.phone` is NULL only after an erasure; an erased row cannot be edited or re-activated). When a user with `affiliates:write` erases a `ditolak` or `nonaktif`
+  affiliate, the system shall clear its phone, email and bank fields, delete its saved promotion links and
+  their click counters, and replace the name with "Affiliate dihapus", keeping the code and every commission row (the merchant's financial record).
   - Acceptance: Given a `nonaktif` affiliate with 2 commissions, When the owner erases it, Then its
     personal fields are null, both commissions still exist, and an `aktif` affiliate cannot be erased.
 - **F-A18** — **SUPERSEDED 2026-10-15 by F-A15** (owner: an affiliate account like a user account,
@@ -237,6 +239,38 @@ PRD). TokoΦ therefore never computes or withholds tax; it gives the merchant a 
   `@tokophi/lib/affiliate-link`, `AFFILIATE_LINK_SECRET`) was built and browser-checked the same day,
   then removed on `feat/accounts` before any merge: a bearer link per store is exactly the "personal"
   shape the owner rejected, and two self-views would be two rules.
+
+- **F-A19** (Should, event, owner 2026-12-22: "termasuk utm di affiliate") — **built 2026-12-22** (0147). Every
+  affiliate link (portal, link builder, WhatsApp share, Seller "Salin link") carries `utm_source` (where it is
+  shared, default `affiliate`), `utm_medium=affiliate`, `utm_campaign` (the affiliate's label, default the code)
+  and, when a label is set, `utm_content=<code>`. One builder: `buildAffiliateLink()` in `@tokophi/lib/affiliate`;
+  it drops click ids and UTM left over in a pasted URL. When the captured `?ref=` belongs to the credited
+  affiliate, the order freezes that click's `utm_source` and `utm_campaign` on the commission. The affiliate sees
+  it per order and as "Hasil per promosi"; the Seller sees it in the commission list, order detail and CSV.
+  - UTM is untrusted display text (64 characters, no control characters). It never picks the affiliate, never
+    changes an amount, and never books an order as a paid ad (`adChannel`).
+  - Acceptance: Given affiliate A's link was opened and B's code is typed, When the order is placed, Then B is
+    credited and B's row carries no UTM.
+  - The per-promotion summary moved from the store page to `/link` and `/laporan` with F-A20.
+- **F-A20** (Must, owner 2026-12-22: "halaman dashboard jangan ada rekening, seharusnya itu summary pemesanan ...
+  lengkapi menu, termasuk list link tracking, reporting") — **built 2026-12-22** (0148). The portal has one page per
+  job: Dashboard (`/`), Link promosi (`/link`, `/link/baru`), Komisi (`/komisi`), Laporan (`/laporan`, CSV), Toko
+  (`/toko`, `/toko/[id]`, join with `?daftar=1`), Rekening (`/rekening`), Akun (`/akun`). `/gabung` redirects to Toko.
+  - The dashboard shall show only the summary of the chosen period and store. It shall show no payout account.
+  - **Period:** `?dari=&sampai=` in WIB by ORDER date, default 30 days, maximum 366. Totals leave out cancelled
+    commissions; the "Batal" count stays visible. The change compares with the same number of days before.
+  - **Saved link:** name, place and target page. (source, campaign) is unique per programme and equals the link's
+    UTM, so a commission belongs to a link through its frozen UTM. Everything else is the programme's "Link utama"
+    row, typed codes included, so the rows always add up to the total. At most 200 links per programme.
+  - **Click:** the storefront sends `POST /api/ref` once per tab session and link. Only an active affiliate of that
+    store, with the programme on, moves a counter. It is a daily total: no IP, session or device is stored. The
+    route is rate-limited per IP and always answers 204, so it does not tell whether a code exists. A click never
+    creates a commission or changes an amount.
+  - Clicks are an estimate. Days before the first counted click show "—", and conversion shows "—" for any period
+    that starts before it.
+  - Acceptance: Given a saved link opened twice in one tab and once in another browser, When the affiliate opens
+    `/link`, Then it shows 2 clicks. Given any period, Then the rows of each `/laporan` view add up to its total and
+    the non-cancelled CSV rows add up to the same commission.
 
 ## 9. Data (migration `0125_affiliate_programme`, AFFILIATE-P2)
 
@@ -292,7 +326,7 @@ finance owner and changes nothing here.
 | Cookie stuffing / ref overwrite | Anyone can open `?ref=` to take last-click credit | Only approved `aktif` affiliates of that store attribute; typed code wins over the ref; the 30-day window is client-side only (accepted: the ref is a selector, not a credential). |
 | Refund abuse | Commission paid, then the order is returned | Payable only after `selesai` + hold days (`F-A7`, built); paid-then-returned is flagged (`F-A14`, OD-A1). |
 | Application spam | Bots fill `/affiliate` | Honeypot + 5/hour/IP (built); limiter is in-process (NF-6). Programme off by default. |
-| Personal data exposure | Bank accounts and phones visible to every store role | Masking (`F-A12`) **built 2026-10-15**; erasure (`F-A17`) planned. |
+| Personal data exposure | Bank accounts and phones visible to every store role | Masking (`F-A12`) **built 2026-10-15**; erasure (`F-A17`) **built 2026-12-22**. |
 | Money correctness | Rounding, discounts, overrides | Integer basis points, one floor at the end, frozen at order time (`F-A6`, unit + DB tests). |
 
 ## 12. Technical decisions (ADR-lite)
@@ -326,7 +360,7 @@ finance owner and changes nothing here.
   Seller `/affiliate` driven in Chrome 2026-10-15 as owner and staff (Task 9.4). **Not yet driven:**
   a real order POST carrying `refCode`/`affiliateCode`.
 - [ ] **v1.1:** ~~`F-A13` landing funnel (9.6)~~ built 2026-11-14, ~~`F-A12` masking (9.7)~~ done 2026-10-15, ~~`F-A11`
-  export (9.8)~~ built 2026-11-14, `F-A17` erasure (9.9) open, `F-A14` after OD-A1 (9.10) open.
+  export (9.8)~~ built 2026-11-14, ~~`F-A17` erasure (9.9)~~ built 2026-12-22, `F-A14` after OD-A1 (9.10) open.
 - [x] **AFFILIATE-V11 (2026-11-14):** `F-A13` — OrderFunnel (`/promo`, `/lp`) sends the captured `?ref=` as `refCode`
   (ref-only: the funnel has no typed-code field, like it has no voucher field); a `/lp?ref=` COD order in a browser
   produced one `source='link'` commission. `F-A11` — CSV export in Seller → Affiliate → Komisi (order date WIB, both

@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth";
+import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,8 +21,9 @@ export const dynamic = "force-dynamic";
  * GET on purpose: it is the target of a redirect, not a form post. It destroys only the caller's own
  * cookie, so there is nothing for a CSRF to achieve beyond logging someone out.
  */
-export async function GET(req: NextRequest) {
-  const res = NextResponse.redirect(new URL("/login", req.url));
-  res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0 });
+export async function GET() {
+  // Relative Location (behind a proxy req.url is the internal container host).
+  const res = new NextResponse(null, { status: 307, headers: { Location: "/login" } });
+  res.cookies.set(SESSION_COOKIE, "", sessionCookieOptions(0));
   return res;
 }

@@ -17,7 +17,7 @@ export function GoogleButton({ mode, label, signupCode, mengantarConsent }: { mo
     <Button
       variant="outline"
       nativeButton={false}
-      className="w-full"
+      className="h-11 w-full"
       render={
         <a href={`/api/auth/google/start?${qs}`}>
           <svg viewBox="0 0 24 24" className="size-4" aria-hidden>

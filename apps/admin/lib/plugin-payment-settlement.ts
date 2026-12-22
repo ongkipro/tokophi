@@ -2,6 +2,7 @@ import { schema } from "@tokophi/db";
 import type { db as adminDb } from "@tokophi/db";
 import { and, eq, ne, notInArray, sql } from "drizzle-orm";
 import { IDR } from "@tokophi/lib/format";
+import { queueOrderEmail } from "@/lib/order-email-queue";
 import { applyOrderStatusChange } from "@/lib/order-status";
 import type { PluginCallbackOutcome } from "@/lib/plugins/registry";
 
@@ -101,6 +102,7 @@ export async function settlePluginPaymentCallback(
             },
           );
         }
+        await queueOrderEmail(tx, { storeId: outcome.storeId, orderId: order.id, kind: "dibayar" });
       }
 
       const paidAmount =

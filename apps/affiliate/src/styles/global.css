@@ -22,6 +22,6 @@
 }
 
 /* Keep focused content clear of the fixed phone navigation. */
-@media (width < 40rem) {
+@media (width < 64rem) {
   html:has(.affiliate-nav) { scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 }

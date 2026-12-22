@@ -16,14 +16,16 @@ export function signInUrl(url: URL): string {
   return `/masuk?next=${encodeURIComponent(url.pathname + url.search)}`;
 }
 
-/** The store's public storefront (the share link's base). */
-export function storefrontOrigin(slug: string): string {
+/** The store's public storefront (the share link's base): active primary custom domain or `<slug>.<base>`. */
+export function storefrontOrigin(slug: string, primaryHost?: string | null): string {
+  const host = primaryHost?.trim();
+  if (host) return `https://${host}`;
   const base = (process.env.STOREFRONT_BASE_DOMAIN || "tokophi.id").trim().replace(/^\.+/, "");
   return `https://${slug}.${base}`;
 }
 
 /** `batiknusantara`, `batiknusantara.tokophi.id` and a pasted `https://batiknusantara.tokophi.id/produk/…`
- *  all name the same store. */
+ *  all name the same store slug. */
 export function slugFromInput(raw: string): string {
   return raw
     .trim()
@@ -31,4 +33,15 @@ export function slugFromInput(raw: string): string {
     .replace(/^[a-z]+:\/\//, "")
     .split(/[/?#]/)[0]!
     .split(".")[0]!;
+}
+
+/** Extract lower-cased host (without scheme/port/path) when `raw` looks like a domain or URL, else `""`. */
+export function hostFromInput(raw: string): string {
+  const host = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/:\d+$/, "") ?? "";
+  return host.includes(".") ? host : "";
 }

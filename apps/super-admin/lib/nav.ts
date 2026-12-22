@@ -1,4 +1,4 @@
-import { LayoutDashboard, Store, CreditCard, BarChart3, Settings, LifeBuoy, History, ScrollText, Truck, Ticket, Handshake, Radar, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Store, CreditCard, BarChart3, Settings, LifeBuoy, History, ScrollText, Truck, Ticket, Handshake, Radar, UserRound, type LucideIcon } from "lucide-react";
 import { canOpenPath } from "./route-roles";
 
 /**
@@ -19,6 +19,7 @@ export const NAV: NavItem[] = [
   { label: "Pengiriman", href: "/pengiriman", icon: Truck, group: "Operasional" },
   { label: "Tiket", href: "/tiket", icon: LifeBuoy, group: "Operasional" },
   { label: "Affiliate", href: "/affiliate", icon: Handshake, group: "Operasional" },
+  { label: "Akun Pembeli", href: "/pembeli", icon: UserRound, group: "Operasional" },
   { label: "Analitik", href: "/analitik", icon: BarChart3, group: "Pantau" },
   { label: "Pelacakan", href: "/pelacakan", icon: Radar, group: "Pantau" },
   { label: "Log Sistem", href: "/log-sistem", icon: ScrollText, group: "Pantau" },

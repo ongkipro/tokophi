@@ -26,6 +26,42 @@ const { affiliate } = Astro.props;
     <label for="affiliate-input" class="mb-1.5 block text-sm text-[var(--co-muted)]">Kode affiliate <span class="text-xs">(opsional)</span></label>
     <input id="affiliate-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" aria-describedby="affiliate-help"
       class="w-full rounded-lg border border-[var(--co-line)] bg-white px-3 py-2 text-base uppercase text-ink outline-none focus:border-[var(--co-accent)] sm:text-sm" />
+    <p id="affiliate-ref-pill" hidden class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--co-accent-weak)] px-2.5 py-1 text-xs font-medium text-ink">
+      Dari link affiliate: <span id="affiliate-ref-code" class="font-mono font-semibold"></span>
+    </p>
     <p id="affiliate-help" class="mt-1.5 text-xs text-[var(--co-muted)]">Isi jika ada yang merekomendasikan toko ini ke Anda. Tidak mengubah harga.</p>
   </div>
+)}
+{affiliate && (
+  <script is:inline>
+    (function () {
+      var pill = document.getElementById("affiliate-ref-pill");
+      var codeEl = document.getElementById("affiliate-ref-code");
+      var input = document.getElementById("affiliate-input");
+      if (!pill || !codeEl) return;
+      function activeRef() {
+        try {
+          var r = JSON.parse(localStorage.getItem("tphi:ref") || "null");
+          var code = r && typeof r.v === "string" ? r.v.trim().toUpperCase() : "";
+          if (!/^[A-Z0-9]{3,20}$/.test(code)) return "";
+          if (Date.now() - Number(r.t || 0) > 30 * 86400000) return "";
+          return code;
+        } catch (e) {
+          return "";
+        }
+      }
+      function sync() {
+        var ref = activeRef();
+        var typed = input && input.value ? input.value.trim() : "";
+        if (ref && !typed) {
+          codeEl.textContent = ref;
+          pill.hidden = false;
+        } else {
+          pill.hidden = true;
+        }
+      }
+      sync();
+      if (input) input.addEventListener("input", sync);
+    })();
+  </script>
 )}

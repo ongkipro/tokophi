@@ -1,0 +1,36 @@
+---
+// Create one tracking link. The name and the place become its UTM, which is how its orders are recognised later.
+import Layout from "../../layouts/Layout.astro";
+import ActionLink from "../../components/ActionLink.astro";
+import Icon from "../../components/Icon.astro";
+import LinkForm from "../../components/LinkForm";
+import { Card, CardContent } from "@tokophi/ui/card";
+import { db } from "@tokophi/db";
+import { myAffiliateStores } from "../../data/affiliate";
+import { saveLink, type LinkErrors } from "../../data/report";
+import { signInUrl, storefrontOrigin } from "../../lib/nav";
+
+const account = Astro.locals.account;
+if (!account) return Astro.redirect(signInUrl(Astro.url));
+const stores = (await myAffiliateStores(db, account.id)).filter((s) => s.status === "aktif");
+if (stores.length === 0) return Astro.redirect("/link");
+const asked = Astro.url.searchParams.get("toko");
+const values = { store: stores.find((s) => s.affiliateId === asked)?.affiliateId ?? (stores.length === 1 ? stores[0]!.affiliateId : ""), name: "", source: "", path: "" };
+let errors: LinkErrors = {};
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  for (const k of ["store", "name", "source", "path"] as const) values[k] = String(f.get(k) ?? "").slice(0, 600);
+  const r = await saveLink(db, account.id, values);
+  if (r.ok) return Astro.redirect("/link?baru=1", 303);
+  errors = r.errors;
+}
+---
+<Layout title="Buat link promosi" active="link">
+  <div class="mx-auto flex max-w-2xl flex-col items-start gap-4">
+    <ActionLink variant="ghost" href="/link" class="-ml-3"><Icon name="arrow-left" />Link promosi</ActionLink>
+    <h1>Buat link promosi</h1>
+    <Card className="w-full"><CardContent>
+      <LinkForm client:load {values} {errors} stores={stores.map((s) => ({ id: s.affiliateId, name: s.storeName, origin: storefrontOrigin(s.storeSlug, s.primaryHost), code: s.code }))} />
+    </CardContent></Card>
+  </div>
+</Layout>

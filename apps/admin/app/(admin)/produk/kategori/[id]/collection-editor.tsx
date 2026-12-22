@@ -11,7 +11,7 @@ import { useCan } from "@/components/admin/permissions";
 import { useStoreHost } from "@/components/admin/store-context";
 import { ConfirmDelete } from "@tokophi/ui/admin/confirm-delete";
 import {
-  ChevronLeft,
+  ArrowLeft,
   ChevronDown,
   ImageUp,
   Plus,
@@ -294,7 +294,7 @@ export function CollectionEditor({ collection, products }: { collection?: Collec
             render={<Link href="/produk/kategori" />}
             aria-label="Kembali ke Kategori"
           >
-            <ChevronLeft />
+            <ArrowLeft />
           </Button>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">

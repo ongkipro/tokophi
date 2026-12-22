@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Card, CardContent } from "@tokophi/ui/card";
 import { Button } from "@tokophi/ui/button";
 import { Textarea } from "@tokophi/ui/textarea";
-import { ChevronLeft, Send, CheckCheck, CircleDot, MessageSquareReply, CircleCheck } from "lucide-react";
+import { ArrowLeft, Send, CheckCheck, CircleDot, MessageSquareReply, CircleCheck } from "lucide-react";
 import { replyTicket, closeTicket, markTicketSeen } from "@/lib/actions/support";
 import type { TicketDetail } from "@/lib/data/support";
 import { useCan } from "@/components/admin/permissions";
@@ -55,7 +55,7 @@ export function ThreadClient({ ticket }: { ticket: TicketDetail }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/bantuan" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ChevronLeft className="size-4" /> Bantuan</Link>
+        <Link href="/bantuan" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Bantuan</Link>
         {!closed && canWrite && <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" disabled={pending} onClick={close}><CheckCheck className="size-4" /> Tandai selesai</Button>}
       </div>
 

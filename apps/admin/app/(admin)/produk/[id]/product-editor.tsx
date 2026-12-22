@@ -10,7 +10,7 @@ import { createProduct, updateProduct, duplicateProduct, type ProductInput } fro
 import { uploadProductImage, deleteProductImage } from "@/lib/actions/media";
 import { createPurchaseOrder } from "@/lib/actions/purchases";
 import {
-  ChevronLeft,
+  ArrowLeft,
   ImagePlus,
   Plus,
   Trash2,
@@ -639,7 +639,7 @@ export function ProductEditor({ product, categoryOptions = [] }: { product?: Pro
             render={<Link href="/produk" onClick={confirmLeave} />}
             aria-label="Kembali ke Produk"
           >
-            <ChevronLeft />
+            <ArrowLeft />
           </Button>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">

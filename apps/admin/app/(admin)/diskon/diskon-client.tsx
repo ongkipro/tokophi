@@ -284,7 +284,7 @@ export function DiskonClient({ discounts, savings }: { discounts: Discount[]; sa
 
       <FreeShipCard />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2">
         <KpiTile label="Diskon aktif" value={num(counts.aktif)} caption={`dari ${num(discounts.length)} total kode`} />
         <KpiTile label="Total penggunaan" value={num(totalUsed)} caption="kali dipakai, semua kode" />
         <KpiTile

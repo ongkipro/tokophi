@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useTransition, type FormEvent, useActionState } from "react";
 import { Check, Loader2, Search } from "lucide-react";
-import { checkSignupCode, registerStore, type SignupCodeCheck } from "@/lib/actions/register";
+import { checkSignupCode, registerStore, type RegisterState, type SignupCodeCheck } from "@/lib/actions/register";
 import { slugify } from "@tokophi/lib/store-slug";
 import { IDR } from "@tokophi/lib/format";
 import { normalizeSignupCode, SIGNUP_CODE_UNKNOWN_MSG } from "@tokophi/lib/signup-code";
@@ -13,6 +13,7 @@ import { Label } from "@tokophi/ui/label";
 import { GoogleButton } from "./google-button";
 import { MengantarConsent } from "@/components/admin/mengantar-consent";
 import { FieldErrorText, PasswordInput, errorProps, firstInvalid, revealField, type FieldError } from "@/components/admin/front-door/field";
+import { stepForRegisterError } from "@/lib/daftar-error-step";
 
 /** A code check, bound to the canonical code it answers for (a stale answer for older typing is ignored). */
 export type CodeCheck = SignupCodeCheck & { code: string };
@@ -45,7 +46,7 @@ const STEPS = ["Buat akun", "Profil pemilik", "Alamat penjemputan"] as const;
  * wizard in ONE FormData and the shop is created in ONE transaction. Unmounting the earlier steps
  * would drop their values, and splitting the submit would mean a signup that can fail at step ③
  * after the account already exists — leaving someone who typed an address with nothing to show.
- * Only steps ①/② carry `required`, and `next()` refuses to walk past an invalid one, so a hidden
+ * Only step ① carries `required`, and `next()` refuses to walk past an invalid one, so a hidden
  * required field can never block the submit with an error pointing at something off screen.
  */
 export function DaftarForm({
@@ -61,13 +62,6 @@ export function DaftarForm({
   /** The server's answer for `initialCode`, so a Mengantar link shows its consent on first paint. */
   initialCheck?: CodeCheck | null;
 }) {
-  const [state, action, pending] = useActionState(registerStore, {});
-  const [, startTransition] = useTransition();
-  // ⚠️ `onSubmit` + `startTransition`, NOT `<form action={action}>`. React 19 RESETS every uncontrolled
-  // field after a form action settles — including when it settles with `{ error }`. Here a refusal
-  // ("Email sudah terdaftar") emptied every step while `step` stayed put, and the emptied `required`
-  // fields sat in hidden steps — so the next submit was blocked with no visible message. Dispatching the same action
-  // from `onSubmit` keeps the values (native `required` validation still runs before `onSubmit`).
   const [step, setStep] = React.useState(0);
   const [storeName, setStoreName] = React.useState("");
   // The message for ONE field, shown under that field (see `front-door/field.tsx`). It used to be a
@@ -92,6 +86,23 @@ export function DaftarForm({
     setStep(n);
     requestAnimationFrame(() => stepperRef.current?.scrollIntoView({ block: "nearest" }));
   };
+  const [state, action, pending] = useActionState(
+    async (prev: RegisterState, formData: FormData) => {
+      const res = await registerStore(prev, formData);
+      if (res?.error) {
+        const target = stepForRegisterError(res.error);
+        if (target !== null) go(target);
+      }
+      return res;
+    },
+    {},
+  );
+  const [, startTransition] = useTransition();
+  // ⚠️ `onSubmit` + `startTransition`, NOT `<form action={action}>`. React 19 RESETS every uncontrolled
+  // field after a form action settles — including when it settles with `{ error }`. Here a refusal
+  // ("Email sudah terdaftar") emptied every step while `step` stayed put, and the emptied `required`
+  // fields sat in hidden steps — so the next submit was blocked with no visible message. Dispatching the same action
+  // from `onSubmit` keeps the values (native `required` validation still runs before `onSubmit`).
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     // The form is `noValidate` so the message is ours; the gate is the same one the browser applied —
@@ -368,9 +379,12 @@ export function DaftarForm({
         {/* ── ② owner profile ───────────────────────────────────────────────────────────────── */}
         <div ref={step === 1 ? stepRef : undefined} data-step={1} onKeyDown={onStepEnter} className={step === 1 ? "flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3" : "hidden"}>
           <div data-field className="flex flex-col gap-2">
-            <Label htmlFor="ownerName">Nama lengkap</Label>
-            <Input id="ownerName" name="ownerName" required maxLength={60} placeholder="Masukkan nama lengkap" autoComplete="name" autoCapitalize="words" enterKeyHint="next" className="h-11" {...errorProps("ownerName", fieldError)} />
+            <Label htmlFor="ownerName">
+              Nama lengkap <span className="font-normal text-muted-foreground">(opsional)</span>
+            </Label>
+            <Input id="ownerName" name="ownerName" maxLength={60} placeholder="Masukkan nama lengkap" autoComplete="name" autoCapitalize="words" enterKeyHint="next" className="h-11" {...errorProps("ownerName", fieldError)} />
             <FieldErrorText id="ownerName" error={fieldError} />
+            <p className="text-[0.8125rem] text-muted-foreground lg:text-xs">Kosongkan bila ingin memakai nama toko dulu.</p>
           </div>
           <div data-field className="flex flex-col gap-2">
             <Label htmlFor="ownerPhone">WhatsApp</Label>
@@ -470,9 +484,14 @@ export function DaftarForm({
         <input type="hidden" name="senderKelurahanName" value={kel} />
 
         {(state?.error || notice) && (
-          <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/8 px-3.5 py-2.5 text-sm text-destructive">
-            {state?.error ?? notice}
-          </p>
+          <div role="alert" className="rounded-lg border border-destructive/25 bg-destructive/8 px-3.5 py-2.5 text-sm text-destructive">
+            <p>{state?.error ?? notice}</p>
+            {step > 0 && state?.error && (
+              <button type="button" onClick={() => go(0)} className="mt-1 inline-flex min-h-11 items-center font-medium underline underline-offset-4 lg:min-h-0">
+                Periksa langkah 1
+              </button>
+            )}
+          </div>
         )}
 
         <div className="flex gap-2">

@@ -18,7 +18,7 @@ import { IDR } from "@tokophi/lib/format";
 import { createSignupCode, setSignupCodeActive } from "@/lib/actions";
 import type { SignupCodeRow } from "@/lib/shipping-data";
 
-const fmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const fmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
 export function KodeDaftarClient({ codes, signupBase }: { codes: SignupCodeRow[]; signupBase: string }) {
   const router = useRouter();

@@ -66,7 +66,7 @@ export async function registerStore(_prev: RegisterState, formData: FormData): P
     formData.get("mengantarConsent") === "1" || (!!consentFor && consentFor === normalizeSignupCode(signupCode));
   const mengantarEmail = opt("mengantarEmail")?.toLowerCase() ?? null;
 
-  if (!storeName || !ownerName || !email || !password) return { error: "Semua kolom wajib diisi." };
+  if (!storeName || !email || !password) return { error: "Semua kolom wajib diisi." };
   if (!EMAIL_RE.test(email)) return { error: "Format email tidak valid." };
   if (mengantarEmail && !EMAIL_RE.test(mengantarEmail)) return { error: "Format email akun Mengantar tidak valid." };
   if (password.length < 8) return { error: "Kata sandi minimal 8 karakter." };

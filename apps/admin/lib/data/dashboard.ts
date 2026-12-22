@@ -202,7 +202,7 @@ export function getSeries(all: DayPoint[], key: RangeKey, hours: HourPoint[] = [
       points: cur.map((h, i) => ({ label: `${String(i).padStart(2, "0")}:00`, sales: h.sales, prev: pv[i].sales, orders: h.orders })),
     };
   }
-  const fmt = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  const fmt = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }); // a date-only string parses as UTC midnight
   return {
     granularity,
     points: days.map((d, i) => ({ label: fmt(d.date), sales: d.sales, prev: prev[i]?.sales ?? 0, orders: d.orders })),

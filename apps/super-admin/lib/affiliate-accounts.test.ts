@@ -146,20 +146,35 @@ suite("setAffiliateDisabled — cannot sign in, sessions revoked; enable restore
 });
 
 suite("listAffiliateAccounts", () => {
-  it("searches email or name, treats % and _ literally, and lists the stores an account is bound to", async () => {
+  it("searches email, name, phone, affiliate code or store slug/name, filters by status, and lists store codes", async () => {
     await inTxn(async (tx) => {
-      const a = await account(tx, "Sekar Ayu");
+      const phone = `0813${String(900 + ++seq).padStart(8, "0")}`;
+      const email = `sekar-${Date.now()}-${seq}@demo.local`;
+      const r = await signUp(tx, { name: "Sekar Ayu", email, phone, password: OLD });
+      if (!r.ok) throw new Error(JSON.stringify(r.errors));
+      const a = { id: r.accountId, email };
       const [acc] = await rows(tx, sql`insert into accounts (name) values ('SA aff') returning id`);
-      const [s] = await rows(tx, sql`insert into stores (account_id, name, slug) values (${acc.id}, 'Toko Sekar', ${"sa-aff-" + seq}) returning id`);
-      await tx.execute(sql`insert into affiliates (store_id, account_id, code, name, phone, status) values (${s.id}, ${a.id}, 'SEKAR1', 'Sekar Ayu', '6281300000999', 'aktif')`);
+      const slug = `sa-aff-${seq}`;
+      const [s] = await rows(tx, sql`insert into stores (account_id, name, slug) values (${acc.id}, 'Toko Sekar', ${slug}) returning id`);
+      await tx.execute(sql`insert into affiliates (store_id, account_id, code, name, phone, status) values (${s.id}, ${a.id}, 'SEKAR1', 'Sekar Ayu', ${"62" + phone.slice(1)}, 'aktif')`);
 
       const byName = await listAffiliateAccounts(tx, "sekar ayu");
-      expect(byName.rows.map((r) => r.id)).toContain(a.id);
-      const row = byName.rows.find((r) => r.id === a.id)!;
-      expect(row.stores).toEqual([{ name: "Toko Sekar", slug: `sa-aff-${seq}`, status: "aktif" }]);
+      expect(byName.rows.map((row) => row.id)).toContain(a.id);
+      const row = byName.rows.find((x) => x.id === a.id)!;
+      expect(row.stores).toEqual([{ id: s.id, name: "Toko Sekar", slug, code: "SEKAR1", status: "aktif" }]);
       expect(row.liveSessions).toBe(0);
-      expect((await listAffiliateAccounts(tx, a.email.toUpperCase())).rows.map((r) => r.id)).toEqual([a.id]);
-      expect((await listAffiliateAccounts(tx, "%")).rows.map((r) => r.id)).not.toContain(a.id);
+      expect((await listAffiliateAccounts(tx, row.email.toUpperCase())).rows.map((x) => x.id)).toEqual([a.id]);
+      expect((await listAffiliateAccounts(tx, phone)).rows.map((x) => x.id)).toContain(a.id);
+      expect((await listAffiliateAccounts(tx, "sekar1")).rows.map((x) => x.id)).toContain(a.id);
+      expect((await listAffiliateAccounts(tx, slug)).rows.map((x) => x.id)).toContain(a.id);
+      expect((await listAffiliateAccounts(tx, "Toko Sekar")).rows.map((x) => x.id)).toContain(a.id);
+      expect((await listAffiliateAccounts(tx, "%")).rows.map((x) => x.id)).not.toContain(a.id);
+
+      expect((await listAffiliateAccounts(tx, "sekar1", "aktif")).rows.map((x) => x.id)).toEqual([a.id]);
+      expect((await listAffiliateAccounts(tx, "sekar1", "nonaktif")).rows.map((x) => x.id)).toEqual([]);
+      await setAffiliateDisabled(tx, a.id, true, "op@tokophi.test");
+      expect((await listAffiliateAccounts(tx, "sekar1", "nonaktif")).rows.map((x) => x.id)).toEqual([a.id]);
+      expect((await listAffiliateAccounts(tx, "sekar1", "aktif")).rows.map((x) => x.id)).toEqual([]);
     });
   });
 });

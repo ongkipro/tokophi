@@ -1,5 +1,5 @@
 ---
-import { mediaUrl } from "../data/catalog";
+import { mediaUrl, storeAffiliateEnabled } from "../data/catalog";
 // Tenant resolved per-request from the Host header (src/middleware.ts).
 //
 // ── EVERY MERCHANT FIELD BELOW IS OPTIONAL, AND TODAY THEY ARE ALL EMPTY ────────────────────────
@@ -34,6 +34,7 @@ const { store, catalog } = Astro.locals;
 const MENU = await getMainNav(store.id, catalog.collections);
 const tagline = clamp(store.tagline, 120);
 const PAGES = await getFooterNav(store.id);
+const AFFILIATE_ON = await storeAffiliateEnabled(store.id);
 
 // A merchant can save a field and later blank it out; `""` must behave exactly like `null` or the
 // truthiness checks below would render an empty row. Trim once, here, and use these everywhere.
@@ -277,9 +278,10 @@ const HEADING = "text-xs font-semibold uppercase tracking-[0.16em] text-cream";
        scores 0 on it. global.css already fixed `--color-muted` for exactly this reason; this one
        slipped through because it is an OPACITY, not a colour, so no palette audit could see it.
        `/70` measures 7.7:1 on the same background (composited, not guessed). */}
-    <p class="mx-auto max-w-7xl px-4 py-6 text-xs text-cream/70 sm:px-6">
-      © 2026 {store.name}. Ditenagai TokoΦ.
-    </p>
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-cream/70 sm:px-6 sm:py-5">
+      <p>© 2026 {store.name}. Ditenagai TokoΦ.</p>
+      {AFFILIATE_ON && <a href="/affiliate" class={`${LINK} text-xs`}>Affiliate</a>}
+    </div>
   </div>
 </footer>
 

@@ -16,6 +16,7 @@ import { Input } from "@tokophi/ui/input";
 import { Label } from "@tokophi/ui/label";
 import {
   Dialog,
+  DialogTrigger,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -58,8 +59,8 @@ function NavLinks({ items, isActive, openTickets, onNavigate }: { items: NavItem
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-8 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
-          active ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-muted hover:text-foreground",
+          "flex min-h-8 items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 pointer-coarse:min-h-11",
+          active ? "bg-foreground/8 font-medium text-foreground" : "text-foreground/80 hover:bg-foreground/5 hover:text-foreground",
         )}
       >
         <Icon className={cn("size-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")} aria-hidden />
@@ -111,6 +112,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
   // "Ubah kata sandi" — the operator's own credential, so it sits in the account menu next to
   // "Keluar" rather than in Pengaturan → Tim Platform (which is the roster of OTHER operators).
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   const [pwCurrent, setPwCurrent] = useState("");
   const [pwNext, setPwNext] = useState("");
@@ -168,7 +170,7 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
 
       {/* Main column: one white rounded panel on the sidebar tone (Volum admin "inset" concept, same as Seller). */}
       <div className="flex min-w-0 flex-1 flex-col bg-canvas lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-canvas/80 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-canvas px-4 sm:px-6">
           {/* Mobile drawer — the sidebar is `hidden lg:flex` (was md until 2026-12-19: at 768 it left tables 456px, the Seller shell switches at lg too), and until 2026-09-11 nothing replaced it
               below `md`: an operator on a phone had a header, a page, and no way to reach any other
               page. CONTROLLED so a nav tap closes it (see `NavLinks`). */}
@@ -205,10 +207,43 @@ export function PlatformShell({ admin, openTickets, children }: { admin: Admin; 
                 works without JS, and the result is a shareable URL. Hidden for ranks that cannot open
                 /toko (same `navFor` list as the sidebar). */}
             {nav.some((n) => n.href === "/toko") && (
-              <form action="/toko" method="get" role="search" className="relative hidden md:block">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input name="q" type="search" placeholder="Cari toko, owner, email…" aria-label="Cari toko" className="h-8 w-56 pl-8 lg:w-72" />
-              </form>
+              <>
+                <form action="/toko" method="get" role="search" className="relative hidden md:block">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input name="q" type="search" placeholder="Cari toko, owner, email…" aria-label="Cari toko" className="h-8 w-56 pl-8 lg:w-72" />
+                </form>
+                <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+                  <DialogTrigger
+                    render={
+                      <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Cari toko">
+                        <Search className="size-5" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <DialogContent className="top-[12%] translate-y-0 sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Cari toko</DialogTitle>
+                    </DialogHeader>
+                    <form action="/toko" method="get" role="search" className="flex flex-col gap-3" onSubmit={() => setSearchOpen(false)}>
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <Input
+                          name="q"
+                          type="search"
+                          autoFocus
+                          placeholder="Cari toko, owner, email…"
+                          aria-label="Cari toko"
+                          className="min-h-11 pl-9 text-base"
+                        />
+                      </div>
+                      <DialogFooter>
+                        <DialogClose render={<Button type="button" variant="outline" className="min-h-11">Batal</Button>} />
+                        <Button type="submit" className="min-h-11">Cari</Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </>
             )}
             <ThemeToggle />
             {/* The operator's RANK — information, where a decorative "Platform" badge used to be. It is

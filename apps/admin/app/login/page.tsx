@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { mailConfigured } from "@tokophi/lib/mail";
 import { googleEnabled } from "@/lib/google";
+import { resetOrigin } from "@/lib/password-reset";
 import { FrontDoorShell } from "@/components/admin/front-door/front-door-shell";
 import { PANDUAN_URL } from "@/components/admin/panduan-card";
 import { LoginForm } from "./login-form";
@@ -54,7 +56,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </>
       }
     >
-      <LoginForm helpHref={`${PANDUAN_URL}/faq/#saya-lupa-kata-sandi-akun-seller`} googleEnabled={googleEnabled()} notice={error ? (NOTICES[error] ?? "Gagal masuk.") : undefined} />
+      <LoginForm helpHref={`${PANDUAN_URL}/faq/#saya-lupa-kata-sandi-akun-seller`} resetEnabled={mailConfigured() && resetOrigin() !== null} googleEnabled={googleEnabled()} notice={error ? (NOTICES[error] ?? "Gagal masuk.") : undefined} />
     </FrontDoorShell>
   );
 }

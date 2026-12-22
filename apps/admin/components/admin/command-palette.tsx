@@ -4,12 +4,12 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   Search, CornerDownLeft, ArrowUp, ArrowDown, X, FileText, Package, Receipt, UserRound,
-  PackagePlus, TicketPlus, Truck, ListChecks, PenLine, Zap, type LucideIcon,
+  PackagePlus, TicketPlus, Truck, ListChecks, PenLine, Zap, ShoppingBag, Tags, FilePlus, Code2, type LucideIcon,
 } from "lucide-react";
 import { IDR } from "@tokophi/lib/format";
 import { NAV_GROUPS, navGroupsFor } from "@/lib/nav";
 import {
-  buildNavRows, indexRows, isInternalHref, loadRecents, popularPages, pushRecent, quickActionsFor, rank, recentKey,
+  buildNavRows, extraPageRows, indexRows, isInternalHref, loadRecents, popularPages, pushRecent, quickActionsFor, rank, recentKey,
   recentRows, resultAnnouncement, searchAllOrdersRow, splitHighlight, tokenize, GROUP_CAP,
   type GroupKey, type QuickAction, type Recent, type Row, type SearchItem,
 } from "@/lib/search-model";
@@ -39,11 +39,24 @@ const HIT = "relative after:absolute after:-inset-1";
 // from `navGroupsFor(slug)` inside the component, so a hidden page never shows up as a result.
 const NAV_ICONS = (() => {
   const m = new Map<string, LucideIcon>();
-  for (const r of buildNavRows(NAV_GROUPS)) if (r.icon && !m.has(r.href)) m.set(r.href, r.icon);
+  for (const r of [...buildNavRows(NAV_GROUPS), ...extraPageRows({ buyerAccounts: true, role: "owner" })]) {
+    if (r.icon && !m.has(r.href)) m.set(r.href, r.icon);
+  }
   return m;
 })();
 
-const ACTION_ICON: Record<QuickAction["iconKey"], LucideIcon> = { produk: PackagePlus, voucher: TicketPlus, kirim: Truck, massal: ListChecks, blog: PenLine, flash: Zap };
+const ACTION_ICON: Record<QuickAction["iconKey"], LucideIcon> = {
+  produk: PackagePlus,
+  voucher: TicketPlus,
+  kirim: Truck,
+  massal: ListChecks,
+  blog: PenLine,
+  flash: Zap,
+  pesanan: ShoppingBag,
+  kategori: Tags,
+  halaman: FilePlus,
+  landing: Code2,
+};
 const KIND_ICON: Record<"produk" | "pesanan" | "pelanggan" | "halaman", LucideIcon> = { halaman: FileText, produk: Package, pesanan: Receipt, pelanggan: UserRound };
 const KNOWN_STATUS = new Set(["baru", "diproses", "dikirim", "selesai", "batal", "retur"]);
 
@@ -108,8 +121,14 @@ export function CommandPalette({ index }: { index: SearchItem[] }) {
   const slug = useStoreSlug();
   const buyerAccounts = useBuyerAccountsEnabled();
   const pluginNav = usePluginNav();
-  const navRows = React.useMemo(() => buildNavRows(navGroupsFor(slug, { buyerAccounts, plugins: pluginNav })), [slug, buyerAccounts, pluginNav]);
   const role = useRole();
+  const navRows = React.useMemo(
+    () => [
+      ...buildNavRows(navGroupsFor(slug, { buyerAccounts, plugins: pluginNav, role })),
+      ...extraPageRows({ buyerAccounts, role }),
+    ],
+    [slug, buyerAccounts, pluginNav, role],
+  );
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const openerRef = React.useRef<HTMLElement | null>(null);

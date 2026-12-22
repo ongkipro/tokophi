@@ -29,7 +29,9 @@ const variant = get("variant"); // e.g. "Hitam / S"
 const qty = Math.max(1, num("qty") || 1);
 const subtotal = num("subtotal"); // price × qty (what was actually charged for the goods)
 const shipping = num("shipping");
-const total = num("total") || subtotal + shipping;
+const ppn = num("ppn"); // exclusive PPN only: the inclusive kind is already inside the price
+const codFee = num("codfee");
+const total = num("total") || subtotal + shipping + ppn + codFee;
 const isCod = (get("pm") || "cod") === "cod";
 
 const product = get("lp") ? catalog.findProduct(get("lp")) : undefined;
@@ -146,6 +148,18 @@ const STEPS = [
               <dt class="text-stone-600">Ongkos kirim</dt>
               <dd class="font-medium text-ink">{shipping > 0 ? IDR(shipping) : "Gratis"}</dd>
             </div>
+            {ppn > 0 && (
+              <div class="flex justify-between px-4 py-3">
+                <dt class="text-stone-600">PPN</dt>
+                <dd class="font-medium text-ink">{IDR(ppn)}</dd>
+              </div>
+            )}
+            {codFee > 0 && (
+              <div class="flex justify-between px-4 py-3">
+                <dt class="text-stone-600">Biaya COD (termasuk PPN)</dt>
+                <dd class="font-medium text-ink">{IDR(codFee)}</dd>
+              </div>
+            )}
             <div class="flex items-center justify-between bg-stone-50 px-4 py-4">
               <div>
                 <div class="font-bold text-ink">Total {isCod ? "COD" : ""}</div>

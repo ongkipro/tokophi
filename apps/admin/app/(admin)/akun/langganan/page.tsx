@@ -58,7 +58,7 @@ export default async function LanggananPage() {
   // says so. The cycle is READ from the row (ADR 0020): guessing it from the amount broke the moment
   // prices moved — a Rp1.713.600 annual invoice is under the old "≥ Rp2jt = Tahunan" line.
   const jenis = invoiceKindLabel;
-  const fmtDue = bill?.dueDate ? new Date(bill.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—";
+  const fmtDue = bill?.dueDate ? new Date(bill.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }) : "—";
 
   return (
     <div className="space-y-6">
@@ -163,7 +163,7 @@ export default async function LanggananPage() {
                   <span className="sm:pl-3"><StatusCell tone={INV_STATUS[inv.status].tone} icon={INV_STATUS[inv.status].icon} weight="soft">{INV_STATUS[inv.status].label}</StatusCell></span>
                   {/* A COLUMN of dates: 14,64–17,77px apart row to row, so the issue dates never
                       lined up under each other. */}
-                  <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{new Date(inv.issuedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
+                  <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{new Date(inv.issuedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" })}</span>
                   <span className={`flex items-center justify-end gap-1 text-xs font-medium ${inv.status === "menunggu" ? "text-primary" : "text-muted-foreground"}`}>
                     {inv.status === "menunggu" ? "Bayar" : inv.status === "dibayar" ? <><Printer className="size-3.5" /> Cetak</> : "Lihat"}
                   </span>

@@ -117,3 +117,99 @@ export function suggestAffiliateCode(name: string, rand: () => number = Math.ran
   const stem = letters.length >= 3 ? letters : `AFF${letters}`.slice(0, 6);
   return `${stem}${String(Math.floor(rand() * 900) + 100)}`;
 }
+
+// ── Affiliate links and their UTM (F-A19) ────────────────────────────────────────────────────────────
+// UTM says WHERE an affiliate promoted; it never decides WHO is credited or how much. Credit comes from
+// `ref` / the typed code only, so a forged or missing UTM can mislabel a row and change no money.
+
+/** Where a link is shared: `utm_source` value → what people read. */
+export const PROMO_SOURCES = [
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "instagram", label: "Instagram" },
+  { value: "tiktok", label: "TikTok" },
+  { value: "facebook", label: "Facebook" },
+  { value: "youtube", label: "YouTube" },
+  { value: "threads", label: "Threads" },
+  { value: "telegram", label: "Telegram" },
+  { value: "blog", label: "Blog / website" },
+] as const;
+
+/** `utm_source` when the affiliate did not say where the link goes. */
+export const DEFAULT_PROMO_SOURCE = "affiliate";
+
+/** Campaign label → URL value: "Promo Gajian!" → "promo-gajian" (max 40). "" when nothing is left. */
+export function promoCampaignSlug(raw: string): string {
+  return raw.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-+|-+$/g, "");
+}
+
+/** A UTM value from the outside world: one line, no control characters, max 64 characters. null = none. */
+export function normalizeUtm(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const clean = [...raw.slice(0, 512).replace(/\p{C}/gu, "").trim()].slice(0, 64).join("").trim();
+  return clean || null;
+}
+
+/** Tags that belong to the page the affiliate copied, not to this link. A leftover `gclid` would book the
+ *  affiliate's order as a Google ad; a leftover `utm_*` would name somebody else's campaign. */
+const FOREIGN_TAGS = /^(utm_.*|fbclid|gclid|gbraid|wbraid|ttclid|msclkid)$/i;
+
+/**
+ * A store path or a pasted store URL → `/path?query`, without `ref`, UTM, click ids or a hash. null = not a page of
+ * a store (another scheme, `//host`, unparsable). A pasted URL's own host is ignored: a link always uses the store's.
+ */
+export function promoPath(rawPathOrUrl: string): string | null {
+  const raw = rawPathOrUrl.trim();
+  const base = "http://store.invalid";
+  try {
+    let url: URL;
+    if (/^https?:\/\//i.test(raw)) {
+      const parsed = new URL(raw);
+      url = new URL(`${parsed.pathname}${parsed.search}`, base);
+    } else {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null;
+      url = new URL(raw.startsWith("/") ? raw : `/${raw}`, base);
+    }
+    if (url.origin !== base) return null;
+    for (const key of [...url.searchParams.keys()]) if (key === "ref" || FOREIGN_TAGS.test(key)) url.searchParams.delete(key);
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The ONE builder of an affiliate link: `<store><path>?ref=CODE&utm_source=…&utm_medium=affiliate&utm_campaign=…`.
+ * It always points at the store's own host; a page that is not the store's falls back to its front page. Without a
+ * campaign label `utm_campaign` is the code; with one, `utm_content` carries the code, so the store's analytics can
+ * always tell affiliates apart.
+ */
+export function buildAffiliateLink(
+  baseOrigin: string,
+  code: string,
+  rawPathOrUrl = "",
+  utm: { source?: string; campaign?: string } = {},
+): string {
+  const out = new URL(promoPath(rawPathOrUrl) ?? "/", baseOrigin);
+  const campaign = promoCampaignSlug(utm.campaign ?? "");
+  out.searchParams.set("ref", code);
+  out.searchParams.set("utm_source", utm.source || DEFAULT_PROMO_SOURCE);
+  out.searchParams.set("utm_medium", "affiliate");
+  out.searchParams.set("utm_campaign", campaign || code);
+  if (campaign) out.searchParams.set("utm_content", code);
+  return out.toString();
+}
+
+/** `utm_source` → what people read: "instagram" → "Instagram". Unknown values are shown as they came. */
+export const promoSourceLabel = (source: string): string =>
+  PROMO_SOURCES.find((s) => s.value === source.toLowerCase())?.label ?? source;
+
+/** What a commission row says about its origin: "Kode", "Link", "Instagram", "Instagram · promo-gajian".
+ *  The defaults (`affiliate`, the code itself) say nothing new, so they are left out. */
+export function promoLabel(c: { source: string; utmSource: string | null; utmCampaign: string | null; code: string }): string {
+  const known = PROMO_SOURCES.find((s) => s.value === c.utmSource?.toLowerCase())?.label;
+  const src = c.utmSource && c.utmSource.toLowerCase() !== DEFAULT_PROMO_SOURCE ? (known ?? c.utmSource) : null;
+  const camp = c.utmCampaign && c.utmCampaign.toUpperCase() !== c.code.toUpperCase() ? c.utmCampaign : null;
+  const via = c.source === "kode" ? "Kode" : "Link";
+  if (!src && !camp) return via;
+  return [c.source === "kode" || !src ? via : null, src, camp].filter(Boolean).join(" · ");
+}

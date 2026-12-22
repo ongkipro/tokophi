@@ -97,6 +97,7 @@ let client: Sql;
 let db: PostgresJsDatabase;
 let inviteStoreUser: typeof import("./users").inviteStoreUser;
 let getStoreUsers: typeof import("./users").getStoreUsers;
+let resetPendingInvitePassword: typeof import("./users").resetPendingInvitePassword;
 let signIn: typeof import("../actions/auth").signIn;
 
 beforeAll(async () => {
@@ -107,7 +108,7 @@ beforeAll(async () => {
   client = postgres(URL_, { max: 8, onnotice: () => {} });
   db = drizzle(client, { casing: "snake_case" });
   h.db = db;
-  ({ inviteStoreUser, getStoreUsers } = await import("./users"));
+  ({ inviteStoreUser, getStoreUsers, resetPendingInvitePassword } = await import("./users"));
   ({ signIn } = await import("../actions/auth"));
 });
 
@@ -180,6 +181,11 @@ async function passwordHashOf(email: string): Promise<string | null> {
     sql`select password_hash from users where email = ${email}`,
   )) as unknown as { password_hash: string | null }[];
   return row?.password_hash ?? null;
+}
+
+async function userIdOf(email: string): Promise<string> {
+  const [row] = (await db.execute(sql`select id from users where email = ${email}`)) as unknown as { id: string }[];
+  return row.id;
 }
 
 /** The scrypt check `lib/auth.ts` performs — used only where signing in is not the point. */
@@ -492,6 +498,95 @@ suite("inviteStoreUser (real PostgreSQL)", () => {
       expect(h.revalidated).toEqual([]);
     } finally {
       await dropStore(f);
+    }
+  });
+});
+
+suite("resetPendingInvitePassword (real PostgreSQL)", () => {
+  it("replaces a never-used invitation's password: the new one signs in, the old one does not", async () => {
+    const f = await makeStore("reset");
+    h.storeId = f.storeId;
+    h.userId = f.ownerId;
+    const email = `reset-${randomUUID()}@example.test`;
+    try {
+      const created = await inviteStoreUser({ name: "Rani", email, role: "staff" });
+      if (created.outcome !== "created") throw new Error("expected a created account");
+      const target = await userIdOf(email);
+      const reset = await resetPendingInvitePassword(target);
+      if (!reset.ok) throw new Error(reset.error);
+      expect(verifies(created.password, await passwordHashOf(email))).toBe(false);
+      expect(await attemptSignIn(email, reset.password)).toBeNull();
+      // Signed in once ⇒ no longer an unused invitation.
+      const hash = await passwordHashOf(email);
+      expect((await resetPendingInvitePassword(target)).ok).toBe(false);
+      expect(await passwordHashOf(email)).toBe(hash);
+    } finally {
+      await dropUser(email);
+      await dropStore(f);
+    }
+  });
+
+  it("refuses while the person holds ANY membership at another store, even one never accepted", async () => {
+    const victim = await makeStore("reset-victim");
+    const other = await makeStore("reset-other");
+    const email = `dua-toko-${randomUUID()}@example.test`;
+    try {
+      h.storeId = victim.storeId;
+      h.userId = victim.ownerId;
+      const created = await inviteStoreUser({ name: "Dua Toko", email, role: "admin" });
+      expect(created.outcome).toBe("created");
+      h.storeId = other.storeId;
+      h.userId = other.ownerId;
+      expect((await inviteStoreUser({ name: "Dua Toko", email, role: "staff" })).outcome).toBe("linked");
+      const hash = await passwordHashOf(email);
+      const r = await resetPendingInvitePassword(await userIdOf(email));
+      expect(r.ok).toBe(false);
+      expect(r).not.toHaveProperty("password");
+      expect(await passwordHashOf(email)).toBe(hash);
+    } finally {
+      await dropUser(email);
+      await dropStore(victim);
+      await dropStore(other);
+    }
+  });
+
+  it.each([
+    ["Google", sql`google_sub = gen_random_uuid()::text`],
+    ["2FA", sql`totp_enabled = true`],
+  ])("refuses an account that already has its own way in (%s)", async (_label, change) => {
+    const f = await makeStore("reset-own-login");
+    h.storeId = f.storeId;
+    h.userId = f.ownerId;
+    const email = `sendiri-${randomUUID()}@example.test`;
+    try {
+      await inviteStoreUser({ name: "Punya Akun", email, role: "staff" });
+      await db.execute(sql`update users set ${change} where email = ${email}`);
+      const hash = await passwordHashOf(email);
+      expect((await resetPendingInvitePassword(await userIdOf(email))).ok).toBe(false);
+      expect(await passwordHashOf(email)).toBe(hash);
+    } finally {
+      await dropUser(email);
+      await dropStore(f);
+    }
+  });
+
+  it("cannot reach a member of a store the caller does not own", async () => {
+    const f = await makeStore("reset-mine");
+    const foreign = await makeStore("reset-foreign");
+    const email = `asing-${randomUUID()}@example.test`;
+    try {
+      h.storeId = foreign.storeId;
+      h.userId = foreign.ownerId;
+      await inviteStoreUser({ name: "Asing", email, role: "staff" });
+      const hash = await passwordHashOf(email);
+      h.storeId = f.storeId;
+      h.userId = f.ownerId;
+      expect((await resetPendingInvitePassword(await userIdOf(email))).ok).toBe(false);
+      expect(await passwordHashOf(email)).toBe(hash);
+    } finally {
+      await dropUser(email);
+      await dropStore(f);
+      await dropStore(foreign);
     }
   });
 });

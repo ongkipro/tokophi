@@ -1,12 +1,13 @@
 import { LayoutDashboard, ShoppingBag, Wallet, Package, Users, TicketPercent, BarChart3, Megaphone, Settings, FileText, Newspaper, ListTree, MessageSquare, MessagesSquare, LifeBuoy, Palette, Plug, FolderOpen, type LucideIcon } from "lucide-react";
 import { CHAT_ENABLED } from "@tokophi/lib/features";
+import { can, type Role } from "@/lib/rbac-policy";
 
 export type NavChild = { label: string; href: string; badgeKey?: NavBadgeKey };
 
 /** Counts the nav can show. A key, never a literal: `badge: "7"` used to live here — a hardcoded
  *  string that had counted nothing, was wrong for every store, and would have stayed wrong forever.
  *  The value is fetched server-side and passed into <NavLinks counts=… />. */
-export type NavBadgeKey = "perluDikirim" | "affiliateMenunggu";
+export type NavBadgeKey = "perluDikirim" | "affiliateMenunggu" | "bantuanBelumDibaca";
 export type NavItem = { label: string; href: string; icon: LucideIcon; badgeKey?: NavBadgeKey; children?: NavChild[] };
 export type NavGroup = { label?: string; items: NavItem[] };
 
@@ -133,7 +134,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     items: [
-      { label: "Bantuan", href: "/bantuan", icon: LifeBuoy },
+      { label: "Bantuan", href: "/bantuan", icon: LifeBuoy, badgeKey: "bantuanBelumDibaca" },
       { label: "Pengaturan", href: "/pengaturan", icon: Settings },
     ],
   },
@@ -165,15 +166,21 @@ export const settingsSectionVisible = (id: string, buyerAccounts: boolean): bool
   buyerAccounts || !BUYER_ACCOUNT_SETTINGS_SECTIONS.has(id);
 
 /** `NAV_GROUPS` as one store sees it — the sidebar, the phone drawer and the Ctrl/Cmd+K palette all read this. */
-export function navGroupsFor(slug: string | null | undefined, opts: { buyerAccounts?: boolean; plugins?: readonly NavChild[] } = {}): NavGroup[] {
+export function navGroupsFor(
+  slug: string | null | undefined,
+  opts: { buyerAccounts?: boolean; plugins?: readonly NavChild[]; role?: Role | string } = {},
+): NavGroup[] {
   const crm = crmEnabled(slug);
   const buyer = opts.buyerAccounts === true;
   const plugins = opts.plugins ?? [];
-  if (crm && buyer && !plugins.length) return NAV_GROUPS;
+  // Plugin management is owner-only (`plugins:manage`); hide the row for non-owners so they don't click into a refusal card.
+  // When `role` is omitted (e.g. non-session tests), keep the full nav structure.
+  const showPlugin = opts.role === undefined || can(opts.role, "plugins:manage");
+  if (crm && buyer && !plugins.length && showPlugin) return NAV_GROUPS;
   return NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items
-      .filter((item) => crm || item.href !== "/crm")
+      .filter((item) => (crm || item.href !== "/crm") && (showPlugin || item.href !== PLUGIN_HREF))
       .map((item) =>
         buyer || !item.children ? item : { ...item, children: item.children.filter((c) => !BUYER_ACCOUNT_NAV_HREFS.has(c.href)) },
       )

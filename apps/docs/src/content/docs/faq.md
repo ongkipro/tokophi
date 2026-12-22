@@ -21,7 +21,9 @@ Belum. Masuk lagi ke Dashboard Seller; begitu pesan kuning "Menunggu persetujuan
 
 ### Saya lupa kata sandi akun Seller
 
-Untuk akun Seller, belum ada tombol lupa kata sandi mandiri. Anda bisa menekan tautan **Butuh bantuan masuk?** di layar masuk Seller (`app.tokophi.com/login`), lalu menghubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/), atau meminta Pemilik toko membuka tiket di [**Bantuan**](https://app.tokophi.com/bantuan) bila Anda anggota tim. *(Khusus akun afiliator di `affiliate.tokophi.com`, tersedia tautan **Lupa kata sandi** via email.)*
+Klik **Lupa kata sandi?** di layar masuk Seller (`app.tokophi.com/login`), isi email akun Anda, lalu buka link yang kami kirim. Link berlaku 30 menit dan hanya bisa dipakai sekali. Setelah kata sandi diganti, semua perangkat dikeluarkan. Bila 2FA aktif, kode dari aplikasi authenticator tetap diminta saat masuk.
+
+Email tidak masuk? Cek folder Spam, atau hubungi tim TokoΦ lewat halaman [Kontak](https://tokophi.com/kontak/).
 
 ### Bisakah mengganti alamat `.tokophi.id`?
 

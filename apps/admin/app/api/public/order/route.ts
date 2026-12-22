@@ -44,6 +44,7 @@ import {
 import { adChannel } from "@/lib/ad-channel";
 import { defaultInventoryLevelId } from "@/lib/inventory-location";
 import { attachAffiliateCommission } from "@/lib/affiliate-attribution";
+import { queueOrderEmail } from "@/lib/order-email-queue";
 import type { Db } from "@/lib/ledger-credit";
 import { ORDER_TTL_MS, hashPayToken, mintPayToken } from "@/lib/pay-retry";
 import { qrImageDataUrl } from "@/lib/pay-instruction";
@@ -272,6 +273,7 @@ async function handle(req: Request) {
     // storefront captured. Selectors only — resolved against this store's ACTIVE affiliates, never trusted.
     affiliateCode?: string;
     refCode?: string;
+    refUtm?: { source?: string; campaign?: string }; // F-A19: display only, frozen on the commission
     // ADR 0012 — the ad platforms' own cookies, read on the storefront. OPAQUE: never authorization,
     // never priced against, never stored beyond the conversion row; only forwarded to the merchant's
     // own pixel provider as match keys. Length-bounded in clientContextFromRequest.
@@ -549,6 +551,15 @@ async function handle(req: Request) {
     const flashPrice = flash.get(prod.id);
     const unitPrice =
       flashPrice != null ? Math.min(match.price, flashPrice) : match.price;
+
+    // G-19: `price_idr` defaults to 0, so Rp0 means the seller never set a price, not a gift. The
+    // moved-price check below cannot see it (a cart holding 0 agrees with the row), and the goods would
+    // leave for the shipping cost alone. Refused before anything is written, with a sentence to act on.
+    if (!(unitPrice > 0))
+      return bad(
+        `Harga "${prod.title}" belum diatur oleh toko, jadi belum bisa dipesan. Hapus dari keranjang atau hubungi toko.`,
+        "items",
+      );
 
     // ── THE CART IS REFUSED IF ITS PRICE MOVED ───────────────────────────────────────────────────
     //
@@ -1059,6 +1070,7 @@ async function handle(req: Request) {
           shipPhone: phone, // canonical 62xxx — the format KiriminAja books against
           shipAddress: alamat,
           shipPostcode: kodepos,
+          buyerEmail: email || null,
           shipDistrictId: destId,
           // Both or neither: the id is what the courier acts on, the name is what a human reads on
           // the order screen, and a name with no id would read as "we know the subdistrict" on every
@@ -1227,6 +1239,7 @@ async function handle(req: Request) {
             buyerPhone: phone,
             typedCode: body.affiliateCode,
             refCode: body.refCode,
+            refUtm: body.refUtm,
             lines: resolved.map((r) => ({ productId: r.productId, totalIdr: r.price * r.qty })),
             subtotalIdr: subtotal,
             goodsProceedsIdr: finance.goodsProceedsIdr,
@@ -1234,6 +1247,13 @@ async function handle(req: Request) {
         );
       } catch (err) {
         console.error("[order] affiliate commission not recorded for", ord.number, err);
+      }
+
+      // Order email (0149): queued with the order, in a savepoint for the same reason — an email never costs the sale.
+      try {
+        await tx.transaction((sp) => queueOrderEmail(sp, { storeId: store.id, orderId: ord.id, kind: "diterima" }));
+      } catch (err) {
+        console.error("[order] order email not queued for", ord.number, err);
       }
 
       return {
