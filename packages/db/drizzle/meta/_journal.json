@@ -1051,6 +1051,13 @@
       "when": 1788382276000,
       "tag": "0149_order_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1788382277000,
+      "tag": "0150_user_sessions",
+      "breakpoints": true
     }
   ]
 }

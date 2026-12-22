@@ -34,11 +34,15 @@
           "methods": [],
           "file": "apps/admin/app/(admin)/akun/keamanan/page.tsx",
           "clients": [
-            "security-client.tsx"
+            "security-client.tsx",
+            "sessions-card.tsx"
           ],
-          "data": [],
+          "data": [
+            "sessions"
+          ],
           "actions": [
-            "security"
+            "security",
+            "sessions"
           ],
           "gate": [],
           "clientGates": [],
@@ -2085,6 +2089,7 @@
           "tests": [
             "apps/admin/lib/impersonation.test.ts",
             "apps/admin/lib/mcp/oauth-routes.test.ts",
+            "apps/admin/lib/user-sessions.test.ts",
             "packages/lib/src/session-cookie.test.ts"
           ],
           "whatItIs": "One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator."
@@ -4835,6 +4840,13 @@
         ]
       },
       {
+        "module": "sessions.ts",
+        "exports": [
+          "HISTORY_LIMIT",
+          "getMySessions"
+        ]
+      },
+      {
         "module": "store.ts",
         "exports": [
           "getStoreName",
@@ -5225,6 +5237,13 @@
         "exports": [
           "deleteSegment",
           "saveSegment"
+        ]
+      },
+      {
+        "module": "sessions.ts",
+        "exports": [
+          "endDevice",
+          "endOtherDevices"
         ]
       },
       {

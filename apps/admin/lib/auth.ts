@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { db, schema } from "@tokophi/db";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { authSecretBytes } from "@tokophi/lib/secret";
 import { hashPassword, verifyPassword } from "@tokophi/lib/password";
 import { sessionOutlivesPassword } from "@tokophi/lib/session-revocation";
@@ -43,6 +43,8 @@ export type Session = {
    * account with 2FA on accepts no session without it — see `sessionHoldsSecondFactor`.
    */
   mfa?: true;
+  /** The `user_sessions` row of this device (0150). Absent on impersonation and on cookies older than 0150. */
+  sid?: string;
   /** The verified token's `iat` (seconds), carried through `getSession` from the claims. */
   iat?: number;
 };
@@ -136,9 +138,17 @@ export async function getSession(): Promise<Session | null> {
         email: schema.users.email,
         passwordChangedAt: schema.users.passwordChangedAt,
         totpEnabled: schema.users.totpEnabled,
+        validAfter: schema.users.sessionsValidAfter,
+        deviceId: schema.userSessions.id,
+        revokedAt: schema.userSessions.revokedAt,
+        lastSeenAt: schema.userSessions.lastSeenAt,
       })
       .from(schema.storeUsers)
       .innerJoin(schema.users, eq(schema.users.id, schema.storeUsers.userId))
+      .leftJoin(
+        schema.userSessions,
+        claims.sid ? and(eq(schema.userSessions.id, claims.sid), eq(schema.userSessions.userId, schema.users.id)) : sql`false`,
+      )
       .where(and(eq(schema.storeUsers.userId, claims.userId), eq(schema.storeUsers.storeId, claims.storeId)))
       .limit(1);
     // Removed from the store (or the store is gone) → the session is over, immediately.
@@ -151,6 +161,12 @@ export async function getSession(): Promise<Session | null> {
     // 2FA was switched on after this session was minted without it → the session is over. This is
     // what makes enrolling end a session someone opened with a stolen password (review 2026-12-20).
     if (!sessionHoldsSecondFactor(claims, membership.totpEnabled)) return null;
+    // This device was signed out from another one, or its row is gone (0150).
+    if (claims.sid && (!membership.deviceId || membership.revokedAt)) return null;
+    // lazy: cookies from before 0150 carry no `sid`; the last one expires 7 days after the deploy, then this
+    // line and `users.sessions_valid_after` can go.
+    if (!claims.sid && !claims.imp && !sessionOutlivesPassword(iat, membership.validAfter)) return null;
+    if (claims.sid && membership.lastSeenAt) noteSeen(claims.sid, membership.lastSeenAt);
     // `...claims` carries `imp` through when there is one — the operator identity is part of the
     // signed payload, so it survives every re-check without a second lookup, and `role`/`name`/`email`
     // are overwritten from the live rows so profile edits and demotions take effect immediately.
@@ -160,6 +176,16 @@ export async function getSession(): Promise<Session | null> {
     console.error("[auth] session membership re-check failed", err);
     return null;
   }
+}
+
+const SEEN_EVERY_MS = 5 * 60_000;
+/** "Terakhir aktif", at most one write per device per five minutes; never awaited and never fails a request. */
+function noteSeen(sid: string, last: Date): void {
+  if (Date.now() - last.getTime() < SEEN_EVERY_MS) return;
+  db.update(schema.userSessions)
+    .set({ lastSeenAt: new Date() })
+    .where(and(eq(schema.userSessions.id, sid), lt(schema.userSessions.lastSeenAt, new Date(Date.now() - SEEN_EVERY_MS))))
+    .catch((e) => console.error("[auth] last-seen stamp failed", e));
 }
 
 /**

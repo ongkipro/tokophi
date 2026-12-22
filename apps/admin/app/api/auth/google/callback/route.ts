@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
-import { SESSION_COOKIE, SESSION_MAX_AGE, noteAccepted, signSession } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_MAX_AGE, noteAccepted } from "@/lib/auth";
+import { startSession, type SignInMethod } from "@/lib/session-store";
 import { membershipOrder } from "@/lib/store-selection";
 import { OAUTH_SIGNUP_CODE_COOKIE, OAUTH_STATE_COOKIE, exchangeCode, googleConfig } from "@/lib/google";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
@@ -61,6 +62,7 @@ export async function GET(req: NextRequest) {
 
   let session: { userId: string; storeId: string; role: string; email: string; name: string } | null = null;
   let slug: string | null = null;
+  let method: SignInMethod = "google";
 
   const [row] = userId
     ? await db
@@ -133,11 +135,12 @@ export async function GET(req: NextRequest) {
     }
     session = { userId: r.userId, storeId: r.storeId, role: r.role, email: r.email, name: r.name };
     slug = r.slug;
+    method = "signup";
   } else {
     return redirectTo("/login?error=google_belum_daftar");
   }
 
-  const token = await signSession(session);
+  const token = await startSession(session, method);
   // A parked Seller MCP consent request wins over the usual landing (lib/mcp/resume.ts).
   const resume = resumeTarget(req.cookies.get(MCP_RESUME_COOKIE)?.value);
   const res = redirectTo(resume ?? (slug ? `/store/${slug}` : "/"));

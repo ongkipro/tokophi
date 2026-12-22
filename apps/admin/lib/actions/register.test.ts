@@ -33,11 +33,11 @@ vi.mock("@/lib/provision", () => ({
   },
 }));
 
+vi.mock("@/lib/session-store", () => ({ startSession: async () => "signed-jwt" }));
 vi.mock("@/lib/auth", () => ({
   SESSION_COOKIE: "session",
   SESSION_MAX_AGE: 604800,
   hashPassword: () => "salt:hash",
-  signSession: async () => "signed-jwt",
 }));
 
 vi.mock("@/lib/signup-code", () => ({

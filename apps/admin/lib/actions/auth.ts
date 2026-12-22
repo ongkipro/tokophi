@@ -1,7 +1,8 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, SESSION_MAX_AGE, findLogin, noteAccepted, verifyPassword, signSession } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_MAX_AGE, findLogin, noteAccepted, verifyPassword } from "@/lib/auth";
+import { endCurrentSession, startSession } from "@/lib/session-store";
 import { consumeSecondFactor } from "@tokophi/db/second-factor";
 import { PENDING_2FA_COOKIE, readPending2FA } from "@/lib/second-factor-pending";
 import { clearFailedLogins, failedLoginLocked, rateLimit, recordFailedLogin } from "@tokophi/lib/cache";
@@ -88,14 +89,14 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   }
   clearFailedLogins("seller", email);
   await noteAccepted(row.userId, row.storeId);
-  const token = await signSession({
+  const token = await startSession({
     userId: row.userId,
     storeId: row.storeId,
     role: row.role,
     email: row.email,
     name: row.name ?? "",
     ...(row.totpEnabled ? { mfa: true as const } : {}),
-  });
+  }, "password");
   // ⚠️ This site also carried its own `60 * 60 * 24 * 7` while `SESSION_MAX_AGE` sat exported two
   // imports up — the drift a hand-written options object always produces, and the reason the flags
   // are a module now.
@@ -165,13 +166,14 @@ export async function completeSecondFactor(_prev: SecondFactorState, formData: F
   }
   clearFailedLogins("seller", row.email);
   await noteAccepted(row.userId, row.storeId);
-  const token = await signSession({ userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? "", mfa: true });
+  const token = await startSession({ userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? "", mfa: true }, "google");
   jar.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   jar.delete(PENDING_2FA_COOKIE);
   redirect(takeResume(jar) ?? (row.slug ? `/store/${row.slug}` : "/"));
 }
 
 export async function signOut(): Promise<void> {
+  await endCurrentSession();
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/login");
 }

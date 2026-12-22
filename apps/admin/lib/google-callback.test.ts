@@ -26,10 +26,10 @@ vi.mock("@/lib/google", () => ({
   exchangeCode: async () => ({ sub: "sub-1", email: "seller@toko.id", emailVerified: true, name: "Seller" }),
 }));
 
+vi.mock("@/lib/session-store", () => ({ startSession: async () => "signed-jwt" }));
 vi.mock("@/lib/auth", () => ({
   SESSION_COOKIE: "session",
   SESSION_MAX_AGE: 604800,
-  signSession: async () => "signed-jwt",
   noteAccepted: async (userId: string, storeId: string) => {
     h.noteAcceptedCalls.push({ userId, storeId });
   },

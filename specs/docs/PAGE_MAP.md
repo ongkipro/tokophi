@@ -66,7 +66,7 @@
 | URL | what it is | kind | file | client component(s) | lib/data | lib/actions (page + client) | gate (page) | gate (client) | dyn | tests |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `/affiliate` | 'Affiliate' (Pelanggan → Affiliate since 2026-11-16, ADR 0022) — the store's affiliate programme: applicants to approve/reject, add/deactivate affiliates, invite to an affiliate account, commission list with 'Tandai dibayar' (paid OUTSIDE TokoΦ), default rate + hold days, per-product rates. Contact/bank masked without `affiliates:write`. | page | `apps/admin/app/(admin)/affiliate/page.tsx` | `affiliate-client.tsx` | `affiliates` | `affiliates` | — | — | ✓ | `apps/admin/lib/nav-crm.test.ts` |
-| `/akun/keamanan` | 'Keamanan' — change password (revokes other sessions), 2FA/TOTP. | page | `apps/admin/app/(admin)/akun/keamanan/page.tsx` | `security-client.tsx` | — | `security` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
+| `/akun/keamanan` | 'Keamanan' — change password (revokes other sessions), 2FA/TOTP. | page | `apps/admin/app/(admin)/akun/keamanan/page.tsx` | `security-client.tsx` `sessions-card.tsx` | `sessions` | `security` `sessions` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/akun/langganan` | 'Langganan' — the store's plan, trial/period countdown, payment history, link to the printable faktur. | page | `apps/admin/app/(admin)/akun/langganan/page.tsx` | — | `billing` `platform-finance` | `billing` `payment-settings` | — | — | ✓ | `apps/admin/lib/search-model.test.ts` |
 | `/akun` | layout | layout | `apps/admin/app/(admin)/akun/layout.tsx` | `akun-nav.tsx` | — | — | — | — |  | `apps/admin/lib/actions/account-credentials-polish.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` `apps/admin/lib/search-model.test.ts` |
 | `/akun/profil` | 'Profil' — the signed-in user's name/email/avatar. | page | `apps/admin/app/(admin)/akun/profil/page.tsx` | `profil-client.tsx` | — | `profile` | — | — | ✓ | `apps/admin/lib/actions/account-credentials-polish.test.ts` `apps/admin/lib/search-model.test.ts` |
@@ -164,7 +164,7 @@
 | `/api/public/promo` | Voucher check for the checkout (deliberately specific error copy). | OPTIONS POST | `apps/admin/app/api/public/promo/route.ts` | `public-body` `rate-limit` | ✓ | — |
 | `/api/uploads/[name]` | Serves merchant uploads with `?w=` resizing. | GET | `apps/admin/app/api/uploads/[name]/route.ts` | — |  | `apps/admin/lib/image-content.test.ts` |
 | `/impersonate/exit` | Ends an impersonation session and logs it. | GET | `apps/admin/app/impersonate/exit/route.ts` | `session` |  | — |
-| `/impersonate` | One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator. | GET | `apps/admin/app/impersonate/route.ts` | — |  | `apps/admin/lib/impersonation.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` `packages/lib/src/session-cookie.test.ts` |
+| `/impersonate` | One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator. | GET | `apps/admin/app/impersonate/route.ts` | — |  | `apps/admin/lib/impersonation.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` `apps/admin/lib/user-sessions.test.ts` `packages/lib/src/session-cookie.test.ts` |
 | `/mcp` | Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset. | POST GET DELETE OPTIONS | `apps/admin/app/mcp/route.ts` | `rate-limit` |  | `apps/admin/lib/mcp/mcp-endpoint.test.ts` `apps/admin/lib/mcp/mcp-guards.test.ts` `apps/admin/lib/mcp/oauth-http.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 | `/oauth/register` | Seller MCP OAuth dynamic client registration (RFC 7591, public clients only); 10/hour per IP, fail-closed; 404 while MCP_ISSUER is unset. | POST OPTIONS | `apps/admin/app/oauth/register/route.ts` | — |  | `apps/admin/lib/mcp/oauth-http.test.ts` |
 | `/oauth/revoke` | Seller MCP OAuth token revocation (RFC 7009): always 200, a refresh token ends the connection; 30/min per IP, fail-closed; 404 while MCP_ISSUER is unset. | POST OPTIONS | `apps/admin/app/oauth/revoke/route.ts` | — |  | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-http.test.ts` |
@@ -388,6 +388,7 @@
 | `reviews.ts` | `getReviews` |
 | `search.ts` | `getSearchIndex` `loadSearchIndex` `phoneKeywords` |
 | `segments.ts` | `countSegment` `getRuledSegment` `getSegments` `segmentRows` `segmentWhere` |
+| `sessions.ts` | `HISTORY_LIMIT` `getMySessions` |
 | `store.ts` | `getStoreName` `getStoreSlug` `getStorefrontHost` `resolveStoreHost` |
 | `support.ts` | `SELLER_VISIBLE` `getMyTickets` `getTicket` `ticketDetailRows` `ticketRows` `unreadTicketCount` |
 | `theme.ts` | `TEMPLATE_TYPES` `TEMPLATE_TYPE_LABELS` `getBrandColor` `getCollectionAssignments` `getPlatformDefaultSections` `getProductAssignments` `getProductGalleryLayout` `getStoreTheme` `getTemplate` `listTemplates` |
@@ -437,6 +438,7 @@
 | `reviews.ts` | `deleteReview` `replyToReview` `setReviewStatus` |
 | `security.ts` | `changePassword` `disable2FA` `enable2FA` `getSecurity` `regenerate2FARecovery` `setup2FA` |
 | `segments.ts` | `deleteSegment` `saveSegment` |
+| `sessions.ts` | `endDevice` `endOtherDevices` |
 | `shipping.ts` | `cancelShipment` `createShipment` `getCodEnabled` `getFreeShip` `getPlatformServices` `getSenderAddress` `getShippingRates` `getStoreCodCouriers` `getStoreServices` `kelurahanOptions` `saveSenderAddress` `saveStoreCodCouriers` `saveStoreServices` `searchArea` `setCodEnabled` `setFreeShip` `trackShipment` |
 | `store-profile.ts` | `getStoreProfile` `removeStoreFavicon` `removeStoreLogo` `saveStoreFavicon` `saveStoreLogo` `saveStoreProfile` |
 | `store.ts` | `switchStore` |

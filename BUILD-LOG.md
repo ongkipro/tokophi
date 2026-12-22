@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 09:53 UTC] — SELLER-SESSIONS: sign-in history and connected devices · Main Session
+- **What:** `/akun/keamanan` shows connected devices (end one, or all others) and the sign-in history. Migration `0150` adds `user_sessions` and `users.sessions_valid_after`. The session cookie carries a row id; a revoked or missing row ends it. Signing out ends it on the server too.
+- **Deploy effect:** nobody is signed out. Cookies from before 0150 stay valid until they expire (7 days) and appear in the list after the next sign-in.
+- **Privacy:** IP, country and browser are kept until 90 days after a session expires.
+- **Verification:** `npm run test:db` 393 files / 3462 tests passed; `tsc` and lint 0 errors; Chromium with three devices at 1366 and 390 px: an ended device lands on /login, a copied cookie is refused after sign-out, 0 console errors. Tests in `apps/admin/lib/user-sessions.test.ts` run against real Postgres.
+- **Also:** hotfix #652 deployed (`a91623ff`, probe exit 0); affiliate `/` answers 302 instead of 500.
+
 ### [2026-12-22 09:34 UTC] — SECURITY-1222: login, roles, gateway, MCP, headers, dependencies · Main Session
 - **Login:** notice emails for password, 2FA, recovery-code and login-email changes (Seller, Super Admin, affiliate); owner-rank "Reset 2FA" in Super Admin; resetting a password now needs owner rank when the user owns any store.
 - **Roles:** Pesanan, Pelanggan, CRM and Keuangan refuse a role without the matching read capability, before any query. Production has owners only, so nobody loses access today.

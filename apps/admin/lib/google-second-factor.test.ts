@@ -4,7 +4,7 @@ import { codeOnly } from "../../../test/source-code";
 
 // 🔴 Until 2026-12-20 "Masuk dengan Google" minted the Seller session directly, so turning 2FA on did
 // nothing for anyone holding the account's Google login. These pin the fix where it can regress:
-// the callback must branch on `totpEnabled` BEFORE it can reach `signSession`, and hand over a pending
+// the callback must branch on `totpEnabled` BEFORE it can reach `startSession`, and hand over a pending
 // token instead; only `completeSecondFactor` turns that token into a session, after a code.
 // `codeOnly` re-spaces every token (`row ?. totpEnabled`), so each source is FLATTENED (all whitespace
 // removed) and the patterns below are written without spaces.
@@ -18,12 +18,12 @@ describe("Google sign-in honours 2FA", () => {
   });
   it("a 2FA account gets a pending token and returns before any session is signed", () => {
     const branch = cb.search(/if\(row\?\.totpEnabled\)/);
-    const sign = cb.search(/signSession\(/);
+    const sign = cb.search(/startSession\(/);
     expect(branch).toBeGreaterThan(-1);
     expect(sign).toBeGreaterThan(branch);
     const body = cb.slice(branch, cb.indexOf("returnres;", branch));
     expect(body).toMatch(/signPending2FA\(/);
-    expect(body).not.toMatch(/signSession\(|SESSION_COOKIE/);
+    expect(body).not.toMatch(/startSession\(|SESSION_COOKIE/);
   });
 
   it("completeSecondFactor consumes a code before it signs the session", () => {
@@ -32,7 +32,7 @@ describe("Google sign-in honours 2FA", () => {
     expect(start).toBeGreaterThan(-1);
     const body = auth.slice(start, auth.indexOf("exportasyncfunction", start + 10));
     expect(body.search(/consumeSecondFactor\(/)).toBeGreaterThan(-1);
-    expect(body.search(/consumeSecondFactor\(/)).toBeLessThan(body.search(/signSession\(/));
+    expect(body.search(/consumeSecondFactor\(/)).toBeLessThan(body.search(/startSession\(/));
     expect(body).toMatch(/readPending2FA\(/);
   });
 

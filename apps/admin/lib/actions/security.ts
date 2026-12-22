@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { cookies } from "next/headers";
 import { after } from "next/server";
-import { getSession, verifyPassword, signSession, SESSION_COOKIE, SESSION_MAX_AGE, type Session } from "@/lib/auth";
+import { getSession, verifyPassword, SESSION_COOKIE, SESSION_MAX_AGE, type Session } from "@/lib/auth";
+import { renewSession } from "@/lib/session-store";
 import { hashPassword } from "@tokophi/lib/password";
 import { rateLimit } from "@tokophi/lib/cache";
 import { otpauthURL } from "@tokophi/lib/totp";
@@ -63,8 +64,8 @@ export async function changePassword(current: string, next: string): Promise<{ o
   // second boundary falling in the right place. (jose validates `exp`/`nbf`, never `iat`, so a token
   // stamped a second ahead verifies normally; `maxTokenAge` is not set anywhere.)
   const stamp = rotated?.changedAt ?? new Date();
-  const token = await signSession(
-    { userId: session.userId, storeId: session.storeId, role: session.role, email: session.email, name: session.name, ...(session.mfa ? { mfa: true as const } : {}) },
+  const token = await renewSession(
+    { userId: session.userId, storeId: session.storeId, role: session.role, email: session.email, name: session.name, ...(session.mfa ? { mfa: true as const } : {}), ...(session.sid ? { sid: session.sid } : {}) },
     new Date(stamp.getTime() + 1000),
   );
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
@@ -114,7 +115,7 @@ export async function enable2FA(code: string): Promise<{ ok: boolean; recoveryCo
     // `iat` is KEPT from the session that made this request: a password reset that landed while it ran
     // must still revoke the replacement (`sessionOutlivesPassword`) — a fresh `iat` would outlive it.
     const { imp: _imp, iat, ...base } = session;
-    const token = await signSession({ ...base, mfa: true }, iat ? new Date(iat * 1000) : undefined);
+    const token = await renewSession({ ...base, mfa: true }, iat ? new Date(iat * 1000) : undefined);
     (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   }
   return r;

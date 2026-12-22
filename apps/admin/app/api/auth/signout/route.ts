@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth";
+import { endCurrentSession } from "@/lib/session-store";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 
 export const runtime = "nodejs";
@@ -22,6 +23,8 @@ export const dynamic = "force-dynamic";
  * cookie, so there is nothing for a CSRF to achieve beyond logging someone out.
  */
 export async function GET() {
+  // Usually reached with a session that is already refused; a live one is ended on the server too.
+  await endCurrentSession();
   // Relative Location (behind a proxy req.url is the internal container host).
   const res = new NextResponse(null, { status: 307, headers: { Location: "/login" } });
   res.cookies.set(SESSION_COOKIE, "", sessionCookieOptions(0));

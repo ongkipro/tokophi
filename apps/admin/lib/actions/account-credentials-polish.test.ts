@@ -33,6 +33,7 @@ vi.mock("@tokophi/db", async () => {
       select: () => ({
         from: (tbl: unknown) => ({
           innerJoin: () => ({
+            leftJoin: () => ({
             where: () => ({
               limit: async () => [
                 {
@@ -43,6 +44,7 @@ vi.mock("@tokophi/db", async () => {
                   totpEnabled: h.dbUser.totpEnabled,
                 },
               ],
+            }),
             }),
           }),
           where: () => ({

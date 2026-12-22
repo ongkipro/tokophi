@@ -1,6 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE, SESSION_MAX_AGE, getSession, signSession } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_MAX_AGE, getSession } from "@/lib/auth";
+import { renewSession } from "@/lib/session-store";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { resolveMembership } from "@/lib/store-selection";
 import { isUuid } from "@/lib/uuid";
@@ -35,13 +36,14 @@ export async function switchStore(storeId: string): Promise<SwitchStoreResult> {
   if (!isUuid(storeId)) return { ok: false, error: "Toko tidak ditemukan." };
   const membership = await resolveMembership(session.userId, storeId);
   if (!membership) return { ok: false, error: "Kamu tidak punya akses ke toko itu." };
-  const token = await signSession({
+  const token = await renewSession({
     userId: session.userId,
     storeId: membership.storeId,
     role: membership.role,
     email: session.email,
     name: session.name,
     ...(session.mfa ? { mfa: true as const } : {}),
+    ...(session.sid ? { sid: session.sid } : {}),
   });
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   return { ok: true, slug: membership.slug };

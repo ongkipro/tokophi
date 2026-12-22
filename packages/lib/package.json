@@ -29,6 +29,7 @@
     "./provider-label": "./src/provider-label.ts",
     "./form-config": "./src/form-config.ts",
     "./totp": "./src/totp.ts",
+    "./user-agent": "./src/user-agent.ts",
     "./second-factor": "./src/second-factor.ts",
     "./password": "./src/password.ts",
     "./claim-token": "./src/claim-token.ts",

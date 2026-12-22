@@ -6,7 +6,7 @@ import { computeBilling } from "@tokophi/lib/billing";
 import { autolarisConfigured } from "@tokophi/lib/autolaris";
 import { cronIntervalSec, recordCronRun } from "../record-run";
 import { cronAuthorized } from "@/lib/cron-auth";
-import { purgeExpiredLinks } from "@/lib/link-retention";
+import { purgeExpiredLinks, purgeOldSessions } from "@/lib/link-retention";
 // Daily billing job (schedule via Coolify Scheduled Task / external cron → GET with the secret):
 //   1) sync each store's stored `status` to its real-time EFFECTIVE state
 //   2) for stores whose period ended (past_due/suspended) with no pending subscription invoice,
@@ -91,12 +91,14 @@ export async function GET(req: NextRequest) {
     // notice: a fortnight of no renewal invoices looks exactly like a fortnight where nothing was due.
     // Spent or expired one-time links are useless after minutes; keep a month for an incident review, then drop them.
     // Housekeeping must never fail the billing run.
-    const linksPurged = await purgeExpiredLinks(db).catch((e) => {
-      console.error("[cron/billing] link purge failed", e instanceof Error ? e.message : e);
+    const failed = (e: unknown) => {
+      console.error("[cron/billing] retention purge failed", e instanceof Error ? e.message : e);
       return -1;
-    });
+    };
+    const linksPurged = await purgeExpiredLinks(db).catch(failed);
+    const sessionsPurged = await purgeOldSessions(db).catch(failed);
 
-    const summary = { stores: stores.length, statusSynced, invoicesCreated, invoiceErrors, linksPurged };
+    const summary = { stores: stores.length, statusSynced, invoicesCreated, invoiceErrors, linksPurged, sessionsPurged };
     await recordCronRun("billing", { ok: true, startedAt, intervalSec: cronIntervalSec(req), result: summary });
     return NextResponse.json({ ok: true, ...summary });
   } catch (error) {

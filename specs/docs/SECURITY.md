@@ -168,6 +168,13 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 > still minted new platform operators. The merchant side had re-read `store_users` since day one; the
 > control plane — which reaches every tenant — was the weaker half. Fixed in `platform-session.ts`.
 
+**A Seller session is a row** (0150, `apps/admin/lib/session-store.ts`). Every sign-in writes `user_sessions` and the cookie
+carries its id; `getSession` refuses a missing or revoked row. `/akun/keamanan` lists connected devices and the sign-in
+history, and can end one device or all others. Signing out ends the row too. Only the person sees their list, never an
+impersonating operator. Rows hold IP, country and browser, and are deleted 90 days after they expire. Cookies from before
+0150 work until they expire and are ended by "Keluarkan yang lain". Failed attempts are not in this list. Super Admin
+has no such list yet.
+
 **Spent links are deleted.** The billing cron removes password-reset and impersonation rows older than 30 days
 (`apps/admin/lib/link-retention.ts`).
 
