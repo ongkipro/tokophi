@@ -58,9 +58,9 @@ describe("COD gate — condition 3: the cap (a risk limit that must actually bou
     expect(mk().reason({ ...okReq, total: null })).toMatch(/tidak dapat diverifikasi/i);
     expect(mk().reason({ ...okReq, total: -1 })).toMatch(/tidak dapat diverifikasi/i);
   });
-  it("cap = 0 means no cap → a huge order passes the cap check", () => {
+  it("cap = 0 means no PLATFORM cap → only the courier's own maximum (SPX Rp5jt) still bounds it", () => {
     const p = mk({ platformCod: { ...base.platformCod!, maxAmountIdr: 0 } });
-    expect(p.reason({ ...okReq, total: 999_000_000 })).toBeNull();
+    expect(p.reason({ ...okReq, total: 5_000_000 })).toBeNull();
   });
 });
 
@@ -143,5 +143,20 @@ describe("buildCodPolicy — SOM-8 Mengantar per-store per-courier COD", () => {
     expect(p.reason({ courier: "jne", total: 100_000, province: "Jawa Barat", providerRateCod: false })).toMatch(/tidak mendukung COD/);
     expect(p.reason({ courier: "jne", total: 2_500_000, province: "Jawa Barat", providerRateCod: true })).toMatch(/Rp2\.000\.000/);
     expect(p.reason({ courier: "jne", total: 100_000, province: "Papua", providerRateCod: true })).toMatch(/provinsi/);
+  });
+});
+
+describe("COD gate — the courier's own maximum (Mengantar docs, Courier limits)", () => {
+  const p = buildCodPolicy({
+    storeCodEnabled: true,
+    storeCodCouriers: ["spx", "sap"],
+    platformCod: { enabled: true, maxAmountIdr: 0, allowedProvinces: [] }, // no platform cap
+    couriers: [{ courier: "spx", enabled: true }, { courier: "sap", enabled: true }],
+  });
+  it("refuses above it, allows exactly it, and names the amount", () => {
+    expect(p.reason({ courier: "sap", total: 2_000_000, providerRateCod: true })).toBeNull();
+    expect(p.reason({ courier: "SAP", total: 2_000_001, providerRateCod: true })).toMatch(/Rp2\.000\.000/);
+    expect(p.reason({ courier: "spx", total: 5_000_000, providerRateCod: true })).toBeNull();
+    expect(p.reason({ courier: "spx", total: 5_000_001, providerRateCod: true })).toMatch(/Rp5\.000\.000/);
   });
 });

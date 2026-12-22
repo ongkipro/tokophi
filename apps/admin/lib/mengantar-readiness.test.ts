@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mengantarNotice, mengantarReadiness, type MengantarReadinessInput } from "./mengantar-readiness";
+import { mengantarInvoiceLabel, mengantarNotice, mengantarReadiness, type MengantarReadinessInput } from "./mengantar-readiness";
 
 const READY: MengantarReadinessInput = { storeOnMengantar: true, switchOn: true, envNamed: true, canRegister: true, state: "connected", hasPickupArea: true, hasPickupAddress: true };
 
@@ -93,4 +93,11 @@ describe("mengantarNotice — the dashboard banner appears only when the viewer 
       expect(`${n?.title} ${n?.body}`).not.toMatch(/kiriminaja|autolaris/i);
     }
   });
+});
+
+it("mengantarInvoiceLabel — documented codes in Indonesian, an unknown one as sent", () => {
+  expect(mengantarInvoiceLabel("typeReconciliation")).toBe("Pencairan COD");
+  expect(mengantarInvoiceLabel("statusPending")).toBe("Menunggu");
+  expect(mengantarInvoiceLabel("typeNew")).toBe("typeNew");
+  expect(mengantarInvoiceLabel(null)).toBe("—");
 });

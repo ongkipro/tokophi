@@ -19,6 +19,7 @@ import {
   type MgPickupMode,
   earliestPickupSlot,
   nextPickupStart,
+  pickupFits,
   type MgPickupSlotRow,
   mgUpsertPickupAddress,
   MengantarNotWhitelistedError,
@@ -308,9 +309,9 @@ export const pickupSlotLabel = (startsAt: number) => `${SLOT_LABEL.format(new Da
  * else the earliest slot the provider's documented rule allows (09–18 WIB, ≥ 90 min), created with
  * `POST /time` (`mgPickupSlot` re-lists first, so a retry never makes a second one). If the schedule
  * cannot be READ, the booking is refused: a slot we guessed is a courier at the wrong hour, or a
- * rejected booking.
+ * rejected booking. `fits` = the hours THIS courier accepts (`pickupFits`: SPX's open windows, no AnterAja Sunday).
  */
-async function choosePickupSlot(addressId: string, now: number, opts: Call): Promise<{ ok: true; id: string; startsAt: number } | { ok: false; error: string }> {
+async function choosePickupSlot(addressId: string, now: number, opts: Call, fits: (date: string, hour: number) => boolean): Promise<{ ok: true; id: string; startsAt: number } | { ok: false; error: string }> {
   const key = `mg:time:${addressId}`;
   let rows = cacheGet<MgPickupSlotRow[]>(key);
   if (!rows) {
@@ -325,10 +326,11 @@ async function choosePickupSlot(addressId: string, now: number, opts: Call): Pro
     rows = r.data;
     cacheSet(key, rows, SLOT_CACHE_MS);
   }
-  const hit = earliestPickupSlot(rows, now);
+  const hit = earliestPickupSlot(rows.filter((r) => fits(r.date, r.hour)), now);
   if (hit) return { ok: true, id: hit.id, startsAt: hit.startsAt };
 
-  const next = nextPickupStart(now);
+  const next = nextPickupStart(now, fits);
+  if (!next) return { ok: false, error: "Kurir ini belum membuka jadwal penjemputan untuk beberapa hari ke depan. Pengiriman belum dibuat — pilih kurir lain atau coba lagi nanti." };
   // `GET /time` rows name no address (docs; measured 2026-11-11), so they are never reused and every
   // booking would POST a fresh slot for the same door and hour. A slot THIS process created for this
   // address is remembered until it stops being bookable. // lazy: per process — another replica may create
@@ -468,7 +470,7 @@ export async function bookMengantar(
   const addr = await ensurePickupAddress(storeId, acc, s, call);
   if (!addr.ok) return { ok: false, error: addr.error };
   const mode = pickupModeOf(opts);
-  const slot = mode === "scheduledPickup" ? await choosePickupSlot(addr.id, opts.now ?? Date.now(), call) : null;
+  const slot = mode === "scheduledPickup" ? await choosePickupSlot(addr.id, opts.now ?? Date.now(), call, pickupFits(picked.mg)) : null;
   if (slot && !slot.ok) return { ok: false, error: slot.error };
 
   // ── THE CLAIM ─────────────────────────────────────────────────────────────────────────────────
@@ -817,6 +819,8 @@ export async function cancelMengantar(storeId: string, orderNumber: string, opts
  *   · `null` = requested, unconfirmed — NOT payable again. Outcome-unknown leaves it there; the next
  *     tracking pull settles it (waybill → true, provider isPaid:false → false).
  *   · refusal → back to `false`; success → `true` (the waybill still arrives through tracking).
+ *   · "nothing left to pay" → stays `null`: it was paid (or removed) in the seller's own Mengantar app, so
+ *     tracking settles it — `false` would offer a payment that cannot happen.
  */
 export async function payMengantarUnpaid(storeId: string, orderNumber: string, opts: MgShippingOptions = {}): Promise<{ ok: boolean; pending?: boolean; message: string }> {
   const [o] = await withTenant(storeId, (tx) =>
@@ -853,8 +857,12 @@ export async function payMengantarUnpaid(storeId: string, orderNumber: string, o
     console.error("[shipping/mg] pay-unpaid outcome unknown", orderNumber, e instanceof Error ? e.name : "UnknownError");
     return { ok: false, pending: true, message: "Respons Mengantar terputus. Pembayaran mungkin sudah terjadi — statusnya dicek otomatis lewat pelacakan. Jangan bayar ulang." };
   }
+  if (!r.ok && r.code === "NO_UNPAID_ORDERS") {
+    return { ok: false, pending: true, message: "Mengantar mencatat tidak ada ongkir yang belum dibayar untuk pesanan ini — mungkin sudah dibayar dari aplikasi Mengantar. Statusnya dicek otomatis lewat pelacakan." };
+  }
   if (!r.ok) {
     await settle(false);
+    if (r.code === "INSUFFICIENT_BALANCE") return { ok: false, message: "Saldo Mengantar toko kurang. Isi saldo di aplikasi Mengantar, lalu tekan Bayar ongkir lagi." };
     // Not every refusal is a short wallet ("batch not found" is not) — say what Mengantar said, and only
     // point at the balance as the likely fix, never as the diagnosis.
     return { ok: false, message: `Mengantar menolak pembayaran: ${r.error}. Kalau saldo Mengantar toko kurang, isi saldo di aplikasi Mengantar lalu coba lagi; selain itu hubungi dukungan TokoΦ.` };

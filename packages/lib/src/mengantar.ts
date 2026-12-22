@@ -202,7 +202,9 @@ async function mg(
   }
 
   const env = parsed as Envelope;
-  const message = str(env.message);
+  // A rejected order says only "Error in orders"; the reasons are `errorsFront` (Indonesian, one text per problem).
+  const front = (Array.isArray(env.errorsFront) ? env.errorsFront : []).map(str).filter(Boolean).join("; ");
+  const message = front || str(env.message);
   if (res.status === 403) {
     const st = env.status;
     if (typeof st === "string" && Object.hasOwn(POS_COD_BLOCK_REASONS, st)) {
@@ -210,9 +212,11 @@ async function mg(
     }
     if (message === "Not allowed") throw new MengantarNotWhitelistedError(label);
   }
-  if (write && res.status >= 500) throw new MengantarOutcomeUnknownError(label, red(`HTTP ${res.status}${message ? `: ${message}` : ""}`));
+  // Documented on POST /order as "no batch is created": the one 5xx that is a known no-op.
+  const nothingDone = res.status === 503 && str(env.code) === "IDEMPOTENCY_UNAVAILABLE";
+  if (write && res.status >= 500 && !nothingDone) throw new MengantarOutcomeUnknownError(label, red(`HTTP ${res.status}${message ? `: ${message}` : ""}`));
   // Rule 7: on a write, only the refusals the caller names (default: a plain 400) are known no-ops.
-  if (write && res.status >= 300 && !(extra?.refusals ?? [400]).includes(res.status)) {
+  if (write && res.status >= 300 && !nothingDone && !(extra?.refusals ?? [400]).includes(res.status)) {
     throw new MengantarOutcomeUnknownError(label, red(`HTTP ${res.status}${message ? `: ${message}` : ""}${str(env.code) ? ` (${str(env.code)})` : ""}`));
   }
   if (!res.ok || env.success === false) {
@@ -459,18 +463,43 @@ export function earliestPickupSlot(rows: MgPickupSlotRow[], now: number): MgPick
   return best;
 }
 
-/** The earliest slot the provider's own rule allows (09:00–18:00 WIB, ≥ 90 min ahead), for `POST /time`. */
-export function nextPickupStart(now: number): { date: string; hour: number; startsAt: number } {
+/** One pickup window a courier has open, minutes of the day (WIB), `to` exclusive. */
+export type MgPickupWindow = { date: string; from: number; to: number };
+
+/** `pickupSchedule` of the `spx` estimate: `{"YYYY-MM-DD": [{start:"14:00", end:"22:00"}]}`. Unreadable rows are dropped. */
+function pickupWindows(v: unknown): MgPickupWindow[] {
+  if (!isObj(v)) return [];
+  return Object.entries(v).flatMap(([date, slots]) =>
+    (Array.isArray(slots) ? slots : [])
+      .filter(isObj)
+      .map((s) => ({ date, from: clockMinutes(s.start), to: clockMinutes(s.end) }))
+      .filter((w) => realIsoDate(w.date) && w.from < w.to),
+  );
+}
+
+/**
+ * Whether `POST /order` accepts this courier at that pickup hour (docs, Create order): SPX only inside a
+ * window it has open (`pickupSchedule`; not sent = no filter, the provider decides), AnterAja never on a Sunday.
+ */
+export function pickupFits(rate: Pick<MgRate, "key" | "pickupWindows">): (date: string, hour: number) => boolean {
+  const sundayOff = rate.key.trim().toLowerCase() === "anteraja";
+  const open = rate.pickupWindows;
+  return (date, hour) =>
+    !(sundayOff && new Date(`${date}T12:00:00Z`).getUTCDay() === 0) &&
+    (!open || open.some((w) => w.date === date && hour * 60 >= w.from && hour * 60 < w.to));
+}
+
+/** The earliest slot (09:00–18:00 WIB, ≥ 90 min ahead) that `fits` the courier, for `POST /time`. `null` = none open. */
+export function nextPickupStart(now: number, fits: (date: string, hour: number) => boolean = () => true): { date: string; hour: number; startsAt: number } | null {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" });
   for (let d = 0; d < 8; d++) {
     const date = day.format(new Date(now + d * 24 * 60 * 60 * 1000));
     for (const hour of MG_PICKUP_HOURS) {
       const startsAt = new Date(`${date}T${String(hour).padStart(2, "0")}:00:00+07:00`).getTime();
-      if (startsAt >= now + MG_PICKUP_LEAD_MS) return { date, hour, startsAt };
+      if (startsAt >= now + MG_PICKUP_LEAD_MS && fits(date, hour)) return { date, hour, startsAt };
     }
   }
-  /* c8 ignore next */
-  throw new Error("no pickup slot within 8 days");
+  return null;
 }
 
 // ─── Courier namespaces ─────────────────────────────────────────────────────────────────────────
@@ -590,6 +619,8 @@ export type MgRate = {
   codFee: number | null;
   /** ETD in KiriminAja's shape (`"2-3"`) via `mgEtd`, from `estimate_delivery` / `estimatedDate`; else "". */
   etd: string;
+  /** Pickup windows the courier has open (SPX only); absent = not sent. */
+  pickupWindows?: MgPickupWindow[];
 };
 
 /**
@@ -623,6 +654,7 @@ export async function mgEstimate(
     const special = num(v.estimatedSpecialPrice);
     const codFee = num(v.codFee);
     const cost = special !== null ? special - (codFee ?? 0) : null;
+    const windows = pickupWindows(v.pickupSchedule);
     rates.push({
       key,
       shipment,
@@ -632,6 +664,7 @@ export async function mgEstimate(
       cod: v.unsupported_cod !== true && v.coverage_cod !== false,
       codFee,
       etd: mgEtd(v.estimate_delivery) || mgEtd(v.estimatedDate),
+      ...(windows.length ? { pickupWindows: windows } : {}),
     });
   }
   return { ok: true, data: rates };
@@ -751,19 +784,25 @@ export async function mgCreateOrder(
 
 /**
  * `POST /order/pay-unpaid {batch_id, courier}` — pays a batch a short wallet left unpaid, from THE
- * STORE'S wallet (S6). Reads the paid COUNT (`data`) and the top-level `cnote_no[]` (M4); the AWB order
- * does not prove a mapping, so callers reconcile each order by `GET /order`. A 2xx whose count cannot
- * be read is outcome-unknown; a readable 0 is a refusal (nothing was paid).
+ * STORE'S wallet (S6). Two documented shapes: `data` = the paid COUNT with a top-level `cnote_no[]` (M4),
+ * or, for lion / anteraja / pos / spx, `data: { count, cnote_no }`. The AWB order does not prove a mapping,
+ * so callers reconcile each order by `GET /order`. A 2xx whose count cannot be read is outcome-unknown, and
+ * so is `PAY_UNPAID_FAILED` (a 400 that may have paid part of the batch). A readable 0 means nothing was
+ * left to pay: the same `NO_UNPAID_ORDERS` those four couriers answer as a 400. Short wallet = `INSUFFICIENT_BALANCE`.
  */
 export async function mgPayUnpaid(batchId: string, courier: string, opts?: MgCallOptions): Promise<MgResult<{ paid: number; cnotes: string[] }>> {
   assertWriteAllowed("mgPayUnpaid", opts);
   if (!str(batchId)) return refuse("batch_id kosong.");
   const r = await mg("POST", "/order/pay-unpaid", opts, { json: { batch_id: batchId, courier } });
-  if (!r.ok) return fail(r);
-  const paid = num(r.body.data);
+  if (!r.ok) {
+    if (r.code === "PAY_UNPAID_FAILED") throw new MengantarOutcomeUnknownError("POST /order/pay-unpaid", "PAY_UNPAID_FAILED, part of the batch may be paid");
+    return fail(r);
+  }
+  const answer = isObj(r.body.data) ? r.body.data : { count: r.body.data, cnote_no: r.body.cnote_no };
+  const paid = num(answer.count);
   if (paid === null) throw new MengantarOutcomeUnknownError("POST /order/pay-unpaid", "2xx without a readable paid count");
-  if (paid <= 0) return { ok: false, error: "Mengantar tidak membayar pesanan apa pun di batch ini (saldo kurang?).", httpStatus: r.httpStatus };
-  const cnotes = (Array.isArray(r.body.cnote_no) ? r.body.cnote_no : []).map(str).filter((c): c is string => !!c);
+  if (paid <= 0) return { ok: false, error: "Tidak ada ongkir yang belum dibayar di batch ini.", httpStatus: r.httpStatus, code: "NO_UNPAID_ORDERS" };
+  const cnotes = (Array.isArray(answer.cnote_no) ? answer.cnote_no : []).map(str).filter((c): c is string => !!c);
   return { ok: true, data: { paid, cnotes } };
 }
 
@@ -781,7 +820,9 @@ export async function mgCancel(courier: string, ids: string[], opts?: MgCallOpti
   const deleted = num(r.body.deletedCount) ?? (isObj(r.body.data) ? num(r.body.data.deletedCount) : null);
   if (deleted === null) throw new MengantarOutcomeUnknownError("DELETE /order", "2xx without a readable deletedCount");
   if (deleted < clean.length) {
-    return { ok: false, error: "Mengantar tidak menghapus pengiriman ini (kemungkinan sudah dijemput kurir).", httpStatus: r.httpStatus };
+    // lion / anteraja / pos / spx say why (AnterAja: only 5 minutes after booking).
+    const why = (Array.isArray(r.body.errorMessages) ? r.body.errorMessages : []).map(str).filter(Boolean).join("; ");
+    return { ok: false, error: redactKey(why || "Mengantar tidak menghapus pengiriman ini (kemungkinan sudah dijemput kurir).", opts?.cfg.key), httpStatus: r.httpStatus };
   }
   return { ok: true, data: { deleted } };
 }
@@ -825,6 +866,18 @@ const OUTCOME_BY_TOKEN: Record<string, MgOutcome | null> = {
   RETURNED: "returned",
   "RETURN TO SENDER": "returned",
   "DELIVERY COURIER": "shipped", // SiCepat / lion / anteraja / pos in-delivery (M15)
+  // Middle mile, from the Order Status Reference Sheet the docs link (read 2026-12-22). Between "PICKED UP"
+  // and "ON DELIVERY" these are the ONLY statuses; a poll that missed the pickup scan sees nothing else.
+  PICKED: "shipped", // SiCepat's category for picked up
+  "ORIGIN GATEWAY": "shipped", // JNE's category for picked up / received at the counter
+  "GATEWAY PROCESS": "shipped",
+  "INBOUND PROCESS": "shipped",
+  "ON PROCESS": "shipped", // SiCepat
+  "ON TRANSIT": "shipped",
+  "IN WAREHOUSE": "shipped", // J&T
+  OUTGOING: "shipped",
+  INCOMING: "shipped",
+  REDELIVERY: "shipped",
   CANCELED: "canceled",
   CANCELLED: "canceled",
   UNDELIVERED: "problem",
@@ -833,6 +886,21 @@ const OUTCOME_BY_TOKEN: Record<string, MgOutcome | null> = {
   ERROR: "problem",
   LOST: "problem",
   "DELIVERY PROBLEM": "problem",
+  "SHIPPING PROBLEM": "problem",
+  "SHIPMENT PROBLEM": "problem",
+  "SHIPMENT ISSUE": "problem",
+  "SHIPMENT DAMAGE": "problem",
+  "SHIPMENT BREACH": "problem",
+  IRREGULARITY: "problem",
+  MISSING: "problem",
+  "PARCEL LOST": "problem",
+  "ON HOLD": "problem",
+  "TAKE SELF": "problem", // the buyer must collect it
+  // On its way back but not back yet: `returned` is terminal, so only RTS says it.
+  "RETURN IN PROGRESS": "problem",
+  "PREPARING FOR RTS": "problem",
+  "DELIVERY RETURN": "problem",
+  "RETURN FAILED": "problem",
   // Mengantar-internal, no movement: deliberately no outcome.
   "ACTIVE/WAITING NEXT PROCESS": null,
   ACTIVE: null,
@@ -982,7 +1050,7 @@ export async function mgInvoices(
           : [];
   const invoices: MgInvoice[] = rows.map((row, i) => ({
     id: str(row._id) ?? str(row.id) ?? str(row.invoice_id) ?? str(row.invoiceId) ?? `inv-${i + 1}`,
-    code: str(row.invoice_number) ?? str(row.invoiceNo) ?? str(row.code) ?? str(row.reference) ?? null,
+    code: str(row.inv_number) ?? str(row.invoice_number) ?? str(row.invoiceNo) ?? str(row.code) ?? str(row.reference) ?? null,
     status: str(row.status) ?? str(row.payment_status) ?? null,
     amount: num(row.amount) ?? num(row.total) ?? num(row.nominal) ?? num(row.net_amount) ?? null,
     type: str(row.type) ?? str(row.category) ?? str(row.description) ?? null,

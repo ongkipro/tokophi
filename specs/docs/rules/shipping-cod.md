@@ -20,6 +20,19 @@
 > behaviour changed. Partner client, refusal mapping, key rotation/refresh, seller verification and the partner
 > webhook were re-audited against 2.2.0 and match.
 
+> **2026-12-22 docs re-read:** both versions unchanged (partner **2.2.0**, Public **2.4.0**), but the client was
+> re-checked field by field against them and these documented behaviours were missing; all are now handled:
+> - `POST /order/pay-unpaid` answers `data: { count, cnote_no }` for lion / anteraja / pos / **spx** (a number for the
+>   others); `PAY_UNPAID_FAILED` may have paid part of the batch (outcome-unknown); "nothing left to pay" stays in
+>   flight for tracking, never "belum dibayar" again.
+> - Middle-mile statuses (`OUTGOING`, `ON TRANSIT`, `GATEWAY PROCESS`, `ON PROCESS`, …) mean `dikirim`; holds, damage and
+>   a return still on its way raise the problem flag; only `RTS` is `retur`. Source: the Order Status Reference Sheet.
+> - Pickup hour: SPX only inside a window of `pickupSchedule` (its estimate entry), AnterAja never on a Sunday
+>   (`pickupFits`). No open window = refused before anything is reserved.
+> - COD above the courier's own maximum (`COURIER_COD_MAX_IDR` in `cod-policy.ts`: Rp2jt SAP / AnterAja / POS, Rp5jt the
+>   rest) is refused at `/api/public/order`, even when the platform cap is 0.
+> - 503 `IDEMPOTENCY_UNAVAILABLE` on `POST /order` is a known no-op; every other 5xx stays outcome-unknown.
+
 ## Core Shipping & Quoting Rules
 
 - **`apps/admin/lib/shipping-quote.ts` is the ONE place a shipping PRICE is produced.** `/api/public/ongkir`

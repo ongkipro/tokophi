@@ -111,3 +111,18 @@ export function mengantarNotice(r: MengantarReadiness, canFix: boolean): Mengant
         cta: "Buka Alamat Gudang",
       };
 }
+
+/** Documented invoice types and statuses (`GET /invoices`) in the seller's words; an unknown value is shown as sent. */
+const INVOICE_LABEL: Record<string, string> = {
+  typePayment: "Bayar ongkir",
+  typeRefund: "Pengembalian saldo",
+  typeAddBalance: "Isi saldo",
+  typeWithdraw: "Tarik dana",
+  typeReconciliation: "Pencairan COD",
+  statusCleared: "Selesai",
+  statusPending: "Menunggu",
+  statusProcessing: "Diproses",
+  statusFailed: "Gagal",
+  statusExpired: "Kedaluwarsa",
+};
+export const mengantarInvoiceLabel = (v: string | null): string => (v ? (INVOICE_LABEL[v] ?? v) : "—");

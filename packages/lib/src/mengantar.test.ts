@@ -24,6 +24,7 @@ import {
   mgPickupSlots,
   earliestPickupSlot,
   nextPickupStart,
+  pickupFits,
   shipmentName,
   type MgCallOptions,
   type MgCreateOrderInput,
@@ -640,5 +641,73 @@ describe("pickup schedule — read the provider's slots, pick the earliest booka
     expect(nextPickupStart(new Date("2026-11-05T16:30:00+07:00").getTime())).toMatchObject({ date: "2026-11-05", hour: 18 });
     expect(nextPickupStart(new Date("2026-11-05T16:30:01+07:00").getTime())).toMatchObject({ date: "2026-11-06", hour: 9 });
     expect(nextPickupStart(new Date("2026-11-05T02:00:00+07:00").getTime())).toMatchObject({ date: "2026-11-05", hour: 9 });
+  });
+});
+
+describe("public docs 2.4.0 re-read 2026-12-22", () => {
+  it("pay-unpaid: lion / anteraja / pos / spx answer data { count, cnote_no }", async () => {
+    const m = mockFetch(json(200, { success: true, data: { cnote_no: ["SPXID1"], count: 1 } }));
+    expect(await mgPayUnpaid("B1", "spx", m.opts)).toEqual({ ok: true, data: { paid: 1, cnotes: ["SPXID1"] } });
+    expect(await errorOf(mgPayUnpaid("B1", "spx", mockFetch(json(200, { success: true, data: { cnote_no: [] } })).opts))).toBeInstanceOf(MengantarOutcomeUnknownError);
+  });
+
+  it("pay-unpaid: PAY_UNPAID_FAILED may have paid part of the batch → outcome-unknown; the other codes are refusals", async () => {
+    const bad = (code: string) => mockFetch(json(400, { success: false, code, message: "x" })).opts;
+    expect(await errorOf(mgPayUnpaid("B1", "JT", bad("PAY_UNPAID_FAILED")))).toBeInstanceOf(MengantarOutcomeUnknownError);
+    expect(await mgPayUnpaid("B1", "JT", bad("INSUFFICIENT_BALANCE"))).toMatchObject({ ok: false, code: "INSUFFICIENT_BALANCE" });
+    // JNE / JT / … say "nothing left to pay" as a 200 with 0.
+    expect(await mgPayUnpaid("B1", "JT", mockFetch(json(200, { success: true, data: 0, cnote_no: [] })).opts)).toMatchObject({ ok: false, code: "NO_UNPAID_ORDERS" });
+  });
+
+  it("create order: 503 IDEMPOTENCY_UNAVAILABLE is documented as 'no batch is created' → a refusal; any other 503 stays unknown", async () => {
+    expect(await mgCreateOrder(ORDER, mockFetch(json(503, { success: false, code: "IDEMPOTENCY_UNAVAILABLE", message: "retry" })).opts)).toMatchObject({ ok: false, httpStatus: 503 });
+    expect(await errorOf(mgCreateOrder(ORDER, mockFetch(json(503, { success: false, message: "retry" })).opts))).toBeInstanceOf(MengantarOutcomeUnknownError);
+  });
+
+  it("create order: 'Error in orders' is replaced by the Indonesian reasons in errorsFront", async () => {
+    const body = { success: false, message: "Error in orders", errors: ["COD value is too low"], errorsFront: ["Nilai COD kurang dari Rp1,000", "Berat maksimal 50"] };
+    expect(await mgCreateOrder(ORDER, mockFetch(json(400, body)).opts)).toMatchObject({ ok: false, error: "Nilai COD kurang dari Rp1,000; Berat maksimal 50" });
+    // Entries that are not text (or none) keep the message.
+    expect(await mgCreateOrder(ORDER, mockFetch(json(400, { ...body, errorsFront: [{ order: 1 }] })).opts)).toMatchObject({ error: "Error in orders" });
+  });
+
+  it("cancel: the courier's own reason (errorMessages) reaches the seller, key redacted", async () => {
+    const m = mockFetch(json(200, { success: true, deletedCount: 0, errorMessages: ["4561: Harap tunggu 5 menit", `x ${KEY}`] }));
+    const r = await mgCancel("anteraja", ["m1"], m.opts);
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Harap tunggu 5 menit") });
+    expect(leaks(JSON.stringify(r))).toBe(false);
+  });
+
+  it("invoices: the reference is inv_number", async () => {
+    const r = await mgInvoices(mockFetch(json(200, { success: true, balance: 1, data: [{ _id: "i1", inv_number: "SS121126032870107", type: "typePayment", status: "statusCleared", amount: 68000, createdAt: "2026-11-12T03:28:39.657Z" }] })).opts);
+    expect(r).toMatchObject({ ok: true, data: { invoices: [{ code: "SS121126032870107", type: "typePayment", amount: 68000 }] } });
+  });
+
+  // Order Status Reference Sheet: a poll that missed the pickup scan sees only these until ON DELIVERY.
+  it.each(["PICKED", "ORIGIN GATEWAY", "GATEWAY PROCESS", "INBOUND PROCESS", "ON PROCESS", "ON TRANSIT", "IN WAREHOUSE", "OUTGOING", "INCOMING", "REDELIVERY"])("%s → shipped", (s) =>
+    expect(outcomeFromMengantar(s)).toBe("shipped"),
+  );
+  it.each(["SHIPPING PROBLEM", "SHIPMENT PROBLEM", "SHIPMENT ISSUE", "SHIPMENT DAMAGE", "SHIPMENT BREACH", "IRREGULARITY", "MISSING", "PARCEL LOST", "ON HOLD", "TAKE SELF"])("%s → problem", (s) =>
+    expect(outcomeFromMengantar(s)).toBe("problem"),
+  );
+  it.each(["RETURN IN PROGRESS", "PREPARING FOR RTS", "DELIVERY RETURN", "RETURN FAILED"])("%s is not a finished return → problem, never returned", (s) => expect(outcomeFromMengantar(s)).toBe("problem"));
+  it.each(["HANDOVER COURIER", "CLAIM PROCESS", "CLOSE BY SYSTEM"])("%s says nothing certain about the parcel → null", (s) => expect(outcomeFromMengantar(s)).toBeNull());
+
+  it("SPX is picked up only inside a window of its pickupSchedule; AnterAja never on a Sunday", async () => {
+    const pickupSchedule = { "2026-11-13": [{ timeRangeId: 1, start: "14:00", end: "22:00" }], "2026-11-14": [{ start: "10:00", end: "12:00" }], junk: [{ start: "x" }] };
+    const r = await mgEstimate({ originId: "o", destinationId: "d", kg: 1 }, mockFetch(json(200, { success: true, data: { spx: { price: 10700, pickupSchedule }, JNE: { price: 9000 }, anteraja: { price: 9000 } } })).opts);
+    if (!r.ok) throw new Error(r.error);
+    const [spx, jne, anteraja] = r.data;
+    expect(spx.pickupWindows).toHaveLength(2);
+    expect(jne).not.toHaveProperty("pickupWindows");
+    const at = (t: string) => Date.parse(`${t}:00+07:00`);
+    expect(nextPickupStart(at("2026-11-13T07:00"), pickupFits(jne))).toMatchObject({ date: "2026-11-13", hour: 9 });
+    expect(nextPickupStart(at("2026-11-13T07:00"), pickupFits(spx))).toMatchObject({ date: "2026-11-13", hour: 14 });
+    expect(nextPickupStart(at("2026-11-13T17:00"), pickupFits(spx))).toMatchObject({ date: "2026-11-14", hour: 10 });
+    // `end` is exclusive, and past the last open window there is no slot to guess.
+    expect(nextPickupStart(at("2026-11-14T10:00"), pickupFits(spx))).toBeNull();
+    // 2026-11-15 is a Sunday.
+    expect(nextPickupStart(at("2026-11-14T20:00"), pickupFits(anteraja))).toMatchObject({ date: "2026-11-16", hour: 9 });
+    expect(nextPickupStart(at("2026-11-14T20:00"), pickupFits(jne))).toMatchObject({ date: "2026-11-15", hour: 9 });
   });
 });
