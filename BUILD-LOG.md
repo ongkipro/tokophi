@@ -14,6 +14,10 @@
 - **Root cause:** the dashboard chart uses `recharts`, which needs `react-is` as a PEER. The Astro images install with `--legacy-peer-deps`, which skips peers; nothing declared it.
 - **Fix:** `packages/ui/package.json` (owner of `recharts`) declares `react-is`; `package-lock.json`. Guard `packages/ui/src/peer-deps.test.ts` (red when the line is dropped). `ops/tokophi-probe.sh` now asks for affiliate `/` and `/masuk`.
 - **Verified:** the image's own production install reproduced twice: before `/`=500, after `/`=302 to sign-in; every other affiliate route unchanged.
+### [2026-12-22 09:12 UTC] — Deploys #647, #648, #649 + #650 · Main Session
+- Three serialised deploys, final sha `18ab28f2`; probe exit 0 after each, all web containers healthy, `migrate` and `seed` exit 0. Production migrations 145 → 150; order (400) and store (18) counts unchanged across #648.
+- A dump was streamed from the Postgres container just before #648. `pg_dump` run inside the backup sidecar fails (no local socket); it left an empty file, which was removed.
+- **Not verified:** delivery of a real email.
 
 ### [2026-12-22 08:24 UTC] — SELLER-MCP MCP-5c merged with `main` (#648) · Main Session
 - Conflict only in the generated page map. `npm run test:db` on the merged tree: 387 files / 3408 tests passed; `tsc` 0 errors; doc checks ok. Independent review round 1 was fixed in `6418f60e`; the fixes themselves were not reviewed again. The MCP endpoint stays dormant.
