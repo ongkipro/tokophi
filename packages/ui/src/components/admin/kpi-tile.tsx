@@ -96,7 +96,7 @@ export function KpiTile({
   value: string;
   /** What the figure is measured against. Omit it and the figure keeps the whole group to itself. */
   caption?: ReactNode;
-  /** Sits to the right of the figure, baseline-aligned with it (the sparkline). */
+  /** Under the figure, to the right of the caption (the sparkline). */
   aside?: ReactNode;
   /** Anything below the figure group — the return tile's bar and its COD footnote. */
   children?: ReactNode;
@@ -109,15 +109,11 @@ export function KpiTile({
         <span className="min-w-0 text-sm font-medium text-balance text-muted-foreground">{label}</span>
         {badge}
       </div>
-      <div className="mt-3 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          {/* leading-none, so the 4px caption gap is 4px of ink rather than 4px plus half a line box
-              of the 24px figure's leading — the group was reading looser than it measured. */}
-          {/* truncate + title: a long IDR figure in a 4-up grid ellipsises on one line instead of
-              wrapping with no leading (Gemini review 2026-12-08); the full value stays on hover. */}
-          <div className="truncate text-2xl leading-tight font-bold max-sm:text-xl tracking-[-0.02em] tabular-nums" title={value}>{value}</div>
-          {caption ? <div className="mt-1 text-xs text-muted-foreground/75">{caption}</div> : null}
-        </div>
+      {/* The figure has the whole row: beside the sparkline "Rp100…" was cut at 1280px (2026-12-22). `truncate` +
+          `title` stay for a figure longer than the tile itself. */}
+      <div className="mt-3 truncate text-2xl leading-tight font-bold max-sm:text-xl tracking-[-0.02em] tabular-nums" title={value}>{value}</div>
+      <div className="mt-1 flex items-end justify-between gap-3">
+        <div className="min-w-0 text-xs text-muted-foreground/75">{caption}</div>
         {/* Two-up on a phone leaves no room beside the figure; the graphic would push it into an ellipsis. */}
         {aside ? <div className="shrink-0 max-sm:hidden">{aside}</div> : null}
       </div>

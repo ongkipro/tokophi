@@ -70,5 +70,9 @@ describe("IDR compact speaks id-ID", () => {
     expect(IDR(2_000_000, { compact: true })).toBe("Rp2 jt");
     expect(IDR(1_250_000_000, { compact: true })).toBe("Rp1,3 M");
     expect(IDR(15_000, { compact: true })).toBe("Rp15 rb");
+    // Rounding must move up a unit, never print "Rp1000 rb" / "Rp1000 jt".
+    expect(IDR(999_499, { compact: true })).toBe("Rp999 rb");
+    expect(IDR(999_999, { compact: true })).toBe("Rp1 jt");
+    expect(IDR(999_960_000, { compact: true })).toBe("Rp1 M");
   });
 });

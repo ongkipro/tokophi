@@ -19,8 +19,9 @@ export const IDR = (n: number, opts: { compact?: boolean } = {}) => {
   if (opts.compact) {
     // id-ID decimal COMMA, like `pct`: "Rp209.4 jt" reads as a thousands separator in Indonesian.
     const one = (x: number) => x.toFixed(1).replace(/\.0$/, "").replace(".", ",");
-    if (n >= 1_000_000_000) return `Rp${one(n / 1_000_000_000)} M`;
-    if (n >= 1_000_000) return `Rp${one(n / 1_000_000)} jt`;
+    // Each step starts where the unit below would round up to "1000".
+    if (n >= 999_950_000) return `Rp${one(n / 1_000_000_000)} M`;
+    if (n >= 999_500) return `Rp${one(n / 1_000_000)} jt`;
     if (n >= 1_000) return `Rp${(n / 1_000).toFixed(0)} rb`;
   }
   return new Intl.NumberFormat("id-ID", {
