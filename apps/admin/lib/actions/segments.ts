@@ -5,10 +5,12 @@ import { revalidatePath } from "next/cache";
 import { requireCapability } from "@/lib/rbac";
 import { parseSegmentRule, segmentRuleError, type SegmentRule } from "@/lib/segment-rule";
 import { withTenant } from "@/lib/tenant";
+import { isUuid } from "@tokophi/lib/uuid";
 
 /** Create (no id) or update a segment. `rule` null = a note without members. */
 export async function saveSegment(input: { id?: string; name: string; description: string; rule: SegmentRule | null }): Promise<{ ok: boolean; error?: string }> {
   const { storeId } = await requireCapability("crm:write");
+  if (input.id && !isUuid(input.id)) return { ok: false, error: "Segmen tidak ditemukan. Muat ulang halaman." };
   const name = input.name.trim().slice(0, 80);
   if (!name) return { ok: false, error: "Nama segmen wajib diisi." };
   const rule = parseSegmentRule(input.rule);
@@ -28,6 +30,7 @@ export async function saveSegment(input: { id?: string; name: string; descriptio
 
 export async function deleteSegment(id: string): Promise<void> {
   const { storeId: sid } = await requireCapability("crm:write");
+  if (!isUuid(id)) return;
   await withTenant(sid, (db) => db.delete(schema.customerSegments).where(eq(schema.customerSegments.id, id)));
   revalidatePath("/pelanggan/segmen");
 }

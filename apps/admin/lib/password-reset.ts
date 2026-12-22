@@ -12,7 +12,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { schema, type db as Database } from "@tokophi/db";
 import { renderMail, type MailMessage } from "@tokophi/lib/mail";
 import { hashPassword } from "@tokophi/lib/password";
-import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { parseIssuer } from "@/lib/mcp/config";
 
 export type Db = typeof Database;
@@ -89,12 +89,14 @@ export async function spendReset(db: Db, token: unknown, next: unknown): Promise
   if (next.length > 200) return { ok: false, field: "next", error: "Kata sandi terlalu panjang." };
   try {
     return await db.transaction(async (tx) => {
-      const [claimed] = await tx.update(R).set({ usedAt: sql`now()` }).where(live(hash)).returning({ userId: R.userId, createdAt: R.createdAt });
+      // Lock the user FIRST, the order `mintReset` uses; the other way round the two can deadlock.
+      const [owner] = await tx.select({ id: U.id }).from(U).where(sql`${U.id} = (select user_id from user_password_resets where token_hash = ${hash})`).for("update");
+      const [claimed] = owner ? await tx.update(R).set({ usedAt: sql`now()` }).where(live(hash)).returning({ userId: R.userId }) : [];
       if (!claimed) throw new Rollback();
       const [u] = await tx
         .update(U)
         .set({ passwordHash: hashPassword(next) })
-        .where(and(eq(U.id, claimed.userId), or(isNull(U.passwordChangedAt), sql`${U.passwordChangedAt} < (select created_at from user_password_resets where token_hash = ${hash})`)))
+        .where(and(eq(U.id, claimed.userId), isNotNull(U.passwordHash), or(isNull(U.passwordChangedAt), sql`${U.passwordChangedAt} < (select created_at from user_password_resets where token_hash = ${hash})`)))
         .returning({ id: U.id, email: U.email });
       if (!u) throw new Rollback();
       return { ok: true, userId: u.id, email: u.email } as const;
@@ -105,7 +107,7 @@ export async function spendReset(db: Db, token: unknown, next: unknown): Promise
   }
 }
 
-/** The email for a request. Pure, tested directly. */
+/** The email for a request. Pure, tested directly. The token rides in the FRAGMENT, which no browser sends to a server, so no access log can hold it. */
 export function resetMail(m: Minted, origin: string): MailMessage {
   const hello = `Halo ${m.name?.trim() || "Seller"},`;
   const ignore = "Jika Anda tidak meminta ini, abaikan email ini. Akun Anda tidak berubah.";
@@ -129,7 +131,7 @@ export function resetMail(m: Minted, origin: string): MailMessage {
         `Link di bawah berlaku ${RESET_TTL_MIN} menit dan hanya bisa dipakai sekali. Setelah kata sandi diganti, semua perangkat yang sedang masuk akan dikeluarkan.`,
         ignore,
       ],
-      action: { label: "Atur kata sandi baru", url: `${origin}/atur-sandi?t=${encodeURIComponent(m.token)}` },
+      action: { label: "Atur kata sandi baru", url: `${origin}/atur-sandi#t=${m.token}` },
     }),
   };
 }

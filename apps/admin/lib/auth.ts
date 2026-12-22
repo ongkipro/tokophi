@@ -154,7 +154,7 @@ export async function getSession(): Promise<Session | null> {
     // `...claims` carries `imp` through when there is one — the operator identity is part of the
     // signed payload, so it survives every re-check without a second lookup, and `role`/`name`/`email`
     // are overwritten from the live rows so profile edits and demotions take effect immediately.
-    return { ...claims, role: membership.role, name: membership.name ?? "", email: membership.email };
+    return { ...claims, role: membership.role, name: membership.name ?? claims.name, email: membership.email };
   } catch (err) {
     // A database blip must not silently hand back a stale role. Fail closed: the user re-authenticates.
     console.error("[auth] session membership re-check failed", err);

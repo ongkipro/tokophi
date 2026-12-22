@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { db } from "@tokophi/db";
 import { FrontDoorShell } from "@/components/admin/front-door/front-door-shell";
-import { LINK_DEAD, PASSWORD_MIN, resetTokenLive } from "@/lib/password-reset";
+import { LINK_DEAD, PASSWORD_MIN } from "@/lib/password-reset";
 import { SetForm } from "./set-form";
 
 export const metadata: Metadata = { title: "Buat kata sandi baru" };
-export const dynamic = "force-dynamic";
 
-// The token rides in `?t=`; `middleware.ts` answers this path with a same-origin Referrer-Policy and no-store.
+// The token rides in `#t=`: only the browser sees it, so it reaches no access log and no Referer.
 // Opening the page never spends the link, so a mail scanner that follows it costs nothing.
-export default async function SetPasswordPage({ searchParams }: { searchParams: Promise<{ t?: string | string[] }> }) {
-  const { t } = await searchParams;
-  const token = typeof t === "string" ? t : "";
-  const live = await resetTokenLive(db, token);
+export default function SetPasswordPage() {
   return (
     <FrontDoorShell
       eyebrow="Dashboard Seller"
@@ -26,7 +21,8 @@ export default async function SetPasswordPage({ searchParams }: { searchParams: 
         </Link>
       }
     >
-      <SetForm token={token} min={PASSWORD_MIN} dead={live ? null : LINK_DEAD} />
+      <noscript><p className="text-sm">Aktifkan JavaScript di browser untuk mengganti kata sandi.</p></noscript>
+      <SetForm min={PASSWORD_MIN} deadText={LINK_DEAD} />
     </FrontDoorShell>
   );
 }

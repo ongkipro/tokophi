@@ -123,11 +123,10 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
         }
         router.push("/diskon");
         router.refresh();
-      } catch {
-        // Precise now, because a clash can only be inside THIS store. It used to say "mungkin"
-        // because the constraint was platform-wide, so the code could have been taken by a shop the
-        // merchant cannot see — which also made the rejection a way to probe a competitor's codes.
-        toast.error(`Gagal menyimpan diskon — kode "${code.trim().toUpperCase()}" sudah dipakai di toko ini.`);
+      } catch (error) {
+        // A refusal (read-only store, missing role) says why. Anything else is usually a code clash inside
+        // this store, but production hides the cause, so the sentence asks instead of asserting it.
+        toast.error(refusalOr(error, `Gagal menyimpan diskon. Cek apakah kode "${code.trim().toUpperCase()}" sudah dipakai di toko ini.`));
       }
     });
   }
@@ -200,7 +199,8 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* A native fieldset switches off every control inside it for a role that can only read. */}
+      <fieldset disabled={!canWrite} className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
         {/* MAIN column */}
         <div className="flex flex-col gap-4 lg:col-span-2">
           <Card>
@@ -420,7 +420,7 @@ export function DiscountEditor({ discount }: { discount?: Discount }) {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

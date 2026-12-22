@@ -1049,8 +1049,8 @@ export async function compStore(storeId: string, months = 1): Promise<{ ok: bool
   await logStore(gate.admin, 
     storeId,
     state?.operatorSuspended
-      ? `Gratis ${months} bulan diberikan (langganan s/d ${until.toLocaleDateString("id-ID")}). Hasil: toko TETAP ditangguhkan oleh platform — cabut penangguhan untuk membukanya.`
-      : `Gratis ${months} bulan diberikan (aktif s/d ${until.toLocaleDateString("id-ID")})`,
+      ? `Gratis ${months} bulan diberikan (langganan s/d ${until.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}). Hasil: toko TETAP ditangguhkan oleh platform — cabut penangguhan untuk membukanya.`
+      : `Gratis ${months} bulan diberikan (aktif s/d ${until.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })})`,
   );
   revalidatePath(`/toko/${storeId}`); revalidatePath("/toko"); revalidatePath("/");
   return { ok: true, until: until.toISOString() };
@@ -1080,8 +1080,8 @@ export async function extendTrial(storeId: string, days = 7): Promise<{ ok: bool
   await logStore(gate.admin, 
     storeId,
     state?.operatorSuspended
-      ? `Trial diperpanjang ${days} hari (s/d ${until.toLocaleDateString("id-ID")}). Hasil: toko TETAP ditangguhkan oleh platform.`
-      : `Trial diperpanjang ${days} hari (s/d ${until.toLocaleDateString("id-ID")})`,
+      ? `Trial diperpanjang ${days} hari (s/d ${until.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}). Hasil: toko TETAP ditangguhkan oleh platform.`
+      : `Trial diperpanjang ${days} hari (s/d ${until.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })})`,
   );
   revalidatePath(`/toko/${storeId}`); revalidatePath("/toko"); revalidatePath("/");
   return { ok: true };

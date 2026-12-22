@@ -128,7 +128,7 @@
 | `/saldo` | Saldo removed 2026-12-20 (TokoΦ holds no seller money) — this route only redirects to /keuangan. | page | `apps/admin/app/(admin)/saldo/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/admin-h1-floor.test.ts` |
 | `/tema/[id]` | Puck editor for one template; palette is per template type. | page | `apps/admin/app/(admin)/tema/[id]/page.tsx` | `builder-client.tsx` | `theme` | `theme` | `session` | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/tema` | 'Tema' (Store Builder) — homepage/category/product templates list. | page | `apps/admin/app/(admin)/tema/page.tsx` | `tema-client.tsx` | `theme` | `theme` | `session` | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
-| `/atur-sandi` | Set a new Seller password from an emailed one-time link (0145). | page | `apps/admin/app/atur-sandi/page.tsx` | `set-form.tsx` | — | `password-reset` | — | — | ✓ | — |
+| `/atur-sandi` | Set a new Seller password from an emailed one-time link (0145). | page | `apps/admin/app/atur-sandi/page.tsx` | `set-form.tsx` | — | `password-reset` | — | — |  | `apps/admin/lib/password-reset.test.ts` |
 | `/daftar` | Self-serve store sign-up → review queue in Super Admin. | page | `apps/admin/app/daftar/page.tsx` | `daftar-form.tsx` `google-button.tsx` | — | `register` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mengantar-consent.test.ts` |
 | `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | `print-button.tsx` | `billing` | `billing` | `session` | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/layout.tsx` | `not-found.tsx` | — | — | — | — |  | — |
@@ -420,7 +420,7 @@
 | `menus.ts` | `createMenu` `saveMenu` |
 | `orders.ts` | `setOrderStatus` |
 | `pages.ts` | `createPage` `deletePage` `updatePage` |
-| `password-reset.ts` | `requestPasswordReset` `setNewPassword` |
+| `password-reset.ts` | `checkResetLink` `requestPasswordReset` `setNewPassword` |
 | `payment-settings.ts` | `getPlatformChannels` |
 | `payments.ts` | `createOrderPayment` |
 | `pengaduan.ts` | `getComplaintService` `saveComplaintService` |

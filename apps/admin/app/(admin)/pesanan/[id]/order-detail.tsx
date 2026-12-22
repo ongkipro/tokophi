@@ -20,6 +20,7 @@ import {
   MapPin,
   Store,
   Copy,
+  ScanBarcode,
   Undo2,
   AlertTriangle,
   Mail,
@@ -1214,11 +1215,25 @@ export function OrderDetail({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-muted-foreground">
-                  <Copy className="size-4" /> No. resi
+                  <ScanBarcode className="size-4" /> No. resi
                 </span>
                 {shipment.awb ? (
-                  <span className="font-mono text-xs font-medium">
-                    {shipment.awb}
+                  <span className="flex items-center gap-1">
+                    <span className="font-mono text-xs font-medium">{shipment.awb}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="max-md:size-11"
+                      aria-label="Salin nomor resi"
+                      onClick={() =>
+                        navigator.clipboard.writeText(shipment.awb!).then(
+                          () => toast.success("Nomor resi disalin."),
+                          () => toast.error("Gagal menyalin. Salin nomornya manual."),
+                        )
+                      }
+                    >
+                      <Copy className="size-4" />
+                    </Button>
                   </span>
                 ) : booked ? (
                   <span className="text-warning">

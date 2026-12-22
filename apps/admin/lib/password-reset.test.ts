@@ -119,13 +119,37 @@ suite("Seller password reset by email", () => {
   });
 });
 
+suite("Seller password reset under real concurrency", () => {
+  it("one link is spent once, and a new request racing it never deadlocks", async () => {
+    const c = postgres(URL_!, { max: 8, onnotice: () => {} });
+    const pool = drizzle(c, { casing: "snake_case" }) as unknown as Db;
+    const email = `seller-race-${Date.now()}@demo.local`;
+    await c`insert into users (email, name, password_hash) values (${email}, 'Race', ${hashPassword(tempPassword())})`;
+    try {
+      const m = await mintReset(pool, email);
+      if (m?.kind !== "link") throw new Error("expected a link");
+      const won = (await Promise.all(Array.from({ length: 6 }, (_, i) => spendReset(pool, m.token, `balap-12345${i}`)))).filter((r) => r.ok);
+      expect(won).toHaveLength(1);
+      for (let i = 0; i < 6; i++) {
+        const n = await mintReset(pool, email);
+        if (n?.kind !== "link") throw new Error("expected a link");
+        // Rejects with 40P01 if the two take their locks in opposite orders.
+        await Promise.all([spendReset(pool, n.token, "balap-1234567"), mintReset(pool, email), spendReset(pool, n.token, "balap-7654321")]);
+      }
+    } finally {
+      await c`delete from users where email = ${email}`;
+      await c.end();
+    }
+  });
+});
+
 describe("Seller password reset wiring", () => {
   const read = (p: string) => codeOnly(readFileSync(join(__dirname, "..", p), "utf8"));
 
   it("the link's origin comes from ADMIN_URL only; anything unusable switches the feature off", () => {
     expect(resetOrigin({ ADMIN_URL: "https://app.example" })).toBe("https://app.example");
     for (const v of [undefined, "", "app.example", "http://app.example", "https://app.example/x"]) expect(resetOrigin({ ADMIN_URL: v })).toBeNull();
-    expect(resetMail({ kind: "link", token: "a".repeat(43), email: "a@b.id", name: null }, "https://app.example").text).toContain(`https://app.example/atur-sandi?t=${"a".repeat(43)}`);
+    expect(resetMail({ kind: "link", token: "a".repeat(43), email: "a@b.id", name: null }, "https://app.example").text).toContain(`https://app.example/atur-sandi#t=${"a".repeat(43)}`);
   });
 
   // Doing the lookup before answering would tell a known address from an unknown one by response time.
@@ -134,6 +158,12 @@ describe("Seller password reset wiring", () => {
     const src = read("lib/actions/password-reset.ts");
     expect(defersLookup(src)).toBe(true);
     expect(defersLookup(src.replace(/\bafter\s*\(/, "await now("))).toBe(false);
+  });
+
+  it("the token never reaches a server in a URL", () => {
+    expect(read("app/atur-sandi/page.tsx")).not.toMatch(/searchParams/);
+    expect(read("app/atur-sandi/set-form.tsx")).toMatch(/replaceState/);
+    expect(read("middleware.ts")).toMatch(/"Referrer-Policy"\s*,\s*"strict-origin"/);
   });
 
   it("middleware opens exactly the two reset pages, by exact match", () => {

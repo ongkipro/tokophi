@@ -7,7 +7,7 @@ import { db, schema } from "@tokophi/db";
 import { clearFailedLogins, rateLimit } from "@tokophi/lib/cache";
 import { mailConfigured, sendMail } from "@tokophi/lib/mail";
 import { emailError, normalizeEmail } from "@tokophi/lib/validate";
-import { mintReset, resetMail, resetOrigin, spendReset } from "@/lib/password-reset";
+import { mintReset, resetMail, resetOrigin, resetTokenLive, spendReset } from "@/lib/password-reset";
 
 export type ResetRequestState = { sentTo?: string; error?: string };
 export type ResetSetState = { done?: boolean; error?: string; field?: "next" | "link" };
@@ -40,6 +40,12 @@ export async function requestPasswordReset(_prev: ResetRequestState, formData: F
     }
   });
   return { sentTo: email };
+}
+
+/** Is the link still usable? A POST body, so the token stays out of every URL. Never spends the link. */
+export async function checkResetLink(token: string): Promise<boolean> {
+  if (!rateLimit(`pwreset:seller:check:${await clientIp()}`, 60, HOUR).ok) return true; // the form still decides
+  return resetTokenLive(db, token);
 }
 
 export async function setNewPassword(_prev: ResetSetState, formData: FormData): Promise<ResetSetState> {

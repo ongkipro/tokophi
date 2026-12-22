@@ -2,7 +2,7 @@
 import { schema } from "@tokophi/db";
 import { rateLimit } from "@tokophi/lib/cache";
 import { mailConfigured, sendMail } from "@tokophi/lib/mail";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { systemDomainFor } from "@/lib/data/domain";
@@ -29,13 +29,20 @@ export async function setBuyerEmailEnabled(enabled: boolean): Promise<{ ok: bool
   return { ok: true };
 }
 
-/** Send one sample to the signed-in user's OWN address; the client never chooses the recipient. */
+/** Send one sample to the person at the keyboard: the operator under impersonation, never the merchant. */
 export async function sendBuyerEmailSample(): Promise<{ ok: true; to: string } | { ok: false; error: string }> {
-  const { storeId, email } = await requireCapability("settings:write");
+  const { storeId, email, imp } = await requireCapability("settings:write");
+  const to = imp?.operatorEmail ?? email;
   if (!mailConfigured()) return { ok: false, error: "Pengiriman email sedang tidak tersedia. Coba lagi nanti." };
   if (!rateLimit(`mail-sample:${storeId}`, 5, 3_600_000).ok) return { ok: false, error: "Batas 5 email contoh per jam tercapai. Coba lagi nanti." };
-  const [s] = await withTenant(storeId, (db) => db.select({ name: schema.stores.name, slug: schema.stores.slug }).from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1));
+  const d = schema.storeDomains;
+  // Same host rule as `drainOrderEmails`: the active primary domain, else the TokoΦ one.
+  const [s] = await withTenant(storeId, (db) =>
+    db.select({ name: schema.stores.name, slug: schema.stores.slug, host: d.host }).from(schema.stores)
+      .leftJoin(d, and(eq(d.storeId, schema.stores.id), eq(d.status, "active"), eq(d.isPrimary, true)))
+      .where(eq(schema.stores.id, storeId)).limit(1),
+  );
   if (!s) return { ok: false, error: "Toko tidak ditemukan." };
-  const r = await sendMail(sampleOrderEmail({ to: email, store: s.name, storeUrl: `https://${systemDomainFor(s.slug)}` }));
-  return r.ok ? { ok: true, to: email } : { ok: false, error: "Email contoh gagal dikirim. Coba lagi nanti." };
+  const r = await sendMail(sampleOrderEmail({ to, store: s.name, storeUrl: `https://${s.host ?? systemDomainFor(s.slug)}` }));
+  return r.ok ? { ok: true, to } : { ok: false, error: "Email contoh gagal dikirim. Coba lagi nanti." };
 }

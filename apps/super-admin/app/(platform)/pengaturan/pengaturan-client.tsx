@@ -100,6 +100,17 @@ export function PengaturanClient({
   const [pending, startTransition] = useTransition();
   const [gateways] = useState(initGateways);
   const [channels, setChannels] = useState(initChannels);
+  // O-21: after a Sync the refreshed rows replace the local copy; without this the next Simpan wrote
+  // the pre-Sync switches back. Only a Sync does it, so other refreshes keep unsaved switches.
+  const [seenChannels, setSeenChannels] = useState(initChannels);
+  const [afterSync, setAfterSync] = useState(false);
+  if (initChannels !== seenChannels) {
+    setSeenChannels(initChannels);
+    if (afterSync) {
+      setAfterSync(false);
+      setChannels(initChannels);
+    }
+  }
   // PPN toggle is saved on flip (no separate Simpan): one boolean, and a half-saved pair cannot
   // exist. On failure the switch is rolled back so the screen never shows a state the DB refused.
   const [ppnOn, setPpnOn] = useState(finance.subscriptionPpnEnabled);
@@ -129,6 +140,7 @@ export function PengaturanClient({
       const no = refused(r);
       if (no) return void toast.error(no);
       setFeeCompare(r.comparison ? { rows: r.comparison, at: r.probedAt ?? Date.now() } : null);
+      setAfterSync(true);
       router.refresh(); // reloads channels with fresh active/enabled from list_payment
       const off = r.comparison?.filter((c) => c.verdict === "differs").length ?? 0;
       if (off) toast.warning(`Channel disinkron. ${off} channel punya biaya provider yang BEDA dari jadwal kami — cek tabel di bawah.`);

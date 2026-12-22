@@ -33,7 +33,7 @@
 
 *(Tracked in root `TASKS.md` Tasks 9.2–9.3.)*
 
-- [ ] **P1-1 · Seller (`apps/admin`) dead controls, error masking & RBAC polish**
+- [x] **P1-1 · Seller (`apps/admin`) dead controls, error masking & RBAC polish**
   - `apps/admin/app/(admin)/diskon/[id]/discount-editor.tsx`: Replace bare `catch` (which tells suspended/unauthorized users *"kode sudah dipakai"*) with `refusalOr(error, ...)`; disable form inputs when `!canWrite`.
   - `apps/admin/app/(admin)/produk/kategori/[id]/collection-editor.tsx`: Remove dead `"Template tema"` card (mutates state, silently discarded by `buildInput()`).
   - `apps/admin/app/(admin)/pelanggan/pelanggan-client.tsx`: Add WhatsApp/phone (`c.phone`) to customer search filter; remove dead row checkboxes (`selected` state has zero bulk actions).
@@ -42,7 +42,7 @@
   - `apps/admin/app/(admin)/pemasaran/pemasaran-client.tsx`: Mention `Advertiser` alongside `Pemilik` (`integrations:write`), gate `"Atur pelacakan"` CTA, and keep CAPI status visible when browser Pixel switch is off (`D5`).
   - Add `apps/admin/app/(admin)/not-found.tsx` (keep 404s inside Indonesian Seller chrome); pin `timeZone: "Asia/Jakarta"` on `new Intl.DateTimeFormat` in `apps/admin/app/(admin)/tema/tema-client.tsx` (and extend `test/client-date-timezone.test.ts` to catch `Intl.DateTimeFormat`). *(Note: `(admin)/loading.tsx` & `(platform)/loading.tsx` already shipped in PR `#568`.)*
 
-- [ ] **P1-2 · Super Admin (`apps/super-admin`) confirmation, stale sync state & Update Log**
+- [x] **P1-2 · Super Admin (`apps/super-admin`) confirmation, stale sync state & Update Log**
   - `apps/super-admin/app/(platform)/toko/toko-client.tsx`: Gate 1-click `"Cabut VIP"` behind `ConfirmDelete` with accurate read-only suspension outcome copy (matching `store-detail.tsx`).
   - `apps/super-admin/app/(platform)/pengaturan/pengaturan-client.tsx` (`O-21`): Re-seed `channels` state after `Sync` + `router.refresh()` so clicking `Simpan` next does not overwrite newly synced rows.
   - Gate/annotate `owner`/`admin`-only controls on `support`-floor `/toko` & `/toko/[id]` (`O-18`), and pin `timeZone: "Asia/Jakarta"` in `kode-daftar-client.tsx`. *(Note: `/update-log` already backfilled through `v1.18.0` via `#553` & `#570`.)*

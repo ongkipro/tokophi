@@ -47,9 +47,9 @@ export async function middleware(req: NextRequest) {
   // They stay open with a live session too: an emailed link must work in the browser that is still signed in.
   if (pathname === "/lupa-sandi" || pathname === "/atur-sandi") {
     const res = noRobots(NextResponse.next());
-    // The link's token is in the URL. `same-origin`, not `no-referrer`: the latter turns a form POST's Origin
-    // into "null", which Next refuses for a server action.
-    res.headers.set("Referrer-Policy", "same-origin");
+    // Origin only, never a path or query. Not `no-referrer`: that turns a form POST's Origin into "null",
+    // which Next refuses for a server action.
+    res.headers.set("Referrer-Policy", "strict-origin");
     res.headers.set("Cache-Control", "no-store");
     return res;
   }

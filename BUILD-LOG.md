@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 07:57 UTC] — G-04 review fixes, AGY review (4 items), Task 9.2, Update Log · Main Session
+- **G-04, independent review (Claude CLI via `ai-ask`):** CHANGES REQUIRED, fixed. The reset token moved from `?t=` to the URL fragment, so no access log or Referer can hold it; `Referrer-Policy: strict-origin`; `spendReset` locks the user first (the old order deadlocked against a new request, reproduced as `40P01`); a Google-only account is refused at the write too; a session keeps its name when `users.name` is null. The page now needs JavaScript. Not changed: the `X-Forwarded-For` fallback (origin accepts Cloudflare only) and the affiliate link's `?t=` (recorded in SECURITY).
+- **AGY review of `08e7ca85` (APPROVE WITH MINOR FIXES):** the sample email goes to the operator under impersonation and links the active primary domain; `ADMIN_URL` and `CF_EMAIL_*` are in `/api/health/env`, and the census now also reads bare `env.X`; segment actions refuse a malformed id before the database.
+- **Task 9.2:** discount and inventory controls are off for read-only roles and a refused save says why; dead customer checkboxes removed, search by phone (08… or 62…); waybill copy button; every Seller and Super Admin date formatter pinned (the guard now covers server files and `Intl.DateTimeFormat`); "Cabut VIP" asks first in the store list; a payment-channel Sync is no longer undone by the next Simpan; store screens switch off what the operator's rank cannot do.
+- **Update Log:** titles and summaries of 60 entries in Indonesian, plus v1.19.0. Technical details stay in English.
+- **Verification:** `npm run test:db` 385 files / 3371 tests passed; 7 mutations red; `tsc` and lint 0 errors; Chromium on a throwaway database: reset flow, Gudang, Owner, Support and Admin roles, 0 console errors.
+
 ### [2026-12-22 07:36 UTC] — ORDER-EMAIL polish · Main Session
 - **What:** one layout for every email (sender brand, heading, detail rows, inbox preview line; tables and inline styles, no images) and `Auto-Submitted: auto-generated`. Pengaturan → Notifikasi can send a sample to the signed-in user's own address (5 per hour per store). The order page lists each buyer email with its status and shows the address typed on that order.
 - **Landing:** `hello@tokophi.com` is no longer shown (owner: it receives no mail yet). Kontak and Privasi link to WhatsApp; `PUBLIC_CONTACT_EMAIL` brings an address back.

@@ -24,7 +24,7 @@
 - **Target Files:** `apps/admin/app/(admin)/not-found.tsx` (new), `apps/admin/app/(admin)/diskon/[id]/discount-editor.tsx`, `apps/admin/app/(admin)/produk/kategori/[id]/collection-editor.tsx`, `apps/admin/app/(admin)/pelanggan/pelanggan-client.tsx`, `apps/admin/app/(admin)/pesanan/[id]/order-detail.tsx`, `apps/admin/app/(admin)/produk/inventori/inventori-client.tsx`, `apps/admin/app/(admin)/pemasaran/pemasaran-client.tsx`, `apps/admin/app/(admin)/tema/tema-client.tsx`, `apps/super-admin/app/(platform)/toko/toko-client.tsx`, `apps/super-admin/app/(platform)/pengaturan/pengaturan-client.tsx`, `apps/super-admin/app/(platform)/kode-daftar/kode-daftar-client.tsx`, `test/client-date-timezone.test.ts`.
 - **Change:** Fix Seller error masking (`refusalOr`), remove dead `"Template tema"` card and dead customer checkboxes, wire AWB clipboard copy and phone search, gate `!canWrite` inputs and `Advertiser` copy, add Indonesian Seller `not-found.tsx`, wrap `"Cabut VIP"` in `ConfirmDelete`, refresh Super Admin `channels` state after Sync (`O-21`), and pin `timeZone: "Asia/Jakarta"` on `Intl.DateTimeFormat`.
 - **Done when:** All listed UI defects are closed, `test/client-date-timezone.test.ts` catches unpinned `Intl.DateTimeFormat`, `npm run lint` + `npm run test:db` + Chromium checks pass cleanly.
-- **Status:** `[~]` **PARTIAL — Seller `not-found.tsx` done 2026-12-22 (G-16); the other items were not re-checked in that pass**.
+- **Status:** `[x]` **DONE 2026-12-22 on `feat/polish-integration-1222`**. "Template tema" and the pemasaran items were already gone.
 
 ### Task 9.3: Buyer Account Transfer Details, Storefront Checkout Gates & Affiliate UX (`P1-3`)
 - **Requirement:** `F-K11`

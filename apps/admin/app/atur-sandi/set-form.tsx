@@ -1,13 +1,34 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { CircleCheck } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
 import { Label } from "@tokophi/ui/label";
-import { setNewPassword } from "@/lib/actions/password-reset";
+import { checkResetLink, setNewPassword } from "@/lib/actions/password-reset";
 import { FieldErrorText, PasswordInput, errorProps, firstInvalid, revealField, type FieldError } from "@/components/admin/front-door/field";
 
-export function SetForm({ token, min, dead }: { token: string; min: number; dead: string | null }) {
+export function SetForm({ min, deadText }: { min: number; deadText: string }) {
+  const tokenRef = useRef("");
+  const [link, setLink] = useState<{ token: string; live: boolean } | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const t = new URLSearchParams(window.location.hash.slice(1)).get("t");
+      if (t) {
+        tokenRef.current = t;
+        // Out of the address bar and history before anything else happens.
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      }
+      const token = tokenRef.current;
+      // A failed check must not lock out a good link: saving decides.
+      (token ? checkResetLink(token).catch(() => true) : Promise.resolve(false)).then((live) => {
+        if (tokenRef.current === token) setLink({ token, live });
+      });
+    };
+    read();
+    // A newer link pasted into this same tab changes only the fragment.
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const [fieldError, setFieldError] = useState<FieldError | null>(null);
   const [state, action, pending] = useActionState(setNewPassword, {});
   const [, startTransition] = useTransition();
@@ -37,7 +58,8 @@ export function SetForm({ token, min, dead }: { token: string; min: number; dead
       </div>
     );
   }
-  const linkError = state.field === "link" ? state.error : dead;
+  if (!link) return <p role="status" className="text-sm text-muted-foreground">Memeriksa link…</p>;
+  const linkError = state.field === "link" ? state.error : link.live ? null : deadText;
   if (linkError) {
     return (
       <div className="flex flex-col gap-4">
@@ -49,7 +71,7 @@ export function SetForm({ token, min, dead }: { token: string; min: number; dead
   const shown = fieldError ?? (state.field === "next" && state.error ? { id: "next", message: state.error } : null);
   return (
     <form action={action} onSubmit={submit} onInput={() => setFieldError(null)} noValidate className="flex flex-col gap-4">
-      <input type="hidden" name="t" value={token} />
+      <input type="hidden" name="t" value={link.token} />
       <div data-field className="flex flex-col gap-2">
         <Label htmlFor="next">Kata sandi baru</Label>
         <PasswordInput id="next" name="next" required minLength={min} maxLength={200} enterKeyHint="go" autoComplete="new-password" placeholder="Masukkan kata sandi baru" {...errorProps("next", shown)} />
