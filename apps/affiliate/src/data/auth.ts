@@ -238,7 +238,7 @@ export async function requestPasswordReset(db: Db, emailRaw: unknown): Promise<{
   return { token, name: acc.name, email: acc.email };
 }
 
-/** Is this link still usable? (For the page to show the form or "link kedaluwarsa" before any POST.) */
+/** Is this link still usable? Read-only; the page itself learns it from `resetPassword`. */
 export async function resetTokenLive(db: Db, token: unknown): Promise<boolean> {
   const hash = hashResetToken(token);
   if (!hash) return false;

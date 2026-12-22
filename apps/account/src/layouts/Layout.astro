@@ -43,7 +43,7 @@ const nav = [
         const apply = () => root.classList.toggle("dark", root.dataset.theme === "dark" || (root.dataset.theme === "system" && system.matches));
         apply();
         system.addEventListener("change", apply);
-        window.addEventListener("account-theme-change", apply);
+        window.addEventListener("tphi-theme-change", apply);
       })();
     </script>
   </head>
