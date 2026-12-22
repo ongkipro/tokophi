@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 15:25 UTC] — ORDER-MONEY-1222 live (`1f721c76`, #659) + demo refresh run on production · Main Session
+- Deploy finished 12:52 UTC; all seven web containers healthy; probe exit 0; disk 43 %.
+- **Demo refresh, approved by the owner with these counts:** deleted from `batiknusantara` only: 390 orders (380 seeded, 10 placed through the demo checkout on 14–17 July without `order_financials`), 371 ledger rows, 2 payouts, 945 seeded carts. Kept 5 orders. Added 342 orders, 1,320 carts, 3 affiliates with 91 commissions.
+- Backup taken first (custom-format `pg_dump`, readable, 111 tables; on the owner workstation).
+- After: 347 demo orders, 0 without a money split, 0 ledger or payout rows, 0 new orders that could be booked with a courier. Other stores unchanged: 5 orders, 21 checkout sessions; 39 customers and 80 products in total before and after.
+
 ### [2026-12-22 13:10 UTC] — ORDER-MONEY-1222: one order calculation, sales per affiliate, commission invoice, demo refresh, Mengantar docs sync, code maps · Main Session + 2 agents
 - **Owner:** is Rekonsiliasi still needed, the demo is full of old data, show sales per affiliate on an invoice, sync Mengantar, refresh the code maps.
 - **Order page:** the Rekonsiliasi card compared an order with the ledger that has been frozen since SOM-6a. `OrderMoneyCard` replaces it: buyer paid → store revenue → courier, COD fee, commission → what the store keeps. A warning shows only when the stored figures disagree.
