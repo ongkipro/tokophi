@@ -8009,4 +8009,5 @@ Verification:
 - **Deploy**: PR #663 → production `22f33f63` (18:22 UTC); every web container healthy, probe exit 0, disk 57 %, four front doors 200, Panduan sentence live. Local DB synced.
 - **MCP**: `MCP_STORES` (store ids or `*`; empty = none) checked by `mcpStoreOpen` on the settings entry, the consent page, its action and `decidePrincipal`. Compose now forwards `MCP_ISSUER` and `MCP_STORES`, both empty, so production stays off.
 - **Docs**: SECURITY, DEPLOY runbook, AGENTS block, OpenAPI unchanged; Panduan `tampilan/asisten-ai.mdx` is a draft.
-- **Proof**: 211 MCP/env tests; both new checks proven red with the guard removed. Connector steps come from the vendors' current pages; not tried end to end.
+- **Independent review** (diff only): first pass CHANGES REQUIRED, two findings fixed: `/oauth/token` now refuses codes and refresh tokens of a closed store (`liveGrant`), and a closed store with live connections keeps a disconnect-only view. Delta pass: APPROVE.
+- **Proof**: 213 MCP tests; each store check proven red with the guard removed; browser at 1366: open, closed with a connection, closed without, and the consent page. Connector steps come from the vendors' current pages; not tried end to end.
