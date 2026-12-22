@@ -4707,6 +4707,7 @@
         "module": "affiliates.ts",
         "exports": [
           "createAffiliate",
+          "eraseAffiliate",
           "exportAffiliateCommissionsCsv",
           "getAffiliateProgramEnabled",
           "inviteAffiliateToAccount",

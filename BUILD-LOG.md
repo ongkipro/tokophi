@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 05:49 UTC] — AFFILIATE-ERASURE (F-A17, G-15 part) · Main Session
+- **What:** Seller → Affiliate gains "Hapus data" for a rejected or deactivated affiliate (`eraseAffiliate`, `affiliates:write`). Name, phone, e-mail, bank, note and any open invitation are cleared; code, status, account link and every commission stay. An erased row cannot be edited or re-activated. The dialog warns with the amount when commissions are still unpaid.
+- **Migration:** `0146_affiliate_erasure` drops NOT NULL on `affiliates.phone` (NULL = erased). Idempotent, changes no row. Not applied to the shared dev database or production.
+- **Files:** `apps/admin/lib/actions/affiliates.ts`, `lib/affiliate-mask.ts`, `lib/data/affiliates.ts`, `app/(admin)/affiliate/affiliate-client.tsx`, `packages/db`.
+- **Verification:** real-Postgres cases for both statuses, active/pending refusal and another store's row; Chromium at 390 and 1440 px on the throwaway database, 0 console errors.
+
 ### [2026-12-22 05:42 UTC] — ORDER-ZERO-PRICE (G-19, Task 9.3) · Main Session
 - **What:** `/api/public/order` refuses an item whose effective price (variant or live flash sale) is Rp0, before anything is written. `product_variants.price_idr` defaults to 0 and the moved-price check skips a cart that also holds 0, so a product saved without a price could be ordered for the shipping cost alone.
 - **Files:** `apps/admin/app/api/public/order/route.ts`, `route.test.ts`.

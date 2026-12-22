@@ -101,6 +101,54 @@ const commissionRow = async (tx: Db, id: string) =>
 const affiliateRow = async (tx: Db, id: string) =>
   (await rows(tx, sql`select status::text as status, approved_at from affiliates where id = ${id}`))[0];
 
+suite("eraseAffiliate (F-A17) — the person goes, the financial record stays", () => {
+  const person = async (tx: Db, id: string) =>
+    (await rows(tx, sql`select name, phone, email, bank_name, bank_account, bank_holder, note, invite_hash, status::text as status, code from affiliates where id = ${id}`))[0];
+  const fill = (tx: Db, id: string, status: string) =>
+    tx.execute(sql`update affiliates set status = ${status}::affiliate_status, email = 'a@b.test', bank_name = 'BCA', bank_account = '123', bank_holder = 'Sari', note = 'IG @sari', invite_hash = ${"h" + id} where id = ${id}`);
+
+  it.each(["nonaktif", "ditolak"] as const)("%s: personal fields null, code and both commissions kept, and it cannot come back", async (status) => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      h.storeId = a.storeId;
+      const paid = await a.commission({ status: "dibayar" });
+      const ready = await a.commission({ eligible: "past" });
+      await fill(tx, a.affiliateId, status);
+      const { code } = await person(tx, a.affiliateId);
+      expect(await act.eraseAffiliate(a.affiliateId)).toEqual({ ok: true });
+      const gone = { name: "Affiliate dihapus", phone: null, email: null, bank_name: null, bank_account: null, bank_holder: null, note: null, invite_hash: null, status, code };
+      expect(await person(tx, a.affiliateId)).toEqual(gone);
+      expect((await commissionRow(tx, paid)).status).toBe("dibayar");
+      expect((await commissionRow(tx, ready)).status).toBe("pending");
+
+      expect((await act.eraseAffiliate(a.affiliateId)).ok).toBe(false);
+      expect((await act.setAffiliateStatus(a.affiliateId, "aktif")).ok).toBe(false);
+      expect((await act.updateAffiliate(a.affiliateId, { name: "Orang Lain", phone: "081234567890" })).ok).toBe(false);
+      expect(await person(tx, a.affiliateId)).toEqual(gone);
+      // The debt is still a debt, and the seller can still record that it was settled.
+      expect(await act.markCommissionPaid(ready)).toEqual({ ok: true });
+    });
+  });
+
+  it("refuses an active or pending affiliate and another store's, and changes nothing", async () => {
+    await inTxn(async (tx) => {
+      const a = await store(tx);
+      const other = await store(tx);
+      h.storeId = a.storeId;
+      for (const s of ["aktif", "menunggu"]) {
+        await fill(tx, a.affiliateId, s);
+        const before = await person(tx, a.affiliateId);
+        expect((await act.eraseAffiliate(a.affiliateId)).ok).toBe(false);
+        expect(await person(tx, a.affiliateId)).toEqual(before);
+      }
+      await fill(tx, other.affiliateId, "nonaktif");
+      expect((await act.eraseAffiliate(other.affiliateId)).ok).toBe(false);
+      expect((await person(tx, other.affiliateId)).name).toBe("Aff");
+      expect((await act.eraseAffiliate("bukan-uuid")).ok).toBe(false);
+    });
+  });
+});
+
 suite("markCommissionPaid (F-A8) — one statement decides", () => {
   it("pays a READY commission once, and a second click cannot pay it again", async () => {
     await inTxn(async (tx) => {

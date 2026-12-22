@@ -20,7 +20,8 @@ export type AffiliateRow = {
   id: string;
   code: string;
   name: string;
-  phone: string;
+  /** Null once the personal data was erased (F-A17): no contact, no edit, no re-activation. */
+  phone: string | null;
   email: string | null;
   bank: string | null;
   /** True when phone/email/bank above are masked for this viewer (F-A12) — no WhatsApp link then. */

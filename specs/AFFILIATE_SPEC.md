@@ -6,7 +6,7 @@
 > ("jangan jadikan satu dengan user belanja"). `F-A15` is **changed** accordingly (§8); `F-A18` stays
 > **superseded**. The public storefront form (`F-A2` v1) is **replaced** by applying while signed in.
 > v1 (`F-A1`–`F-A10`), `F-A12` and `F-A15` are built; `F-A11` and `F-A13` are built by AFFILIATE-V11 (2026-11-14,
-> branch `feat/affiliate-v11`); `F-A14`, `F-A16`, `F-A17` are open.
+> branch `feat/affiliate-v11`); `F-A17` is built 2026-12-22; `F-A14`, `F-A16` are open.
 > History: v1.2 (2026-10-15, owner: "akun affiliate itu buat seperti akun user") made the buyer account the
 > affiliate identity on the never-merged `feat/accounts-consolidated` (#424/#431/#455); that is reversed.
 > This is the feature PRD — the only one: requirements are `F-A*`, tasks are `specs/docs/TASKS.md`
@@ -227,7 +227,7 @@ PRD). TokoΦ therefore never computes or withholds tax; it gives the merchant a 
   merchant's `wa.me` link is the channel.
   - Acceptance: Given the messaging channel is live, When an affiliate is approved, Then one message is
     queued to the affiliate's phone and the approval succeeds even if sending fails.
-- **F-A17** (Should, event) When a user with `affiliates:write` erases a `ditolak` or `nonaktif`
+- **F-A17** (Should, event) — **built 2026-12-22** (`eraseAffiliate`, 0146: `affiliates.phone` is NULL only after an erasure; an erased row cannot be edited or re-activated). When a user with `affiliates:write` erases a `ditolak` or `nonaktif`
   affiliate, the system shall clear its phone, email and bank fields and replace the name with
   "Affiliate dihapus", keeping the code and every commission row (the merchant's financial record).
   - Acceptance: Given a `nonaktif` affiliate with 2 commissions, When the owner erases it, Then its
@@ -292,7 +292,7 @@ finance owner and changes nothing here.
 | Cookie stuffing / ref overwrite | Anyone can open `?ref=` to take last-click credit | Only approved `aktif` affiliates of that store attribute; typed code wins over the ref; the 30-day window is client-side only (accepted: the ref is a selector, not a credential). |
 | Refund abuse | Commission paid, then the order is returned | Payable only after `selesai` + hold days (`F-A7`, built); paid-then-returned is flagged (`F-A14`, OD-A1). |
 | Application spam | Bots fill `/affiliate` | Honeypot + 5/hour/IP (built); limiter is in-process (NF-6). Programme off by default. |
-| Personal data exposure | Bank accounts and phones visible to every store role | Masking (`F-A12`) **built 2026-10-15**; erasure (`F-A17`) planned. |
+| Personal data exposure | Bank accounts and phones visible to every store role | Masking (`F-A12`) **built 2026-10-15**; erasure (`F-A17`) **built 2026-12-22**. |
 | Money correctness | Rounding, discounts, overrides | Integer basis points, one floor at the end, frozen at order time (`F-A6`, unit + DB tests). |
 
 ## 12. Technical decisions (ADR-lite)
@@ -326,7 +326,7 @@ finance owner and changes nothing here.
   Seller `/affiliate` driven in Chrome 2026-10-15 as owner and staff (Task 9.4). **Not yet driven:**
   a real order POST carrying `refCode`/`affiliateCode`.
 - [ ] **v1.1:** ~~`F-A13` landing funnel (9.6)~~ built 2026-11-14, ~~`F-A12` masking (9.7)~~ done 2026-10-15, ~~`F-A11`
-  export (9.8)~~ built 2026-11-14, `F-A17` erasure (9.9) open, `F-A14` after OD-A1 (9.10) open.
+  export (9.8)~~ built 2026-11-14, ~~`F-A17` erasure (9.9)~~ built 2026-12-22, `F-A14` after OD-A1 (9.10) open.
 - [x] **AFFILIATE-V11 (2026-11-14):** `F-A13` — OrderFunnel (`/promo`, `/lp`) sends the captured `?ref=` as `refCode`
   (ref-only: the funnel has no typed-code field, like it has no voucher field); a `/lp?ref=` COD order in a browser
   produced one `source='link'` commission. `F-A11` — CSV export in Seller → Affiliate → Komisi (order date WIB, both

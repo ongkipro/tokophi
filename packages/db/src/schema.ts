@@ -2016,8 +2016,9 @@ export const affiliates = pgTable(
     /** Upper-case, `[A-Z0-9]{3,20}` — what the shopper types and what `?ref=` carries. Unique per store. */
     code: text().notNull(),
     name: text().notNull(),
-    /** Canonical `62…` (normalizePhone) — unique per store, and the self-referral check against the buyer. */
-    phone: text().notNull(),
+    /** Canonical `62…` (normalizePhone) — unique per store, and the self-referral check against the buyer.
+     *  NULL only once the Seller erased the person's data (F-A17, 0146); every create path requires it. */
+    phone: text(),
     email: text(),
     bankName: text(),
     bankAccount: text(),

@@ -5,7 +5,7 @@ import { INVITE_TTL_DAYS, newInvite } from "@tokophi/lib/affiliate-invite";
 import { affiliateAppUrl } from "@/lib/affiliate-url";
 import { uniqueViolationConstraint } from "@tokophi/lib/pg-errors";
 import { emailError, nameError, normalizeEmail, normalizeName, normalizePhone } from "@tokophi/lib/validate";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { notifyAffiliate } from "@/lib/affiliate-notify";
@@ -25,6 +25,7 @@ const PATH = "/affiliate";
 // A server action is a public endpoint: its arguments are whatever the caller sends. A non-UUID reaching
 // `eq(table.id, …)` makes Postgres throw 22P02 (masked to a 500 in production) instead of answering.
 const NOT_FOUND = "Data tidak ditemukan.";
+const ERASED = "Data pribadi affiliate ini sudah dihapus. Tambahkan ia sebagai affiliate baru.";
 
 // Same ceilings the affiliate app's application form applies (apps/affiliate/src/pages/gabung.astro).
 // REFUSED rather than clipped: a bank account cut short is an affiliate paid to the wrong place.
@@ -87,6 +88,28 @@ export async function saveAffiliateSettings(input: {
   return { ok: true };
 }
 
+/**
+ * F-A17: erase a rejected or deactivated affiliate's personal data. One conditional UPDATE decides, so an
+ * affiliate re-activated in another tab is refused. The code, the status, the account link and EVERY commission
+ * stay (the merchant's financial record); an unclaimed invitation dies with the contact it was sent to.
+ * There is no undo: nothing keeps a copy.
+ */
+export async function eraseAffiliate(id: string): Promise<Result> {
+  const { storeId } = await requireCapability("affiliates:write");
+  if (!isUuid(id)) return { ok: false, error: "Affiliate tidak ditemukan." };
+  const a = schema.affiliates;
+  const rows = await withTenant(storeId, (db) =>
+    db
+      .update(a)
+      .set({ name: "Affiliate dihapus", phone: null, email: null, bankName: null, bankAccount: null, bankHolder: null, note: null, inviteHash: null, inviteExpiresAt: null })
+      .where(and(eq(a.id, id), eq(a.storeId, storeId), inArray(a.status, ["ditolak", "nonaktif"]), isNotNull(a.phone)))
+      .returning({ id: a.id }),
+  );
+  if (!rows.length) return { ok: false, error: "Hanya affiliate yang ditolak atau dinonaktifkan yang datanya bisa dihapus." };
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
 export async function setAffiliateStatus(id: string, status: "aktif" | "ditolak" | "nonaktif"): Promise<Result> {
   const { storeId } = await requireCapability("affiliates:write");
   if (!["aktif", "ditolak", "nonaktif"].includes(status)) return { ok: false, error: "Status tidak dikenal." };
@@ -96,12 +119,13 @@ export async function setAffiliateStatus(id: string, status: "aktif" | "ditolak"
     // The previous status, under the row lock, so a notice goes out only on a real change (a second click
     // on "Setujui" must not email the affiliate again).
     const [prev] = await db
-      .select({ status: a.status })
+      .select({ status: a.status, phone: a.phone })
       .from(a)
       .where(and(eq(a.id, id), eq(a.storeId, storeId)))
       .for("update")
       .limit(1);
     if (!prev) return null;
+    if (prev.phone === null) return { erased: true as const };
     await db
       .update(a)
       .set(status === "aktif" ? { status, approvedAt: sql`coalesce(${a.approvedAt}, now())` } : { status })
@@ -109,6 +133,7 @@ export async function setAffiliateStatus(id: string, status: "aktif" | "ditolak"
     return { changed: prev.status !== status };
   });
   if (!outcome) return { ok: false, error: "Affiliate tidak ditemukan." };
+  if ("erased" in outcome) return { ok: false, error: ERASED };
   // After the commit, outside the request: an email never slows or fails the seller's click.
   if (outcome.changed && (status === "aktif" || status === "ditolak")) {
     after(() => notifyAffiliate({ kind: status === "aktif" ? "approved" : "rejected", affiliateId: id, storeId }));
@@ -223,7 +248,8 @@ export async function updateAffiliate(id: string, input: AffiliateDetailsInput):
           bankHolder: opt(input.bankHolder),
           note: opt(input.note),
         })
-        .where(and(eq(schema.affiliates.id, id), eq(schema.affiliates.storeId, storeId)))
+        // An erased person stays erased: details typed in afterwards would belong to somebody else.
+        .where(and(eq(schema.affiliates.id, id), eq(schema.affiliates.storeId, storeId), isNotNull(schema.affiliates.phone)))
         .returning({ id: schema.affiliates.id }),
     );
     if (!rows.length) return { ok: false, error: "Affiliate tidak ditemukan." };

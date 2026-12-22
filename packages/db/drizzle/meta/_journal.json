@@ -1023,6 +1023,13 @@
       "when": 1788036676000,
       "tag": "0145_user_password_resets",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1788123076000,
+      "tag": "0146_affiliate_erasure",
+      "breakpoints": true
     }
   ]
 }

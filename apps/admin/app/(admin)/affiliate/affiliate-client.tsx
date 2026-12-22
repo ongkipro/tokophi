@@ -42,6 +42,7 @@ import {
   markAffiliateCommissionsPaid,
   markCommissionPaid,
   saveAffiliateSettings,
+  eraseAffiliate,
   setAffiliateStatus,
   setProductAffiliateRate,
   updateAffiliate,
@@ -720,6 +721,8 @@ const OPEN_AFFILIATE_GROUPS = new Set<AffiliateStatus>(["menunggu", "aktif"]);
 function StatusActions({ a, pending, run, wide }: { a: AffiliateRow; pending: boolean; run: ReturnType<typeof useAction>["run"]; wide?: boolean }) {
   const cls = wide ? "h-10 flex-1" : undefined;
   const approve = (msg: string) => run(() => setAffiliateStatus(a.id, "aktif"), msg);
+  if (a.phone === null) return null; // erased (F-A17): there is nobody left to activate
+  const unpaid = a.owedIdr + a.heldIdr;
   return (
     <>
       {(a.status === "menunggu" || a.status === "nonaktif") && (
@@ -765,6 +768,29 @@ function StatusActions({ a, pending, run, wide }: { a: AffiliateRow; pending: bo
           Setujui
         </Button>
       )}
+      {(a.status === "ditolak" || a.status === "nonaktif") && (
+        <ConfirmAction
+          label="Hapus data"
+          icon={Trash2}
+          title={`Hapus data pribadi ${a.name}?`}
+          description={
+            <>
+              Nama, WhatsApp, email, rekening, dan catatannya dihapus permanen dan tidak bisa dikembalikan. Kode{" "}
+              <b className="font-mono">{a.code}</b> dan riwayat komisi tetap tersimpan.
+              {unpaid > 0 && (
+                <b className="mt-2 block text-destructive">
+                  Masih ada {IDR(unpaid)} komisi yang belum dibayar. Bayar dulu, karena rekeningnya ikut terhapus.
+                </b>
+              )}
+            </>
+          }
+          confirmLabel="Hapus data pribadi"
+          destructive
+          disabled={pending}
+          className={cls}
+          onConfirm={() => run(() => eraseAffiliate(a.id), "Data pribadi affiliate dihapus.")}
+        />
+      )}
     </>
   );
 }
@@ -796,7 +822,7 @@ function InviteDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
 
   const waInviteHref = url
     ? waLink(
-        a.phone,
+        a.phone ?? "",
         `Halo ${a.name}, silakan hubungkan akun affiliate Anda lewat link undangan ini (berlaku 7 hari, sekali pakai):\n${url}`,
       )
     : "";
@@ -918,13 +944,13 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
         (a) =>
           a.name.toLowerCase().includes(term) ||
           a.code.toLowerCase().includes(term) ||
-          a.phone.toLowerCase().includes(term) ||
+          (a.phone ?? "").includes(term) ||
           (a.email ?? "").toLowerCase().includes(term),
       )
     : program.affiliates;
 
   const linkOf = (a: AffiliateRow) => `https://${program.storeHost}/?ref=${a.code}`;
-  const waHref = (a: AffiliateRow) => waLink(a.phone, `Halo ${a.name}, kode affiliate Anda: ${a.code}\nLink: ${linkOf(a)}`);
+  const waHref = (a: AffiliateRow) => waLink(a.phone ?? "", `Halo ${a.name}, kode affiliate Anda: ${a.code}\nLink: ${linkOf(a)}`);
   const canInvite = (a: AffiliateRow) => program.invites && a.status === "aktif" && !a.linked;
   const payBatch = async (a: AffiliateRow, note: string) => {
     const r = await markAffiliateCommissionsPaid(a.id, { count: a.readyCount, totalIdr: a.owedIdr }, note);
@@ -974,7 +1000,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                 <li key={a.id} className="grid gap-3 rounded-lg bg-muted/50 p-3">
                   <div className="min-w-0">
                     <p className="font-medium">{a.name}</p>
-                    <p className="wrap-anywhere text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</p>
+                    <p className="wrap-anywhere text-xs text-muted-foreground">{a.phone ?? "Data pribadi sudah dihapus"}{a.email ? ` · ${a.email}` : ""}</p>
                   </div>
                   {a.note && <p className="rounded-lg bg-card px-3 py-2 text-xs italic text-muted-foreground">“{a.note}”</p>}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -1023,8 +1049,8 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                       />
                     )}
                     {canWrite && <StatusActions a={a} pending={pending} run={run} wide />}
-                    {canWrite && a.bankParts && <EditAffiliateDialog a={a} wide />}
-                    {!a.contactMasked && (
+                    {canWrite && a.bankParts && a.phone !== null && <EditAffiliateDialog a={a} wide />}
+                    {!a.contactMasked && a.phone !== null && (
                       <Button size="sm" variant="outline" className="h-10 flex-1" nativeButton={false} render={<a href={waHref(a)} target="_blank" rel="noreferrer" />}>
                         <MessageCircle aria-hidden />
                         WhatsApp
@@ -1053,7 +1079,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                     <TableRow key={a.id}>
                       <TableCell className="pl-4 whitespace-normal break-words">
                         <div className="font-medium">{a.name}</div>
-                        <div className="text-xs text-muted-foreground">{a.phone}{a.email ? ` · ${a.email}` : ""}</div>
+                        <div className="text-xs text-muted-foreground">{a.phone ?? "Data pribadi sudah dihapus"}{a.email ? ` · ${a.email}` : ""}</div>
                         {a.bank && <div className="text-xs text-muted-foreground">{a.bank}</div>}
                         {a.note && <div className="mt-1 max-w-xs whitespace-normal text-xs italic text-muted-foreground">“{a.note}”</div>}
                         {a.linked && <div className="mt-1 text-xs text-muted-foreground">Terhubung ke akun affiliate</div>}
@@ -1085,7 +1111,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                               onConfirm={(note) => payBatch(a, note)}
                             />
                           )}
-                          {!a.contactMasked && (
+                          {!a.contactMasked && a.phone !== null && (
                             <Button
                               size="icon-sm"
                               variant="ghost"
@@ -1098,7 +1124,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
                             </Button>
                           )}
                           {canInvite(a) && <InviteDialog a={a} />}
-                          {canWrite && a.bankParts && <EditAffiliateDialog a={a} />}
+                          {canWrite && a.bankParts && a.phone !== null && <EditAffiliateDialog a={a} />}
                           {canWrite && <StatusActions a={a} pending={pending} run={run} />}
                         </div>
                       </TableCell>
@@ -1349,7 +1375,7 @@ function EditAffiliateDialog({ a, wide }: { a: AffiliateRow; wide?: boolean }) {
   const [pending, start] = useActionTransition();
   const initial = () => ({
     name: a.name,
-    phone: a.phone,
+    phone: a.phone ?? "",
     email: a.email ?? "",
     bankName: a.bankParts?.name ?? "",
     bankAccount: a.bankParts?.account ?? "",
