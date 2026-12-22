@@ -8,6 +8,8 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 08:24 UTC] — SELLER-MCP MCP-5c merged with `main` (#648) · Main Session
+- Conflict only in the generated page map. `npm run test:db` on the merged tree: 387 files / 3408 tests passed; `tsc` 0 errors; doc checks ok. Independent review round 1 was fixed in `6418f60e`; the fixes themselves were not reviewed again. The MCP endpoint stays dormant.
 ### [2026-12-22 08:09 UTC] — Affiliate reset link in the fragment, theme choice · Main Session
 - The affiliate reset link moves its token from `?t=` to `#t=`; an inline script puts it in the form and scrubs the address bar. The request page now answers before the account lookup, so its timing no longer tells a known address from an unknown one. The page needs JavaScript.
 - `ThemePreference` (Terang / Gelap / Sistem) moved from the account app to `@tokophi/ui/admin` and is on the affiliate Akun page.
@@ -7873,3 +7875,38 @@ Verification:
   - Expected green: dropping `productIdByNumberRows`' `store_id` filter — RLS alone still hides store B's row, so isolation is proven end-to-end on the restricted role.
   - `PAGE_MAP` regenerated (it picked up the `product-states.tsx` import change).
   - `test:db` 370 files / 3,269 tests; tsc 0; lint 0 errors.
+
+## 2026-12-21 14:45 UTC — Main Session — SELLER-MCP MCP-5c (report + support read tools)
+- **Files**
+  - New: `apps/admin/lib/mcp/tools/{reports,support}.ts`, `tools-reports-support.test.ts` (DB).
+  - Changed:
+    - `server.ts` (`MCP_TOOLS`);
+    - `lib/data/support.ts` (`ticketDetail` → `ticketDetailRows`, so it matches the tenant-transaction naming the MCP import guard enforces; one caller in-file plus `support-internal.test.ts`);
+    - `PAGE_MAP` regenerated.
+  - Docs: `specs/docs/TASKS.md`, `specs/docs/CODE_MAP.md`.
+- **What**
+  - `tokophi_sales_report`: 7/30/90 WIB days from `dailyStatsRows` (the Dashboard's one producer, Hak Seller); change against the previous equal period, `null` when that period is Rp0.
+  - `tokophi_finance_summary`: collected revenue, net estimate, ongkir, in-progress orders and a daily series from `financeSummaryRows`/`earningsRows` (Keuangan's producers). States plainly that TokoΦ holds no seller balance.
+  - Support tools: the store's own tickets; the operator's `internal` notes never leave (`SELLER_VISIBLE`); subjects and bodies are untrusted; the last 30 messages only.
+  - `tokophi_store_summary` deferred (see TASKS).
+- **Proof**
+  - The sales and finance figures equal the owner's own read of `order_seller_entitlements` for store A, and store B's Rp9 juta order never appears.
+  - Mutations, 6 of 6 red: delta 0 instead of null, window off by one, internal note visible, body not cleaned, status filter inverted (red after a test was added — it first survived).
+  - `test:db` 371 files / 3,286 tests; tsc 0; lint 0 errors.
+- **Review round 1 (`ai-ask review claude`): CHANGES REQUIRED, all fixed.**
+  - Contract: the 90-day report sliced its previous period out of a 120-row series, so it compared 90 days against 30 → `dailyStatsRows(db, spanDays = SERIES_DAYS)`. The new argument defaults to the old value; the tool asks for 2 × days and throws if either window is short. `getDailyStats` now wraps it explicitly (`withCurrentTenant` passes `storeId` second, so a bare pass would read it as the span; tsc refuses that).
+  - Code standards:
+    - `get_support_ticket` reports `total_messages` + `truncated` instead of dropping older messages silently;
+    - `deltaPct` never returns -0;
+    - strict/bounded input tests;
+    - a 90-day test with history 95 days ago, and an unpaid order showing `sales = finance revenue + uncollected`.
+  - Mutations red: series not widened, -0, truncated hard-coded.
+  - `test:db` 371 files / 3,289 tests; tsc 0; lint 0 errors.
+
+## 2026-12-22 — Main Session — SELLER-MCP checkpoint (deploy 5a, disk blocker)
+- PR #646 (MCP-5a) merged as `68a5a8d2`; Coolify deployment `masbqfh0cceghwzdzzbfoh6e` finished at 14:49 UTC.
+- Production checks: `POST /mcp`, `/.well-known/oauth-protected-resource` and `POST /oauth/token` → 404; `/oauth/authorize` → 307; `/login` → 200.
+- `ops/tokophi-probe.sh` exit 1, disk only: 67% used, 29 GB free.
+- What fills the disk has not been measured. (Corrected 2026-12-22: the "0 B reclaimed" line came from the scheduled cleanup log, not from the owner's prune.)
+- Merging #647 (MCP-5b) is held until root cleanup brings the disk under 65%. SSH from the workstation currently times out after its IP changed.
+- MCP-5c stays on its branch until #647 merges; review fixes are in `6418f60e`.

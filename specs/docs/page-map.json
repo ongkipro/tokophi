@@ -4846,7 +4846,7 @@
           "SELLER_VISIBLE",
           "getMyTickets",
           "getTicket",
-          "ticketDetail",
+          "ticketDetailRows",
           "ticketRows",
           "unreadTicketCount"
         ]

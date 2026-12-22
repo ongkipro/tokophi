@@ -67,7 +67,7 @@ export const SERIES_DAYS = 120;
  * what it says.
  */
 export async function getDailyStats(): Promise<DayPoint[]> {
-  return withCurrentTenant(dailyStatsRows);
+  return withCurrentTenant((db) => dailyStatsRows(db)); // never pass it bare: the 2nd arg would be storeId
 }
 
 /**
@@ -75,11 +75,14 @@ export async function getDailyStats(): Promise<DayPoint[]> {
  * SQL (under `SET LOCAL ROLE tokophi_app` + the `app.store_id` GUC, exactly as production does)
  * against a throwaway database. A test that re-types the SQL guards nothing; this is the only copy.
  */
-export async function dailyStatsRows(db: Tx): Promise<DayPoint[]> {
+export async function dailyStatsRows(db: Tx, spanDays: number = SERIES_DAYS): Promise<DayPoint[]> {
+  // `spanDays` + 1 rows (today inclusive). The MCP sales report asks for 2 × its window so the previous period is
+  // complete (180 for 90 vs 90); every other caller keeps SERIES_DAYS.
+  if (!Number.isInteger(spanDays) || spanDays < 1 || spanDays > 400) throw new RangeError(`spanDays ${spanDays}`);
   {
     const rows = (await db.execute(sql`
       with d as (
-        select generate_series(${today()} - ${SERIES_DAYS}::int, ${today()}, interval '1 day')::date as day
+        select generate_series(${today()} - ${spanDays}::int, ${today()}, interval '1 day')::date as day
       ),
       o as (
         select ${dayOf(sql`o.placed_at`)}               as day,
@@ -92,14 +95,14 @@ export async function dailyStatsRows(db: Tx): Promise<DayPoint[]> {
           from orders o
           join order_seller_entitlements e on e.order_id = o.id
          where ${NOT_CANCELLED}
-           and o.placed_at >= ${midnightDaysAgo(SERIES_DAYS)}
+           and o.placed_at >= ${midnightDaysAgo(spanDays)}
          group by 1
       ),
       v as (
         select ${dayOf(sql`e.ts`)} as day, count(*)::int as visitors
           from analytics_events e
          where e.type = 'visit'
-           and e.ts >= ${midnightDaysAgo(SERIES_DAYS)}
+           and e.ts >= ${midnightDaysAgo(spanDays)}
          group by 1
       )
       select to_char(d.day, 'YYYY-MM-DD')  as "date",

@@ -82,10 +82,10 @@ export async function ticketRows(db: Tx): Promise<TicketRow[]> {
 }
 
 export async function getTicket(id: string): Promise<TicketDetail | null> {
-  return withCurrentTenant((db) => ticketDetail(db, id));
+  return withCurrentTenant((db) => ticketDetailRows(db, id));
 }
 
-export async function ticketDetail(db: Tx, id: string): Promise<TicketDetail | null> {
+export async function ticketDetailRows(db: Tx, id: string): Promise<TicketDetail | null> {
   const [t] = await db
     .select({
       id: schema.supportTickets.id,
