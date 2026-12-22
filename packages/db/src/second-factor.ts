@@ -191,6 +191,23 @@ export async function disableSecondFactor(db: FactorDb, kind: FactorKind, id: st
   );
 }
 
+/**
+ * Support's way out for someone who lost the authenticator AND the recovery codes: removes the factor without a
+ * code. The CALLER is the gate (owner-rank operator, never their own row) and must audit it in the same
+ * transaction. False = there was nothing to remove.
+ */
+export async function clearSecondFactor(db: FactorDb, kind: FactorKind, id: string): Promise<boolean> {
+  const t = table(kind);
+  return quiet("clear", async () => {
+    const off = await db
+      .update(t)
+      .set({ totpEnabled: false, totpSecret: null, totpLastStep: null, totpRecoveryHashes: [] })
+      .where(and(eq(t.id, id), eq(t.totpEnabled, true)))
+      .returning({ id: t.id });
+    return off.length > 0;
+  });
+}
+
 /** A new set of recovery codes, replacing the old ones. Needs a TOTP code (not a recovery code). Same lock as disable. */
 export async function regenerateRecoveryCodes(db: FactorDb, kind: FactorKind, id: string, code: string, nowMs = Date.now()): Promise<EnrolDone> {
   if (!looksLikeTotp(code)) return { ok: false, error: "Masukkan 6 angka dari aplikasi autentikator." };

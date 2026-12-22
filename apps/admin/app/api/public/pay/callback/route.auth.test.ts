@@ -31,13 +31,14 @@ const h = vi.hoisted(() => {
     return chain;
   };
 
-  const db = {
+  const db: Record<string, ReturnType<typeof vi.fn>> = {
     select: vi.fn(() => {
       state.selectCalls += 1;
       return thenable(state.selects.shift() ?? []);
     }),
     update: vi.fn(() => thenable(state.updates.shift() ?? [])),
     insert: vi.fn(() => thenable([])),
+    transaction: vi.fn((run: (tx: unknown) => Promise<unknown>) => run(db)),
   };
   return { state, db };
 });

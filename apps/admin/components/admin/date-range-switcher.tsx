@@ -1,7 +1,7 @@
 "use client";
 import { DateRangePicker, type PickedRange } from "@tokophi/ui/admin/date-range-picker";
 import { customRange, parseCustom, rangeSpan, seriesWindow, type RangeKey } from "@/lib/data/dashboard";
-import { RANGE_OPTIONS, formatSpan, presetSpan, type PresetKey } from "@tokophi/lib/date-range";
+import { RANGE_OPTIONS, presetSpan, type PresetKey } from "@tokophi/lib/date-range";
 
 // 90 days is left out here: its comparison period lies outside the 120 loaded days, so every
 // delta would read "—". Saldo and Bantuan offer it.
@@ -28,7 +28,6 @@ export function DateRangeSwitcher({ value, onChange, days }: { value: RangeKey; 
       presets={PRESETS}
       min={win.min}
       max={win.max}
-      note={`data sejak ${formatSpan(win.min, win.min)}`}
       onApply={(v) => {
         if (v.preset === "all") return;
         onChange(v.preset ?? customRange(v.span.from, v.span.to));

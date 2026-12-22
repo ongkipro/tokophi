@@ -408,6 +408,8 @@ export const users = pgTable("users", {
   // of them remember is worse than none. NULL = never rotated (a fresh account, or a session that
   // predates 0087) → nothing to revoke. Do not set this from a query; the trigger will overwrite it.
   passwordChangedAt: ts(),
+  // Ends cookies minted before 0150, which carry no session id, when the user signs out other devices.
+  sessionsValidAfter: ts(),
   // How this user signs in: "password" (scrypt) or "google" (OAuth). Password users keep working
   // untouched; a Google user may also have a passwordHash (linked account) — the provider column
   // only records how the account was created / last linked.
@@ -1995,6 +1997,31 @@ export const affiliateSessions = pgTable(
     userAgent: text(),
   },
   (t) => [index("affiliate_sessions_account_idx").on(t.accountId)],
+);
+/** One row per Seller sign-in (0150): sign-in history and connected devices. The cookie carries `id` as `sid`;
+ *  `getSession` refuses a missing or revoked row. Global like `users`: no store_id, RLS on with no policy. */
+export const userSessions = pgTable(
+  "user_sessions",
+  {
+    id: pk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** password | google | signup */
+    method: text().notNull(),
+    /** This device's current token proved a second factor. */
+    mfa: boolean().notNull().default(false),
+    ip: text(),
+    country: text(),
+    userAgent: text(),
+    createdAt: createdAt(),
+    /** `iat` of the device's current token: re-issued by a password change. */
+    issuedAt: createdAt(),
+    lastSeenAt: createdAt(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    revokedAt: ts(),
+  },
+  (t) => [index("user_sessions_user_idx").on(t.userId, t.createdAt)],
 );
 /** One-time password reset links for Seller `users` (0145, SELLER-PW-RESET). Same rules as the affiliate table
  *  below: sha256(token) only, one conditional UPDATE, RLS on with no policy. Global like `users`: no store_id. */

@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import Link from "next/link";
 import { ArrowRight, ReceiptText, Wallet, ArrowRightLeft, Sparkles } from "lucide-react";
 import { Button } from "@tokophi/ui/button";
@@ -29,6 +30,8 @@ import { TileLink } from "@/components/admin/keuangan/tile-link";
 export const dynamic = "force-dynamic";
 
 export default async function KeuanganPage() {
+  const denied = await readGate("finance:read");
+  if (denied) return denied;
   const f = await getFinanceSummary(30);
   // Growth is only meaningful with something to compare against. With no prior period the delta is
   // `null` and the badge goes neutral ("—"), rather than "+100%" or "0%" — both of which would be

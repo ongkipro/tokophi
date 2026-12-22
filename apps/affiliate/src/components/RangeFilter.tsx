@@ -10,7 +10,6 @@ export default function RangeFilter({ span, today, allowAllTime = false }: { spa
       value={value}
       today={today}
       allowAllTime={allowAllTime}
-      note="menurut tanggal pesanan"
       onApply={(v) => {
         const url = new URL(location.href);
         url.searchParams.delete("page");

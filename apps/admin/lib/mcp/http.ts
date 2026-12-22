@@ -52,10 +52,27 @@ export function limited(req: Request, bucket: "mcp_token" | "mcp_register" | "mc
 /** Largest OAuth request body we read. A token or registration request is well under 4 KB. */
 export const MAX_OAUTH_BODY = 16 * 1024;
 
-/** Read a body with a size cap; null when it is too large. */
-export async function readCapped(req: Request): Promise<string | null> {
-  const len = Number(req.headers.get("content-length") ?? "0");
-  if (len > MAX_OAUTH_BODY) return null;
-  const text = await req.text();
-  return text.length > MAX_OAUTH_BODY ? null : text;
+/**
+ * The body as text, refused past `max` BYTES: counted on the wire while streaming, so neither a missing/false
+ * `Content-Length` (chunked) nor multi-byte characters can carry more than `max` into memory. null = too large.
+ */
+export async function readBounded(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }
+
+/** An OAuth request body, or null when it is too large. */
+export const readCapped = (req: Request): Promise<string | null> => readBounded(req, MAX_OAUTH_BODY);

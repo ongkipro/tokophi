@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buyerAccountEnabled } from "@tokophi/lib/claim-token";
@@ -18,6 +19,8 @@ export const dynamic = "force-dynamic";
 export default async function AkunPembeliPage() {
   // Dormant until the TokoΦ Account feature is ON — a typed URL answers 404, like the hidden nav row.
   if (!buyerAccountEnabled()) notFound();
+  const denied = await readGate("customers:read");
+  if (denied) return denied;
   const rows = await getAccountCustomers();
   const saved = rows.reduce((s, r) => s + r.savedOrders, 0);
   return (

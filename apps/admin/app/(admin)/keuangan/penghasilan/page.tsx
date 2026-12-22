@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import Link from "next/link";
 import { AlertTriangle, TrendingUp, CalendarDays, ChartPie } from "lucide-react";
 import { KpiTile } from "@tokophi/ui/admin/kpi-tile";
@@ -26,6 +27,8 @@ export default async function PenghasilanPage({
 }: {
   searchParams: Promise<{ dari?: string; sampai?: string; hari?: string }>;
 }) {
+  const denied = await readGate("finance:read");
+  if (denied) return denied;
   const sp = await searchParams;
   const today = wibDay(new Date());
   const span = pickSpan(sp, today);

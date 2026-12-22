@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft, ExternalLink, Ban, Play, ShoppingBag, Package, Wallet, Activity,
-  User, Mail, MapPin, UserPlus, Gift, Crown, KeyRound, Clock, Copy, Trash2, Users,
+  User, Mail, MapPin, UserPlus, Gift, Crown, KeyRound, ShieldCheck, ShieldOff, Clock, Copy, Trash2, Users,
   CircleCheck, AlertTriangle, CircleAlert, Receipt, Send,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +28,7 @@ import type { StoreInvoiceRow, StoreUserRow } from "@/lib/data";
 import type { PActivity } from "@/lib/types";
 import {
   impersonateStore, suspendStore, liftSuspension, compStore, extendTrial, setStoreComped,
-  resetOwnerPassword, resetStoreUserPassword, setStoreUserRole, removeStoreUser, addStoreUser,
+  resetOwnerPassword, resetStoreUserPassword, resetStoreUser2fa, setStoreUserRole, removeStoreUser, addStoreUser,
   createManualInvoice, sendPaymentReminder, approveStore,
 } from "@/lib/actions";
 import { refused } from "@/lib/refused";
@@ -366,7 +366,7 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold text-primary">{initials(u.name)}</span>
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">{u.name}</div>
+                        <div className="flex items-center gap-1.5 text-sm font-medium"><span className="truncate">{u.name}</span>{u.twoFactor && <Badge variant="secondary" className="h-5 shrink-0 gap-1 px-1.5 text-xs"><ShieldCheck className="size-3" /> 2FA</Badge>}</div>
                         <div className="truncate text-xs text-muted-foreground">{u.email}</div>
                       </div>
                     </div>
@@ -384,6 +384,9 @@ export function StoreDetail({ store, health, billing, invoices, users, activity,
                         </DropdownMenu>
                       )}
                       <Button variant="ghost" size="icon-sm" disabled={pending || !canOwn} aria-label="Reset password" onClick={() => ask(`Reset password ${u.email}?`, "Password lama langsung tidak berlaku dan semua sesinya keluar. Password sementara tampil sekali untuk diberikan ke orangnya.", "Ya, reset", () => resetUser(u))}><KeyRound className="size-4" /></Button>
+                      {u.twoFactor && (
+                        <Button variant="ghost" size="icon-sm" disabled={pending || !canOwn} aria-label={`Reset 2FA ${u.email}`} title="Reset 2FA" onClick={() => ask(`Reset 2FA ${u.email}?`, "Pastikan dulu lewat telepon bahwa ini benar orangnya. Setelah direset, akun ini cukup kata sandi untuk masuk sampai 2FA diaktifkan lagi. Pemilik akun diberi tahu lewat email.", "Ya, reset 2FA", () => run(() => resetStoreUser2fa(store.id, u.userId), "2FA direset."))}><ShieldOff className="size-4" /></Button>
+                      )}
                       {u.role !== "owner" && (
                         <Button variant="ghost" size="icon-sm" disabled={locked} aria-label="Hapus" className="text-destructive hover:text-destructive" onClick={() => ask(`Keluarkan ${u.email} dari toko?`, "Aksesnya ke Dashboard Seller toko ini berakhir saat itu juga. Akunnya tidak dihapus; menambahkannya lagi tidak mengembalikan password lama.", "Ya, keluarkan", () => run(() => removeStoreUser(store.id, u.id), "User dikeluarkan dari toko."))}><Trash2 className="size-4" /></Button>
                       )}

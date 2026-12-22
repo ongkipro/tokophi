@@ -2,8 +2,10 @@
 import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getSession, verifyPassword } from "@/lib/auth";
 import { rateLimit } from "@tokophi/lib/cache";
+import { sendSecurityNotice } from "@tokophi/lib/security-notice";
 
 export type Profile = { name: string; email: string; role: string; storeName: string; joinedDaysAgo: number | null; hasPassword: boolean };
 
@@ -56,6 +58,8 @@ export async function updateProfile(input: { name: string; email: string; curren
     if (!verifyPassword(input.currentPassword ?? "", me.hash)) return { ok: false, error: "Kata sandi saat ini salah." };
   }
   await db.update(schema.users).set({ name, email }).where(eq(schema.users.id, session.userId));
+  // To the OLD address: the new one belongs to whoever made the change.
+  if (email !== me.email) after(() => sendSecurityNotice(me.email, "email", "seller"));
   revalidatePath("/akun/profil");
   revalidatePath("/", "layout");
   return { ok: true };

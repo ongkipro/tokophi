@@ -28,7 +28,8 @@ export default defineConfig({
   // Google would de-index the rest as duplicates of a shop they don't own. The canonical origin is
   // per-request — see `Astro.locals.origin` (src/middleware.ts).
   output: "server",
-  adapter: node({ mode: "standalone" }),
+  // The adapter stops reading a request body here, chunked bodies included; its default is 1 GB (the largest JSON a shopper page posts is a few KB).
+  adapter: node({ mode: "standalone", bodySizeLimit: 256 * 1024 }),
   vite: {
     plugins: [tailwindcss()],
     ssr: { external: ["postgres"] },

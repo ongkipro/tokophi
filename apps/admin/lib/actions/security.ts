@@ -3,13 +3,19 @@ import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { cookies } from "next/headers";
-import { getSession, verifyPassword, signSession, SESSION_COOKIE, SESSION_MAX_AGE, type Session } from "@/lib/auth";
+import { after } from "next/server";
+import { getSession, verifyPassword, SESSION_COOKIE, SESSION_MAX_AGE, type Session } from "@/lib/auth";
+import { renewSession } from "@/lib/session-store";
 import { hashPassword } from "@tokophi/lib/password";
 import { rateLimit } from "@tokophi/lib/cache";
 import { otpauthURL } from "@tokophi/lib/totp";
 import { beginEnrolment, confirmEnrolment, disableSecondFactor, regenerateRecoveryCodes, secondFactorStatus } from "@tokophi/db/second-factor";
+import { sendSecurityNotice, type SecurityEvent } from "@tokophi/lib/security-notice";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { revokeUserGrants } from "@/lib/mcp/oauth-store";
+
+/** Tell the account's own address, after the response. Never blocks or fails the change itself. */
+const notify = (email: string, event: SecurityEvent) => after(() => sendSecurityNotice(email, event, "seller"));
 
 export async function getSecurity(): Promise<{ email: string; twoFactor: boolean; recoveryLeft: number; hasPassword: boolean } | null> {
   const session = await getSession();
@@ -43,7 +49,8 @@ export async function changePassword(current: string, next: string): Promise<{ o
     .update(schema.users)
     .set({ passwordHash: hashPassword(next) })
     .where(eq(schema.users.id, session.userId))
-    .returning({ changedAt: schema.users.passwordChangedAt });
+    .returning({ changedAt: schema.users.passwordChangedAt, email: schema.users.email });
+  if (rotated) notify(rotated.email, "password");
 
   // That UPDATE fired the `users_stamp_password_changed_at` trigger, which just revoked EVERY session
   // this user has — the point of the change, and it includes the tab we are answering. So hand THIS
@@ -57,8 +64,8 @@ export async function changePassword(current: string, next: string): Promise<{ o
   // second boundary falling in the right place. (jose validates `exp`/`nbf`, never `iat`, so a token
   // stamped a second ahead verifies normally; `maxTokenAge` is not set anywhere.)
   const stamp = rotated?.changedAt ?? new Date();
-  const token = await signSession(
-    { userId: session.userId, storeId: session.storeId, role: session.role, email: session.email, name: session.name, ...(session.mfa ? { mfa: true as const } : {}) },
+  const token = await renewSession(
+    { userId: session.userId, storeId: session.storeId, role: session.role, email: session.email, name: session.name, ...(session.mfa ? { mfa: true as const } : {}), ...(session.sid ? { sid: session.sid } : {}) },
     new Date(stamp.getTime() + 1000),
   );
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
@@ -102,12 +109,13 @@ export async function enable2FA(code: string): Promise<{ ok: boolean; recoveryCo
     return done;
   });
   if (r.ok) {
+    notify(session.email, "2fa-on");
     // Enrolling ends every session that did not prove the factor (`getSession`) — including this tab,
     // unless it is handed one that did: the code above just proved it.
     // `iat` is KEPT from the session that made this request: a password reset that landed while it ran
     // must still revoke the replacement (`sessionOutlivesPassword`) — a fresh `iat` would outlive it.
     const { imp: _imp, iat, ...base } = session;
-    const token = await signSession({ ...base, mfa: true }, iat ? new Date(iat * 1000) : undefined);
+    const token = await renewSession({ ...base, mfa: true }, iat ? new Date(iat * 1000) : undefined);
     (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   }
   return r;
@@ -116,11 +124,15 @@ export async function enable2FA(code: string): Promise<{ ok: boolean; recoveryCo
 export async function disable2FA(code: string): Promise<{ ok: boolean; error?: string }> {
   const own = await ownSession();
   if (typeof own === "string") return { ok: false, error: own };
-  return disableSecondFactor(db, "seller", own.userId, code);
+  const r = await disableSecondFactor(db, "seller", own.userId, code);
+  if (r.ok) notify(own.email, "2fa-off");
+  return r;
 }
 
 export async function regenerate2FARecovery(code: string): Promise<{ ok: boolean; recoveryCodes?: string[]; error?: string }> {
   const own = await ownSession();
   if (typeof own === "string") return { ok: false, error: own };
-  return regenerateRecoveryCodes(db, "seller", own.userId, code);
+  const r = await regenerateRecoveryCodes(db, "seller", own.userId, code);
+  if (r.ok) notify(own.email, "recovery-codes");
+  return r;
 }

@@ -56,6 +56,9 @@ function racing(real: PostgresJsDatabase): PostgresJsDatabase {
   });
 }
 
+const notices = vi.hoisted(() => [] as string[]);
+vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));
+vi.mock("@tokophi/lib/security-notice", () => ({ sendSecurityNotice: async (to: string, event: string) => void notices.push(`${event} ${to}`) }));
 vi.mock("@tokophi/db", async () => ({
   get db() {
     return racing(h.db);
@@ -122,6 +125,7 @@ beforeAll(async () => {
   ({ setup2FA, enable2FA, disable2FA } = await import("./security"));
 });
 beforeEach(() => {
+  notices.length = 0;
   h.imp = undefined;
   h.beforeUpdate = null;
 });
@@ -154,12 +158,15 @@ suite("updateProfile — the login email needs the current password", () => {
     const to = `new-${run}-c@example.test`;
     expect(await updateProfile({ name: "Cred", email: to, currentPassword: password })).toEqual({ ok: true });
     expect((await row(u.id)).email).toBe(to);
+    // The OLD address hears about it: the new one belongs to whoever made the change.
+    expect(notices).toEqual([`email ${u.email}`]);
   });
 
   it("a name-only change needs no password", async () => {
     const u = await user();
     expect(await updateProfile({ name: "Nama Baru", email: u.email })).toEqual({ ok: true });
     expect((await row(u.id)).name).toBe("Nama Baru");
+    expect(notices).toEqual([]);
   });
 
   it("is refused under impersonation even with the right password", async () => {
@@ -284,5 +291,6 @@ suite("2FA enrollment — concurrent setup2FA / enable2FA", () => {
     const { totpAt } = await import("@tokophi/lib/totp");
     expect(await disable2FA(totpAt(SECRET_A, Date.now()))).toEqual({ ok: true });
     expect(await row(u.id)).toMatchObject({ totp_secret: null, totp_enabled: false });
+    expect(notices).toEqual([expect.stringMatching(/^2fa-off /)]);
   });
 });

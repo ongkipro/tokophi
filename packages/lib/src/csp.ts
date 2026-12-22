@@ -40,6 +40,13 @@ export const ADMIN_CSP_REPORT_ONLY = [
   "report-uri /api/csp-report",
 ].join("; ");
 
+/**
+ * ENFORCED on every signed-in surface (Seller, Super Admin, Akun, Affiliate): the three directives nothing of ours
+ * can trip. No framing, no `<base>` that re-points relative URLs, no plugins. `form-action` is NOT here on purpose:
+ * browsers apply it to the redirect after a form post, and the MCP consent form redirects to the AI client.
+ */
+export const APP_CSP_ENFORCED = `frame-ancestors 'none'; base-uri ${SELF}; object-src 'none'`;
+
 // Marketing pixels are the dominant third-party cost and are deferred to first interaction
 // (storefront-perf rules). They are the only scripts a shopper page may load besides its own.
 const PIXEL_SCRIPTS = [

@@ -8,6 +8,29 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 10:19 UTC] — Review fixes for SECURITY-1222 and SELLER-SESSIONS, date picker footer · Main Session
+- **Independent review (Claude CLI via `ai-ask`):** CHANGES REQUIRED on both diffs. Fixed: own-row check ignores letter case (2FA and password reset of an operator); dashboard sign-up feed follows `customers:read`; menu check ignores a query string; landing `PORT`/`HOST` empty values; a store switch keeps the token's `iat`; sign-out ends the row even for a session already refused; live devices are listed first; "Keluarkan yang lain" is offered with one listed device; a revoked row is never renewed.
+- **Not changed, with reason:** dashboard totals stay visible to every role (owner told); `sendMail` already catches every failure; `getSession` already returns the current email; page gates and the journal entry exist and were only left out of the packet. The fixes were not reviewed again.
+- **Date picker (owner):** the footer says only "GMT+7"; the span line and the per-screen notes are gone. Phones get a full-width bottom sheet with 44 px days and two equal buttons.
+
+### [2026-12-22 09:53 UTC] — SELLER-SESSIONS: sign-in history and connected devices · Main Session
+- **What:** `/akun/keamanan` shows connected devices (end one, or all others) and the sign-in history. Migration `0150` adds `user_sessions` and `users.sessions_valid_after`. The session cookie carries a row id; a revoked or missing row ends it. Signing out ends it on the server too.
+- **Deploy effect:** nobody is signed out. Cookies from before 0150 stay valid until they expire (7 days) and appear in the list after the next sign-in.
+- **Privacy:** IP, country and browser are kept until 90 days after a session expires.
+- **Verification:** `npm run test:db` 393 files / 3462 tests passed; `tsc` and lint 0 errors; Chromium with three devices at 1366 and 390 px: an ended device lands on /login, a copied cookie is refused after sign-out, 0 console errors. Tests in `apps/admin/lib/user-sessions.test.ts` run against real Postgres.
+- **Also:** hotfix #652 deployed (`a91623ff`, probe exit 0); affiliate `/` answers 302 instead of 500.
+
+### [2026-12-22 09:34 UTC] — SECURITY-1222: login, roles, gateway, MCP, headers, dependencies · Main Session
+- **Login:** notice emails for password, 2FA, recovery-code and login-email changes (Seller, Super Admin, affiliate); owner-rank "Reset 2FA" in Super Admin; resetting a password now needs owner rank when the user owns any store.
+- **Roles:** Pesanan, Pelanggan, CRM and Keuangan refuse a role without the matching read capability, before any query. Production has owners only, so nobody loses access today.
+- **Gateway:** the paid callback marks the invoice and extends the period in one transaction; a non-string `status` no longer throws.
+- **MCP / OAuth / Astro:** request bodies are capped while streaming; explicit body limits on the three Astro servers.
+- **Headers:** enforced `base-uri` / `object-src` / framing on every surface (`apps/landing/serve.mjs`, `apps/docs/nginx.conf` are new or changed); `X-Powered-By` removed.
+- **Retention:** spent reset and impersonation links are deleted after 30 days by the billing cron.
+- **Dependencies:** `npm audit fix` without breaking upgrades. Production advisories: 9 moderate, 0 critical; what is left has no forward fix. Two critical ones are in the test runner only.
+- **Verification:** `npm run test:db` 390 files / 3442 tests passed; `tsc` 0 errors; lint 0 errors; all 7 production builds exit 0; Chromium on production builds with Owner, Gudang (1280 and 390 px) and operator accounts, 0 console errors; mail provider stubbed. Callback mutation turned red.
+- **Date picker (owner, same day):** one month instead of two on desktop, 736 px → 392 px wide; one shared component, so every screen with a date filter changes. Chromium at 1366 and 390 px.
+- **Not done:** no independent review; no real email delivered.
 ### 2026-12-22 09:20 UTC — Hotfix: affiliate dashboard answered 500 in production (AFF-REACT-IS)
 - **Executor:** Main Session (Claude)
 - **Symptom:** `https://affiliate.tokophi.com/` = 500 (`Cannot find module 'react-is'`); `/masuk`, `/daftar` and `/healthz` stayed green, so the container was "healthy" and the deploy check missed it.

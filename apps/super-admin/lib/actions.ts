@@ -3,11 +3,14 @@ import { db, schema } from "@tokophi/db";
 import { createSubscriptionInvoice } from "@tokophi/db/subscription-invoice";
 import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { platformGate } from "./platform-auth";
 import { mayAssign } from "./ticket-assign";
 import { MESSAGE_MAX, categoryLabel, isTicketCategory, isTicketPriority, priorityLabel, type TicketCategory, type TicketPriority } from "@tokophi/lib/support";
 import { GRANT_TTL_SECONDS, grantExpiresAt, grantTokenHash, mintGrantToken } from "@tokophi/lib/impersonation";
 import { tempPassword, hashPassword } from "@tokophi/lib/password";
+import { sendSecurityNotice } from "@tokophi/lib/security-notice";
+import { clearSecondFactor } from "@tokophi/db/second-factor";
 import { alTestConnection, alProbeChannels, compareChannelFees, type FeeComparisonRow } from "@tokophi/lib/autolaris";
 import { BILLING, addMonths, computeBilling, type BillingStatus } from "@tokophi/lib/billing";
 
@@ -852,7 +855,7 @@ export async function invitePlatformAdmin(input: { name: string; email: string; 
 export async function resetPlatformAdminPassword(adminId: string): Promise<{ ok: boolean; password?: string; email?: string; error?: string }> {
   const gate = await platformGate("owner");
   if (!gate.ok) return gate;
-  if (adminId === gate.admin.adminId) {
+  if (adminId.toLowerCase() === gate.admin.adminId.toLowerCase()) {
     return { ok: false, error: "Untuk akun Anda sendiri, pakai “Ubah kata sandi” — reset di sini akan mengeluarkan Anda." };
   }
   const [target] = await db
@@ -867,8 +870,34 @@ export async function resetPlatformAdminPassword(adminId: string): Promise<{ ok:
   // Handing over a control-plane credential reaches every tenant. Audited like the invite above —
   // and the revocation is stated, because it is what the target will experience.
   await logPlatform(gate.admin, `Password operator ${target.email} (${target.role}) direset oleh ${gate.admin.email} — semua sesi lamanya dicabut`);
+  after(() => sendSecurityNotice(target.email, "password-by-support", "platform"));
   revalidatePath("/pengaturan");
   return { ok: true, password: pw, email: target.email };
+}
+
+// An operator who lost the authenticator AND the recovery codes. Owner rank, never your own row (that is
+// "Nonaktifkan" on /keamanan, which proves the factor). The audit line commits with the reset or not at all.
+export async function resetPlatformAdmin2fa(adminId: string): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate("owner");
+  if (!gate.ok) return gate;
+  // Postgres matches a uuid in any letter case, so this must too.
+  if (adminId.toLowerCase() === gate.admin.adminId.toLowerCase()) return { ok: false, error: "Untuk akun Anda sendiri, pakai halaman Keamanan." };
+  if (!isUuid(adminId)) return { ok: false, error: "Operator tidak ditemukan." };
+  const [target] = await db
+    .select({ email: schema.platformAdmins.email, role: schema.platformAdmins.role })
+    .from(schema.platformAdmins)
+    .where(eq(schema.platformAdmins.id, adminId))
+    .limit(1);
+  if (!target) return { ok: false, error: "Operator tidak ditemukan." };
+  const done = await db.transaction(async (tx) => {
+    if (!(await clearSecondFactor(tx, "platform", adminId))) return false;
+    await tx.insert(schema.platformActivity).values({ kind: "admin", text: withOperator(gate.admin, `2FA operator ${target.email} (${target.role}) direset`) });
+    return true;
+  });
+  if (!done) return { ok: false, error: "2FA akun ini memang tidak aktif." };
+  after(() => sendSecurityNotice(target.email, "2fa-by-support", "platform"));
+  revalidatePath("/pengaturan");
+  return { ok: true };
 }
 
 // ---- manual billing: create a VA invoice for a store + payment reminder ----
@@ -1121,6 +1150,7 @@ export async function resetOwnerPassword(storeId: string): Promise<{ ok: boolean
   const pw = tempPassword();
   await db.update(schema.users).set({ passwordHash: hashPassword(pw) }).where(eq(schema.users.id, row.userId));
   await logStore(gate.admin, storeId, `Password owner (${row.email}) direset`);
+  after(() => sendSecurityNotice(row.email, "password-by-support", "seller"));
   return { ok: true, password: pw, email: row.email };
 }
 
@@ -1137,7 +1167,8 @@ export async function resetOwnerPassword(storeId: string): Promise<{ ok: boolean
 // Two gates now, both necessary:
 //   1. membership — the target must be a member of THIS store, read back through `store_users`.
 //   2. rank — resetting an OWNER needs `owner`, exactly like `resetOwnerPassword`. Handing over a
-//      merchant's account is the same act whichever button reaches it.
+//      merchant's account is the same act whichever button reaches it. The account is GLOBAL: staff of this
+//      store may OWN another one, so the rank follows every membership, not only the one on this screen.
 export async function resetStoreUserPassword(storeId: string, userId: string): Promise<{ ok: boolean; password?: string; email?: string; error?: string }> {
   const gate = await platformGate();
   if (!gate.ok) return gate;
@@ -1148,14 +1179,45 @@ export async function resetStoreUserPassword(storeId: string, userId: string): P
     .where(and(eq(schema.storeUsers.storeId, storeId), eq(schema.storeUsers.userId, userId)))
     .limit(1);
   if (!target) return { ok: false, error: "User tidak ditemukan di toko ini." };
-  if (target.role === "owner") {
+  const [owns] = await db
+    .select({ id: schema.storeUsers.id })
+    .from(schema.storeUsers)
+    .where(and(eq(schema.storeUsers.userId, userId), eq(schema.storeUsers.role, "owner")))
+    .limit(1);
+  if (owns) {
     const ownerGate = await platformGate("owner");
     if (!ownerGate.ok) return ownerGate;
   }
   const pw = tempPassword();
   await db.update(schema.users).set({ passwordHash: hashPassword(pw) }).where(eq(schema.users.id, userId));
   await logStore(gate.admin, storeId, `Password ${target.email} (${target.role}) direset`);
+  after(() => sendSecurityNotice(target.email, "password-by-support", "seller"));
   return { ok: true, password: pw, email: target.email };
+}
+
+// A Seller user who lost the authenticator AND the recovery codes. OWNER rank for every role: removing a factor
+// is a step of taking an account over. The target is read through `store_users` for THIS store; the audit line
+// commits with the reset or not at all.
+export async function resetStoreUser2fa(storeId: string, userId: string): Promise<{ ok: boolean; error?: string }> {
+  const gate = await platformGate("owner");
+  if (!gate.ok) return gate;
+  if (!isUuid(storeId) || !isUuid(userId)) return { ok: false, error: "User tidak ditemukan di toko ini." };
+  const [target] = await db
+    .select({ email: schema.users.email, role: schema.storeUsers.role })
+    .from(schema.storeUsers)
+    .innerJoin(schema.users, eq(schema.users.id, schema.storeUsers.userId))
+    .where(and(eq(schema.storeUsers.storeId, storeId), eq(schema.storeUsers.userId, userId)))
+    .limit(1);
+  if (!target) return { ok: false, error: "User tidak ditemukan di toko ini." };
+  const done = await db.transaction(async (tx) => {
+    if (!(await clearSecondFactor(tx, "seller", userId))) return false;
+    await tx.insert(schema.platformActivity).values({ kind: "admin", storeId, text: withOperator(gate.admin, `2FA ${target.email} (${target.role}) direset`) });
+    return true;
+  });
+  if (!done) return { ok: false, error: "2FA akun ini memang tidak aktif." };
+  after(() => sendSecurityNotice(target.email, "2fa-by-support", "seller"));
+  revalidatePath(`/toko/${storeId}`);
+  return { ok: true };
 }
 
 // Every value `store_users.role` may hold, and the ones an operator may ADD a user as (never the

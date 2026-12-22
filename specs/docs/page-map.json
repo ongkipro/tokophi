@@ -34,11 +34,15 @@
           "methods": [],
           "file": "apps/admin/app/(admin)/akun/keamanan/page.tsx",
           "clients": [
-            "security-client.tsx"
+            "security-client.tsx",
+            "sessions-card.tsx"
           ],
-          "data": [],
+          "data": [
+            "sessions"
+          ],
           "actions": [
-            "security"
+            "security",
+            "sessions"
           ],
           "gate": [],
           "clientGates": [],
@@ -911,7 +915,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/nav-crm.test.ts"
+          ],
           "whatItIs": "'Ulasan' — product reviews moderation."
         },
         {
@@ -1087,6 +1093,7 @@
             "apps/admin/lib/actions/orders.test.ts",
             "apps/admin/lib/data/action-queue.test.ts",
             "apps/admin/lib/mcp/consent-flow.test.ts",
+            "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/p2-polish-guards.test.ts",
             "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/seller-entity-links.test.ts",
@@ -2082,6 +2089,7 @@
           "tests": [
             "apps/admin/lib/impersonation.test.ts",
             "apps/admin/lib/mcp/oauth-routes.test.ts",
+            "apps/admin/lib/user-sessions.test.ts",
             "packages/lib/src/session-cookie.test.ts"
           ],
           "whatItIs": "One-time exchange of an opaque grant → 30-minute merchant session for a Super Admin operator."
@@ -4832,6 +4840,13 @@
         ]
       },
       {
+        "module": "sessions.ts",
+        "exports": [
+          "HISTORY_LIMIT",
+          "getMySessions"
+        ]
+      },
+      {
         "module": "store.ts",
         "exports": [
           "getStoreName",
@@ -5225,6 +5240,13 @@
         ]
       },
       {
+        "module": "sessions.ts",
+        "exports": [
+          "endDevice",
+          "endOtherDevices"
+        ]
+      },
+      {
         "module": "shipping.ts",
         "exports": [
           "cancelShipment",
@@ -5353,7 +5375,9 @@
           "removeStoreUser",
           "replyTicketAdmin",
           "resetOwnerPassword",
+          "resetPlatformAdmin2fa",
           "resetPlatformAdminPassword",
+          "resetStoreUser2fa",
           "resetStoreUserPassword",
           "retryStoreMengantar",
           "rotateStoreMengantar",

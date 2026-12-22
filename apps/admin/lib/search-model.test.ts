@@ -242,12 +242,12 @@ describe("quick actions follow the role", () => {
     expect(labels("staff")).toEqual(nonHtml);
   });
   it("a role without the capability does not see the action", () => {
-    expect(labels("gudang")).toEqual(["Pesanan perlu dikirim"]); // inventory/purchases only
+    expect(labels("gudang")).toEqual([]); // inventory/purchases only: may not open Pesanan
     expect(labels("cs")).toEqual(["Pesanan perlu dikirim", "Buat pesanan manual", "Pengiriman massal"]); // orders:write, no catalog or promo
-    expect(labels("advertiser")).toEqual(["Buat voucher", "Pesanan perlu dikirim", "Tulis artikel", "Buat halaman toko", "Buat flash sale"]); // campaigns/content, not catalog/orders/html
+    expect(labels("advertiser")).toEqual(["Buat voucher", "Tulis artikel", "Buat halaman toko", "Buat flash sale"]); // campaigns/content, not catalog/orders/html
   });
   it("fails closed for a missing or unknown role: only actions that need no capability", () => {
-    for (const role of [undefined, "", "hacker"]) expect(labels(role)).toEqual(["Pesanan perlu dikirim"]);
+    for (const role of [undefined, "", "hacker"]) expect(labels(role)).toEqual([]);
   });
   it("only points at routes that exist and are internal", () => {
     for (const a of QUICK_ACTIONS) expect(isInternalHref(a.href), a.href).toBe(true);

@@ -167,6 +167,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     res.headers.set("X-Content-Type-Options", "nosniff");
     res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+    // Enforced: no `<base>` that re-points relative URLs, no plugins. Not on /lp/, whose HTML the store owner writes.
+    if (!context.url.pathname.startsWith("/lp/")) res.headers.set("Content-Security-Policy", "base-uri 'self'; object-src 'none'");
     // Report-only: measures what shopper pages load (pixels, merchant HTML) before anything is enforced.
     // STOREFRONT_CSP lists the Seller app's API origin from the SAME env the checkout fetches (CSP-CONNECT).
     if (import.meta.env.PROD) res.headers.set(CSP_REPORT_ONLY_HEADER, STOREFRONT_CSP);

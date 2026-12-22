@@ -1,8 +1,8 @@
 "use client";
 // One date-range picker for every screen that filters by day (Seller: Dashboard, Analitik, Saldo,
-// Penghasilan, Bantuan, Affiliate export; usable by Super Admin), shaped after the Ads Manager picker sellers already know: presets on the left, a
-// two-month calendar on the right, the picked span + time zone in the footer, and nothing applies
-// until "Perbarui". Phones get the presets as chips above ONE month.
+// Penghasilan, Bantuan, Affiliate export; usable by Super Admin), shaped after the Ads Manager picker sellers already know: presets on the left,
+// ONE month on the right, only the time zone in the footer (owner 2026-12-22: smaller, less text), and
+// nothing applies until "Perbarui". Phones get a full-width bottom sheet with the presets as chips.
 //
 // Days are merchant (WIB) `YYYY-MM-DD` strings throughout; `today` comes from the server so the
 // first render matches hydration (no `new Date()` in a render path).
@@ -35,7 +35,6 @@ export function DateRangePicker({
   max,
   presets = RANGE_OPTIONS.map((r) => r.key),
   allowAllTime = false,
-  note,
   size = "default",
   align = "end",
 }: {
@@ -48,8 +47,6 @@ export function DateRangePicker({
   max?: string;
   presets?: readonly PresetKey[];
   allowAllTime?: boolean;
-  /** Extra footer line, e.g. how far back the data goes. */
-  note?: string;
   size?: "default" | "sm";
   align?: "start" | "end";
 }) {
@@ -59,7 +56,7 @@ export function DateRangePicker({
   // The first click of a custom pick: waiting for the second end.
   const [anchor, setAnchor] = React.useState<string | null>(null);
   const [hover, setHover] = React.useState<string | null>(null);
-  // The RIGHT-hand month shown (the left one is the month before it).
+  // The month shown.
   const [month, setMonth] = React.useState(() => (value.span?.to ?? last).slice(0, 7));
 
   // Phones show the presets as a scrolling chip row: bring the chosen one into view when the
@@ -109,7 +106,7 @@ export function DateRangePicker({
     anchor && hover ? (anchor <= hover ? { from: anchor, to: hover } : { from: hover, to: anchor }) : draft.span;
 
   const disabled = (d: string) => d > last || (!!min && d < min);
-  const canPrev = !min || shiftMonth(month, -1) > min.slice(0, 7);
+  const canPrev = !min || month > min.slice(0, 7);
   const canNext = month < last.slice(0, 7);
 
   const apply = () => {
@@ -127,7 +124,7 @@ export function DateRangePicker({
       onClick={onClick}
       className={cn(
         "flex h-9 shrink-0 items-center rounded-md px-3 text-left text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        "max-sm:rounded-full max-sm:border max-sm:h-8",
+        "max-sm:rounded-full max-sm:border max-sm:h-8 sm:h-7 sm:px-2 sm:text-[13px]",
         active ? "bg-primary/10 font-medium text-primary max-sm:border-primary/40" : "hover:bg-muted max-sm:border-border",
         !onClick && "cursor-default",
       )}
@@ -136,9 +133,9 @@ export function DateRangePicker({
     </button>
   );
 
-  const renderMonth = (ym: string, extra?: string) => (
-    <div className={cn("w-full sm:w-[17.5rem]", extra)}>
-      <div className="mb-2 text-center text-sm font-semibold capitalize">{formatMonth(ym)}</div>
+  const renderMonth = (ym: string) => (
+    <div className="w-full max-w-[19.25rem] sm:w-56">
+      <div className="mb-2 text-center text-sm font-semibold capitalize leading-9 sm:leading-7">{formatMonth(ym)}</div>
       <div role="grid" aria-label={formatMonth(ym)} className="grid grid-cols-7 gap-y-0.5 text-center">
         <div role="row" className="contents">
           {WEEKDAYS.map((w) => (
@@ -159,7 +156,7 @@ export function DateRangePicker({
                   key={di}
                   role="gridcell"
                   className={cn(
-                    "relative h-9",
+                    "relative h-11 sm:h-8",
                     inSpan && !(isStart && isEnd) && "bg-primary/10",
                     inSpan && isStart && "rounded-l-full",
                     inSpan && isEnd && "rounded-r-full",
@@ -177,7 +174,7 @@ export function DateRangePicker({
                     onMouseEnter={() => setHover(d)}
                     onFocus={() => setHover(d)}
                     className={cn(
-                      "mx-auto block h-9 w-9 rounded-full text-center text-sm leading-9 tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                      "mx-auto block h-11 w-full max-w-11 rounded-full text-center text-sm leading-11 tabular-nums sm:size-8 sm:text-[13px] sm:leading-8 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                       off ? "cursor-not-allowed text-muted-foreground/40" : !edge && "hover:bg-muted",
                       edge && "bg-primary font-semibold text-primary-foreground",
                       d === today && !edge && "font-semibold text-primary",
@@ -208,14 +205,14 @@ export function DateRangePicker({
           </Button>
         }
       />
-      <PopoverContent mobileSheet align={align} className="w-[min(46rem,calc(100vw-1rem))]" data-date-range-picker>
+      <PopoverContent mobileSheet align={align} className="w-[min(24.5rem,calc(100vw-1rem))]" data-date-range-picker>
         <div className="flex flex-col sm:flex-row">
           {/* presets — a column on desktop, a scrolling chip row on phones */}
           <div
             ref={chips}
             role="radiogroup"
             aria-label="Rentang cepat"
-            className="flex gap-1.5 overflow-x-auto border-b p-2 sm:w-44 sm:flex-col sm:gap-0.5 sm:overflow-visible sm:border-r sm:border-b-0"
+            className="flex gap-1.5 overflow-x-auto border-b p-2 sm:w-36 sm:flex-col sm:gap-0.5 sm:overflow-visible sm:border-r sm:border-b-0"
           >
             {allowAllTime && presetItem("all", "Semua waktu", draft.preset === "all", () => { setDraft({ preset: "all", span: null }); setAnchor(null); })}
             {presets.map((k) => presetItem(k, presetLabel(k), draft.preset === k, () => choosePreset(k)))}
@@ -223,14 +220,13 @@ export function DateRangePicker({
           </div>
 
           <div className="min-w-0 flex-1 p-3">
-            <div className="relative flex justify-center gap-6" onMouseLeave={() => setHover(null)}>
+            <div className="relative flex justify-center" onMouseLeave={() => setHover(null)}>
               <Button
                 variant="ghost" size="icon-sm" aria-label="Bulan sebelumnya" disabled={!canPrev}
                 onClick={() => setMonth(shiftMonth(month, -1))} className="absolute top-0 left-0"
               >
                 <ChevronLeft aria-hidden />
               </Button>
-              {renderMonth(shiftMonth(month, -1), "hidden sm:block")}
               {renderMonth(month)}
               <Button
                 variant="ghost" size="icon-sm" aria-label="Bulan berikutnya" disabled={!canNext}
@@ -242,15 +238,14 @@ export function DateRangePicker({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 border-t p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 text-xs text-muted-foreground">
-            <div className="text-sm font-medium text-foreground tabular-nums" aria-live="polite">
-              {draft.span ? formatSpan(draft.span.from, draft.span.to) : "Semua waktu"}
-              {anchor && <span className="ml-2 font-normal text-muted-foreground">· pilih tanggal akhir</span>}
-            </div>
-            <div>Zona waktu WIB{note ? ` · ${note}` : ""}</div>
+        <div className="flex flex-col gap-2 border-t p-3 sm:flex-row sm:items-center sm:justify-between sm:py-2">
+          <div className="text-xs text-muted-foreground max-sm:text-center">GMT+7</div>
+          {/* The calendar shows the span; a screen reader hears it. */}
+          <div className="sr-only" aria-live="polite">
+            {draft.span ? formatSpan(draft.span.from, draft.span.to) : "Semua waktu"}
+            {anchor && ", pilih tanggal akhir"}
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Batal</Button>
             <Button size="sm" onClick={apply}>Perbarui</Button>
           </div>

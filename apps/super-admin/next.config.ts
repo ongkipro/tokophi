@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import path from "node:path";
 // Relative on purpose: next.config.ts is loaded before `transpilePackages` applies, so a workspace
 // specifier cannot be resolved here. Pure module, no imports of its own.
-import { ADMIN_CSP_REPORT_ONLY, CSP_REPORT_ONLY_HEADER } from "../../packages/lib/src/csp";
+import { ADMIN_CSP_REPORT_ONLY, APP_CSP_ENFORCED, CSP_REPORT_ONLY_HEADER } from "../../packages/lib/src/csp";
 
 // Browser-side hardening (2026-11 review item 5). None of these is set by Cloudflare, so a live
 // `curl -I` showed only HSTS. Nothing in this app is ever framed by another origin (the theme
@@ -11,7 +11,7 @@ import { ADMIN_CSP_REPORT_ONLY, CSP_REPORT_ONLY_HEADER } from "../../packages/li
 // Report-Only rollout first.
 const SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "Content-Security-Policy", value: APP_CSP_ENFORCED },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
   // Self-contained server (OPS-3, 2026-12-08): `next build` traces exactly the files the server needs into
   // `.next/standalone`, so the image ships that instead of the monorepo's whole `node_modules` (~1.1 GB).
   // Tracing starts at the monorepo root so the workspace packages and hoisted deps are found.
+  poweredByHeader: false,
   output: "standalone",
   outputFileTracingRoot: path.resolve(__dirname, "../../"),
   turbopack: {

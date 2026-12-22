@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Settings, Smartphone, Store, KeyRound, Receipt } from "lucide-react";
+import { CreditCard, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Settings, Smartphone, Store, KeyRound, Receipt, ShieldCheck, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 import type { ProviderStatus } from "@/lib/data";
 import { IDR } from "@tokophi/lib/format";
@@ -42,7 +42,7 @@ import { cn } from "@tokophi/ui/lib/utils";
 import { initials } from "@/components/bits";
 import type { FeeComparisonRow } from "@tokophi/lib/autolaris";
 import { saveGateways, savePaymentChannels, syncPaymentChannels, invitePlatformAdmin, testAutolarisConnection, setSubscriptionPpn } from "@/lib/actions";
-import { resetPlatformAdminPassword } from "@/lib/actions";
+import { resetPlatformAdmin2fa, resetPlatformAdminPassword } from "@/lib/actions";
 import { refused } from "@/lib/refused";
 import type { PaymentChannelRow } from "@/lib/data";
 import { PageHeader } from "@tokophi/ui/admin/page-header";
@@ -51,7 +51,7 @@ import { CredentialRevealDialog } from "@/components/credential-reveal-dialog";
 
 type Toggle = { key: string; name: string; desc: string; on: boolean };
 
-type TeamMember = { id: string; name: string; email: string; role: string };
+type TeamMember = { id: string; name: string; email: string; role: string; twoFactor: boolean };
 
 const ROLE_CLASS: Record<string, string> = {
   owner: "bg-primary/12 text-primary",
@@ -176,6 +176,14 @@ export function PengaturanClient({
   const [resetting, startReset] = useTransition();
   // Confirm first (UI-UNIFY 4b): a reset ends every session that operator has, wherever they are.
   const [resetAsk, setResetAsk] = useState<TeamMember | null>(null);
+  const [factorAsk, setFactorAsk] = useState<TeamMember | null>(null);
+  const resetFactor = (m: TeamMember) =>
+    startReset(async () => {
+      const r = await resetPlatformAdmin2fa(m.id);
+      if (!r.ok) return void toast.error(r.error ?? "Gagal mereset 2FA.");
+      toast.success(`2FA ${m.email} direset.`);
+      router.refresh();
+    });
   // O-19: non-backdrop-dismissable reveal dialog for one-time operator passwords (reset & invite).
   const [credReveal, setCredReveal] = useState<{ title: string; email: string; password: string; description: string } | null>(null);
   const resetOperator = (m: TeamMember) =>
@@ -417,6 +425,12 @@ export function PengaturanClient({
                             <KeyRound className="size-3.5" /> Reset password
                           </Button>
                         )}
+                        {me.role === "owner" && m.id !== me.adminId && m.twoFactor && (
+                          <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" disabled={resetting} onClick={() => setFactorAsk(m)}>
+                            <ShieldOff className="size-3.5" /> Reset 2FA
+                          </Button>
+                        )}
+                        {m.twoFactor && <Badge variant="secondary" className="gap-1"><ShieldCheck className="size-3" /> 2FA</Badge>}
                         <Badge className={cn(ROLE_CLASS[m.role] ?? "bg-muted text-foreground")}>{roleLabel(m.role)}</Badge>
                       </div>
                     </div>
@@ -439,6 +453,19 @@ export function PengaturanClient({
           const m = resetAsk;
           setResetAsk(null);
           if (m) resetOperator(m);
+        }}
+      />
+      <ConfirmDelete
+        open={!!factorAsk}
+        onOpenChange={(o) => !o && setFactorAsk(null)}
+        title={`Reset 2FA ${factorAsk?.email ?? ""}?`}
+        description="Pastikan dulu bahwa ini benar orangnya. Setelah direset, akun ini cukup kata sandi untuk masuk sampai 2FA diaktifkan lagi."
+        confirmLabel="Ya, reset 2FA"
+        pending={resetting}
+        onConfirm={() => {
+          const m = factorAsk;
+          setFactorAsk(null);
+          if (m) resetFactor(m);
         }}
       />
       <CredentialRevealDialog

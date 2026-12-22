@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import {
   getOrderBoard,
   getOrderList,
@@ -21,6 +22,8 @@ type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 export default async function PesananPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const denied = await readGate("orders:read");
+  if (denied) return denied;
   const sp = await searchParams;
 
   const tabParam = one(sp.tab) as OrderTab;

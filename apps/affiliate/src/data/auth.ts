@@ -252,7 +252,7 @@ export async function resetTokenLive(db: Db, token: unknown): Promise<boolean> {
   return !!row;
 }
 
-export type ResetResult = { ok: true; accountId: string } | { ok: false; error: string; field: "next" | "link" };
+export type ResetResult = { ok: true; accountId: string; email: string } | { ok: false; error: string; field: "next" | "link" };
 
 /**
  * Spend a link: ONE conditional UPDATE claims it (used_at is null and not expired), then the new password is
@@ -277,13 +277,13 @@ export async function resetPassword(db: Db, token: unknown, next: unknown): Prom
       .update(a)
       .set({ passwordHash: hashPassword(next as string) })
       .where(and(eq(a.id, claimed.accountId), isNull(a.disabledAt)))
-      .returning({ id: a.id });
+      .returning({ id: a.id, email: a.email });
     if (!acc) throw new ResetRollback(); // disabled meanwhile: undo the claim too
     await tx
       .update(schema.affiliateSessions)
       .set({ revokedAt: sql`now()` })
       .where(and(eq(schema.affiliateSessions.accountId, acc.id), isNull(schema.affiliateSessions.revokedAt)));
-    return { ok: true, accountId: acc.id } as const;
+    return { ok: true, accountId: acc.id, email: acc.email } as const;
   }).catch((e) => {
     if (e instanceof ResetRollback) return { ok: false, error: LINK_DEAD, field: "link" } as const;
     throw e;

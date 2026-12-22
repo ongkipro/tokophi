@@ -1,7 +1,8 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, SESSION_MAX_AGE, hashPassword, signSession } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_MAX_AGE, hashPassword } from "@/lib/auth";
+import { startSession } from "@/lib/session-store";
 import {
   EMAIL_TAKEN_MSG,
   ProvisionConflictError,
@@ -107,7 +108,7 @@ export async function registerStore(_prev: RegisterState, formData: FormData): P
     throw e;
   }
 
-  const token = await signSession({ userId: r.userId, storeId: r.storeId, role: r.role, email: r.email, name: r.name });
+  const token = await startSession({ userId: r.userId, storeId: r.storeId, role: r.role, email: r.email, name: r.name }, "signup");
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_MAX_AGE));
   redirect(`/store/${r.slug}`);
 }

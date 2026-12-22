@@ -52,7 +52,7 @@ export function BantuanClient({ tickets, today }: { tickets: TicketRow[]; today:
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {tickets.length > 0 && (
-          <DateRangePicker align="start" today={today} allowAllTime value={range} onApply={setRange} note="menurut tanggal tiket dibuat" />
+          <DateRangePicker align="start" today={today} allowAllTime value={range} onApply={setRange} />
         )}
         <div className="ml-auto flex items-center gap-2">
           {/* Read first, ask second: most "how do I…" questions are already answered there. */}

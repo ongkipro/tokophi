@@ -4,6 +4,8 @@ import { db, schema } from "@tokophi/db";
 import { otpauthURL } from "@tokophi/lib/totp";
 import { beginEnrolment, confirmEnrolment, disableSecondFactor, regenerateRecoveryCodes, secondFactorStatus } from "@tokophi/db/second-factor";
 import { cookies } from "next/headers";
+import { after } from "next/server";
+import { sendSecurityNotice } from "@tokophi/lib/security-notice";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { getPlatformSession, signPlatformSession, PLATFORM_COOKIE, PLATFORM_MAX_AGE } from "@/lib/platform-auth";
 
@@ -39,6 +41,7 @@ export async function enablePlatform2FA(code: string): Promise<{ ok: boolean; re
   if (!s) return { ok: false, error: "Sesi berakhir. Masuk lagi lalu ulangi." };
   const r = await confirmEnrolment(db, "platform", s.adminId, code);
   if (r.ok) {
+    after(() => sendSecurityNotice(s.email, "2fa-on", "platform"));
     // Enrolling ends every session that did not prove the factor (`resolvePlatformSession`) — this
     // tab included, unless it is handed one that did: the code above just proved it. `iat` is KEPT
     // from this request's session, so a password reset that landed meanwhile still revokes it.
@@ -59,7 +62,10 @@ export async function disablePlatform2FA(code: string): Promise<{ ok: boolean; e
   const s = await getPlatformSession();
   if (!s) return { ok: false, error: "Sesi berakhir. Masuk lagi lalu ulangi." };
   const r = await disableSecondFactor(db, "platform", s.adminId, code);
-  if (r.ok) await audit(`Operator ${s.email} menonaktifkan autentikasi 2 langkah`);
+  if (r.ok) {
+    after(() => sendSecurityNotice(s.email, "2fa-off", "platform"));
+    await audit(`Operator ${s.email} menonaktifkan autentikasi 2 langkah`);
+  }
   return r;
 }
 
@@ -67,6 +73,9 @@ export async function regeneratePlatformRecovery(code: string): Promise<{ ok: bo
   const s = await getPlatformSession();
   if (!s) return { ok: false, error: "Sesi berakhir. Masuk lagi lalu ulangi." };
   const r = await regenerateRecoveryCodes(db, "platform", s.adminId, code);
-  if (r.ok) await audit(`Operator ${s.email} membuat ulang kode cadangan 2FA`);
+  if (r.ok) {
+    after(() => sendSecurityNotice(s.email, "recovery-codes", "platform"));
+    await audit(`Operator ${s.email} membuat ulang kode cadangan 2FA`);
+  }
   return r;
 }

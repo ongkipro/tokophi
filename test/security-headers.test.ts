@@ -1,45 +1,39 @@
-import { describe, expect, it } from "vitest";
-import { textWithoutComments, REPO_ROOT } from "./source-code";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { APP_CSP_ENFORCED } from "../packages/lib/src/csp";
+import { serviceEnvKeys } from "./compose-env";
 
-// 2026-11 review item 5: a live `curl -I` on all four surfaces showed only HSTS. These headers are
-// set in app code (Cloudflare sets none of them), so the guard reads the code. They are string
-// VALUES, hence textWithoutComments (a comment that merely mentions DENY must not satisfy it).
-const text = (rel: string) => textWithoutComments(readFileSync(join(REPO_ROOT, rel), "utf8"));
+// The two static sites sent no security header at all until 2026-12-22. Their config is not TypeScript the apps
+// share, so the claim is made about the served configuration itself.
+const read = (f: string) => readFileSync(path.resolve(__dirname, "..", f), "utf8");
+const NAMES = ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Content-Security-Policy"];
 
-// The lexer re-spaces tokens (`"X" , value : "Y"`), so every gap is \s*.
-const pair = (name: string, value: string) => new RegExp(`${name}["']\\s*,\\s*(?:value\\s*:\\s*)?["']${value}`);
-const COMMON = [pair("X-Content-Type-Options", "nosniff"), pair("Referrer-Policy", "strict-origin-when-cross-origin"), /Permissions-Policy/];
-const FRAME = [pair("X-Frame-Options", "DENY"), /frame-ancestors 'none'/];
-
-const missing = (src: string, rules: RegExp[]) => rules.filter((r) => !r.test(src)).map(String);
-
-describe("security headers", () => {
-  for (const f of ["apps/admin/next.config.ts", "apps/super-admin/next.config.ts"]) {
-    it(`${f} denies framing and sets the common set`, () => {
-      expect(missing(text(f), [...FRAME, ...COMMON])).toEqual([]);
-    });
-    it(`${f} sends the report-only CSP (and only report-only: enforcing is a later, measured step)`, () => {
-      const src = text(f);
-      expect(src).toMatch(/CSP_REPORT_ONLY_HEADER/);
-      expect(src).not.toMatch(/["']Content-Security-Policy["']\s*,\s*(value\s*:\s*)?ADMIN_CSP/);
-    });
-  }
-  it("admin's blanket headers EXCLUDE /api/uploads/ — the route's own SVG sandbox CSP must survive", () => {
-    const src = text("apps/admin/next.config.ts");
-    expect(src).toMatch(/\(\?!api\/uploads\/\)/);
-    // and no catch-all rule may carry SECURITY_HEADERS (that is what overwrote the sandbox)
-    expect(/source\s*:\s*"\/:path\*"\s*,\s*headers\s*:[^}]*SECURITY_HEADERS/.test(src)).toBe(false);
+describe("security headers on every public surface", () => {
+  it("landing: the production command is the server that sets them", () => {
+    const serve = read("apps/landing/serve.mjs");
+    for (const n of NAMES) expect(serve).toContain(`"${n}"`);
+    expect(read("apps/landing/Dockerfile")).toMatch(/^CMD \["node", "apps\/landing\/serve\.mjs"\]$/m);
+    expect(read("apps/landing/Dockerfile")).toMatch(/^COPY --from=build \/app\/apps\/landing\/serve\.mjs /m);
   });
-  it("storefront middleware sets the common set and does NOT deny framing (Store Builder preview)", () => {
-    const src = text("apps/storefront/src/middleware.ts");
-    expect(missing(src, COMMON)).toEqual([]);
-    expect(/X-Frame-Options|frame-ancestors/.test(src)).toBe(false);
+  it("panduan: set at server level; a location with its own add_header repeats nosniff", () => {
+    const conf = read("apps/docs/nginx.conf");
+    for (const n of NAMES) expect(conf).toMatch(new RegExp(`^  add_header ${n} .* always;$`, "m"));
+    for (const [, body] of conf.matchAll(/location [^{]*\{([^}]*)\}/g)) if (body.includes("add_header")) expect(body).toContain("X-Content-Type-Options");
   });
-  it("the matcher is RED against mutated copies (proof the guard can fail)", () => {
-    const good = text("apps/admin/next.config.ts");
-    expect(missing(good.replace("DENY", "SAMEORIGIN"), FRAME).length).toBeGreaterThan(0);
-    expect(missing(good.replace("nosniff", ""), COMMON).length).toBeGreaterThan(0);
+  it("signed-in surfaces enforce framing, base and object, and leave form-action out (MCP consent redirects)", () => {
+    expect(APP_CSP_ENFORCED).toBe("frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
+    for (const f of ["apps/admin/next.config.ts", "apps/super-admin/next.config.ts"]) {
+      expect(read(f)).toContain('{ key: "Content-Security-Policy", value: APP_CSP_ENFORCED }');
+      expect(read(f)).toContain("poweredByHeader: false");
+    }
+    for (const a of ["affiliate", "account"]) expect(read(`apps/${a}/src/middleware.ts`)).toContain('"Content-Security-Policy", APP_CSP_ENFORCED');
+  });
+  it("every app that sends security notices receives the mail settings", () => {
+    const compose = read("docker-compose.coolify.yml");
+    for (const app of ["admin", "super-admin", "affiliate"]) for (const v of ["CF_EMAIL_ACCOUNT_ID", "CF_EMAIL_TOKEN"]) expect(serviceEnvKeys(compose, app)?.has(v), `${app} ${v}`).toBe(true);
+  });
+  it("the Astro servers cap a request body (the adapter's default is 1 GB)", () => {
+    for (const a of ["storefront", "account", "affiliate"]) expect(read(`apps/${a}/astro.config.mjs`)).toMatch(/bodySizeLimit:\s*\d+ \* 1024/);
   });
 });

@@ -139,7 +139,7 @@ export async function POST(req: Request) {
   const trxRaw = typeof body.trx_id === "string" && body.trx_id.trim() ? body.trx_id : (typeof body.transaction_id === "string" ? body.transaction_id : "");
   const trx = trxRaw.trim();
   const reff = typeof body.reff_id === "string" ? body.reff_id.trim() : "";
-  const status = (body.status ?? "").toUpperCase();
+  const status = typeof body.status === "string" ? body.status.toUpperCase() : "";
 
   // ZERO IDENTITY IS A REFUSAL, NOT A SHRUG. An authenticated caller that names no payment used to
   // get `{ok:true}` and a 200 — indistinguishable, from the outside, from a callback we acted on.
@@ -181,9 +181,10 @@ export async function POST(req: Request) {
         for (const i of invoiceCandidates) console.error(`[pay/callback] paid-amount-mismatch shape=${payCallbackBodyShape(body, i.amountIdr)}`);
       }
 
-      const invRows = invoiceMatches.length === 0
-        ? []
-        : await db
+      // ⚠️ THE CLAIM AND THE ENTITLEMENT COMMIT TOGETHER. They were two transactions: a crash between them
+      // left an invoice `dibayar` with no extension, and the provider's retry then skipped it (terminal).
+      if (invoiceMatches.length > 0) await db.transaction(async (tx) => {
+        const invRows = await tx
           .update(schema.invoices)
           .set({ status: invStatus, paidAt: mapped === "berhasil" ? new Date() : null })
           // ⚠️ `dibayar` IS TERMINAL FOR A CALLBACK — the same rule the payments branch above already
@@ -199,23 +200,22 @@ export async function POST(req: Request) {
             ne(schema.invoices.status, "dibayar"),
           ))
           .returning({ storeId: schema.invoices.storeId, periodMonths: schema.invoices.periodMonths });
-      if (mapped === "berhasil") {
-        for (const r of invRows) {
-          if (!r.storeId) continue;
-          // extend from the later of "now" or the remaining period, by the invoice's months.
-          //
-          // ⚠️ READ AND WRITE UNDER ONE ROW LOCK. This arithmetic is a read-modify-write, and the
-          // claim above only serialises callbacks for the SAME invoice. Two DIFFERENT invoices of one
-          // store paid at the same moment both read the same `current_period_end`, both add their
-          // months to it, and the second write erases the first — the merchant pays twice and is
-          // credited once. `for update` inside a transaction makes the second reader wait for the
-          // first to commit and then read the extended value.
-          //
-          // The month arithmetic deliberately stays in `addMonths` rather than moving into SQL:
-          // Postgres' `+ interval '1 month'` CLAMPS (31 Jan + 1 = 28 Feb) where JS `setMonth`
-          // OVERFLOWS (→ 3 Mar). Both are defensible; silently swapping one for the other inside a
-          // race fix is not.
-          await db.transaction(async (tx) => {
+        if (mapped === "berhasil") {
+          for (const r of invRows) {
+            if (!r.storeId) continue;
+            // extend from the later of "now" or the remaining period, by the invoice's months.
+            //
+            // ⚠️ READ AND WRITE UNDER ONE ROW LOCK. This arithmetic is a read-modify-write, and the
+            // claim above only serialises callbacks for the SAME invoice. Two DIFFERENT invoices of one
+            // store paid at the same moment both read the same `current_period_end`, both add their
+            // months to it, and the second write erases the first — the merchant pays twice and is
+            // credited once. `for update` inside a transaction makes the second reader wait for the
+            // first to commit and then read the extended value.
+            //
+            // The month arithmetic deliberately stays in `addMonths` rather than moving into SQL:
+            // Postgres' `+ interval '1 month'` CLAMPS (31 Jan + 1 = 28 Feb) where JS `setMonth`
+            // OVERFLOWS (→ 3 Mar). Both are defensible; silently swapping one for the other inside a
+            // race fix is not.
             const [s] = await tx
               .select({ cpe: schema.stores.currentPeriodEnd })
               .from(schema.stores)
@@ -228,9 +228,9 @@ export async function POST(req: Request) {
               .update(schema.stores)
               .set({ currentPeriodEnd: addMonths(base, r.periodMonths ?? 1), firstInvoicePaid: true, status: "active" })
               .where(eq(schema.stores.id, r.storeId!));
-          });
+          }
         }
-      }
+      });
     }
   }
     return NextResponse.json({ ok: true });

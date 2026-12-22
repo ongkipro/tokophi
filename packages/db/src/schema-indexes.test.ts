@@ -108,6 +108,7 @@ const INDEX_CENSUS: Record<string, Census> = {
   affiliate_sessions_account_idx: "drizzle",
   affiliate_password_resets_account_idx: "drizzle",
   user_password_resets_user_idx: "drizzle",
+  user_sessions_user_idx: "drizzle",
   affiliates_store_status_idx: "drizzle",
   affiliates_account_idx: "drizzle",
   affiliates_invite_hash_idx: "drizzle",

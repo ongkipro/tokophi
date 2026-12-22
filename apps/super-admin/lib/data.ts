@@ -1004,13 +1004,13 @@ export async function getCouriers(): Promise<CourierRow[]> {
 }
 
 // ---- platform team (real operators) ----
-export type PlatformAdminRow = { id: string; name: string; email: string; role: string };
+export type PlatformAdminRow = { id: string; name: string; email: string; role: string; twoFactor: boolean };
 export async function getPlatformAdmins(): Promise<PlatformAdminRow[]> {
   const rows = await db
-    .select({ id: schema.platformAdmins.id, name: schema.platformAdmins.name, email: schema.platformAdmins.email, role: schema.platformAdmins.role })
+    .select({ id: schema.platformAdmins.id, name: schema.platformAdmins.name, email: schema.platformAdmins.email, role: schema.platformAdmins.role, twoFactor: schema.platformAdmins.totpEnabled })
     .from(schema.platformAdmins)
     .orderBy(asc(schema.platformAdmins.createdAt));
-  return rows.map((r) => ({ id: r.id, name: r.name ?? r.email, email: r.email, role: r.role }));
+  return rows.map((r) => ({ id: r.id, name: r.name ?? r.email, email: r.email, role: r.role, twoFactor: r.twoFactor }));
 }
 
 // Single-row platform finance config (0101). Missing row = the migration default: PPN OFF —
@@ -1046,15 +1046,15 @@ export async function getStoreInvoices(storeId: string): Promise<StoreInvoiceRow
  * If an operator-facing "sudah pernah masuk" indicator is wanted, it needs the column read directly
  * with that ambiguity stated on screen — not a days-ago number that reads like a measurement.
  */
-export type StoreUserRow = { id: string; userId: string; name: string; email: string; role: string };
+export type StoreUserRow = { id: string; userId: string; name: string; email: string; role: string; twoFactor: boolean };
 export async function getStoreUsers(storeId: string): Promise<StoreUserRow[]> {
   const rows = await db
-    .select({ id: schema.storeUsers.id, userId: schema.users.id, name: schema.users.name, email: schema.users.email, role: schema.storeUsers.role })
+    .select({ id: schema.storeUsers.id, userId: schema.users.id, name: schema.users.name, email: schema.users.email, role: schema.storeUsers.role, twoFactor: schema.users.totpEnabled })
     .from(schema.storeUsers)
     .innerJoin(schema.users, eq(schema.users.id, schema.storeUsers.userId))
     .where(eq(schema.storeUsers.storeId, storeId))
     .orderBy(asc(schema.storeUsers.invitedAt));
-  return rows.map((r) => ({ id: r.id, userId: r.userId, name: r.name ?? r.email, email: r.email, role: r.role }));
+  return rows.map((r) => ({ id: r.id, userId: r.userId, name: r.name ?? r.email, email: r.email, role: r.role, twoFactor: r.twoFactor }));
 }
 
 // Per-store audit/activity: rows explicitly tagged with this store_id (operator actions + store events).

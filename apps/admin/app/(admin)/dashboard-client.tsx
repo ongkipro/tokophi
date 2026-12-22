@@ -44,6 +44,7 @@ export function DashboardClient({
   hours,
   products,
   orders,
+  seesOrders,
   orderCounts,
   orderTotals,
   reviews,
@@ -62,6 +63,7 @@ export function DashboardClient({
   hours: HourPoint[];
   products: Product[];
   orders: Order[];
+  seesOrders: boolean;
   orderCounts: DashboardOrderCounts;
   orderTotals: OrderTotals;
   reviews: Review[];
@@ -212,13 +214,15 @@ export function DashboardClient({
           title="Pesanan Terbaru"
           className="lg:col-span-2"
           bodyClassName="-mx-2"
-          action={
+          action={seesOrders ? (
             <Button variant="ghost" size="sm" className="gap-1" nativeButton={false} render={<Link href="/pesanan" />}>
               Lihat semua <ArrowRight aria-hidden className="size-4" />
             </Button>
-          }
+          ) : undefined}
         >
-          <RecentOrders orders={getRecentOrders(orders, 6)} />
+          {seesOrders
+            ? <RecentOrders orders={getRecentOrders(orders, 6)} />
+            : <p className="py-8 text-center text-sm text-muted-foreground">Peran Anda tidak bisa membuka Pesanan.</p>}
         </Widget>
 
         <Widget icon={Flame} id="produk-terlaris" title="Produk Terlaris" note={rangeLabel(range)} className="lg:col-span-1">

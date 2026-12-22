@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { db, schema } from "@tokophi/db";
 import { clearFailedLogins, rateLimit } from "@tokophi/lib/cache";
 import { mailConfigured, sendMail } from "@tokophi/lib/mail";
+import { sendSecurityNotice } from "@tokophi/lib/security-notice";
 import { emailError, normalizeEmail } from "@tokophi/lib/validate";
 import { mintReset, resetMail, resetOrigin, resetTokenLive, spendReset } from "@/lib/password-reset";
 
@@ -61,5 +62,6 @@ export async function setNewPassword(_prev: ResetSetState, formData: FormData): 
   } catch (e) {
     console.error("[auth] password reset audit write failed", e);
   }
+  after(() => sendSecurityNotice(r.email, "password", "seller"));
   return { done: true };
 }

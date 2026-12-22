@@ -430,7 +430,7 @@ function ExportCommissions({ range }: { range: AffiliateProgram["exportRange"] }
         <p className="text-sm font-semibold sm:basis-full">Ekspor komisi</p>
         <div className="grid gap-1.5">
           <span className="text-sm font-medium">Periode</span>
-          <DateRangePicker align="start" today={today} presets={EXPORT_PRESETS} value={picked} onApply={setPicked} note="menurut tanggal pesanan" />
+          <DateRangePicker align="start" today={today} presets={EXPORT_PRESETS} value={picked} onApply={setPicked} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="aff-export-status">Status</Label>

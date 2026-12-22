@@ -19,7 +19,8 @@ for (const key of ["DATABASE_URL", "AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CL
 export default defineConfig({
   integrations: [react()],
   output: "server",
-  adapter: node({ mode: "standalone" }),
+  // The adapter stops reading a request body here, chunked bodies included; its default is 1 GB (every form here is a few hundred bytes).
+  adapter: node({ mode: "standalone", bodySizeLimit: 64 * 1024 }),
   // Form POSTs are the whole write surface; Astro refuses a cross-origin POST (default, stated).
   // `allowedDomains` (BUYER-ACCOUNT-DEPLOY): behind Traefik the node adapter trusts no Host / X-Forwarded-*
   // header unless it is listed, so `Request.url` was `http://localhost:4329` and a form POST from a browser

@@ -180,7 +180,7 @@ describe("the switch action and signIn keep the boundary (source claims)", () =>
   it("switchStore proves membership via resolveMembership BEFORE minting, and refuses null", () => {
     const resolveAt = actionSrc.search(/resolveMembership\s*\(\s*session\s*\.\s*userId\s*,\s*storeId\s*\)/);
     const refuseAt = actionSrc.search(/if\s*\(\s*!\s*membership\s*\)\s*return/);
-    const mintAt = actionSrc.search(/signSession\s*\(/);
+    const mintAt = actionSrc.search(/renewSession\s*\(/);
     expect(resolveAt).toBeGreaterThan(-1);
     expect(refuseAt).toBeGreaterThan(resolveAt);
     expect(mintAt).toBeGreaterThan(refuseAt);
@@ -195,7 +195,7 @@ describe("the switch action and signIn keep the boundary (source claims)", () =>
 
   it("signIn refuses a password-valid account with no membership, with its own message", () => {
     const guardAt = signInSrc.search(/!\s*row\s*\.\s*storeId\s*\|\|\s*!\s*row\s*\.\s*role/);
-    const mintAt = signInSrc.search(/signSession\s*\(/);
+    const mintAt = signInSrc.search(/startSession\s*\(/);
     expect(guardAt).toBeGreaterThan(-1);
     expect(mintAt).toBeGreaterThan(guardAt);
     // `textWithoutComments`, deliberately: the claim is about the MESSAGE a merchant reads, which

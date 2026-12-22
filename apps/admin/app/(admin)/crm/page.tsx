@@ -1,3 +1,4 @@
+import { readGate } from "@/lib/read-gate";
 import Link from "next/link";
 import {
   Send,
@@ -65,6 +66,8 @@ function dueLabel(dueDays: number) {
 export const dynamic = "force-dynamic";
 
 export default async function CrmPage() {
+  const denied = await readGate("customers:read");
+  if (denied) return denied;
   const session = await getSession();
   const [LEADS, FOLLOWUPS, WA_TEMPLATES, storeName] = await Promise.all([
     getLeads(),

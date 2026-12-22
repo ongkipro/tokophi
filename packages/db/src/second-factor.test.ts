@@ -7,6 +7,7 @@ import { totpAt, generateTotpSecret } from "@tokophi/lib/totp";
 import { isSealed, openTotpSecret, totpScope } from "@tokophi/lib/second-factor";
 import {
   beginEnrolment,
+  clearSecondFactor,
   confirmEnrolment,
   consumeSecondFactor,
   disableSecondFactor,
@@ -70,6 +71,19 @@ async function enrol(tx: FactorDb, kind: "seller" | "platform", id: string, at =
 suite("second factor (0139)", () => {
   for (const kind of ["seller", "platform"] as const) {
     const make = kind === "seller" ? seller : operator;
+
+    it(`${kind}: support reset removes the factor, its secret and its codes, once, for that row only`, () =>
+      inTx(async (tx) => {
+        const [id, other] = [await make(tx), await make(tx)];
+        const { secret, codes } = await enrol(tx, kind, id);
+        await enrol(tx, kind, other);
+        expect(await clearSecondFactor(tx, kind, id)).toBe(true);
+        expect(await secondFactorStatus(tx, kind, id)).toEqual({ enabled: false, recoveryLeft: 0 });
+        expect((await consumeSecondFactor(tx, kind, id, codes[0], T0 + 60_000)).ok).toBe(false);
+        expect((await consumeSecondFactor(tx, kind, id, totpAt(secret, T0 + 60_000), T0 + 60_000)).ok).toBe(false);
+        expect((await secondFactorStatus(tx, kind, other)).enabled).toBe(true);
+        expect(await clearSecondFactor(tx, kind, id)).toBe(false);
+      }));
 
     it(`${kind}: stores the secret sealed, never in plaintext`, () =>
       inTx(async (tx) => {

@@ -14,6 +14,7 @@ import { db } from "@tokophi/db";
 import { changePassword, PASSWORD_MIN, updateProfile } from "../data/auth";
 import { signInUrl } from "../lib/nav";
 import { rateLimit } from "@tokophi/lib/cache";
+import { sendSecurityNotice } from "@tokophi/lib/security-notice";
 
 const account = Astro.locals.account;
 const sessionId = Astro.locals.sessionId;
@@ -39,8 +40,10 @@ if (Astro.request.method === "POST") {
     const r = !rateLimit(`pwchange:affiliate:${account.id}`, 10, 900_000).ok
       ? ({ ok: false, field: "current", error: "Terlalu banyak percobaan. Coba lagi dalam 15 menit." } as const)
       : await changePassword(db, account.id, sessionId, String(f.get("current") ?? ""), String(f.get("next") ?? ""));
-    if (r.ok) done = r.signedOutOthers;
-    else error = { field: r.field, text: r.error };
+    if (r.ok) {
+      done = r.signedOutOthers;
+      void sendSecurityNotice(account.email, "password", "affiliate");
+    } else error = { field: r.field, text: r.error };
   }
 }
 ---

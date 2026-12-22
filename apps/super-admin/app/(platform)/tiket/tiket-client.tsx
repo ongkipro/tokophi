@@ -128,7 +128,7 @@ export function TiketClient({
         <FilterMenu label="Prioritas" value={filters.priority} options={[...TICKET_PRIORITIES].reverse().map((p) => ({ key: p.key, label: p.label }))} onPick={(k) => go({ prioritas: k })} />
         <FilterMenu label="Petugas" value={filters.assignee} options={assigneeOptions} onPick={(k) => go({ petugas: k })} />
         <DateRangePicker
-          size="sm" align="start" today={today} allowAllTime value={picked} note="menurut tanggal tiket dibuat"
+          size="sm" align="start" today={today} allowAllTime value={picked}
           onApply={(v) => go(v.span ? { dari: v.span.from, sampai: v.span.to } : { dari: undefined, sampai: undefined })}
         />
         {active && (

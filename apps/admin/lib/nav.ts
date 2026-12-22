@@ -1,6 +1,6 @@
 import { LayoutDashboard, ShoppingBag, Wallet, Package, Users, TicketPercent, BarChart3, Megaphone, Settings, FileText, Newspaper, ListTree, MessageSquare, MessagesSquare, LifeBuoy, Palette, Plug, FolderOpen, type LucideIcon } from "lucide-react";
 import { CHAT_ENABLED } from "@tokophi/lib/features";
-import { can, type Role } from "@/lib/rbac-policy";
+import { can, type Capability, type Role } from "@/lib/rbac-policy";
 
 export type NavChild = { label: string; href: string; badgeKey?: NavBadgeKey };
 
@@ -161,9 +161,33 @@ export function crmEnabled(slug: string | null | undefined): boolean {
 export const BUYER_ACCOUNT_NAV_HREFS: ReadonlySet<string> = new Set(["/pelanggan/akun"]);
 export const BUYER_ACCOUNT_SETTINGS_SECTIONS: ReadonlySet<string> = new Set(["pembeli"]);
 
+/** The read a nav destination needs; the page itself refuses too (`lib/read-gate.tsx`). */
+const NAV_READ: [prefix: string, cap: Capability][] = [
+  ["/pesanan", "orders:read"],
+  ["/keuangan", "finance:read"],
+  ["/pelanggan", "customers:read"],
+  ["/crm", "customers:read"],
+];
+/** Kept under Pelanggan in the menu but not buyer data: they stay reachable for the roles that run them. */
+const NAV_READ_OPEN: ReadonlySet<string> = new Set(["/pelanggan/ulasan"]);
+
+export function mayOpen(href: string, role: Role | string | undefined): boolean {
+  const path = href.split(/[?#]/)[0];
+  if (role === undefined || NAV_READ_OPEN.has(path)) return true;
+  const need = NAV_READ.find(([p]) => path === p || path.startsWith(`${p}/`));
+  return !need || can(role, need[1]);
+}
+
 /** Whether a Pengaturan section may be shown/opened. */
 export const settingsSectionVisible = (id: string, buyerAccounts: boolean): boolean =>
   buyerAccounts || !BUYER_ACCOUNT_SETTINGS_SECTIONS.has(id);
+
+/** A row the role cannot open disappears; if some of its children stay open, it leads to the first of those. */
+function navForRole(item: NavItem, role: Role | string | undefined): NavItem[] {
+  const children = item.children?.filter((c) => mayOpen(c.href, role));
+  if (mayOpen(item.href, role)) return [children ? { ...item, children } : item];
+  return children?.length ? [{ ...item, href: children[0].href, children }] : [];
+}
 
 /** `NAV_GROUPS` as one store sees it — the sidebar, the phone drawer and the Ctrl/Cmd+K palette all read this. */
 export function navGroupsFor(
@@ -184,7 +208,8 @@ export function navGroupsFor(
       .map((item) =>
         buyer || !item.children ? item : { ...item, children: item.children.filter((c) => !BUYER_ACCOUNT_NAV_HREFS.has(c.href)) },
       )
-      .map((item) => (item.href === PLUGIN_HREF && plugins.length ? { ...item, children: [PLUGIN_LIST_ROW, ...plugins] } : item)),
+      .map((item) => (item.href === PLUGIN_HREF && plugins.length ? { ...item, children: [PLUGIN_LIST_ROW, ...plugins] } : item))
+      .flatMap((item) => navForRole(item, opts.role)),
   }));
 }
 

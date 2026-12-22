@@ -56,6 +56,8 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=4328
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/apps/landing/package.json ./apps/landing/package.json
 COPY --from=build /app/apps/landing/dist ./apps/landing/dist
+COPY --from=build /app/apps/landing/serve.mjs ./apps/landing/serve.mjs
 USER node
 EXPOSE 4328
-CMD ["node", "apps/landing/dist/server/entry.mjs"]
+# serve.mjs = the adapter's own handler + the security headers it cannot send for static files.
+CMD ["node", "apps/landing/serve.mjs"]
