@@ -2217,7 +2217,7 @@
             "apps/admin/lib/mcp/oauth-http.test.ts",
             "apps/admin/lib/mcp/oauth-routes.test.ts"
           ],
-          "whatItIs": "Seller MCP endpoint (ADR 0024). Placeholder until MCP-4: answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset."
+          "whatItIs": "Seller MCP endpoint (ADR 0024). Read-only tools for the store and scopes on the bearer token; no token answers 401 with the RFC 9728 resource_metadata pointer; 404 while MCP_ISSUER is unset."
         },
         {
           "url": "/oauth/authorize",

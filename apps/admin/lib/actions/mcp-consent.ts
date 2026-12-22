@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth";
 import { can } from "@/lib/rbac-policy";
 import { isUuid } from "@/lib/uuid";
 import { resolveMembership } from "@/lib/store-selection";
-import { mcpIssuer } from "@/lib/mcp/config";
+import { mcpIssuer, mcpStoreOpen } from "@/lib/mcp/config";
 import { AUTHORIZE_PARAMS, IMPERSONATION_REFUSAL, authorizeRedirect, validateAuthorize, type ParamValue } from "@/lib/mcp/authorize";
 import { approveAuthorization, findClient } from "@/lib/mcp/consent-store";
 import { MCP_AUTHORIZE_PATH } from "@/lib/mcp/resume";
@@ -18,7 +18,7 @@ import { MCP_AUTHORIZE_PATH } from "@/lib/mcp/resume";
  *   · the session (and its 2FA, via getSession) and that it is NOT an impersonation (plan §4.6 — an operator's
  *     30-minute visit must never mint a 30-day key held by a third party);
  *   · the whole authorization request, through the same `validateAuthorize` the page ran;
- *   · the store: a membership re-read for THIS user, whose role must hold `mcp:connect`;
+ *   · the store: a membership re-read for THIS user, whose role must hold `mcp:connect`, in a store on the `MCP_STORES` list;
  *   · the scopes: requested ∩ ticked ∩ held by the role — a scope only ever narrows the role.
  */
 export async function decideMcpAuthorization(formData: FormData): Promise<void> {
@@ -52,7 +52,7 @@ export async function decideMcpAuthorization(formData: FormData): Promise<void> 
 
   const storeId = get("store_id");
   const membership = storeId && isUuid(storeId) ? await resolveMembership(session.userId, storeId) : null;
-  if (!membership || !can(membership.role, "mcp:connect")) {
+  if (!membership || !can(membership.role, "mcp:connect") || !mcpStoreOpen(membership.storeId)) {
     throw new Error("Anda tidak bisa menghubungkan asisten AI untuk toko ini.");
   }
 

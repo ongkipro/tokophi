@@ -88,6 +88,7 @@ async function act(f: FormData): Promise<string> {
 
 beforeEach(() => {
   process.env.MCP_ISSUER = ISS;
+  process.env.MCP_STORES = "*";
   m.session = { userId: "u1", storeId: STORE, role: "owner", email: "pemilik@example.test", name: "P" };
   m.membership = { storeId: STORE, name: "Toko", slug: "toko", role: "owner" };
   m.approve.mockClear();
@@ -97,6 +98,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.MCP_ISSUER;
+  delete process.env.MCP_STORES;
 });
 
 describe("middleware", () => {
@@ -251,6 +253,18 @@ describe("decideMcpAuthorization", () => {
     await expect(act(form({ decision: "approve", store_id: "not-a-uuid", grant: ["orders:read"] }))).rejects.toThrow();
     expect(m.resolve).not.toHaveBeenCalled();
     expect(m.approve).not.toHaveBeenCalled();
+  });
+
+  it("refuses a store that is not on MCP_STORES, even for its owner", async () => {
+    const yes = () => act(form({ decision: "approve", store_id: STORE, grant: ["orders:read"] }));
+    for (const closed of ["", "22222222-2222-4222-8222-222222222222"]) {
+      process.env.MCP_STORES = closed;
+      await expect(yes()).rejects.toThrow();
+    }
+    expect(m.approve).not.toHaveBeenCalled();
+    process.env.MCP_STORES = STORE;
+    await yes();
+    expect(m.approve).toHaveBeenCalledTimes(1);
   });
 
   it("no scope ticked → back to the consent page with a hint, nothing written", async () => {

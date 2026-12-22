@@ -2,7 +2,7 @@ import "server-only";
 import { db, schema } from "@tokophi/db";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { grantIsLive } from "@tokophi/db/mcp-grants";
-import { ACCESS_TTL_S, REFRESH_TTL_S } from "./config";
+import { ACCESS_TTL_S, REFRESH_TTL_S, mcpStoreOpen } from "./config";
 import { newSecret, pkceS256Matches, scopeString, sha256Hex, type DcrInput } from "./oauth";
 
 /**
@@ -50,11 +50,11 @@ export async function registerDcrClient(input: DcrInput, d: Db = db) {
 
 /**
  * The live grant + its client, LOCKED (`FOR UPDATE OF` the grant row), or null. A grant idle for
- * GRANT_IDLE_DAYS is treated as gone (owner Q4). Must run before any token write in the transaction.
+ * GRANT_IDLE_DAYS is treated as gone (owner Q4), and so is one whose store left `MCP_STORES`. Must run before any token write in the transaction.
  */
 async function liveGrant(tx: Db, grantId: string) {
   const [g] = await tx
-    .select({ id: G.id, scopes: G.scopes, resource: G.resource, clientId: C.clientId })
+    .select({ id: G.id, storeId: G.storeId, scopes: G.scopes, resource: G.resource, clientId: C.clientId })
     .from(G)
     .innerJoin(C, eq(C.id, G.clientId))
     .where(
@@ -64,7 +64,7 @@ async function liveGrant(tx: Db, grantId: string) {
       ),
     )
     .for("update", { of: G });
-  return g ?? null;
+  return g && mcpStoreOpen(g.storeId) ? g : null;
 }
 
 /** `resource` is REQUIRED on every token request (MCP spec 2025-11-25: clients MUST send it); "" counts as absent. */

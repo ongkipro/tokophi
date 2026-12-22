@@ -390,6 +390,12 @@ Shopper/checkout routes (`ongkir` · `order` · `promo` · `pay/retry`), payment
 - Affiliates have their OWN accounts at `affiliate.tokophi.com` (`apps/affiliate`, email + password) — **never** the buyer account; nothing affiliate-related references `buyer_accounts`. Switch = `AFFILIATE_APP_URL` on affiliate + admin + storefront (empty = dormant); the SELLER turns the programme on per store (`store_settings.affiliate_enabled`).
 - The seller pays outside TokoΦ: a commission never touches the ledger. Attribution runs ONLY in `/api/public/order` (in a savepoint — a code never costs the sale); the lifecycle ONLY through `applyOrderStatusChange` (`onOrderStatusForAffiliate`). A row is bound to an account only by applying while signed in or by the seller's single-use invitation — never by email/phone.
 
+## Seller MCP / "Asisten AI" (ADR 0024) — `apps/admin/lib/mcp/`
+
+- Off until `MCP_ISSUER` is set, and then only for stores in `MCP_STORES` (empty = none). The store and role come from the token's rows on every call, never from the request.
+- A tool is read-only, runs inside `mcpGate` (role ∧ scope, tenant transaction) and calls a `…Rows(db, storeId)` function, never a cookie-based `get…()`. Buyer-written text goes through `untrusted()`; phone and email stay masked. `tool-contract.test.ts` pins every tool.
+- No tool takes SQL, a URL or a path. Writes wait for the owner's pilot decision. Plan: `specs/docs/tasks/2026-12-20-seller-mcp-plan.md`.
+
 ## Conversion tracking, attribution & catalog feeds (read before touching a pixel or a feed)
 
 - **`packages/lib/src/tracking-ids.ts` is the ONE definition of a catalog id.** The feeds' `<g:id>`, the

@@ -36,6 +36,7 @@ const VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
 beforeAll(async () => {
+  process.env.MCP_STORES = "*";
   if (!URL) return;
   client = postgres(URL, { max: 4 });
   h.db = drizzle(client, { casing: "snake_case" });
@@ -43,6 +44,7 @@ beforeAll(async () => {
   oauth = await import("./oauth-store");
 });
 afterAll(async () => {
+  delete process.env.MCP_STORES;
   if (!client) return;
   if (created.clients.length) await client`delete from mcp_clients where id = any(${created.clients})`;
   if (created.stores.length) await client`delete from platform_activity where store_id = any(${created.stores})`;

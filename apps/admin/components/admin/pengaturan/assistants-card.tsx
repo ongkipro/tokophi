@@ -10,8 +10,8 @@ import { Label } from "@tokophi/ui/label";
 import { useActionTransition } from "@/components/admin/use-action-transition";
 import { endAssistant, getAssistants, type AssistantRow } from "@/lib/actions/assistants";
 
-/** Pengaturan → Asisten AI: the address to connect with, and every live connection with a way to end it. */
-export function AssistantsCard({ url }: { url: string }) {
+/** Pengaturan → Asisten AI: the address to connect with (null = this store may only end what it has), and every live connection with a way to end it. */
+export function AssistantsCard({ url }: { url: string | null }) {
   const [rows, setRows] = React.useState<AssistantRow[] | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [ask, setAsk] = React.useState<AssistantRow | null>(null);
@@ -23,7 +23,7 @@ export function AssistantsCard({ url }: { url: string }) {
   React.useEffect(() => { void load(); }, [load]);
 
   const copy = () =>
-    (navigator.clipboard?.writeText(url) ?? Promise.reject()).then(
+    (navigator.clipboard?.writeText(url ?? "") ?? Promise.reject()).then(
       () => toast.success("Alamat disalin."),
       () => toast.error("Gagal menyalin. Salin alamatnya secara manual."),
     );
@@ -40,6 +40,7 @@ export function AssistantsCard({ url }: { url: string }) {
 
   return (
     <div className="space-y-5">
+      {url && (
       <Card>
         <CardHeader>
           <CardTitle><Bot aria-hidden />Hubungkan asisten AI</CardTitle>
@@ -54,9 +55,13 @@ export function AssistantsCard({ url }: { url: string }) {
           <p className="text-xs text-muted-foreground">Tempel alamat ini di pengaturan konektor asisten AI, lalu masuk dan pilih izinnya.</p>
         </CardContent>
       </Card>
+      )}
 
       <Card>
-        <CardHeader><CardTitle>Asisten terhubung</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Asisten terhubung</CardTitle>
+          {!url && <CardDescription>Asisten AI sedang ditutup untuk toko ini. Koneksi di bawah tidak bisa membaca data; Anda bisa memutusnya.</CardDescription>}
+        </CardHeader>
         <CardContent>
           {failed ? (
             <div className="flex items-center justify-between gap-3 text-sm">

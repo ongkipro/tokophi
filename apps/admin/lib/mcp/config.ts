@@ -53,6 +53,16 @@ export function mcpIssuer(): string | null {
   return parseIssuer(process.env.MCP_ISSUER);
 }
 
+/**
+ * Which stores may use the feature while `MCP_ISSUER` is on: `MCP_STORES` = store ids separated by commas, or `*`
+ * for every store. Empty = NO store, so switching the issuer on alone never opens it to everyone. Ids, not slugs:
+ * a slug can be renamed and taken by another store.
+ */
+export function mcpStoreOpen(storeId: string, raw: string | undefined = process.env.MCP_STORES): boolean {
+  const list = (raw ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return storeId !== "" && (list.includes("*") || list.includes(storeId.toLowerCase()));
+}
+
 /** The protected resource (RFC 8707 audience) for an issuer: the MCP endpoint URL, exactly. */
 export function mcpResource(issuer: string): string {
   return `${issuer}/mcp`;

@@ -26,6 +26,7 @@ let oauth: typeof import("./oauth");
 const made = { accounts: [] as string[], stores: [] as string[], users: [] as string[], clients: [] as string[] };
 
 beforeAll(async () => {
+  process.env.MCP_STORES = "*";
   if (!URL) return;
   sql = postgres(URL, { max: 4 });
   h.db = drizzle(sql, { casing: "snake_case" });
@@ -35,6 +36,7 @@ beforeAll(async () => {
   oauth = await import("./oauth");
 });
 afterAll(async () => {
+  delete process.env.MCP_STORES;
   if (!sql) return;
   await sql`delete from platform_activity where store_id = any(${made.stores})`;
   await sql`delete from mcp_clients where id = any(${made.clients})`;
@@ -96,6 +98,21 @@ suite("Asisten AI: the Seller's list (MCP-6)", () => {
     expect(await store.disconnectAssistant(owner, g.id)).toBe(false);
     expect((await sql`select revoked_by, revoked_reason from mcp_grants where id = ${g.id}`)[0]).toMatchObject({ revoked_by: owner.userId, revoked_reason: "seller" });
     expect((await sql`select 1 from platform_activity where store_id = ${s}`).length).toBe(1);
+  });
+
+  it("a store taken off MCP_STORES: its token is refused at once, and it can still see and end the connection", async () => {
+    const s = await newStore();
+    const owner = await member(s, "owner");
+    const g = await connect(owner);
+    try {
+      process.env.MCP_STORES = randomUUID();
+      expect(await g.works()).toBe(false);
+      expect(await ids(owner)).toEqual([g.id]);
+      expect(await store.disconnectAssistant(owner, g.id)).toBe(true);
+    } finally {
+      process.env.MCP_STORES = "*";
+    }
+    expect(await g.works()).toBe(false);
   });
 
   it("does not list what the token check already refuses: demoted, password changed, idle, no live token, other address", async () => {

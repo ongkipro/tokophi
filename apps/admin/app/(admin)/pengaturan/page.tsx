@@ -20,7 +20,7 @@ import {
 
 import { PageHeader } from "@tokophi/ui/admin/page-header"
 import { Card } from "@tokophi/ui/card"
-import { useAssistantUrl, useBuyerAccountsEnabled, useStoreHref } from "@/components/admin/store-context"
+import { useAssistants, useBuyerAccountsEnabled, useStoreHref } from "@/components/admin/store-context"
 import { settingsSectionVisible } from "@/lib/nav"
 import { SenderAddressCard } from "@/components/admin/pengaturan/sender-address-card"
 import { JasaKirimCard } from "@/components/admin/pengaturan/jasa-kirim-card"
@@ -90,8 +90,8 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
   // Layanan Pembeli exists only while the TokoΦ Account feature is ON (ADR 0016) — a typed
   // `?section=pembeli` falls back to Profil when it is off, and the section is not listed.
   const buyerAccounts = useBuyerAccountsEnabled()
-  const assistantUrl = useAssistantUrl()
-  const sections = SECTIONS.filter((s) => settingsSectionVisible(s.id, buyerAccounts) && (s.id !== "asisten" || assistantUrl !== null))
+  const assistants = useAssistants()
+  const sections = SECTIONS.filter((s) => settingsSectionVisible(s.id, buyerAccounts) && (s.id !== "asisten" || assistants !== null))
   // `?section=alamat` (Dashboard banner, Panduan, mengantar-readiness) is an ALIAS of Pengiriman since the
   // pickup address became step 1 there (SHIP-CONFIG-1204).
   //
@@ -233,7 +233,7 @@ export default function Page({ searchParams }: { searchParams: Promise<Record<st
           {section === "affiliate" && <AffiliateCard />}
 
           {/* ASISTEN AI (ADR 0024) — listed only while the feature is on and the role may connect one */}
-          {section === "asisten" && assistantUrl && <AssistantsCard url={assistantUrl} />}
+          {section === "asisten" && assistants && <AssistantsCard url={assistants.url} />}
 
           {/* NOTIFIKASI */}
           {section === "notifikasi" && (

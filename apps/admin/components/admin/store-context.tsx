@@ -10,8 +10,9 @@ const StoreHostContext = createContext<string>("");
 // TokoΦ Account (ADR 0016) ON/OFF, decided on the SERVER by the admin layout (`buyerAccountEnabled()`);
 // default false = dormant, so a component rendered outside the provider never shows the buyer surfaces.
 const BuyerAccountsContext = createContext<boolean>(false);
-// The address an AI assistant connects to (ADR 0024), or null while the feature is off or the role may not connect.
-const AssistantUrlContext = createContext<string | null>(null);
+/** Asisten AI (ADR 0024): null = no entry (off, or the role may not connect); `url: null` = this store may only end the connections it still has. */
+type Assistants = { url: string | null } | null;
+const AssistantsContext = createContext<Assistants>(null);
 // Sidebar rows of this store's ACTIVE plugins (PLUG-NAV-2), read on the server by the admin layout.
 type PluginNavRow = { label: string; href: string };
 const NO_PLUGIN_NAV: readonly PluginNavRow[] = [];
@@ -23,7 +24,7 @@ export function StoreProvider({
   host = "",
   buyerAccounts = false,
   pluginNav = NO_PLUGIN_NAV,
-  assistantUrl = null,
+  assistants = null,
   children,
 }: {
   name: string;
@@ -31,7 +32,7 @@ export function StoreProvider({
   host?: string;
   buyerAccounts?: boolean;
   pluginNav?: readonly PluginNavRow[];
-  assistantUrl?: string | null;
+  assistants?: Assistants;
   children: React.ReactNode;
 }) {
   return (
@@ -40,7 +41,7 @@ export function StoreProvider({
         <StoreHostContext.Provider value={host}>
           <BuyerAccountsContext.Provider value={buyerAccounts}>
             <PluginNavContext.Provider value={pluginNav}>
-              <AssistantUrlContext.Provider value={assistantUrl}>{children}</AssistantUrlContext.Provider>
+              <AssistantsContext.Provider value={assistants}>{children}</AssistantsContext.Provider>
             </PluginNavContext.Provider>
           </BuyerAccountsContext.Provider>
         </StoreHostContext.Provider>
@@ -53,8 +54,8 @@ export function useBuyerAccountsEnabled(): boolean {
   return useContext(BuyerAccountsContext);
 }
 
-export function useAssistantUrl(): string | null {
-  return useContext(AssistantUrlContext);
+export function useAssistants(): Assistants {
+  return useContext(AssistantsContext);
 }
 
 export function usePluginNav(): readonly PluginNavRow[] {

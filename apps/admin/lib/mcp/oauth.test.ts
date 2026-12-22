@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseIssuer, mcpResource, resourceMetadataUrl } from "./config";
+import { parseIssuer, mcpResource, mcpStoreOpen, resourceMetadataUrl } from "./config";
 import {
   isValidCodeChallenge,
   pkceS256Matches,
@@ -160,6 +160,15 @@ describe("issuer (MCP_ISSUER) — the switch and the identity", () => {
   it("derives the resource and its RFC 9728 metadata URL", () => {
     expect(mcpResource("https://app.tokophi.com")).toBe("https://app.tokophi.com/mcp");
     expect(resourceMetadataUrl("https://app.tokophi.com")).toBe("https://app.tokophi.com/.well-known/oauth-protected-resource/mcp");
+  });
+});
+
+describe("MCP_STORES — which stores may use it", () => {
+  it("opens nothing when empty, the listed ids only, and every store for *", () => {
+    for (const none of [undefined, "", " , "]) expect(mcpStoreOpen("aa-1", none)).toBe(false);
+    expect(mcpStoreOpen("aa-1", "bb-2, AA-1")).toBe(true);
+    expect(mcpStoreOpen("aa-1", "aa-10")).toBe(false);
+    expect(mcpStoreOpen("aa-1", "*")).toBe(true);
   });
 });
 
