@@ -1,6 +1,6 @@
 import "server-only";
 import { db, schema } from "@tokophi/db";
-import { grantIsLive } from "@tokophi/db/mcp-grants";
+import { grantHasToken, grantIsLive } from "@tokophi/db/mcp-grants";
 import { and, desc, eq } from "drizzle-orm";
 import { can } from "@/lib/rbac-policy";
 import { revokeGrant } from "./oauth-store";
@@ -16,7 +16,7 @@ const { mcpClients: C, mcpGrants: G, storeUsers: SU, users: U } = schema;
 
 const mine = (v: Viewer) => and(eq(G.storeId, v.storeId), v.role === "owner" ? undefined : eq(G.userId, v.userId));
 
-export async function listAssistants(v: Viewer, d: Db = db) {
+export async function listAssistants(v: Viewer, resource: string, d: Db = db) {
   const rows = await d
     .select({
       id: G.id,
@@ -34,7 +34,7 @@ export async function listAssistants(v: Viewer, d: Db = db) {
     .innerJoin(C, eq(C.id, G.clientId))
     .innerJoin(U, eq(U.id, G.userId))
     .innerJoin(SU, and(eq(SU.storeId, G.storeId), eq(SU.userId, G.userId)))
-    .where(and(mine(v), grantIsLive()))
+    .where(and(mine(v), eq(G.resource, resource), grantIsLive(), grantHasToken()))
     .orderBy(desc(G.createdAt));
   // The rest of `decidePrincipal`'s rules: a connection it refuses is not "connected".
   return rows.filter((r) => can(r.role, "mcp:connect") && !(r.passwordChangedAt && r.passwordChangedAt >= r.createdAt));
@@ -43,7 +43,5 @@ export async function listAssistants(v: Viewer, d: Db = db) {
 /** End one connection the viewer may see. False when it is not theirs or already over. */
 export async function disconnectAssistant(v: Viewer, grantId: string, d: Db = db): Promise<boolean> {
   const [g] = await d.select({ id: G.id }).from(G).where(and(eq(G.id, grantId), mine(v), grantIsLive()));
-  if (!g) return false;
-  await revokeGrant(g.id, "seller", d, v.userId);
-  return true;
+  return !!g && revokeGrant(g.id, "seller", d, v.userId);
 }

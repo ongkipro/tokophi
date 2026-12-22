@@ -9,6 +9,10 @@ export const GRANT_IDLE_DAYS = 90;
 export const grantIsLive = () =>
   and(isNull(G.revokedAt), gt(sql`coalesce(${G.lastUsedAt}, ${G.createdAt})`, sql`now() - make_interval(days => ${GRANT_IDLE_DAYS})`));
 
+/** Still holds a token that works or can be refreshed. Without one the assistant must connect again (a refresh token lasts 30 days). */
+export const grantHasToken = () =>
+  sql`exists (select 1 from ${T} where ${T.grantId} = ${G.id} and ${T.revokedAt} is null and ${T.expiresAt} > now())`;
+
 /**
  * End the AI connections of one store, or of one person in it, with their tokens. Run it inside the caller's
  * transaction (owner pool); the caller writes the audit line. Grants first, then tokens: the lock order of
@@ -23,7 +27,7 @@ export async function endStoreGrants(
   const ended = await tx
     .update(G)
     .set({ revokedAt: sql`now()`, revokedReason: reason })
-    .where(and(eq(G.storeId, x.storeId), x.userId ? eq(G.userId, x.userId) : undefined, isNull(G.revokedAt)))
+    .where(and(eq(G.storeId, x.storeId), x.userId === undefined ? undefined : eq(G.userId, x.userId), isNull(G.revokedAt)))
     .returning({ id: G.id });
   if (ended.length) {
     await tx.update(T).set({ revokedAt: sql`now()` }).where(and(inArray(T.grantId, ended.map((g) => g.id)), isNull(T.revokedAt)));

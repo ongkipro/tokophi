@@ -14,6 +14,7 @@
 - **Gap closed:** a removed member's connection was refused only while they were not a member; adding them back revived it. Both removal actions now end the grants in the delete's transaction (`endStoreGrants`).
 - **Also:** card headers with `flex-row` but no `flex` put their button under the title on the Super Admin; the status badge on the store page was cut ("Ak…").
 - **Proof:** `assistants-store.test.ts` (4 tests on Postgres); Chromium at 1440 and 390 px on both apps: after "Putuskan" and after "Cabut semua" the next `/mcp` call answers 401, 0 console errors.
+- **Independent review (Claude CLI via `ai-ask`):** changes required, fixed: ending a connection reports whether this call ended it (two tabs: one success); connections without a live token or for another issuer are not listed; an empty user id can no longer widen a removal to the whole store. The fixes were not reviewed again.
 
 ### [2026-12-22 11:01 UTC] — Live date and time in the date picker, KPI figures never cut, privacy text · Main Session
 - **Date picker (owner):** green live dot, then "22 Des · 18:01 WIB · GMT+7" (`date-range-picker.tsx`).

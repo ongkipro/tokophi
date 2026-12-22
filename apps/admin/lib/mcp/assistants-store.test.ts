@@ -66,7 +66,7 @@ async function connect(v: { storeId: string; userId: string }) {
   await sql`insert into mcp_tokens (token_hash, kind, grant_id, expires_at) values (${oauth.sha256Hex(token)}, 'access', ${g.id}, now() + interval '1 hour')`;
   return { id: g.id, works: async () => (await principal.resolveMcpPrincipal(token, "https://app.tokophi.com")).ok };
 }
-const ids = async (v: { storeId: string; userId: string; role: string }) => (await store.listAssistants(v)).map((r) => r.id).sort();
+const ids = async (v: { storeId: string; userId: string; role: string }) => (await store.listAssistants(v, RESOURCE)).map((r) => r.id).sort();
 
 suite("Asisten AI: the Seller's list (MCP-6)", () => {
   it("the owner sees every member's connection, an admin only their own, another store none", async () => {
@@ -89,14 +89,16 @@ suite("Asisten AI: the Seller's list (MCP-6)", () => {
     const owner = await member(s, "owner");
     const g = await connect(await member(s, "admin"));
     expect(await g.works()).toBe(true);
-    expect(await store.disconnectAssistant(owner, g.id)).toBe(true);
+    // Two tabs at once: exactly one of them ended it.
+    const both = await Promise.all([store.disconnectAssistant(owner, g.id), store.disconnectAssistant(owner, g.id)]);
+    expect(both.sort()).toEqual([false, true]);
     expect(await g.works()).toBe(false);
     expect(await store.disconnectAssistant(owner, g.id)).toBe(false);
     expect((await sql`select revoked_by, revoked_reason from mcp_grants where id = ${g.id}`)[0]).toMatchObject({ revoked_by: owner.userId, revoked_reason: "seller" });
     expect((await sql`select 1 from platform_activity where store_id = ${s}`).length).toBe(1);
   });
 
-  it("does not list what the token check already refuses: demoted, password changed, idle", async () => {
+  it("does not list what the token check already refuses: demoted, password changed, idle, no live token, other address", async () => {
     const s = await newStore();
     const owner = await member(s, "owner");
     const demoted = await member(s, "admin");
@@ -105,7 +107,10 @@ suite("Asisten AI: the Seller's list (MCP-6)", () => {
     await connect(demoted);
     await connect(rotated);
     const old = await connect(idle);
-    expect((await ids(owner)).length).toBe(3);
+    const spent = await connect(owner);
+    expect((await ids(owner)).length).toBe(4);
+    expect(await store.listAssistants(owner, "https://staging.example.test/mcp")).toEqual([]);
+    await sql`update mcp_tokens set expires_at = now() - interval '1 minute' where grant_id = ${spent.id}`;
     await sql`update store_users set role = 'staff' where user_id = ${demoted.userId}`;
     await sql`update users set password_hash = 'x:y' where id = ${rotated.userId}`;
     await sql`update mcp_grants set created_at = now() - interval '91 days' where id = ${old.id}`;

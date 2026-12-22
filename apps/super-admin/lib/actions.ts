@@ -1228,7 +1228,7 @@ export async function revokeStoreAssistants(storeId: string): Promise<{ ok: bool
   if (!isUuid(storeId)) return { ok: false, error: "Toko tidak ditemukan." };
   const ended = await db.transaction(async (tx) => {
     const n = await endStoreGrants(tx, { storeId }, "platform");
-    if (n) await tx.insert(schema.platformActivity).values({ kind: "admin", storeId, text: withOperator(gate.admin, `${n} koneksi asisten AI dicabut`) });
+    if (n) await tx.insert(schema.platformActivity).values({ kind: "admin", storeId, text: withOperator(gate.admin, `Semua koneksi asisten AI dicabut (${n}, termasuk yang sudah tidak dipakai)`) });
     return n;
   });
   if (!ended) return { ok: false, error: "Tidak ada asisten AI yang terhubung." };
