@@ -1,6 +1,6 @@
 # TokoΦ — STATUS: what is real, what is seeded, what is still fake
 
-> **2026-12-22 08:42 UTC — Production = `a0de33f2`** (PR #648, after `2d5cf2d6` = #647). Probe exit 0 after both; every web container healthy; migrations 145 → 150 (`0145`–`0149`); order and store counts unchanged; a database dump was taken just before. Disk 35 % after two builds. Order email to buyers is OFF for every store. 🟡 No real email delivery has been confirmed yet (owner test: "Kirim contoh ke email saya" and `/lupa-sandi`). Next: #649 and #650 (MCP-5c, dormant) in one deploy.
+> **2026-12-22 09:11 UTC — Production = `18ab28f2`** (#649 affiliate reset + #650 MCP-5c, dormant: `/mcp` answers 404). Earlier today: `a0de33f2` (#648) and `2d5cf2d6` (#647). Probe exit 0 after all three; every web container healthy; migrations 145 → 150 (`0145`–`0149`); order and store counts unchanged; a database dump was taken just before. Disk 41 % after three builds. Order email to buyers is OFF for every store. 🟡 No real email delivery has been confirmed yet (owner test: "Kirim contoh ke email saya" and `/lupa-sandi`). Next: MCP-6.
 >
 > **2026-12-22 — ORDER-EMAIL (G-12), deployed in `a0de33f2`.** Buyers can get order emails from `noreply@tokophi.com`; the seller turns it on per store and it is OFF by default. 🟡 Tested with a stubbed provider: no real email has been delivered by this code. `terkirim` means accepted by the provider, not delivered.
 >
