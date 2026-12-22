@@ -157,9 +157,9 @@ describe("quoteShipping — Mengantar-only (SOM-9)", () => {
     const q = await quoteShipping({ storeId: STORE, destinationId: 324, items: CART });
     if (!q.ok) throw new Error(q.error);
     expect(q.rates).toEqual([
-      { name: "JNE", code: "jne", type: "JNE", cost: 18000, etd: "2-3", cod: false, group: "regular" },
-      { name: "J&T Express", code: "jnt", type: "JT", cost: 17000, etd: "", cod: false, group: "regular" },
-      { name: "Shopee Express (SPX)", code: "spx", type: "spx", cost: 12000, etd: "", cod: true, group: "regular" },
+      { name: "JNE", code: "jne", type: "JNE", cost: 18000, etd: "2-3", cod: false, codMax: 5_000_000, group: "regular" },
+      { name: "J&T Express", code: "jnt", type: "JT", cost: 17000, etd: "", cod: false, codMax: 5_000_000, group: "regular" },
+      { name: "Shopee Express (SPX)", code: "spx", type: "spx", cost: 12000, etd: "", cod: true, codMax: 5_000_000, group: "regular" },
     ]);
     expect(findRate(q.rates, "jnt", "JT")?.cost).toBe(17000);
     expect(findRate(q.rates, "sicepat", "SiCepat")).toBeNull();
@@ -323,7 +323,7 @@ describe("mengantarRates — the courier rule (pure)", () => {
 
   it("without codPolicy every rate is non-COD and priced at `price`", () => {
     const out = mengantarRates([rate("JNE", 18000)], { pickupMode: "dropOff", platformOn: ["jne"], merchant: null, picked: [] });
-    expect(out).toEqual([{ name: "JNE", code: "jne", type: "JNE", cost: 18000, etd: "", cod: false, group: "regular" }]);
+    expect(out).toEqual([{ name: "JNE", code: "jne", type: "JNE", cost: 18000, etd: "", cod: false, codMax: 5_000_000, group: "regular" }]);
   });
 
   it("a legacy service row counts only for a class Mengantar sells — JNE YES alone does not open JNE Reguler", () => {

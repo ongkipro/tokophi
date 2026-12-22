@@ -1105,10 +1105,13 @@
           "methods": [],
           "file": "apps/admin/app/(admin)/pesanan/tiket/page.tsx",
           "clients": [
+            "new-ticket-picker.tsx",
             "ticket-list.tsx"
           ],
           "data": [],
-          "actions": [],
+          "actions": [
+            "courier-ticket"
+          ],
           "gate": [
             "session"
           ],
@@ -2397,7 +2400,7 @@
             "apps/super-admin/lib/route-roles.test.ts",
             "apps/super-admin/lib/store-shipping-provider.test.ts"
           ],
-          "whatItIs": "'Kode Daftar' (ADR 0019) — signup codes: each maps a self-serve store to a shipping provider (KiriminAja / Mengantar) and may carry a first-invoice discount (ADR 0020) via /daftar?kode=; list with derived usage count, create, deactivate / re-activate (never delete). Floor + actions = SHIPPING_PROVIDER_MIN_RANK (owner)."
+          "whatItIs": "'Kode Daftar' (ADR 0019) — signup codes: each maps a self-serve store to the shipping provider (Mengantar) and may carry a first-invoice discount (ADR 0020) via /daftar?kode=; list with derived usage count, create, deactivate / re-activate (never delete). Floor + actions = SHIPPING_PROVIDER_MIN_RANK (owner)."
         },
         {
           "url": "/",
@@ -2577,7 +2580,7 @@
             "apps/super-admin/lib/o19-o20-guards.test.ts",
             "apps/super-admin/lib/route-roles.test.ts"
           ],
-          "whatItIs": "'Pengaturan' — payment channels/gateway, couriers + COD policy (SPX only), KiriminAja test/sync + env badge, finance (PPN toggle), operators."
+          "whatItIs": "'Pengaturan' — payment channels/gateway, couriers + COD policy (SPX only), finance (PPN toggle), operators."
         },
         {
           "url": "/pengiriman",
@@ -5030,6 +5033,7 @@
           "loadCourierCare",
           "loadCourierTicket",
           "replyCourierTicket",
+          "searchTicketableOrders",
           "uploadCourierPhoto"
         ]
       },

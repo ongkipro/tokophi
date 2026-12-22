@@ -1,12 +1,14 @@
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { schema } from "@tokophi/db";
 import { openFailureMessage, openStoreMengantar } from "@tokophi/db/mengantar-account";
 import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { COURIER_TICKET_CATEGORIES, COURIER_TICKET_TYPES, TICKET_MESSAGE, TICKET_PHOTO_MAX_BYTES, TICKET_PHOTOS_MAX, ticketRefusal, ticketTypesFor, type CourierTicket, type CourierTicketDetail, type CourierTicketType } from "@tokophi/lib/courier-ticket";
+import { likeContains } from "@tokophi/lib/like";
 import { MengantarNotWhitelistedError, MengantarOutcomeUnknownError, mgTrackByOrderId, type MgCallOptions, type MgProof, type MgResult } from "@tokophi/lib/mengantar";
 import { mgCreateTicket, mgRepliedTicketCount, mgReplyTicket, mgTicketDetail, mgTickets, mgUploadTicketPhoto } from "@tokophi/lib/mengantar-ticket";
 import { withTenant } from "@/lib/tenant";
+import type { OrderStatus } from "@/lib/types/domain";
 
 // Proof of delivery + courier tickets for the Seller. Everything is read LIVE from the store's own Mengantar account:
 // TokoΦ keeps no copy, so there is nothing to sync and nothing to go stale.
@@ -21,7 +23,10 @@ const FAILED = "Mengantar sedang tidak bisa dihubungi. Coba lagi sebentar.";
 async function ask<T>(call: () => Promise<MgResult<T>>, unknown = FAILED): Promise<{ ok: true; data: T } | Failed> {
   try {
     const r = await call();
-    return r.ok ? r : { ok: false, error: ticketRefusal(r), code: r.code };
+    if (r.ok) return r;
+    // The code, never the text: a provider sentence can carry a waybill. A key without the permission shows up here.
+    console.error("[courier-care] refused", r.httpStatus, r.code ?? "NO_CODE");
+    return { ok: false, error: ticketRefusal(r), code: r.code };
   } catch (e) {
     console.error("[courier-care]", e instanceof Error ? e.name : "UnknownError");
     if (e instanceof MengantarNotWhitelistedError) return { ok: false, error: e.message };
@@ -150,6 +155,24 @@ export async function listCourierTickets(storeId: string, opts: CareOptions = {}
     : [];
   const byAwb = new Map(orders.map((o) => [o.awb, o.number]));
   return { rows: r.data.tickets.map((t) => ({ ...t, orderNumber: byAwb.get(t.awb) ?? null })), total: r.data.total, error: null, connected: true };
+}
+
+export type TicketableOrder = { number: string; buyer: string; awb: string; status: OrderStatus; problem: boolean };
+
+/** Orders a new ticket can be about: booked with Mengantar, has a waybill, not cancelled. Troubled parcels first. */
+export async function findTicketableOrders(storeId: string, q: string): Promise<TicketableOrder[]> {
+  const like = likeContains(q.trim().replace(/^#/, "").slice(0, 60));
+  const o = schema.orders;
+  const rows = await withTenant(storeId, (tx) =>
+    tx
+      .select({ number: o.number, buyer: schema.customers.name, awb: o.awb, status: o.status, problemAt: o.problemAt })
+      .from(o)
+      .leftJoin(schema.customers, eq(schema.customers.id, o.customerId))
+      .where(and(eq(o.storeId, storeId), eq(o.shippingProvider, "mengantar"), isNotNull(o.mgOrderId), isNotNull(o.awb), ne(o.status, "batal"), or(ilike(o.number, like), ilike(o.awb, like), ilike(schema.customers.name, like))))
+      .orderBy(sql`${o.problemAt} is null`, desc(o.placedAt))
+      .limit(8),
+  );
+  return rows.map((r) => ({ number: r.number, buyer: r.buyer ?? "Pembeli", awb: r.awb!, status: r.status, problem: !!r.problemAt }));
 }
 
 const COUNT_TTL_MS = 5 * 60_000; // Mengantar's own summary is up to 5 minutes old

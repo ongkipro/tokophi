@@ -14,6 +14,7 @@
   [data-slot="button"],
   [data-slot="dialog-trigger"],
   [data-slot="dropdown-menu-trigger"],
+  [data-slot="popover-trigger"],
   [data-slot="input"],
   [data-slot="pagination-link"],
   input[type="date"],

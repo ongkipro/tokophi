@@ -25,7 +25,7 @@ export function TicketList({ rows, total, error, connected }: { rows: CourierTic
   const [tab, setTab] = React.useState<Tab>("semua");
   if (error) return <Card><EmptyState kind="galat" title="Tiket belum bisa dimuat" desc={error} action={{ label: "Coba lagi", onClick: () => router.refresh() }} /></Card>;
   if (!connected) return <Card><EmptyState icon={MessageSquareWarning} title="Akun Mengantar belum terhubung" desc="Hubungkan dulu untuk mengirim paket dan membuat tiket." action={{ label: "Buka Pengiriman", href: "/pengaturan?section=pengiriman" }} /></Card>;
-  if (!rows.length) return <Card><EmptyState icon={MessageSquareWarning} title="Belum ada tiket kurir" desc="Paket macet, rusak, atau hilang? Buka pesanannya, lalu tekan Buat tiket." action={{ label: "Buka Pesanan", href: "/pesanan" }} /></Card>;
+  if (!rows.length) return <Card><EmptyState icon={MessageSquareWarning} title="Belum ada tiket kurir" desc="Paket macet, rusak, atau hilang? Tekan Buat tiket, lalu pilih pesanannya." /></Card>;
 
   const shown = tab === "semua" ? rows : rows.filter((r) => r.status === tab);
   return (

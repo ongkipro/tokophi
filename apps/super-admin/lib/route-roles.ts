@@ -75,7 +75,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/pengiriman", min: "admin", why: "Akun Mengantar milik setiap toko (status, seller id, galat) dan booking kurir yang hasilnya tidak diketahui. Ganti kunci dan melepas booking tetap OWNER di aksinya." },
   // ADR 0019: a signup code decides which shipping provider a new store is created on — the same power as
   // moving one store, so the same ONE rank constant (store-shipping-provider.ts) sets this floor.
-  { prefix: "/kode-daftar", min: SHIPPING_PROVIDER_MIN_RANK, why: "Kode daftar menentukan penyedia pengiriman (KiriminAja / Mengantar) setiap toko baru yang memakainya." },
+  { prefix: "/kode-daftar", min: SHIPPING_PROVIDER_MIN_RANK, why: "Kode daftar menentukan penyedia pengiriman setiap toko baru yang memakainya." },
   // ADR 0022 / AFFILIATE-PW-RESET: platform-wide personal data (every affiliate account's email and phone) and
   // the credential hand-over — support "cannot touch credentials". Not `owner`: an affiliate account is not a
   // merchant's shop and moves no money (bank details live on each store's row, written by the seller).

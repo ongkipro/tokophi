@@ -424,8 +424,10 @@ const funnelCatalogId = funnelProduct
 
     /** "" = COD is fine. Otherwise the reason, phrased as something the shopper can act on. */
     function codBlockReason() {
-      if (COD_MAX > 0 && orderTotal() > COD_MAX) {
-        return "COD maks " + fmtIDR(COD_MAX) + " — kurangi jumlah";
+      var own = (shipping && shipping.codMax) || 0; // the courier's own COD maximum
+      var max = COD_MAX > 0 && own ? Math.min(COD_MAX, own) : COD_MAX || own;
+      if (max > 0 && orderTotal() > max) {
+        return "COD maks " + fmtIDR(max) + " — kurangi jumlah";
       }
       var prov = (byId("dest-prov") && byId("dest-prov").value || "").trim();
       if (COD_PROVINCES.length && prov) {
@@ -538,8 +540,10 @@ const funnelCatalogId = funnelProduct
           setText("ongkir-note", "COD belum tersedia untuk area/produk ini.");
           shipping = null; renderSummary(); return;
         }
-        var best = cod.reduce(function (a, b) { return b.cost < a.cost ? b : a; });
-        shipping = { label: best.name || best.code, cost: best.cost, service: best.code, serviceType: best.type };
+        // A courier whose COD maximum this order already passes is a dead end while another one fits.
+        var fits = cod.filter(function (r) { return !r.codMax || goods() + r.cost <= r.codMax; });
+        var best = (fits.length ? fits : cod).reduce(function (a, b) { return b.cost < a.cost ? b : a; });
+        shipping = { label: best.name || best.code, cost: best.cost, service: best.code, serviceType: best.type, codMax: best.codMax || 0 };
         // A merchant can switch the summary off; the shopper must still learn what is inside the total.
         var waived = autoFreeShip(shipping.cost) >= shipping.cost;
         setText("ongkir-note", "Via " + shipping.label + " (bayar di tempat)." + (byId("sum-total") ? "" :

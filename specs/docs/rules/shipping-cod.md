@@ -43,6 +43,11 @@
 > - The bell count never waits for the provider: last known value, refreshed behind at most every 5 minutes per store.
 > - Attachments are public links at the provider: photos only, redrawn in the browser (which drops the location data).
 
+> - "Buat tiket" on `/pesanan/tiket` only picks the order (`findTicketableOrders`); the form lives on the order page (`?buat=1`).
+> - Refusals are logged as status + code, never the provider's text (it can carry a waybill).
+> - `QuotedRate.codMax` (`courierCodMax`) lets checkout and `OrderFunnel` stop offering COD above the courier's maximum;
+>   `/api/public/order` stays the boundary.
+
 ## Core Shipping & Quoting Rules
 
 - **`apps/admin/lib/shipping-quote.ts` is the ONE place a shipping PRICE is produced.** `/api/public/ongkir`

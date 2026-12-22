@@ -15,7 +15,7 @@ import { EmptyState } from "@tokophi/ui/admin/empty-state";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@tokophi/ui/dialog";
 import { DateRangePicker, type PickedRange } from "@tokophi/ui/admin/date-range-picker";
 import { cn } from "@tokophi/ui/lib/utils";
-import { Plus, LifeBuoy, ChevronRight, BookOpen, List, type LucideIcon } from "lucide-react";
+import { Plus, LifeBuoy, ChevronRight, BookOpen, List, Truck, type LucideIcon } from "lucide-react";
 import { createTicket } from "@/lib/actions/support";
 import type { TicketRow } from "@/lib/data/support";
 import { useCan } from "@/components/admin/permissions";
@@ -121,6 +121,7 @@ function NewTicket() {
   const router = useRouter();
   const [pending, start] = useActionTransition();
   const [open, setOpen] = React.useState(false);
+  const canOrders = useCan("orders:read");
   const [category, setCategory] = React.useState<TicketCategory | null>(null);
   const [subject, setSubject] = React.useState("");
   const [body, setBody] = React.useState("");
@@ -164,6 +165,13 @@ function NewTicket() {
                 </button>
               ))}
             </div>
+            {category === "pengiriman" && canOrders && (
+              <Link href="/pesanan/tiket" className="mt-2 flex min-h-11 items-center gap-2 rounded-lg bg-info/10 px-3 py-2 text-sm text-info focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                <Truck aria-hidden className="size-4 shrink-0" />
+                <span className="flex-1">Paket macet, rusak, atau hilang? Kirim lewat <span className="font-medium">Tiket Kurir</span>.</span>
+                <ChevronRight aria-hidden className="size-4 shrink-0" />
+              </Link>
+            )}
           </fieldset>
           <div className="flex flex-col gap-2">
             <Label htmlFor="t-subject">Subjek</Label>

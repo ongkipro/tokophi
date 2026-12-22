@@ -9,6 +9,7 @@ import { cacheGet, cacheSet } from "@tokophi/lib/cache";
 import { courierName, isInstantCourier } from "@tokophi/lib/couriers";
 import { mengantarDestination, resolveMengantarDestinationFallback } from "@/lib/data/areas";
 import { getCodPolicy, type CodPolicy } from "@/lib/cod";
+import { courierCodMax } from "@/lib/cod-policy";
 import { weightForCart, type CartItemRef } from "@/lib/shipping-weight";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -36,6 +37,8 @@ export type QuotedRate = {
   etd: string;
   /** EFFECTIVE cod flag (provider route capability × store/platform policy) */
   cod: boolean;
+  /** the most this courier collects on delivery (IDR, the buyer's total); absent = no known limit */
+  codMax?: number;
   /** speed class: regular | economy */
   group: string;
 };
@@ -226,6 +229,7 @@ export function mengantarRates(rates: MgRate[], scope: MgScope): QuotedRate[] {
       // SOM-8: effective COD flag on Mengantar — Mengantar's live per-route flag (`r.cod`, where
       // `unsupported_cod: true` or `coverage_cod: false` is always false) × store & platform policy.
       cod: Boolean(r.cod && scope.codPolicy?.allowsCourier(code, r.cod)),
+      codMax: courierCodMax(code),
       group: r.group,
     });
   }

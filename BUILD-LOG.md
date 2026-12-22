@@ -7998,3 +7998,9 @@ Verification:
 - **Proof**: `test:db` 397 files / 3,554 tests; tsc 0; lint 0 errors; four mutations red (COD fee, ticket of another parcel ×2, https-only links). Browser at 1366 and 390 with a stubbed provider: photos, create with a photo, reply, list, no horizontal overflow.
 - **Not proven**: the real Ticket API and real proof photos.
 - **Deployed** 2026-12-22 16:45 UTC as `15a8184a` (PR #661): every web container healthy, probe exit 0, disk 50 %; `/pesanan/tiket` answers 307 to `/login` when signed out; the Panduan section is live.
+
+## 2026-12-22 18:10 UTC — Main Session — COURIER-CARE-1223 (ticket picker, COD maximum, Super Admin polish)
+- **Files**: `apps/admin/app/(admin)/pesanan/tiket/new-ticket-picker.tsx` (new); `lib/courier-care.ts`, `lib/actions/courier-ticket.ts`, `lib/{cod-policy,shipping-quote}.ts`, `courier-care-card.tsx`; storefront `checkout.astro`, `OrderFunnel.astro`; Super Admin `store-detail.tsx`; both `globals.css`; stale KiriminAja wording in `route-roles.ts` and `page-descriptions.json`; AGENTS.md `Select` line; OpenAPI `ShippingRate.codMax`.
+- **Found**: production holds zero orders shipped through Mengantar and only the demo store is connected, so the 2026-12-22 advice to check a delivered order cannot be followed yet.
+- **Proof**: browser with stubbed providers at 1366 and 390: pick an order, form opens, closing cleans the URL; checkout offers COD under the courier maximum and explains its absence above it. Suite numbers in the PR.
+- **Note**: with today's Rp2 juta platform cap the courier maximum changes nothing; it matters once that cap is raised or removed.
