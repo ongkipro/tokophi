@@ -305,6 +305,13 @@ const funnelCatalogId = funnelProduct
         return r && Date.now() - Number(r.t || 0) <= 30 * 86400000 ? String(r.v).slice(0, 20) : undefined;
       } catch (e) { return undefined; }
     }
+    // F-A19: the UTM of that same click. The server ignores it unless `refCode` is what earned the commission.
+    function refUtm() {
+      try {
+        var r = JSON.parse(localStorage.getItem("tphi:ref") || "null");
+        return r ? { source: r.s, campaign: r.c } : undefined;
+      } catch (e) { return undefined; }
+    }
 
     function normalizePhone(raw) {
       var d = String(raw == null ? "" : raw).replace(/\D+/g, "");
@@ -595,6 +602,7 @@ const funnelCatalogId = funnelProduct
         body: JSON.stringify({
           storeSlug: STORE_SLUG,
           refCode: refCode(),
+          refUtm: refUtm(),
           trackingCookies: Object.assign(
             { fbp: trackingCookie("_fbp"), fbc: trackingCookie("_fbc"), ga: trackingCookie("_ga"),
               gcl: trackingCookie("_gcl_aw") || trackingCookie("_gcl_gb") || trackingCookie("_gcl_gs"),

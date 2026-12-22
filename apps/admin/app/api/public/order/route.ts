@@ -272,6 +272,7 @@ async function handle(req: Request) {
     // storefront captured. Selectors only — resolved against this store's ACTIVE affiliates, never trusted.
     affiliateCode?: string;
     refCode?: string;
+    refUtm?: { source?: string; campaign?: string }; // F-A19: display only, frozen on the commission
     // ADR 0012 — the ad platforms' own cookies, read on the storefront. OPAQUE: never authorization,
     // never priced against, never stored beyond the conversion row; only forwarded to the merchant's
     // own pixel provider as match keys. Length-bounded in clientContextFromRequest.
@@ -1236,6 +1237,7 @@ async function handle(req: Request) {
             buyerPhone: phone,
             typedCode: body.affiliateCode,
             refCode: body.refCode,
+            refUtm: body.refUtm,
             lines: resolved.map((r) => ({ productId: r.productId, totalIdr: r.price * r.qty })),
             subtotalIdr: subtotal,
             goodsProceedsIdr: finance.goodsProceedsIdr,

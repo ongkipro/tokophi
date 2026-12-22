@@ -2,6 +2,7 @@
 import ActionLink from "./ActionLink.astro";
 import CopyButton from "./CopyButton";
 import Icon from "./Icon.astro";
+import { buildAffiliateLink } from "@tokophi/lib/affiliate";
 import { storefrontOrigin } from "../lib/nav";
 import { waShareUrl } from "../lib/view";
 
@@ -15,7 +16,9 @@ interface Props {
   showRule?: boolean;
 }
 const { affiliateId, storeName, storeSlug, primaryHost = null, code, showRule = false } = Astro.props;
-const link = `${storefrontOrigin(storeSlug, primaryHost)}/?ref=${encodeURIComponent(code)}`;
+const origin = storefrontOrigin(storeSlug, primaryHost);
+const link = buildAffiliateLink(origin, code);
+const waLink = buildAffiliateLink(origin, code, "", { source: "whatsapp" });
 const codeId = `code-${affiliateId}`;
 const linkId = `link-${affiliateId}`;
 ---
@@ -33,7 +36,7 @@ const linkId = `link-${affiliateId}`;
   <div class="flex flex-wrap items-start gap-2">
     <CopyButton client:load targetId={linkId} label="Salin link" name={`Salin link ${storeName}`}><Icon name="link" /></CopyButton>
     <CopyButton client:load targetId={codeId} label="Salin kode" name={`Salin kode ${code}`}><Icon name="copy" /></CopyButton>
-    <ActionLink variant="soft" href={waShareUrl(storeName, link)} target="_blank" rel="noopener noreferrer">
+    <ActionLink variant="soft" href={waShareUrl(storeName, waLink)} target="_blank" rel="noopener noreferrer">
       <Icon name="message" />Bagikan ke WhatsApp<span class="sr-only"> (membuka WhatsApp)</span>
     </ActionLink>
   </div>

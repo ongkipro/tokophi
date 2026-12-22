@@ -18,6 +18,7 @@ import {
   COMMISSION_STATES,
   myAffiliateDetail,
   myCommissionStateSummary,
+  myPromoResults,
   type CommissionState,
 } from "../../data/affiliate";
 import LedgerPager from "../../components/LedgerPager.astro";
@@ -29,9 +30,10 @@ if (!account) return Astro.redirect(signInUrl(Astro.url));
 const id = Astro.params.id ?? "";
 const rawState = Astro.url.searchParams.get("state");
 const state = (COMMISSION_STATES as readonly string[]).includes(rawState ?? "") ? (rawState as CommissionState) : null;
-const [d, summary] = await Promise.all([
+const [d, summary, promos] = await Promise.all([
   myAffiliateDetail(db, account.id, id, { state, page: Astro.url.searchParams.get("page") }),
   myCommissionStateSummary(db, account.id, id),
+  myPromoResults(db, account.id, id),
 ]);
 if (!d) Astro.response.status = 404;
 const hasMoney = d && (d.readyIdr > 0 || d.heldIdr > 0 || d.paidIdr > 0);
@@ -105,6 +107,25 @@ const filterHref = (nextState: CommissionState | null) =>
           </div>
         </Widget>
       </div>
+
+      {promos.length > 0 && (
+        <Widget id="promos" title="Hasil per promosi">
+          <div class="flex flex-col gap-3">
+            <ol class="flex flex-col gap-1.5 text-sm" role="list">
+              {promos.map((p) => (
+                <li class="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2">
+                  <span class="min-w-0 wrap-anywhere font-medium">{p.label}</span>
+                  <span class="shrink-0 text-right tabular-nums">
+                    <strong>{IDR(p.commissionIdr)}</strong>
+                    <span class="block text-xs text-muted-foreground">{num(p.orders)} pesanan</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p class="text-sm text-muted-foreground">Komisi dari pesanan yang tidak batal, tertinggi dulu. Isi "Dibagikan di" dan "Nama promosi" saat membuat link agar hasilnya terpisah di sini.</p>
+          </div>
+        </Widget>
+      )}
 
       <section class="flex flex-col gap-3" aria-labelledby="hist-h">
         <h2 id="hist-h">Riwayat komisi</h2>

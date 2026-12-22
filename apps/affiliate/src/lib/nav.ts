@@ -45,36 +45,3 @@ export function hostFromInput(raw: string): string {
     ?.replace(/:\d+$/, "") ?? "";
   return host.includes(".") ? host : "";
 }
-
-/**
- * Build a shareable `?ref=CODE` URL on `baseOrigin` from a store path (`/produk/batik`) or pasted store URL.
- * Rebases onto `baseOrigin` so links always use the store's canonical host and never point off-site.
- */
-export function buildAffiliateLink(baseOrigin: string, code: string, rawPathOrUrl: string): string {
-  const base = baseOrigin.replace(/\/+$/, "");
-  const fallback = `${base}/?ref=${encodeURIComponent(code)}`;
-  const raw = rawPathOrUrl.trim();
-  if (!raw) return fallback;
-  let pathWithSearch = "/";
-  if (/^https?:\/\//i.test(raw)) {
-    try {
-      const parsed = new URL(raw);
-      pathWithSearch = `${parsed.pathname || "/"}${parsed.search}`;
-    } catch {
-      return fallback;
-    }
-  } else if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
-    return fallback;
-  } else {
-    pathWithSearch = raw.startsWith("/") ? raw : `/${raw}`;
-  }
-  try {
-    const out = new URL(pathWithSearch, base);
-    if (out.origin !== base) return fallback;
-    out.searchParams.set("ref", code);
-    out.hash = "";
-    return out.toString();
-  } catch {
-    return fallback;
-  }
-}

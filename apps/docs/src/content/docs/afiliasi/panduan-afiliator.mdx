@@ -4,7 +4,7 @@ seoTitle: "Panduan Afiliator: Daftar, Link, dan Pantau Komisi"
 description: "Cara daftar akun di affiliate.tokophi.com, gabung program afiliasi toko, bagikan link ?ref= atau kode, dan pantau status komisi hingga dibayar."
 affiliateRoutes: ["/", "/daftar", "/masuk", "/gabung", "/komisi", "/akun", "/lupa-sandi"]
 storefrontRoutes: ["/affiliate"]
-verified: 2026-12-19
+verified: 2026-12-22
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -39,8 +39,17 @@ Begitu status toko menjadi **Aktif**, kartu promosi di halaman **Ringkasan** ata
 - Klik **Bagikan ke WhatsApp** untuk langsung mengirim link promosi lewat WhatsApp.
 
 :::tip[Tips membagikan halaman produk tertentu]
-Link bawaan mengarah ke beranda toko. Anda juga bisa menambahkan `?ref=<KODE>` di belakang halaman produk atau halaman promo toko yang sama — pelacakan 30 hari tetap mencatat kode Anda di seluruh halaman toko tersebut.
+Link bawaan mengarah ke beranda toko. Untuk halaman produk atau promo, buka detail toko lalu tempel alamatnya di **Buat link promosi** — pelacakan 30 hari tetap mencatat kode Anda di seluruh halaman toko tersebut.
 :::
+
+### Mengetahui promosi mana yang menghasilkan (UTM)
+
+Setiap link dari portal sudah membawa penanda UTM, jadi Anda tidak perlu menambahkannya sendiri. Agar hasilnya bisa dibedakan, isi dua kolom ini di **Buat link promosi**:
+
+- **Dibagikan di**: tempat link dipasang, misalnya Instagram, TikTok, atau WhatsApp.
+- **Nama promosi (opsional)**: nama singkat, misalnya `video review batik`.
+
+Saat ada pesanan, keduanya tampil di **Riwayat komisi** dan dijumlahkan di **Hasil per promosi**. Seller juga melihatnya. Penanda ini hanya untuk laporan: komisi tetap dihitung dari kode Anda, dan link lama tanpa UTM tetap berlaku.
 
 ## Memantau komisi dan pencairan
 

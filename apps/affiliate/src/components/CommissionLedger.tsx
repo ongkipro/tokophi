@@ -1,3 +1,4 @@
+import { promoLabel } from "@tokophi/lib/affiliate";
 import { IDR } from "@tokophi/lib/format";
 import { BoardGroup } from "@tokophi/ui/admin/board-group";
 import { StatusCell } from "@tokophi/ui/admin/status-cell";
@@ -28,8 +29,6 @@ function State({ row }: { row: Commission }) {
   );
 }
 
-const sourceLabel = (source: string) => (source === "kode" ? "Kode" : "Link");
-
 function Rows({ rows, showStore, caption }: Omit<Props, "grouped">) {
   return (
     <>
@@ -51,7 +50,7 @@ function Rows({ rows, showStore, caption }: Omit<Props, "grouped">) {
               <TableRow key={`${row.affiliateId}-${row.orderNumber}`}>
                 <TableCell className="pl-4 whitespace-normal wrap-anywhere">
                   <code>{row.orderNumber}</code>
-                  <span className="block text-xs text-muted-foreground">{sourceLabel(row.source)}</span>
+                  <span className="block text-xs text-muted-foreground wrap-anywhere">{promoLabel(row)}</span>
                 </TableCell>
                 <TableCell className="tabular-nums">{dateId(row.placedAt)}</TableCell>
                 {showStore && <TableCell className="whitespace-normal"><a className={storeLink} href={`/toko/${row.affiliateId}`}>{row.storeName}</a></TableCell>}
@@ -70,7 +69,7 @@ function Rows({ rows, showStore, caption }: Omit<Props, "grouped">) {
               <code className="font-semibold wrap-anywhere">{row.orderNumber}</code>
               <State row={row} />
             </div>
-            <span className="text-xs text-muted-foreground tabular-nums">{dateId(row.placedAt)} WIB · {sourceLabel(row.source)}</span>
+            <span className="text-xs text-muted-foreground tabular-nums wrap-anywhere">{dateId(row.placedAt)} WIB · {promoLabel(row)}</span>
             {showStore && <a className={storeLink} href={`/toko/${row.affiliateId}`}>{row.storeName}</a>}
             <dl className="grid grid-cols-2 gap-2 tabular-nums">
               <div className="min-w-0"><dt className="text-xs text-muted-foreground">Nilai barang</dt><dd className="wrap-anywhere">{IDR(row.baseIdr)}</dd></div>

@@ -51,6 +51,8 @@ export type CommissionRow = {
   affiliateName: string;
   affiliateCode: string;
   source: string;
+  utmSource: string | null;
+  utmCampaign: string | null;
   baseIdr: number;
   commissionIdr: number;
   rateNote: string | null;
@@ -153,6 +155,8 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
         affiliateName: schema.affiliates.name,
         affiliateCode: schema.affiliates.code,
         source: c.source,
+        utmSource: c.utmSource,
+        utmCampaign: c.utmCampaign,
         baseIdr: c.baseIdr,
         commissionIdr: c.commissionIdr,
         rateNote: c.rateNote,
@@ -231,6 +235,8 @@ export async function getAffiliateProgram(): Promise<AffiliateProgram> {
         affiliateName: r.affiliateName,
         affiliateCode: r.affiliateCode,
         source: r.source,
+        utmSource: r.utmSource,
+        utmCampaign: r.utmCampaign,
         baseIdr: r.baseIdr,
         commissionIdr: r.commissionIdr,
         rateNote: r.rateNote,

@@ -51,6 +51,8 @@ export type CommissionExportRow = {
   affiliateName: string;
   affiliateCode: string;
   source: string;
+  utmSource: string | null;
+  utmCampaign: string | null;
   baseIdr: number;
   rateNote: string | null;
   commissionIdr: number;
@@ -68,6 +70,8 @@ const HEADER = [
   "Nama affiliate",
   "Kode affiliate",
   "Sumber",
+  "utm_source",
+  "utm_campaign",
   "Nilai produk (Rp)",
   "Tarif",
   "Komisi (Rp)",
@@ -100,6 +104,8 @@ export function commissionCsv(rows: CommissionExportRow[], opts?: { includeBank?
       r.affiliateName,
       r.affiliateCode,
       r.source === "kode" ? "Kode diketik" : "Link",
+      r.utmSource,
+      r.utmCampaign,
       r.baseIdr,
       r.rateNote,
       r.commissionIdr,

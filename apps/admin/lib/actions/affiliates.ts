@@ -431,6 +431,8 @@ export async function exportAffiliateCommissionsCsv(input: {
         affiliateName: a.name,
         affiliateCode: a.code,
         source: c.source,
+        utmSource: c.utmSource,
+        utmCampaign: c.utmCampaign,
         baseIdr: c.baseIdr,
         rateNote: c.rateNote,
         commissionIdr: c.commissionIdr,

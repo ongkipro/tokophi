@@ -27,6 +27,12 @@ describe("adChannel — paid attribution from the buyer's own browser", () => {
       expect(adChannel({ utmSource: "Instagram", utmMedium: "paid_social" }, NOW)).toBe("meta_ads");
     });
 
+    it("an affiliate link is not a paid ad, whatever platform it was shared on (F-A19)", () => {
+      for (const utmSource of ["affiliate", "instagram", "tiktok", "facebook", "youtube"]) {
+        expect(adChannel({ utmSource, utmMedium: "affiliate" })).toBe("organic");
+      }
+    });
+
     it("does not let an organic UTM promote it", () => {
       expect(adChannel({ fbc: fbc(NOW), utmSource: "facebook", utmMedium: "social" }, NOW)).toBe("other");
     });

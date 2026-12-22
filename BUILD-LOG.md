@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 06:12 UTC] — AFFILIATE-UTM (F-A19) · Main Session
+- **What:** every affiliate link carries UTM from one builder (`buildAffiliateLink`, moved to `@tokophi/lib/affiliate`); the link builder asks where it is shared and for an optional label. The storefront keeps the UTM with the `?ref=` of the same click, both order forms send it, and the order freezes it on the commission. Shown in the affiliate ledger, "Hasil per promosi", the Seller commission list (searchable), order detail and CSV (`utm_source`, `utm_campaign` columns).
+- **Limits kept:** credit and amount come from the code only; UTM of another affiliate's click is not written; `utm_medium=affiliate` never books a paid ad channel. A pasted URL loses its click ids and old UTM.
+- **Migration:** `0147_affiliate_commission_utm`, two nullable columns, idempotent. Not applied to the shared dev database or production.
+- **Files:** `packages/lib/src/affiliate.ts`, `packages/db`, `apps/affiliate`, `apps/storefront` (MarketingPixels, OrderFunnel, checkout), `apps/admin` (order route, attribution, affiliate list, order detail, CSV), Panduan, spec.
+- **Verification:** 7 code mutations each turned a test red; Chromium at 390 and 1440 px, 0 console errors: link built and copied, funnel and checkout payloads captured with courier and order API stubbed, Seller list and order detail. The affiliate app was driven from its production build: under local `astro dev` its islands do not hydrate (`react-dom/client` is served unoptimised), cause not investigated further.
+
 ### [2026-12-22 05:49 UTC] — AFFILIATE-ERASURE (F-A17, G-15 part) · Main Session
 - **What:** Seller → Affiliate gains "Hapus data" for a rejected or deactivated affiliate (`eraseAffiliate`, `affiliates:write`). Name, phone, e-mail, bank, note and any open invitation are cleared; code, status, account link and every commission stay. An erased row cannot be edited or re-activated. The dialog warns with the amount when commissions are still unpaid.
 - **Migration:** `0146_affiliate_erasure` drops NOT NULL on `affiliates.phone` (NULL = erased). Idempotent, changes no row. Not applied to the shared dev database or production.

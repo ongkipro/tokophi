@@ -231,6 +231,9 @@ export type OrderAffiliateRecord = {
   name: string;
   /** How the order was attributed: the `?ref=` link or the code typed at checkout. */
   source: string;
+  /** F-A19: the UTM of the click that earned the commission; null when the link had none. */
+  utmSource: string | null;
+  utmCampaign: string | null;
   baseIdr: number;
   commissionIdr: number;
   rateNote: string | null;
@@ -554,6 +557,8 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
       code: schema.affiliates.code,
       name: schema.affiliates.name,
       source: ac.source,
+      utmSource: ac.utmSource,
+      utmCampaign: ac.utmCampaign,
       baseIdr: ac.baseIdr,
       commissionIdr: ac.commissionIdr,
       rateNote: ac.rateNote,
@@ -572,6 +577,8 @@ export async function orderDetailRows(db: Tx, storeId: string, number: string): 
         code: aff.code,
         name: aff.name,
         source: aff.source,
+        utmSource: aff.utmSource,
+        utmCampaign: aff.utmCampaign,
         baseIdr: Number(aff.baseIdr),
         commissionIdr: Number(aff.commissionIdr),
         rateNote: aff.rateNote,

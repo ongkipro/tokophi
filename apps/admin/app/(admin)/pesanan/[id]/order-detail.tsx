@@ -71,6 +71,7 @@ import { useStoreName } from "@/components/admin/store-context";
 import { useCan } from "@/components/admin/permissions";
 import { OrderStatusBadge } from "@/components/admin/order-status";
 import { ProductThumb } from "@/components/admin/product-thumb";
+import { promoLabel } from "@tokophi/lib/affiliate";
 import { IDR, timeAgo, waLink } from "@tokophi/lib/format";
 import type { Order, OrderStatus } from "@/lib/types/domain";
 
@@ -1635,7 +1636,7 @@ export function OrderDetail({
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Dari</span>
-                  <span className="font-medium">{affiliate.source === "kode" ? "Kode diketik di checkout" : "Link ?ref="}</span>
+                  <span className="text-right font-medium wrap-anywhere">{promoLabel(affiliate)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Dasar komisi{affiliate.rateNote ? ` (${affiliate.rateNote})` : ""}</span>

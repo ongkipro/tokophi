@@ -602,11 +602,13 @@ pixel id and the CAPI token belong to the merchant, not to TokoΦ (ADR 0012).
 LANDING (any page)                  MarketingPixels.astro
   ?fbclid / ?gclid / ?ttclid   →    vendor SDKs write _fbc / _gcl_aw; we persist ttclid (28 d)
   ?utm_source / ?utm_medium    →    we persist utm (30 d) — the ONLY signal that says "paid"
+  ?ref=CODE (affiliate)        →    we persist the code WITH its utm_source / utm_campaign (30 d, F-A19)
   PageView · ViewContent (exact variant id, ADR 0013 §7.2)
 
 CHECKOUT  /checkout  or  /promo/<handle> · /lp/<slug>  (OrderFunnel)
   InitiateCheckout — exact ids win; value and units describe the SAME lines as the ids
-  POST /api/public/order  { trackingCookies: { fbp, fbc, ga, gcl, ttp, ttclid, utmSource, utmMedium } }
+  POST /api/public/order  { trackingCookies: { fbp, fbc, ga, gcl, ttp, ttclid, utmSource, utmMedium },
+                             refCode, refUtm: { source, campaign } }   ← affiliate; refUtm is display only
 
 SERVER  api/public/order
   adChannel(trackingCookies)  →  orders.channel        (lib/ad-channel.ts)

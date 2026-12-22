@@ -18,7 +18,7 @@ import { SearchInput } from "@tokophi/ui/admin/search-input";
 import { ToggleRow } from "@/components/admin/pengaturan/toggle-row";
 import { useCan } from "@/components/admin/permissions";
 import { IDR, dateShort, num, waLink } from "@tokophi/lib/format";
-import { formatRateBps } from "@tokophi/lib/affiliate";
+import { buildAffiliateLink, formatRateBps, promoLabel } from "@tokophi/lib/affiliate";
 import type { AffiliateProgram, AffiliateRow } from "@/lib/data/affiliates";
 import {
   COMMISSION_POST_PAID_WARNING,
@@ -494,7 +494,8 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
       c.orderNumber.toLowerCase().includes(term) ||
       c.affiliateName.toLowerCase().includes(term) ||
       c.affiliateCode.toLowerCase().includes(term) ||
-      (c.paidNote ?? "").toLowerCase().includes(term)
+      (c.paidNote ?? "").toLowerCase().includes(term) ||
+      promoOf(c).toLowerCase().includes(term)
     );
   });
 
@@ -530,7 +531,7 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
           label="Cari komisi"
           value={q}
           onValueChange={setQ}
-          placeholder="Cari no. pesanan, affiliate, atau catatan…"
+          placeholder="Cari no. pesanan, affiliate, promosi, atau catatan…"
           className="min-w-52 flex-1"
           inputClassName="h-10 sm:h-9"
         />
@@ -601,7 +602,7 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
                         <Link href={`/pesanan/${encodeURIComponent(c.orderNumber)}`} className="font-medium underline-offset-4 hover:underline">
                           {c.orderNumber}
                         </Link>
-                        <p className="text-xs text-muted-foreground">{date(c.createdAt)} · {c.source === "kode" ? "kode diketik" : "lewat link"}</p>
+                        <p className="text-xs text-muted-foreground">{date(c.createdAt)} · {promoOf(c)}</p>
                       </div>
                       <span className="shrink-0 text-right text-xs text-muted-foreground">{scheduleOf(c)}</span>
                     </div>
@@ -662,7 +663,7 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
                           <Link href={`/pesanan/${encodeURIComponent(c.orderNumber)}`} className="font-medium underline-offset-4 hover:underline">
                             {c.orderNumber}
                           </Link>
-                          <div className="text-xs text-muted-foreground">{date(c.createdAt)} · {c.source === "kode" ? "kode diketik" : "lewat link"}</div>
+                          <div className="text-xs text-muted-foreground">{date(c.createdAt)} · {promoOf(c)}</div>
                           {postPaidReversed && (
                             <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
                               <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
@@ -712,6 +713,9 @@ function CommissionList({ program }: { program: AffiliateProgram }) {
     </div>
   );
 }
+
+/** Where the order came from: "Kode", "Link", or the affiliate's own tag ("Instagram · promo-gajian"). */
+const promoOf = (c: Commission) => promoLabel({ ...c, code: c.affiliateCode });
 
 /** Groups that hold work or money still moving start open; the closed ones start folded. */
 const OPEN_COMMISSION_GROUPS = new Set<CommissionState>(["siap", "ditahan", "belum_selesai"]);
@@ -949,7 +953,7 @@ function AffiliateList({ program }: { program: AffiliateProgram }) {
       )
     : program.affiliates;
 
-  const linkOf = (a: AffiliateRow) => `https://${program.storeHost}/?ref=${a.code}`;
+  const linkOf = (a: AffiliateRow, source?: string) => buildAffiliateLink(`https://${program.storeHost}`, a.code, "", { source });
   const waHref = (a: AffiliateRow) => waLink(a.phone ?? "", `Halo ${a.name}, kode affiliate Anda: ${a.code}\nLink: ${linkOf(a)}`);
   const canInvite = (a: AffiliateRow) => program.invites && a.status === "aktif" && !a.linked;
   const payBatch = async (a: AffiliateRow, note: string) => {

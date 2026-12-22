@@ -2059,6 +2059,9 @@ export const affiliateCommissions = pgTable(
       .references(() => orders.id),
     /** `kode` = typed at checkout · `link` = captured `?ref=` (check constraint). */
     source: text().notNull(),
+    /** F-A19 (0147): the UTM of the SAME click as the credited `?ref=`. Shown, never used for credit or money. */
+    utmSource: text(),
+    utmCampaign: text(),
     /** Goods value after discount that the rate applied to (frozen at order time). ≥ 0 (check). */
     baseIdr: money().notNull().default(0),
     /** ≥ 0 (check). */

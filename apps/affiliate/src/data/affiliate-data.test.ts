@@ -263,6 +263,32 @@ suite("myCommissions — one ledger across MY programmes, nobody else's", () => 
   });
 });
 
+suite("myPromoResults — which promotion brought my orders (F-A19)", () => {
+  it("merges what reads the same, leaves cancelled orders out, and shows a stranger nothing", async () => {
+    await inTxn(async (tx) => {
+      const w = await world(tx); // programme a1: siap 10 000 + ditahan 5 000 (typed code), batal 2 000
+      const tagged = async (affiliateId: string, amount: number, kind: Kind, src: string | null, camp: string | null) => {
+        const number = await commission(tx, w.s1, affiliateId, amount, kind);
+        await tx.execute(sql`update affiliate_commissions set source = 'link', utm_source = ${src}, utm_campaign = ${camp}
+                             where order_id = (select id from orders where number = ${number})`);
+      };
+      await tagged(w.a1, 20_000, "siap", "instagram", "promo-gajian");
+      await tagged(w.a1, 1_000, "dibayar", "instagram", "promo-gajian");
+      await tagged(w.a1, 90_000, "batal", "instagram", "promo-gajian");
+      await tagged(w.a1, 4_000, "siap", "affiliate", "AFFA1"); // the default tag …
+      await tagged(w.a1, 3_000, "siap", null, null); // … reads the same as an untagged link
+      await tagged(w.b1, 70_000, "siap", "tiktok", "punya-b");
+      expect(await aff.myPromoResults(tx, w.A, w.a1)).toEqual([
+        { label: "Instagram · promo-gajian", orders: 2, commissionIdr: 21_000 },
+        { label: "Kode", orders: 2, commissionIdr: 15_000 },
+        { label: "Link", orders: 2, commissionIdr: 7_000 },
+      ]);
+      expect(await aff.myPromoResults(tx, w.B, w.a1)).toEqual([]);
+      expect(await aff.myPromoResults(tx, w.A, "bukan-uuid")).toEqual([]);
+    });
+  });
+});
+
 suite("myAffiliateDetail — masked payout account, no buyer data, 404 for strangers", () => {
   it("never hands out the full account number or a buyer's details; another account answers like an unknown id", async () => {
     await inTxn(async (tx) => {
@@ -274,7 +300,7 @@ suite("myAffiliateDetail — masked payout account, no buyer data, 404 for stran
       expect(d.ledger.count).toBe(3);
       // A commission row carries the order NUMBER, money and paidNote/source only (never buyer PII).
       expect(Object.keys(d.ledger.rows[0]!).sort()).toEqual(
-        ["affiliateId", "baseIdr", "commissionIdr", "eligibleAt", "orderNumber", "paidAt", "paidNote", "placedAt", "rateNote", "source", "state", "storeName"].sort(),
+        ["affiliateId", "baseIdr", "code", "commissionIdr", "eligibleAt", "orderNumber", "paidAt", "paidNote", "placedAt", "rateNote", "source", "state", "storeName", "utmCampaign", "utmSource"].sort(),
       );
       expect(await aff.myAffiliateDetail(tx, w.B, w.a1)).toBeNull();
       expect(await aff.myAffiliateDetail(tx, w.A, w.b1)).toBeNull();

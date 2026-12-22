@@ -44,6 +44,8 @@ describe("commissionCsv", () => {
         affiliateName: "Sari",
         affiliateCode: "SARI10",
         source: "link",
+        utmSource: "instagram",
+        utmCampaign: "=promo",
         baseIdr: 100000,
         rateNote: "10%",
         commissionIdr: 10000,
@@ -53,7 +55,7 @@ describe("commissionCsv", () => {
       },
     ]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
-    expect(csv.slice(1).split("\r\n")[1]).toBe("TPH-1,2026-11-14 00:30,Sari,SARI10,Link,100000,10%,10000,Siap dibayar,,");
+    expect(csv.slice(1).split("\r\n")[1]).toBe("TPH-1,2026-11-14 00:30,Sari,SARI10,Link,instagram,'=promo,100000,10%,10000,Siap dibayar,,");
   });
 
   it("supports includeBank columns (CSV-injection safe) and F-A14 post-paid retur/batal flag", () => {
@@ -66,6 +68,8 @@ describe("commissionCsv", () => {
           affiliateName: "Sari",
           affiliateCode: "SARI10",
           source: "kode",
+          utmSource: null,
+          utmCampaign: null,
           baseIdr: 100000,
           rateNote: "10%",
           commissionIdr: 10000,

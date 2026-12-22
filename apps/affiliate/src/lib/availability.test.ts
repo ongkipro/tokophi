@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLOSED_PAGE, HEALTH_PATH, affiliateOrigin, closedRewrite } from "./availability";
-import { buildAffiliateLink, hostFromInput, safeNext, slugFromInput, storefrontOrigin } from "./nav";
+import { hostFromInput, safeNext, slugFromInput, storefrontOrigin } from "./nav";
 
 // The dormant switch (ADR 0022): AFFILIATE_APP_URL unset ⇒ every path is the "belum dibuka" page,
 // except the healthcheck (Traefik needs a healthy server for the host) and that page itself.
@@ -48,15 +48,5 @@ describe("navigation helpers", () => {
   it("storefrontOrigin prefers active primary custom domain and falls back to system domain", () => {
     expect(storefrontOrigin("batik")).toMatch(/^https:\/\/batik\./);
     expect(storefrontOrigin("batik", "tokobatik.com")).toBe("https://tokobatik.com");
-  });
-  it("buildAffiliateLink rebases paths and URLs onto baseOrigin with ref=CODE and rejects javascript:", () => {
-    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "")).toBe("https://tokobatik.com/?ref=RINA10");
-    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "/produk/batik?warna=biru&ref=LAMA")).toBe(
-      "https://tokobatik.com/produk/batik?warna=biru&ref=RINA10",
-    );
-    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "https://batik.tokophi.id/promo/lebaran")).toBe(
-      "https://tokobatik.com/promo/lebaran?ref=RINA10",
-    );
-    expect(buildAffiliateLink("https://tokobatik.com", "RINA10", "javascript:alert(1)")).toBe("https://tokobatik.com/?ref=RINA10");
   });
 });

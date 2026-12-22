@@ -1,5 +1,5 @@
 import { schema } from "@tokophi/db";
-import { computeAffiliateCommission, normalizeAffiliateCode } from "@tokophi/lib/affiliate";
+import { computeAffiliateCommission, normalizeAffiliateCode, normalizeUtm } from "@tokophi/lib/affiliate";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "./ledger-credit";
 
@@ -16,6 +16,8 @@ export type AttributionInput = {
   typedCode?: unknown;
   /** The `?ref=` the storefront captured (≤ 30 days old — the storefront enforces the window). */
   refCode?: unknown;
+  /** The UTM captured with that `?ref=` (F-A19). Untrusted and for display only: it never picks the affiliate. */
+  refUtm?: unknown;
   lines: { productId: string; totalIdr: number }[];
   subtotalIdr: number;
   goodsProceedsIdr: number;
@@ -73,6 +75,9 @@ export async function attachAffiliateCommission(tx: Db, a: AttributionInput) {
       goodsProceedsIdr: a.goodsProceedsIdr,
       defaultRateBps: settings.rateBps,
     });
+    // Only the click that is credited may explain the commission: a code typed by hand while another
+    // affiliate's link was captured keeps no UTM.
+    const utm = c.code === ref && a.refUtm && typeof a.refUtm === "object" ? (a.refUtm as Record<string, unknown>) : {};
     const [row] = await tx
       .insert(schema.affiliateCommissions)
       .values({
@@ -80,6 +85,8 @@ export async function attachAffiliateCommission(tx: Db, a: AttributionInput) {
         affiliateId: aff.id,
         orderId: a.orderId,
         source: c.source,
+        utmSource: normalizeUtm(utm.source),
+        utmCampaign: normalizeUtm(utm.campaign),
         baseIdr: result.baseIdr,
         commissionIdr: result.commissionIdr,
         rateNote: result.rateNote,

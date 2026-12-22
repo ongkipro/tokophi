@@ -8,7 +8,7 @@
 // a commission names the order NUMBER only.
 import * as schema from "@tokophi/db/schema";
 import { hashInvite } from "@tokophi/lib/affiliate-invite";
-import { suggestAffiliateCode } from "@tokophi/lib/affiliate";
+import { promoLabel, suggestAffiliateCode } from "@tokophi/lib/affiliate";
 import { BUMP_SQL } from "@tokophi/lib/rate-limit-store";
 import { isUuid } from "@tokophi/lib/uuid";
 import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
@@ -88,6 +88,9 @@ export type Commission = {
   orderNumber: string;
   placedAt: Date;
   source: string;
+  utmSource: string | null;
+  utmCampaign: string | null;
+  code: string;
   baseIdr: number;
   commissionIdr: number;
   rateNote: string | null;
@@ -133,6 +136,41 @@ export async function myCommissionStateSummary(db: Db, accountId: string, store?
     if (r.state in summary) summary[r.state] = { count: r.count, totalIdr: r.totalIdr };
   }
   return summary;
+}
+
+export type PromoResult = { label: string; orders: number; commissionIdr: number };
+/** Lines shown in "Hasil per promosi". */
+export const PROMO_LIMIT = 10;
+
+/**
+ * F-A19: which promotion brings MY orders in one programme — best commission first, cancelled orders left out.
+ * Grouped in SQL on the stored values, then merged on what the reader sees (a tagless link and the default tag
+ * are both "Link"). The values are a visitor's own text, so the number of groups read is capped.
+ */
+export async function myPromoResults(db: Db, accountId: string, affiliateId: string): Promise<PromoResult[]> {
+  if (!isUuid(affiliateId)) return [];
+  const rows = await db
+    .select({
+      source: c.source,
+      utmSource: c.utmSource,
+      utmCampaign: c.utmCampaign,
+      code: a.code,
+      orders: sql<number>`count(*)`.mapWith(Number),
+      commissionIdr: sql<number>`coalesce(sum(${c.commissionIdr}), 0)`.mapWith(Number),
+    })
+    .from(c)
+    .innerJoin(a, and(eq(a.id, c.affiliateId), eq(a.storeId, c.storeId)))
+    .where(and(eq(a.accountId, accountId), eq(c.affiliateId, affiliateId), sql`${c.status} <> 'batal'`))
+    .groupBy(c.source, c.utmSource, c.utmCampaign, a.code)
+    .orderBy(desc(sql`sum(${c.commissionIdr})`))
+    .limit(200);
+  const merged = new Map<string, PromoResult>();
+  for (const r of rows) {
+    const label = promoLabel(r);
+    const m = merged.get(label) ?? { label, orders: 0, commissionIdr: 0 };
+    merged.set(label, { label, orders: m.orders + r.orders, commissionIdr: m.commissionIdr + r.commissionIdr });
+  }
+  return [...merged.values()].sort((x, y) => y.commissionIdr - x.commissionIdr || y.orders - x.orders).slice(0, PROMO_LIMIT);
 }
 
 /** Rows shown per ledger page; the count and totals always cover the whole filtered set. */
@@ -191,6 +229,9 @@ export async function myCommissions(
       orderNumber: schema.orders.number,
       placedAt: schema.orders.placedAt,
       source: c.source,
+      utmSource: c.utmSource,
+      utmCampaign: c.utmCampaign,
+      code: a.code,
       baseIdr: c.baseIdr,
       commissionIdr: c.commissionIdr,
       rateNote: c.rateNote,

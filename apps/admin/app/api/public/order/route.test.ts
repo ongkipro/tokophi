@@ -302,6 +302,7 @@ function orderRequest(
     sessionId?: string;
     affiliateCode?: string;
     refCode?: string;
+    refUtm?: { source?: string; campaign?: string };
   } = {},
 ) {
   const fixture = fixtures[key]!;
@@ -315,6 +316,7 @@ function orderRequest(
     body: JSON.stringify({
       ...(opts.affiliateCode === undefined ? {} : { affiliateCode: opts.affiliateCode }),
       ...(opts.refCode === undefined ? {} : { refCode: opts.refCode }),
+      ...(opts.refUtm === undefined ? {} : { refUtm: opts.refUtm }),
       storeSlug: fixture.slug,
       sessionId: opts.sessionId ?? sessionId,
       items: [
@@ -976,7 +978,7 @@ suite("POST /api/public/order — the first bill's failure modes (PAY-RETRY)", (
 suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)", () => {
   let n = 0;
   /** A fresh checkout session + client IP per order, so idempotency and the per-IP limit stay out of the way. */
-  async function place(key: string, o: { affiliateCode?: string; refCode?: string } = {}) {
+  async function place(key: string, o: { affiliateCode?: string; refCode?: string; refUtm?: { source?: string; campaign?: string } } = {}) {
     n += 1;
     const res = await POST(orderRequest(key, { ...o, sessionId: `aff-${runId}-${n}`, ip: `198.51.100.${n}` }));
     const body = (await res.json()) as { ok?: boolean; orderNumber?: string };
@@ -1001,6 +1003,12 @@ suite("POST /api/public/order — affiliate attribution wiring (0125, ADR 0022)"
   it("a captured ?ref= alone attributes as `link`", async () => {
     const rows = await place("aff", { refCode: AFF_CODE });
     expect(rows.map((r) => [r.code, r.source])).toEqual([[AFF_CODE, "link"]]);
+  });
+
+  it("the UTM captured with the ?ref= is frozen on the commission (F-A19)", async () => {
+    await place("aff", { refCode: AFF_CODE, refUtm: { source: "instagram", campaign: "promo-gajian" } });
+    const [row] = await client`select utm_source, utm_campaign from affiliate_commissions where store_id = ${fixtures.aff!.id} and utm_source is not null`;
+    expect(row).toEqual({ utm_source: "instagram", utm_campaign: "promo-gajian" });
   });
 
   it("a typed code beats the captured ?ref=; an unknown typed code falls back to the ?ref=", async () => {

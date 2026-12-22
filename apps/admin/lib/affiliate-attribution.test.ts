@@ -114,6 +114,28 @@ suite("attachAffiliateCommission (F-A1, F-A4, F-A5, F-A6)", () => {
     });
   });
 
+  it("freezes the UTM of the credited click only, cleaned, and never lets it pick the affiliate (F-A19)", async () => {
+    await inTxn(async (tx) => {
+      const f = await fixture(tx);
+      const a = await f.aff("AAA", "aktif");
+      const b = await f.aff("BBB", "aktif");
+      const base = { storeId: f.storeId, buyerPhone: BUYER, lines: f.lines, subtotalIdr: 200_000, goodsProceedsIdr: 200_000 };
+      const refUtm = { source: " insta\u0000gram ", campaign: "promo".padEnd(200, "x") };
+      const attach = async (x: { typedCode?: string; refCode?: string; refUtm?: unknown }) =>
+        mod.attachAffiliateCommission(tx, { ...base, orderId: await f.order(), ...x });
+
+      expect(await attach({ refCode: "AAA", refUtm })).toMatchObject({ affiliateId: a, source: "link", utmSource: "instagram", utmCampaign: "promo".padEnd(64, "x") });
+      // The same affiliate's code typed after their own link: still that click.
+      expect(await attach({ typedCode: "AAA", refCode: "AAA", refUtm })).toMatchObject({ source: "kode", utmSource: "instagram" });
+      // B's code was typed while A's link was captured: B is paid, and A's promotion is not written on B's row.
+      expect(await attach({ typedCode: "BBB", refCode: "AAA", refUtm })).toMatchObject({ affiliateId: b, source: "kode", utmSource: null, utmCampaign: null });
+      expect(await attach({ refUtm: { source: "AAA", campaign: "AAA" } })).toBeNull();
+      for (const junk of [null, "x", 7, [], { source: 1, campaign: {} }]) {
+        expect(await attach({ refCode: "AAA", refUtm: junk })).toMatchObject({ commissionIdr: 30_000, utmSource: null, utmCampaign: null });
+      }
+    });
+  });
+
   it("no commission when the programme is off, the code is inactive, or the buyer is the affiliate", async () => {
     await inTxn(async (tx) => {
       const off = await fixture(tx, { enabled: false });

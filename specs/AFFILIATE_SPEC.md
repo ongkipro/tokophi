@@ -6,7 +6,7 @@
 > ("jangan jadikan satu dengan user belanja"). `F-A15` is **changed** accordingly (§8); `F-A18` stays
 > **superseded**. The public storefront form (`F-A2` v1) is **replaced** by applying while signed in.
 > v1 (`F-A1`–`F-A10`), `F-A12` and `F-A15` are built; `F-A11` and `F-A13` are built by AFFILIATE-V11 (2026-11-14,
-> branch `feat/affiliate-v11`); `F-A17` is built 2026-12-22; `F-A14`, `F-A16` are open.
+> branch `feat/affiliate-v11`); `F-A17` and `F-A19` are built 2026-12-22; `F-A14`, `F-A16` are open.
 > History: v1.2 (2026-10-15, owner: "akun affiliate itu buat seperti akun user") made the buyer account the
 > affiliate identity on the never-merged `feat/accounts-consolidated` (#424/#431/#455); that is reversed.
 > This is the feature PRD — the only one: requirements are `F-A*`, tasks are `specs/docs/TASKS.md`
@@ -112,6 +112,7 @@ PRD). TokoΦ therefore never computes or withholds tax; it gives the merchant a 
 | ~~Signed per-store dashboard link~~ | superseded by F-A15 | — | ~~F-A18~~ |
 | Affiliate notifications | Could (phase 2, blocked on messaging) | Affiliate hears approval / ready / paid | F-A16 |
 | Personal-data erasure | Should (v1.1) | A rejected or departed affiliate's details do not linger | F-A17 |
+| UTM on affiliate links | Should (owner 2026-12-22) | Affiliate and merchant see which promotion brought an order | F-A19 |
 
 ## 8. Requirements
 
@@ -237,6 +238,18 @@ PRD). TokoΦ therefore never computes or withholds tax; it gives the merchant a 
   `@tokophi/lib/affiliate-link`, `AFFILIATE_LINK_SECRET`) was built and browser-checked the same day,
   then removed on `feat/accounts` before any merge: a bearer link per store is exactly the "personal"
   shape the owner rejected, and two self-views would be two rules.
+
+- **F-A19** (Should, event, owner 2026-12-22: "termasuk utm di affiliate") — **built 2026-12-22** (0147). Every
+  affiliate link (portal, link builder, WhatsApp share, Seller "Salin link") carries `utm_source` (where it is
+  shared, default `affiliate`), `utm_medium=affiliate`, `utm_campaign` (the affiliate's label, default the code)
+  and, when a label is set, `utm_content=<code>`. One builder: `buildAffiliateLink()` in `@tokophi/lib/affiliate`;
+  it drops click ids and UTM left over in a pasted URL. When the captured `?ref=` belongs to the credited
+  affiliate, the order freezes that click's `utm_source` and `utm_campaign` on the commission. The affiliate sees
+  it per order and as "Hasil per promosi"; the Seller sees it in the commission list, order detail and CSV.
+  - UTM is untrusted display text (64 characters, no control characters). It never picks the affiliate, never
+    changes an amount, and never books an order as a paid ad (`adChannel`).
+  - Acceptance: Given affiliate A's link was opened and B's code is typed, When the order is placed, Then B is
+    credited and B's row carries no UTM.
 
 ## 9. Data (migration `0125_affiliate_programme`, AFFILIATE-P2)
 

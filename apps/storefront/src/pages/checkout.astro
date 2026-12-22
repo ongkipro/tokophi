@@ -2761,6 +2761,8 @@ const RECOVER = recovered && {
           // Affiliate (0125): the typed code, and the `?ref=` MarketingPixels captured — only within 30 days.
           affiliateCode: (document.getElementById("affiliate-input") || {}).value || undefined,
           refCode: (function () { try { var r = JSON.parse(localStorage.getItem("tphi:ref") || "null"); return r && Date.now() - Number(r.t || 0) <= 30 * 86400000 ? String(r.v).slice(0, 20) : undefined; } catch (e) { return undefined; } })(),
+          // F-A19: the UTM of that same click; ignored by the server unless `refCode` earned the commission.
+          refUtm: (function () { try { var r = JSON.parse(localStorage.getItem("tphi:ref") || "null"); return r ? { source: r.s, campaign: r.c } : undefined; } catch (e) { return undefined; } })(),
           // The checkout session this order came from → /api/public/order marks it `pulih` with
           // recovered_order_id. "Recovered" = THIS session became THAT order; anything else is a guess.
           sessionId: SESSION_ID,
