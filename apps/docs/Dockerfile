@@ -6,7 +6,9 @@ FROM node:24-alpine AS build
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY . .
-RUN npm ci
+# Pagefind's binary is an OPTIONAL dependency: npm skips it silently when the download fails, and the build then
+# dies and cancels the whole compose build (2026-12-22). Install once more when it is missing.
+RUN npm ci && (ls -d node_modules/@pagefind/linux-* >/dev/null 2>&1 || npm ci)
 RUN npm run check -w @tokophi/docs
 
 FROM nginx:1.27-alpine
