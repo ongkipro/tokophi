@@ -52,6 +52,8 @@ describe("no Seller screen uses a bare useTransition", () => {
     "app/login/login-form.tsx",
     "app/login/second-factor-form.tsx",
     "app/daftar/daftar-form.tsx",
+    "app/lupa-sandi/request-form.tsx",
+    "app/atur-sandi/set-form.tsx",
   ]);
   const SKIP_DIRS = new Set(["node_modules", ".next", "public"]);
   const files: string[] = [];

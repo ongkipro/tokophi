@@ -147,6 +147,12 @@ phone to Kelola, from server code in `admin` only (the post-commit `after()` in 
 >
 > **Gap.** First enrolment is a trust-on-first-use moment: whoever holds an owner's password before the
 > owner enrols can enrol their own authenticator. Enrol each owner right after this ships.
+> **Seller password reset by email** (0145, `apps/admin/lib/password-reset.ts`):
+> - 256-bit token, only its sha256 stored, 30 minutes, single use; a newer request or any other password change kills it.
+> - Caps per hour: 10 requests per IP, 3 per address, 20 set attempts per IP.
+> - The answer is the same for a known and an unknown address, and the lookup runs after the response.
+> - The link's origin comes from `ADMIN_URL`, never the Host header. A reset signs nobody in, ends every session, and leaves 2FA on.
+>
 > **Gap.** Affiliate accounts (`apps/affiliate`) have no second factor yet (planned as a follow-up).
 > **Gap.** A lost authenticator AND lost recovery codes still needs a database write by an operator;
 > there is no operator "reset 2FA" button yet.

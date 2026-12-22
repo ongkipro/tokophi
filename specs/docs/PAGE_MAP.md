@@ -50,7 +50,7 @@
 
 | surface | pages | layouts | API/endpoints |
 |---|---|---|---|
-| Seller (merchant panel) | 64 | 4 | 29 |
+| Seller (merchant panel) | 66 | 4 | 29 |
 | Super Admin (platform control plane) | 16 | 2 | 2 |
 | Storefront (multi-tenant shopper site) | 19 | — | 11 |
 | Landing (tokophi.com, static, no DB) | 10 | — | 1 |
@@ -59,7 +59,7 @@
 
 ## Seller (merchant panel) — `apps/admin`
 
-64 pages · 4 layouts · 29 API routes
+66 pages · 4 layouts · 29 API routes
 
 ### Pages
 
@@ -128,10 +128,12 @@
 | `/saldo` | Saldo removed 2026-12-20 (TokoΦ holds no seller money) — this route only redirects to /keuangan. | page | `apps/admin/app/(admin)/saldo/page.tsx` | — | — | — | — | — |  | `apps/admin/lib/admin-h1-floor.test.ts` |
 | `/tema/[id]` | Puck editor for one template; palette is per template type. | page | `apps/admin/app/(admin)/tema/[id]/page.tsx` | `builder-client.tsx` | `theme` | `theme` | `session` | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
 | `/tema` | 'Tema' (Store Builder) — homepage/category/product templates list. | page | `apps/admin/app/(admin)/tema/page.tsx` | `tema-client.tsx` | `theme` | `theme` | `session` | — | ✓ | `apps/admin/lib/admin-h1-floor.test.ts` `apps/admin/lib/nav-crm.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
+| `/atur-sandi` | Set a new Seller password from an emailed one-time link (0145). | page | `apps/admin/app/atur-sandi/page.tsx` | `set-form.tsx` | — | `password-reset` | — | — | ✓ | — |
 | `/daftar` | Self-serve store sign-up → review queue in Super Admin. | page | `apps/admin/app/daftar/page.tsx` | `daftar-form.tsx` `google-button.tsx` | — | `register` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mengantar-consent.test.ts` |
 | `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | `print-button.tsx` | `billing` | `billing` | `session` | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/layout.tsx` | `not-found.tsx` | — | — | — | — |  | — |
 | `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/auth-ui-polish.test.ts` `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/google-callback.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/lupa-sandi` | Request a Seller password reset link by email; same answer for known and unknown addresses. | page | `apps/admin/app/lupa-sandi/page.tsx` | `request-form.tsx` | — | `password-reset` | — | — | ✓ | — |
 | `/oauth/authorize` | Seller MCP consent screen: a signed-in Owner/Admin picks the store and the read scopes an AI assistant gets; refuses impersonation; 404 while MCP_ISSUER is unset. | page | `apps/admin/app/oauth/authorize/page.tsx` | — | — | `mcp-consent` | `session` `rate-limit` | — | ✓ | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 
 ### API routes
@@ -409,6 +411,7 @@
 | `menus.ts` | `createMenu` `saveMenu` |
 | `orders.ts` | `setOrderStatus` |
 | `pages.ts` | `createPage` `deletePage` `updatePage` |
+| `password-reset.ts` | `requestPasswordReset` `setNewPassword` |
 | `payment-settings.ts` | `getPlatformChannels` |
 | `payments.ts` | `createOrderPayment` |
 | `pengaduan.ts` | `getComplaintService` `saveComplaintService` |

@@ -1978,6 +1978,25 @@
           "whatItIs": "Serves merchant uploads with `?w=` resizing."
         },
         {
+          "url": "/atur-sandi",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/atur-sandi/page.tsx",
+          "clients": [
+            "set-form.tsx"
+          ],
+          "data": [],
+          "actions": [
+            "password-reset"
+          ],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": true,
+          "tests": [],
+          "whatItIs": "Set a new Seller password from an emailed one-time link (0145)."
+        },
+        {
           "url": "/daftar",
           "kind": "page",
           "methods": [],
@@ -2106,6 +2125,25 @@
             "packages/lib/src/no-published-credentials.test.ts"
           ],
           "whatItIs": "Seller login (rate-limited per IP + per account; no published credentials)."
+        },
+        {
+          "url": "/lupa-sandi",
+          "kind": "page",
+          "methods": [],
+          "file": "apps/admin/app/lupa-sandi/page.tsx",
+          "clients": [
+            "request-form.tsx"
+          ],
+          "data": [],
+          "actions": [
+            "password-reset"
+          ],
+          "gate": [],
+          "clientGates": [],
+          "dynamic": true,
+          "ownerDb": false,
+          "tests": [],
+          "whatItIs": "Request a Seller password reset link by email; same answer for known and unknown addresses."
         },
         {
           "url": "/mcp",
@@ -4828,6 +4866,13 @@
           "createPage",
           "deletePage",
           "updatePage"
+        ]
+      },
+      {
+        "module": "password-reset.ts",
+        "exports": [
+          "requestPasswordReset",
+          "setNewPassword"
         ]
       },
       {

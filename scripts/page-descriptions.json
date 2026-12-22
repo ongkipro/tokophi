@@ -59,6 +59,8 @@
     "admin:/saldo": "Saldo removed 2026-12-20 (TokoΦ holds no seller money) — this route only redirects to /keuangan.",
     "admin:/tema": "'Tema' (Store Builder) — homepage/category/product templates list.",
     "admin:/tema/[id]": "Puck editor for one template; palette is per template type.",
+    "admin:/atur-sandi": "Set a new Seller password from an emailed one-time link (0145).",
+    "admin:/lupa-sandi": "Request a Seller password reset link by email; same answer for known and unknown addresses.",
     "admin:/daftar": "Self-serve store sign-up → review queue in Super Admin.",
     "admin:/faktur/[number]": "Printable subscription invoice (renders the STORED tax).",
     "admin:/login": "Seller login (rate-limited per IP + per account; no published credentials).",

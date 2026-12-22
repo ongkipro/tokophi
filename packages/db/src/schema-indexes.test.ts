@@ -107,6 +107,7 @@ const INDEX_CENSUS: Record<string, Census> = {
   // 0125 / ADR 0022 — the store affiliate programme and its own accounts.
   affiliate_sessions_account_idx: "drizzle",
   affiliate_password_resets_account_idx: "drizzle",
+  user_password_resets_user_idx: "drizzle",
   affiliates_store_status_idx: "drizzle",
   affiliates_account_idx: "drizzle",
   affiliates_invite_hash_idx: "drizzle",

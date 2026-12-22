@@ -8,6 +8,13 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 05:28 UTC] — SELLER-PW-RESET (G-04, migration 0145) · Main Session
+- **Scope:** "Lupa kata sandi?" for Seller accounts by email, on the affiliate pattern (0136): `apps/admin/lib/password-reset.ts`, `lib/actions/password-reset.ts`, `/lupa-sandi`, `/atur-sandi`, `middleware.ts`, login link, Panduan (FAQ + Amankan akun, which also wrongly said 2FA has no recovery codes).
+- **Rules:** see `specs/docs/SECURITY.md`. Google-only accounts get an email telling them to use Google, not a password.
+- **Deploy needs:** `ADMIN_URL` is now forwarded to the `admin` service. With it or the mail credentials missing the login page keeps the old help link.
+- **Verification:** `password-reset.test.ts` against real Postgres; Chromium at 390 and 1440 px with the mail call stubbed to a file: request, set, no-JavaScript submit, spent link, old session signed out, old password refused, 0 console errors.
+- **Not verified:** a real email delivery. No independent review yet (strict lane: owner decides).
+
 ### [2026-12-22 05:22 UTC] — POLISH-INTEGRATION-1222 (G-01, G-02, G-16) · Main Session
 - **Scope:** merged the login/account, affiliate and menu lanes plus the ecosystem gap analysis into `feat/polish-integration-1222`; then fixed what the full suite and a browser pass found.
 - **G-01:** `OrderFunnel.astro` (`/promo`, `/lp`) left the COD fee out of the total, the button and the COD cap. It now mirrors `calculateOrderFinance` and shows the fee; `/thanks` lists PPN, the fee and the ongkir actually charged. `order-funnel-total.test.ts` runs the component's own arithmetic against the engine (48 cases) and proves the old formula red.

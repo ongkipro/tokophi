@@ -1971,6 +1971,22 @@ export const affiliateSessions = pgTable(
   },
   (t) => [index("affiliate_sessions_account_idx").on(t.accountId)],
 );
+/** One-time password reset links for Seller `users` (0145, SELLER-PW-RESET). Same rules as the affiliate table
+ *  below: sha256(token) only, one conditional UPDATE, RLS on with no policy. Global like `users`: no store_id. */
+export const userPasswordResets = pgTable(
+  "user_password_resets",
+  {
+    id: pk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text().notNull().unique(),
+    createdAt: createdAt(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: ts(),
+  },
+  (t) => [index("user_password_resets_user_idx").on(t.userId)],
+);
 /** One-time password reset links (0136, AFFILIATE-PW-RESET). Only sha256(token) is stored; redeemed by one
  *  conditional UPDATE (`used_at is null and expires_at > now()`). RLS on with no policy, like the accounts. */
 export const affiliatePasswordResets = pgTable(

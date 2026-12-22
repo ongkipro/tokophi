@@ -7,7 +7,7 @@ import { Label } from "@tokophi/ui/label";
 import { GoogleButton } from "@/app/daftar/google-button";
 import { FieldErrorText, PasswordInput, errorProps, firstInvalid, revealField, type FieldError } from "@/components/admin/front-door/field";
 
-export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: boolean; notice?: string; helpHref: string }) {
+export function LoginForm({ googleEnabled, notice, helpHref, resetEnabled }: { googleEnabled: boolean; notice?: string; helpHref: string; resetEnabled: boolean }) {
   const [fieldError, setFieldError] = useState<FieldError | null>(null);
   const [recovery, setRecovery] = useState(false);
   const [state, action, pending] = useActionState(signIn, {});
@@ -50,11 +50,10 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
         <div data-field className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="password">Kata sandi</Label>
-            {/* Akun Seller BELUM punya reset mandiri (FAQ Panduan) — tautan ini membawa ke jawaban yang
-                jujur, bukan ke tombol yang berpura-pura. Jangan ganti teksnya jadi "Lupa kata sandi"
-                sebelum alurnya ada. */}
-            <a href={helpHref} className="-my-2.5 inline-flex min-h-11 items-center rounded-sm text-[0.8125rem] font-medium text-muted-foreground lg:text-xs underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-              Butuh bantuan masuk?
+            {/* "Lupa kata sandi?" hanya kalau alurnya benar-benar aktif (lib/password-reset.ts); kalau tidak,
+                tautan ini membawa ke jawaban yang jujur di Panduan. */}
+            <a href={resetEnabled ? "/lupa-sandi" : helpHref} className="-my-2.5 inline-flex min-h-11 items-center rounded-sm text-[0.8125rem] font-medium text-muted-foreground lg:text-xs underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              {resetEnabled ? "Lupa kata sandi?" : "Butuh bantuan masuk?"}
             </a>
           </div>
           <PasswordInput id="password" name="password" required placeholder="Masukkan kata sandi" enterKeyHint="go" autoComplete="current-password" {...errorProps("password", fieldError)} />

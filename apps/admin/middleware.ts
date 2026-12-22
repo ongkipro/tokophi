@@ -43,6 +43,16 @@ export async function middleware(req: NextRequest) {
   // order to name the operator in the audit line. A `startsWith` here would exempt it, and the exit
   // would then log nothing. (Same class as the `/tema` prefix that ate its own index page.)
   const isImpersonate = pathname === "/impersonate";
+  // Password reset by email (0145): both steps are for somebody who cannot sign in. EXACT match, same reason.
+  // They stay open with a live session too: an emailed link must work in the browser that is still signed in.
+  if (pathname === "/lupa-sandi" || pathname === "/atur-sandi") {
+    const res = noRobots(NextResponse.next());
+    // The link's token is in the URL. `same-origin`, not `no-referrer`: the latter turns a form POST's Origin
+    // into "null", which Next refuses for a server action.
+    res.headers.set("Referrer-Policy", "same-origin");
+    res.headers.set("Cache-Control", "no-store");
+    return res;
+  }
   // Seller MCP OAuth/metadata/endpoint: no cookie by design; each route 404s itself while MCP is dormant.
   if (MCP_PUBLIC_PATHS.has(pathname)) return noRobots(NextResponse.next());
   if (!valid && !isLogin && !isDaftar && !isGoogleAuth && !isImpersonate) {
