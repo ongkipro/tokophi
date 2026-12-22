@@ -7997,3 +7997,4 @@ Verification:
   - Fixed on the way: the order total check ignored the COD fee the buyer pays, so the page called correct orders "tidak cocok" (169 of 352 in the production copy, all explained by that fee).
 - **Proof**: `test:db` 397 files / 3,554 tests; tsc 0; lint 0 errors; four mutations red (COD fee, ticket of another parcel ×2, https-only links). Browser at 1366 and 390 with a stubbed provider: photos, create with a photo, reply, list, no horizontal overflow.
 - **Not proven**: the real Ticket API and real proof photos.
+- **Deployed** 2026-12-22 16:45 UTC as `15a8184a` (PR #661): every web container healthy, probe exit 0, disk 50 %; `/pesanan/tiket` answers 307 to `/login` when signed out; the Panduan section is live.
