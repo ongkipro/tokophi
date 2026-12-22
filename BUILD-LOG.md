@@ -17,7 +17,8 @@
 - **Retention:** spent reset and impersonation links are deleted after 30 days by the billing cron.
 - **Dependencies:** `npm audit fix` without breaking upgrades. Production advisories: 9 moderate, 0 critical; what is left has no forward fix. Two critical ones are in the test runner only.
 - **Verification:** `npm run test:db` 390 files / 3442 tests passed; `tsc` 0 errors; lint 0 errors; all 7 production builds exit 0; Chromium on production builds with Owner, Gudang (1280 and 390 px) and operator accounts, 0 console errors; mail provider stubbed. Callback mutation turned red.
-- **Not done:** no independent review; no real email delivered; the storefront was built, not driven in a browser.
+- **Date picker (owner, same day):** one month instead of two on desktop, 736 px → 392 px wide; one shared component, so every screen with a date filter changes. Chromium at 1366 and 390 px.
+- **Not done:** no independent review; no real email delivered.
 ### 2026-12-22 09:20 UTC — Hotfix: affiliate dashboard answered 500 in production (AFF-REACT-IS)
 - **Executor:** Main Session (Claude)
 - **Symptom:** `https://affiliate.tokophi.com/` = 500 (`Cannot find module 'react-is'`); `/masuk`, `/daftar` and `/healthz` stayed green, so the container was "healthy" and the deploy check missed it.
