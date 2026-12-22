@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { updateCustomer } from "@/lib/actions/customers";
 import { useCan } from "@/components/admin/permissions";
 import {
-  ChevronLeft,
+  ArrowLeft,
   MessageCircle,
   Mail,
   Phone,
@@ -152,7 +152,7 @@ export function CustomerDetail({
             render={<Link href="/pelanggan" />}
             aria-label="Kembali ke Pelanggan"
           >
-            <ChevronLeft />
+            <ArrowLeft />
           </Button>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">

@@ -44,7 +44,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Keamanan' — change password (revokes other sessions), 2FA/TOTP."
         },
         {
@@ -65,7 +67,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Langganan' — the store's plan, trial/period countdown, payment history, link to the printable faktur."
         },
         {
@@ -83,7 +87,8 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/mobile-touch-css.test.ts"
+            "apps/admin/lib/mobile-touch-css.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "layout"
         },
@@ -103,7 +108,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Profil' — the signed-in user's name/email/avatar."
         },
         {
@@ -173,6 +180,7 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/actions/menus.test.ts",
+            "apps/admin/lib/nav-crm.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "'Bantuan' — the merchant's support tickets list (writes go to the Super Admin ticket desk)."
@@ -262,7 +270,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Follow-up' — due follow-ups, mark done → `followups.status`."
         },
         {
@@ -282,7 +292,8 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/nav-crm.test.ts"
+            "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "layout"
         },
@@ -304,7 +315,8 @@
           "dynamic": false,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/nav-crm.test.ts"
+            "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'CRM' landing — redirects/overview of pipeline, follow-ups, templates."
         },
@@ -326,7 +338,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Pipeline' — leads by stage (drag/drop)."
         },
         {
@@ -347,7 +361,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Template' — WhatsApp message templates used by CRM and abandoned-cart recovery."
         },
         {
@@ -410,6 +426,7 @@
           "tests": [
             "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "'Diskon' (vouchers) — list; status shown from `nonaktif` + dates, never dates alone."
@@ -622,7 +639,9 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/lib/admin-h1-floor.test.ts"
+            "apps/admin/lib/admin-h1-floor.test.ts",
+            "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Keuangan' — the seller's money overview (entitlement = goods + goods PPN − shipping debits)."
         },
@@ -841,6 +860,7 @@
             "apps/admin/lib/buyer-account-gate.test.ts",
             "apps/admin/lib/mobile-touch-css.test.ts",
             "apps/admin/lib/nav-crm.test.ts",
+            "apps/admin/lib/search-model.test.ts",
             "apps/admin/lib/uuid-guard.test.ts"
           ],
           "whatItIs": "'Pelanggan' — customers list; guests (`registered_at IS NULL`) are the normal case."
@@ -863,7 +883,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/admin/lib/search-model.test.ts"
+          ],
           "whatItIs": "'Segmen' — customer segments (create/delete)."
         },
         {
@@ -934,7 +956,8 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
-            "apps/admin/app/(admin)/pemasaran/platforms.test.ts"
+            "apps/admin/app/(admin)/pemasaran/platforms.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Pemasaran' — one card per ad platform (Meta Ads, Google Analytics 4, Google Ads, TikTok Ads) opening its Kelola page, Katalog Iklan feed + catalog id scheme, sales per channel 'dari pesanan toko Anda', never 'menurut Meta'. No credential on this page."
         },
@@ -953,7 +976,8 @@
           "tests": [
             "apps/admin/lib/actions/users.test.ts",
             "apps/admin/lib/bank-readiness.test.ts",
-            "apps/admin/lib/mengantar-readiness.test.ts"
+            "apps/admin/lib/mengantar-readiness.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Pengaturan' — store profile, pickup address ('Alamat': kecamatan + kelurahan → the courier's ids), shipping ('Pengiriman'/'Jasa Kirim' per service, COD opt-in), 'Layanan Pembeli' (return window + complaint-resolution days a buyer reads in the Akun TokoΦ, ADR 0016), domains, users/roles. Payment channels are NOT here (platform decision)."
         },
@@ -1096,7 +1120,8 @@
           "ownerDb": false,
           "tests": [
             "apps/admin/lib/nav-crm.test.ts",
-            "apps/admin/lib/plugins/payment-hooks.test.ts"
+            "apps/admin/lib/plugins/payment-hooks.test.ts",
+            "apps/admin/lib/search-model.test.ts"
           ],
           "whatItIs": "'Plugin' (Toko Online → Plugin, under Tema; ADR 0021 §5, PLUG-NAV) — the LIST only: every compiled-in first-party plugin with this store's state, its Aktif switch and a 'Pengaturan' link. Switching one on opens `/plugin/<id>`. Nothing is typed here (PLUG-NAV-2, 2026-12-19). `plugins:manage` = owner only."
         },
@@ -2206,7 +2231,8 @@
           "dynamic": true,
           "ownerDb": true,
           "tests": [
-            "apps/super-admin/lib/o19-o20-guards.test.ts"
+            "apps/super-admin/lib/o19-o20-guards.test.ts",
+            "apps/super-admin/lib/route-roles.test.ts"
           ],
           "whatItIs": "'Akun Affiliate' (ADR 0022, AFFILIATE-PW-RESET interim) — every affiliate account (email, name, stores joined), with reset password (minted once, sessions revoked) and disable / enable; floor admin."
         },
@@ -2249,6 +2275,7 @@
           "dynamic": true,
           "ownerDb": false,
           "tests": [
+            "apps/super-admin/lib/route-roles.test.ts",
             "apps/super-admin/lib/two-factor-policy.test.ts"
           ],
           "whatItIs": "'Keamanan' — the operator's own two-factor authentication (enrol, recovery codes, disable); an owner without 2FA is sent here and nowhere else."
@@ -2398,7 +2425,9 @@
           "clientGates": [],
           "dynamic": true,
           "ownerDb": false,
-          "tests": [],
+          "tests": [
+            "apps/super-admin/lib/route-roles.test.ts"
+          ],
           "whatItIs": "'Pelacakan' — server-side conversion deliveries (`tracking_event_deliveries`) per store and channel, last 7 days, with a worded verdict; read-only."
         },
         {

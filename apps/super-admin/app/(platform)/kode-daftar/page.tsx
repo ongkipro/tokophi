@@ -1,3 +1,4 @@
+import { Ticket } from "lucide-react";
 import { platformRouteGate } from "@/lib/platform-auth";
 import { RouteDenied } from "@/components/route-denied";
 import { listSignupCodes } from "@/lib/shipping-data";
@@ -13,6 +14,7 @@ export default async function KodeDaftarPage() {
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={Ticket}
         title="Kode Daftar"
         desc="Kode yang dimasukkan calon seller di halaman daftar memberi potongan sekali untuk tagihan langganan pertamanya (bila diisi) dan mencatat asal mitra/kampanye. Semua toko baru menggunakan pengiriman Mengantar. Kode tidak pernah dihapus — nonaktifkan bila tidak dipakai lagi."
       />

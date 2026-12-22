@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Smartphone, Store, KeyRound, Receipt } from "lucide-react";
+import { CreditCard, Users, UserPlus, Save, ChevronDown, Plug, QrCode, Landmark, Settings, Smartphone, Store, KeyRound, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import type { ProviderStatus } from "@/lib/data";
 import { IDR } from "@tokophi/lib/format";
@@ -216,7 +216,7 @@ export function PengaturanClient({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Pengaturan" desc="Pembayaran langganan, keuangan, dan tim platform. Kurir dan COD ada di menu Pengiriman." />
+      <PageHeader icon={Settings} title="Pengaturan" desc="Pembayaran langganan, keuangan, dan tim platform. Kurir dan COD ada di menu Pengiriman." />
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         {/* LEFT RAIL */}

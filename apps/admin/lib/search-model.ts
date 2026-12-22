@@ -2,9 +2,9 @@
 // folding, ranking, grouping with caps, highlight splitting, the recent-items store (with a storage that
 // may throw), and the capability-filtered quick actions. `command-palette.tsx` only renders what this
 // module decides.
-import type { LucideIcon } from "lucide-react";
+import { CreditCard, Megaphone, Settings, ShieldCheck, User, type LucideIcon } from "lucide-react";
 import { can, type Capability, type Role } from "@/lib/rbac-policy";
-import type { NavGroup } from "@/lib/nav";
+import { settingsSectionVisible, type NavGroup } from "@/lib/nav";
 
 // ── what the server hands the palette ─────────────────────────────────────────────────────────────
 // Lean on purpose: it rides on every admin page render. Optional fields are DISPLAY details the query
@@ -81,16 +81,24 @@ const PAGE_ALIASES: Record<string, string> = {
   "/produk/pembelian": "po supplier restock",
   "/pelanggan": "customer pembeli konsumen",
   "/pelanggan/keranjang": "abandoned checkout tinggal",
+  "/pelanggan/segmen": "segmen segmentasi grup pelanggan vip loyal",
   "/pelanggan/ulasan": "review rating",
   "/pelanggan/akun": "akun tokophi akun pembeli terhubung tersimpan login",
   "/obrolan": "chat percakapan pesan",
   "/crm": "follow up prospek",
-  "/diskon": "kupon kode promo potongan",
+  "/crm/followup": "followup follow up wa whatsapp pesan pengingat",
+  "/crm/pipeline": "pipeline prospek funnel tahap",
+  "/crm/template": "template pesan wa whatsapp balasan",
+  "/diskon": "kupon kode promo potongan voucher",
   "/flash-sale": "kilat promo",
   "/promo": "landing funnel",
   "/affiliate": "komisi referral mitra",
   "/analitik": "laporan statistik grafik",
   "/pemasaran": "iklan marketing pixel",
+  "/pemasaran/meta": "meta ads facebook instagram pixel capi conversions api",
+  "/pemasaran/tiktok": "tiktok ads pixel events api",
+  "/pemasaran/google": "google analytics ga4 google ads konversi",
+  "/pemasaran/google#google-tag-manager": "gtm google tag manager container script",
   "/tema": "desain tampilan template",
   "/plugin": "integrasi kelola crm autolaris aktifkan sambungkan",
   "/halaman": "page konten",
@@ -98,25 +106,113 @@ const PAGE_ALIASES: Record<string, string> = {
   "/files": "gambar media upload",
   "/navigasi": "menu",
   "/bantuan": "help cs support kontak",
+  "/akun/profil": "akun profil nama email",
+  "/akun/keamanan": "akun keamanan 2fa password kata sandi totp",
+  "/akun/langganan": "akun langganan tagihan billing paket faktur invoice",
   "/pengaturan": "setelan profil toko rekening pajak ppn domain kurir cod retur pengaduan pengguna notifikasi",
+  "/pengaturan?section=profil": "profil toko nama logo kontak",
+  "/pengaturan?section=pengiriman": "pengiriman kurir ongkir cod mengantar gudang alamat",
+  "/pengaturan?section=domain": "domain kustom custom url storefront",
+  "/pengaturan?section=rekening": "rekening bank transfer bca mandiri bri",
+  "/pengaturan?section=pajak": "pajak ppn npwp",
+  "/pengaturan?section=notifikasi": "notifikasi suara bunyi pemberitahuan",
+  "/pengaturan?section=pengguna": "pengguna tim staf anggota peran role",
+  "/pengaturan?section=pembeli": "layanan pembeli retur komplain garansi",
 };
 
-/** The sidebar flattened once into jump-to-page rows ("Parent › Child"); children reuse the parent's icon. */
+/** The sidebar flattened once into jump-to-page rows ("Parent › Child"); children reuse the parent's icon.
+ *  Deduplicates by href so parent + identical child URL (e.g. Keuangan / Ringkasan, Promo / Voucher,
+ *  Plugin / Semua plugin) appear once with the parent's title and the child's label as section context. */
 export function buildNavRows(groups: NavGroup[]): Row[] {
   const rows: Row[] = [];
-  const seen = new Set<string>();
-  const add = (r: Row) => {
-    const k = r.href + "|" + r.label;
-    if (seen.has(k)) return;
-    seen.add(k);
-    rows.push(r);
-  };
+  const byHref = new Map<string, Row>();
   for (const g of groups) {
     for (const item of g.items) {
-      add({ id: "nav:" + item.href, kind: "halaman", label: item.label, href: item.href, icon: item.icon, keywords: PAGE_ALIASES[item.href] });
-      for (const c of item.children ?? []) {
-        add({ id: "navc:" + c.href + c.label, kind: "halaman", label: `${item.label} › ${c.label}`, href: c.href, icon: item.icon, keywords: PAGE_ALIASES[c.href] });
+      if (!byHref.has(item.href)) {
+        const row: Row = {
+          id: "nav:" + item.href,
+          kind: "halaman",
+          label: item.label,
+          href: item.href,
+          icon: item.icon,
+          keywords: PAGE_ALIASES[item.href],
+        };
+        byHref.set(item.href, row);
+        rows.push(row);
       }
+      for (const c of item.children ?? []) {
+        const existing = byHref.get(c.href);
+        if (existing) {
+          if (c.label !== existing.label && !existing.sub) {
+            existing.sub = c.label;
+          }
+          continue;
+        }
+        const row: Row = {
+          id: "navc:" + c.href + c.label,
+          kind: "halaman",
+          label: `${item.label} › ${c.label}`,
+          href: c.href,
+          icon: item.icon,
+          keywords: PAGE_ALIASES[c.href],
+        };
+        byHref.set(c.href, row);
+        rows.push(row);
+      }
+    }
+  }
+  return rows;
+}
+
+const SETTINGS_SECTION_ROWS: { id: string; label: string }[] = [
+  { id: "profil", label: "Profil toko" },
+  { id: "pengiriman", label: "Pengiriman & COD" },
+  { id: "domain", label: "Domain" },
+  { id: "rekening", label: "Rekening bank" },
+  { id: "pajak", label: "Pajak / PPN" },
+  { id: "notifikasi", label: "Notifikasi" },
+  { id: "pengguna", label: "Pengguna / Tim" },
+  { id: "pembeli", label: "Layanan pembeli" },
+];
+
+const PEMASARAN_PLATFORM_ROWS: { label: string; href: string }[] = [
+  { label: "Pemasaran › Meta Ads", href: "/pemasaran/meta" },
+  { label: "Pemasaran › TikTok Ads", href: "/pemasaran/tiktok" },
+  { label: "Pemasaran › Google Analytics & Ads", href: "/pemasaran/google" },
+  { label: "Pemasaran › Google Tag Manager", href: "/pemasaran/google#google-tag-manager" },
+];
+
+/** Searchable non-sidebar destinations (account pages, Pengaturan sections, and integration sub-pages). */
+export function extraPageRows(opts: { buyerAccounts?: boolean; role?: Role | string } = {}): Row[] {
+  const buyer = opts.buyerAccounts === true;
+  const rows: Row[] = [
+    { id: "page:/akun/profil", kind: "halaman", label: "Akun › Profil", href: "/akun/profil", icon: User, keywords: PAGE_ALIASES["/akun/profil"] },
+    { id: "page:/akun/keamanan", kind: "halaman", label: "Akun › Keamanan", href: "/akun/keamanan", icon: ShieldCheck, keywords: PAGE_ALIASES["/akun/keamanan"] },
+    { id: "page:/akun/langganan", kind: "halaman", label: "Akun › Langganan", href: "/akun/langganan", icon: CreditCard, keywords: PAGE_ALIASES["/akun/langganan"] },
+    ...SETTINGS_SECTION_ROWS
+      .filter((s) => settingsSectionVisible(s.id, buyer))
+      .map<Row>((s) => {
+        const href = `/pengaturan?section=${s.id}`;
+        return {
+          id: `page:${href}`,
+          kind: "halaman",
+          label: `Pengaturan › ${s.label}`,
+          href,
+          icon: Settings,
+          keywords: PAGE_ALIASES[href],
+        };
+      }),
+  ];
+  if (can(opts.role, "integrations:write")) {
+    for (const p of PEMASARAN_PLATFORM_ROWS) {
+      rows.push({
+        id: `page:${p.href}`,
+        kind: "halaman",
+        label: p.label,
+        href: p.href,
+        icon: Megaphone,
+        keywords: PAGE_ALIASES[p.href],
+      });
     }
   }
   return rows;
@@ -288,15 +384,26 @@ export function recentRows(recents: Recent[], navIcons: Map<string, LucideIcon>)
 }
 
 // ── quick actions (only routes that exist, only for roles that may use them) ─────────────────────
-export type QuickAction = { id: string; label: string; sub: string; href: string; cap?: Capability; iconKey: "produk" | "voucher" | "kirim" | "massal" | "blog" | "flash" };
+export type QuickAction = {
+  id: string;
+  label: string;
+  sub: string;
+  href: string;
+  cap?: Capability;
+  iconKey: "produk" | "voucher" | "kirim" | "massal" | "blog" | "flash" | "pesanan" | "kategori" | "halaman" | "landing";
+};
 
 export const QUICK_ACTIONS: QuickAction[] = [
   { id: "qa:produk", label: "Tambah produk", sub: "Produk baru", href: "/produk/baru", cap: "products:write", iconKey: "produk" },
   { id: "qa:voucher", label: "Buat voucher", sub: "Kode diskon baru", href: "/diskon/baru", cap: "discounts:write", iconKey: "voucher" },
   { id: "qa:kirim", label: "Pesanan perlu dikirim", sub: "Antrean paket yang harus dikemas", href: "/pesanan?tab=perlu_dikirim", iconKey: "kirim" },
+  { id: "qa:pesanan-baru", label: "Buat pesanan manual", sub: "Input pesanan dari WA atau offline", href: "/pesanan/baru", cap: "orders:write", iconKey: "pesanan" },
   { id: "qa:massal", label: "Pengiriman massal", sub: "Atur dan cetak banyak resi sekaligus", href: "/pesanan/massal", cap: "orders:write", iconKey: "massal" },
+  { id: "qa:kategori-baru", label: "Buat kategori produk", sub: "Kelompokkan produk ke koleksi baru", href: "/produk/kategori/baru", cap: "products:write", iconKey: "kategori" },
   { id: "qa:blog", label: "Tulis artikel", sub: "Blog toko", href: "/blog/baru", cap: "content:write", iconKey: "blog" },
+  { id: "qa:halaman-baru", label: "Buat halaman toko", sub: "Halaman informasi storefront", href: "/halaman/baru", cap: "content:write", iconKey: "halaman" },
   { id: "qa:flash", label: "Buat flash sale", sub: "Promo berbatas waktu", href: "/flash-sale/baru", cap: "discounts:write", iconKey: "flash" },
+  { id: "qa:landing-html-baru", label: "Buat landing HTML", sub: "Landing page HTML kustom", href: "/promo/html/baru", cap: "landing:html", iconKey: "landing" },
 ];
 
 /** The role decides, and an unknown or missing role fails CLOSED (`can()` is false): it keeps only the actions with no capability. UX only — the server action is the boundary. */

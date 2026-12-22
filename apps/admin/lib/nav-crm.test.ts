@@ -55,3 +55,18 @@ describe("PLUG-NAV-2: an active plugin gets its own row and page (owner 2026-12-
     }
   });
 });
+
+describe("role-aware sidebar + Bantuan badge", () => {
+  it("hides owner-only Plugin (/plugin) for non-owners while keeping it for owners", () => {
+    expect(hrefs(navGroupsFor("batiknusantara", { role: "owner" }))).toContain("/plugin");
+    for (const role of ["admin", "staff", "gudang", "advertiser", "cs", "", "unknown"]) {
+      expect(hrefs(navGroupsFor("batiknusantara", { role })), `role=${role}`).not.toContain("/plugin");
+      expect(hrefs(navGroupsFor("batiknusantara", { role })), `role=${role} keeps Keuangan`).toContain("/keuangan");
+    }
+  });
+
+  it("carries bantuanBelumDibaca badgeKey on Bantuan", () => {
+    const bantuan = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.href === "/bantuan");
+    expect(bantuan?.badgeKey).toBe("bantuanBelumDibaca");
+  });
+});

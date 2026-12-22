@@ -8,7 +8,7 @@ import { SHIPPING_SERVICE } from "@tokophi/lib/provider-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft,
+  ArrowLeft,
   Printer,
   PackageCheck,
   Truck,
@@ -739,7 +739,7 @@ export function OrderDetail({
             render={<Link href="/pesanan" />}
             aria-label="Kembali ke Pesanan"
           >
-            <ChevronLeft />
+            <ArrowLeft />
           </Button>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">
