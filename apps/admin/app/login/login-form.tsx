@@ -61,11 +61,37 @@ export function LoginForm({ googleEnabled, notice, helpHref }: { googleEnabled: 
           <FieldErrorText id="password" error={fieldError} />
         </div>
         {state?.need2fa && (
-          <div className="flex flex-col gap-2">
+          <div data-field className="flex flex-col gap-2">
             <Label htmlFor="code">{recovery ? "Kode cadangan" : "Kode autentikasi (2FA)"}</Label>
             {/* Kode cadangan berisi huruf juga, jadi keyboard ponsel ikut berganti (`key` memasang ulang input). */}
-            <Input key={recovery ? "r" : "t"} id="code" name="code" inputMode={recovery ? "text" : "numeric"} autoCapitalize={recovery ? "characters" : "none"} enterKeyHint="go" maxLength={recovery ? 11 : 6} placeholder={recovery ? "XXXXX-XXXXX" : "6 angka dari aplikasi"} autoFocus autoComplete="one-time-code" className="h-11 font-mono tracking-widest" />
-            <button type="button" onClick={() => setRecovery((v) => !v)} className="-my-2 inline-flex min-h-11 items-center self-start text-[0.8125rem] font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline lg:text-xs">
+            <Input
+              key={recovery ? "r" : "t"}
+              id="code"
+              name="code"
+              required
+              inputMode={recovery ? "text" : "numeric"}
+              autoCapitalize={recovery ? "characters" : "none"}
+              enterKeyHint="go"
+              maxLength={12}
+              onChange={(e) => {
+                const clean = e.currentTarget.value.replace(/\s+/g, "");
+                if (clean !== e.currentTarget.value) e.currentTarget.value = clean;
+              }}
+              placeholder={recovery ? "XXXXX-XXXXX" : "6 angka dari aplikasi"}
+              autoFocus
+              autoComplete="one-time-code"
+              className="h-11 font-mono tracking-widest"
+              {...errorProps("code", fieldError)}
+            />
+            <FieldErrorText id="code" error={fieldError} />
+            <button
+              type="button"
+              onClick={() => {
+                setRecovery((v) => !v);
+                setFieldError((err) => (err?.id === "code" ? null : err));
+              }}
+              className="-my-2 inline-flex min-h-11 items-center self-start text-[0.8125rem] font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline lg:text-xs"
+            >
               {recovery ? "Pakai kode dari aplikasi" : "Ponsel tidak ada? Pakai kode cadangan"}
             </button>
           </div>

@@ -68,8 +68,8 @@
 | `/affiliate` | 'Affiliate' (Pelanggan → Affiliate since 2026-11-16, ADR 0022) — the store's affiliate programme: applicants to approve/reject, add/deactivate affiliates, invite to an affiliate account, commission list with 'Tandai dibayar' (paid OUTSIDE TokoΦ), default rate + hold days, per-product rates. Contact/bank masked without `affiliates:write`. | page | `apps/admin/app/(admin)/affiliate/page.tsx` | `affiliate-client.tsx` | `affiliates` | `affiliates` | — | — | ✓ | `apps/admin/lib/nav-crm.test.ts` |
 | `/akun/keamanan` | 'Keamanan' — change password (revokes other sessions), 2FA/TOTP. | page | `apps/admin/app/(admin)/akun/keamanan/page.tsx` | `security-client.tsx` | — | `security` | — | — | ✓ | — |
 | `/akun/langganan` | 'Langganan' — the store's plan, trial/period countdown, payment history, link to the printable faktur. | page | `apps/admin/app/(admin)/akun/langganan/page.tsx` | — | `billing` `platform-finance` | `billing` `payment-settings` | — | — | ✓ | — |
-| `/akun` | layout | layout | `apps/admin/app/(admin)/akun/layout.tsx` | `akun-nav.tsx` | — | — | — | — |  | `apps/admin/lib/mobile-touch-css.test.ts` |
-| `/akun/profil` | 'Profil' — the signed-in user's name/email/avatar. | page | `apps/admin/app/(admin)/akun/profil/page.tsx` | `profil-client.tsx` | — | `profile` | — | — | ✓ | — |
+| `/akun` | layout | layout | `apps/admin/app/(admin)/akun/layout.tsx` | `akun-nav.tsx` | — | — | — | — |  | `apps/admin/lib/actions/account-credentials-polish.test.ts` `apps/admin/lib/mobile-touch-css.test.ts` |
+| `/akun/profil` | 'Profil' — the signed-in user's name/email/avatar. | page | `apps/admin/app/(admin)/akun/profil/page.tsx` | `profil-client.tsx` | — | `profile` | — | — | ✓ | `apps/admin/lib/actions/account-credentials-polish.test.ts` |
 | `/analitik` | 'Analitik' — sales, funnel, devices, products; every figure from `orders`/`analytics_events`, '—' when there is no source. | page | `apps/admin/app/(admin)/analitik/page.tsx` | `analitik-client.tsx` | `analytics` `funnel` `products` | — | — | — | ✓ | `apps/admin/lib/mobile-touch-css.test.ts` |
 | `/bantuan/[id]` | One support ticket thread; UUID-guarded. | page | `apps/admin/app/(admin)/bantuan/[id]/page.tsx` | `thread-client.tsx` | `support` | `support` | — | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` |
 | `/bantuan` | 'Bantuan' — the merchant's support tickets list (writes go to the Super Admin ticket desk). | page | `apps/admin/app/(admin)/bantuan/page.tsx` | `bantuan-client.tsx` `ticket-status.tsx` | `support` | `support` | — | — | ✓ | `apps/admin/lib/actions/menus.test.ts` `apps/admin/lib/uuid-guard.test.ts` |
@@ -131,7 +131,7 @@
 | `/daftar` | Self-serve store sign-up → review queue in Super Admin. | page | `apps/admin/app/daftar/page.tsx` | `daftar-form.tsx` `google-button.tsx` | — | `register` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mengantar-consent.test.ts` |
 | `/faktur/[number]` | Printable subscription invoice (renders the STORED tax). | page | `apps/admin/app/faktur/[number]/page.tsx` | `print-button.tsx` | `billing` | `billing` | `session` | — | ✓ | — |
 | `/` | layout | layout | `apps/admin/app/layout.tsx` | — | — | — | — | — |  | — |
-| `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/login` | Seller login (rate-limited per IP + per account; no published credentials). | page | `apps/admin/app/login/page.tsx` | `login-form.tsx` `second-factor-form.tsx` | — | `auth` | — | — |  | `apps/admin/lib/auth-ui-polish.test.ts` `apps/admin/lib/front-door-sides.test.ts` `apps/admin/lib/google-callback.test.ts` `apps/admin/lib/mcp/consent-flow.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
 | `/oauth/authorize` | Seller MCP consent screen: a signed-in Owner/Admin picks the store and the read scopes an AI assistant gets; refuses impersonation; 404 while MCP_ISSUER is unset. | page | `apps/admin/app/oauth/authorize/page.tsx` | — | — | `mcp-consent` | `session` `rate-limit` | — | ✓ | `apps/admin/lib/mcp/consent-flow.test.ts` `apps/admin/lib/mcp/oauth-routes.test.ts` |
 
 ### API routes
@@ -141,9 +141,9 @@
 | `/keuangan/laporan/export` | CSV export of Laporan Transaksi for the picked WIB span — every order, all pages. | GET | `apps/admin/app/(admin)/keuangan/laporan/export/route.ts` | `session` |  | — |
 | `/api/admin/labels` | Renders 100×150 mm shipping labels (Code 128) for orders that already have a real AWB; prints the courier's sorting code above the barcode (always drawn for SPX/ID Express/J&T/J&T Cargo) and returns `missingSortingCode`. | POST | `apps/admin/app/api/admin/labels/route.ts` | `cap:orders:write` |  | — |
 | `/api/admin/notifications` | Seller notification feed (incoming orders + standing tasks), re-read by the bell every 45 s; 401 without a session | GET | `apps/admin/app/api/admin/notifications/route.ts` | `session` |  | `apps/admin/lib/data/notifications.test.ts` |
-| `/api/auth/google/callback` | Google sign-in callback → session cookie. | GET | `apps/admin/app/api/auth/google/callback/route.ts` | — | ✓ | `apps/admin/lib/google-second-factor.test.ts` `packages/lib/src/session-cookie.test.ts` |
-| `/api/auth/google/start` | Google sign-in start. | GET | `apps/admin/app/api/auth/google/start/route.ts` | — |  | — |
-| `/api/auth/signout` | Deletes the session cookie (a Server Component cannot). | GET | `apps/admin/app/api/auth/signout/route.ts` | — |  | — |
+| `/api/auth/google/callback` | Google sign-in callback → session cookie. | GET | `apps/admin/app/api/auth/google/callback/route.ts` | — | ✓ | `apps/admin/lib/google-callback.test.ts` `apps/admin/lib/google-second-factor.test.ts` `packages/lib/src/session-cookie.test.ts` |
+| `/api/auth/google/start` | Google sign-in start. | GET | `apps/admin/app/api/auth/google/start/route.ts` | — |  | `apps/admin/lib/auth-ui-polish.test.ts` |
+| `/api/auth/signout` | Deletes the session cookie (a Server Component cannot). | GET | `apps/admin/app/api/auth/signout/route.ts` | — |  | `apps/admin/lib/auth-ui-polish.test.ts` |
 | `/api/cron/billing` | Daily billing sweep: trial/period status, renewal invoices, suspension for non-payment (honours `comped`, never `stores.status`). | GET | `apps/admin/app/api/cron/billing/route.ts` | `cron` | ✓ | `apps/admin/lib/actions/users.test.ts` `apps/admin/lib/cron-auth.test.ts` |
 | `/api/cron/domains` | Custom-domain verification sweep. | GET | `apps/admin/app/api/cron/domains/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` |
 | `/api/cron/order-expiry` | Expires unpaid prepaid orders after their window. | GET | `apps/admin/app/api/cron/order-expiry/route.ts` | `cron` | ✓ | `apps/admin/lib/cron-auth.test.ts` |
@@ -193,13 +193,13 @@
 | `/toko` | 'Toko' — all stores by lifecycle segment (trial / first invoice / regular / VIP) + review queue. | page | `apps/super-admin/app/(platform)/toko/page.tsx` | `toko-client.tsx` | `data` | `actions` | `route:/toko` | — | ✓ | `apps/admin/lib/uuid-guard.test.ts` `apps/super-admin/lib/add-store-user.test.ts` `apps/super-admin/lib/o19-o20-guards.test.ts` `apps/super-admin/lib/route-roles.test.ts` `test/password-form-post.test.ts` |
 | `/update-log` | 'Update Log' — the product changelog shown to operators (`dev-logs.ts`), paged. | page | `apps/super-admin/app/(platform)/update-log/page.tsx` | `update-log-client.tsx` | — | — | `route:/update-log` | — |  | `apps/super-admin/lib/list-page.test.ts` `apps/super-admin/lib/route-roles.test.ts` |
 | `/` | layout | layout | `apps/super-admin/app/layout.tsx` | — | — | — | — | — |  | — |
-| `/login` | Operator login (front door, rank re-read from `platform_admins` on every request). | page | `apps/super-admin/app/login/page.tsx` | — | — | `auth` | — | — |  | `apps/admin/lib/front-door-sides.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
+| `/login` | Operator login (front door, rank re-read from `platform_admins` on every request). | page | `apps/super-admin/app/login/page.tsx` | — | — | `auth` | — | — |  | `apps/admin/lib/auth-ui-polish.test.ts` `apps/admin/lib/front-door-sides.test.ts` `apps/super-admin/lib/platform-shell-contract.test.ts` `packages/lib/src/no-published-credentials.test.ts` |
 
 ### API routes
 
 | URL | what it is | methods | file | gate | owner `db` | tests |
 |---|---|---|---|---|---|---|
-| `/api/auth/signout` | Deletes the operator cookie. | GET | `apps/super-admin/app/api/auth/signout/route.ts` | — |  | — |
+| `/api/auth/signout` | Deletes the operator cookie. | GET | `apps/super-admin/app/api/auth/signout/route.ts` | — |  | `apps/admin/lib/auth-ui-polish.test.ts` |
 | `/api/csp-report` | CSP Report-Only receiver (session-gated): logs one query-stripped line per browser report, writes nothing. | POST | `apps/super-admin/app/api/csp-report/route.ts` | — |  | — |
 
 ## Storefront (multi-tenant shopper site) — `apps/storefront`
@@ -434,7 +434,7 @@
 | `theme.ts` | `assignCollectionTemplate` `assignProductTemplate` `assignTemplateBulk` `createTemplate` `deleteTemplate` `renameTemplate` `saveBrandColor` `saveProductCardAspect` `saveProductGalleryAspect` `saveProductGalleryLayout` `saveStoreTheme` `saveTemplate` `setDefaultTemplate` |
 | `tracking.ts` | `clearTrackingToken` `retryTrackingDeliveries` `setGoogleAdsServer` `setGoogleTagManager` `setTrackingChannel` `switchToStableCatalogIds` `testGoogleAdsServer` `testTrackingConnection` |
 | `transfer-payment.ts` | `markTransferPaid` |
-| `users.ts` | `getStoreUsers` `inviteStoreUser` `removeStoreUser` `setStoreUserRole` |
+| `users.ts` | `getStoreUsers` `inviteStoreUser` `removeStoreUser` `resetPendingInvitePassword` `setStoreUserRole` |
 
 ### Super Admin lib — `apps/super-admin/lib`
 

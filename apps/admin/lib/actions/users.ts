@@ -1,12 +1,14 @@
 "use server";
 import { db, schema } from "@tokophi/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { normalizeEmail } from "@tokophi/lib/validate";
 import { tempPassword } from "@tokophi/lib/password";
+import { rateLimit } from "@tokophi/lib/cache";
 import { requireCapability } from "@/lib/rbac";
 import { getSession, hashPassword } from "@/lib/auth";
 import { withCurrentTenant } from "@/lib/tenant";
+import { isUuid } from "@/lib/uuid";
 
 // Store staff management (Pengaturan → Pengguna). Gated on settings:write, which only the OWNER role
 // has (rbac-policy: admin is ALL_CAPABILITIES minus settings:write) — so staff can never manage staff.
@@ -57,8 +59,8 @@ export type StoreUserRow = {
  *  - `already_accepted` a membership already existed and the invitee has signed in.
  *  - `failed`          nothing durable changed. Never carries a credential.
  *
- * ⚠️ There is NO MAILER in this repository. Nothing is emailed, so nothing may be reported on the
- * strength of an email having been sent; the seller hands the temporary password over themselves.
+ * Seller team invitations are not emailed — the store owner shares the temporary password
+ * directly (for example via WhatsApp).
  */
 export type InviteResult =
   | { outcome: "created"; email: string; role: ManageableRole; password: string }
@@ -218,4 +220,86 @@ export async function removeStoreUser(userId: string): Promise<{ ok: boolean; er
     .where(and(eq(schema.storeUsers.storeId, storeId), eq(schema.storeUsers.userId, userId)));
   revalidatePath("/pengaturan");
   return { ok: true };
+}
+
+export type ResetPendingInviteResult =
+  | { ok: true; email: string; password: string }
+  | { ok: false; error: string };
+
+/**
+ * Re-issue a one-time temporary password strictly for an unaccepted team invitation
+ * (`accepted_at IS NULL`, `role !== "owner"`) in this store, when the original copy was lost
+ * before the member's first login. Refuses impersonated sessions and rate-limits per actor/store.
+ *
+ * 🔴 `users` is GLOBAL: one password opens every store the person belongs to. So ANY membership at
+ * another store refuses, accepted or not — a pending one still grants that store's role at the first
+ * sign-in, and the caller here learns the new password. An account that already has its own way in
+ * (Google, or 2FA) refuses too: it is not an unused invitation, whatever `accepted_at` says (Google
+ * sign-in did not stamp it before 2026-12-22).
+ */
+export async function resetPendingInvitePassword(targetUserId: string): Promise<ResetPendingInviteResult> {
+  const session = await requireCapability("settings:write");
+  if (session.imp) {
+    return { ok: false, error: "Kata sandi anggota hanya bisa direset oleh pemilik toko sendiri, bukan dari mode Super Admin." };
+  }
+  if (!isUuid(targetUserId)) return { ok: false, error: "Anggota tidak ditemukan." };
+  if (targetUserId === session.userId) return { ok: false, error: "Anda tidak bisa mereset kata sandi diri sendiri dari sini." };
+  if (!rateLimit(`reset-invite:${session.storeId}:${session.userId}`, 10, 15 * 60_000).ok) {
+    return { ok: false, error: "Terlalu banyak percobaan reset undangan. Coba lagi dalam 15 menit." };
+  }
+
+  try {
+    return await db.transaction(async (tx): Promise<ResetPendingInviteResult> => {
+      const [member] = await tx
+        .select({
+          role: schema.storeUsers.role,
+          acceptedAt: schema.storeUsers.acceptedAt,
+          email: schema.users.email,
+          googleSub: schema.users.googleSub,
+          totpEnabled: schema.users.totpEnabled,
+        })
+        .from(schema.storeUsers)
+        .innerJoin(schema.users, eq(schema.users.id, schema.storeUsers.userId))
+        .where(and(eq(schema.storeUsers.storeId, session.storeId), eq(schema.storeUsers.userId, targetUserId)))
+        .limit(1)
+        .for("update");
+      if (!member) return { ok: false, error: "Anggota tidak ditemukan." };
+      if (member.role === "owner") return { ok: false, error: "Kata sandi pemilik tidak bisa direset dari sini." };
+      if (member.acceptedAt !== null) {
+        return { ok: false, error: "Anggota ini sudah pernah masuk — kata sandi tidak dapat direset dari sini." };
+      }
+
+      if (member.googleSub || member.totpEnabled) {
+        return { ok: false, error: "Akun ini sudah punya cara masuk sendiri, jadi kata sandinya tidak dapat direset dari sini." };
+      }
+
+      // The row lock above also covers `users`, so a concurrent invitation elsewhere (its FK needs a
+      // key-share lock on that row) either committed before this read or waits for this transaction.
+      const [elsewhere] = await tx
+        .select({ id: schema.storeUsers.id })
+        .from(schema.storeUsers)
+        .where(
+          and(
+            eq(schema.storeUsers.userId, targetUserId),
+            ne(schema.storeUsers.storeId, session.storeId),
+          ),
+        )
+        .limit(1);
+      if (elsewhere) {
+        return { ok: false, error: "Akun ini juga terdaftar di toko lain, jadi kata sandinya tidak dapat direset dari toko ini." };
+      }
+
+      const password = tempPassword();
+      const [updated] = await tx
+        .update(schema.users)
+        .set({ passwordHash: hashPassword(password) })
+        .where(eq(schema.users.id, targetUserId))
+        .returning({ id: schema.users.id });
+      if (!updated) return { ok: false, error: "Anggota tidak ditemukan." };
+      return { ok: true, email: member.email, password };
+    });
+  } catch (e) {
+    console.error("[users] resetPendingInvitePassword failed", e);
+    return { ok: false, error: "Gagal mereset kata sandi sementara. Coba lagi." };
+  }
 }

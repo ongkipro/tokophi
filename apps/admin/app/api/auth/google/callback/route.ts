@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@tokophi/db";
 import { eq } from "drizzle-orm";
-import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_MAX_AGE, noteAccepted, signSession } from "@/lib/auth";
+import { membershipOrder } from "@/lib/store-selection";
 import { OAUTH_SIGNUP_CODE_COOKIE, OAUTH_STATE_COOKIE, exchangeCode, googleConfig } from "@/lib/google";
 import { sessionCookieOptions } from "@tokophi/lib/session-cookie";
 import { MCP_RESUME_COOKIE, resumeTarget } from "@/lib/mcp/resume";
@@ -76,6 +77,7 @@ export async function GET(req: NextRequest) {
         .innerJoin(schema.storeUsers, eq(schema.storeUsers.userId, schema.users.id))
         .innerJoin(schema.stores, eq(schema.stores.id, schema.storeUsers.storeId))
         .where(eq(schema.users.id, userId))
+        .orderBy(...membershipOrder())
         .limit(1)
     : [];
   if (row?.totpEnabled) {
@@ -89,6 +91,7 @@ export async function GET(req: NextRequest) {
     return res;
   }
   if (row) {
+    await noteAccepted(row.userId, row.storeId);
     session = { userId: row.userId, storeId: row.storeId, role: row.role, email: row.email, name: row.name ?? profile.name };
     slug = row.slug;
   } else if (account?.totpEnabled) {
