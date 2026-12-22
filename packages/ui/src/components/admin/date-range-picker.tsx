@@ -1,13 +1,13 @@
 "use client";
 // One date-range picker for every screen that filters by day (Seller: Dashboard, Analitik, Saldo,
 // Penghasilan, Bantuan, Affiliate export; usable by Super Admin), shaped after the Ads Manager picker sellers already know: presets on the left,
-// ONE month on the right, only the time zone in the footer (owner 2026-12-22: smaller, less text), and
+// ONE month on the right, only the WIB clock in the footer (owner 2026-12-22: smaller, less text), and
 // nothing applies until "Perbarui". Phones get a full-width bottom sheet with the presets as chips.
 //
 // Days are merchant (WIB) `YYYY-MM-DD` strings throughout; `today` comes from the server so the
 // first render matches hydration (no `new Date()` in a render path).
 import * as React from "react";
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { Button } from "../ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { cn } from "../../lib/utils";
@@ -25,6 +25,24 @@ export function pickedLabel(v: PickedRange): string {
   if (v.preset === "all") return "Semua waktu";
   if (v.preset) return presetLabel(v.preset);
   return formatSpan(v.span.from, v.span.to);
+}
+
+// en-GB for "17:55": id-ID writes a 24-hour time with a dot.
+const wibTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" });
+const everySecond = (tick: () => void) => {
+  const t = setInterval(tick, 1000);
+  return () => clearInterval(t);
+};
+
+/** The merchant's clock, so "Hari ini" is never in doubt. Empty on the server: the popup only exists in the browser. */
+function WibClock() {
+  const time = React.useSyncExternalStore(everySecond, () => wibTime.format(new Date()), () => "");
+  return (
+    <div className="flex items-center gap-1.5 text-xs text-muted-foreground max-sm:justify-center">
+      <Clock aria-hidden className="size-3.5" />
+      <span><span className="font-medium text-foreground tabular-nums">{time}</span> WIB · GMT+7</span>
+    </div>
+  );
 }
 
 export function DateRangePicker({
@@ -239,7 +257,7 @@ export function DateRangePicker({
         </div>
 
         <div className="flex flex-col gap-2 border-t p-3 sm:flex-row sm:items-center sm:justify-between sm:py-2">
-          <div className="text-xs text-muted-foreground max-sm:text-center">GMT+7</div>
+          <WibClock />
           {/* The calendar shows the span; a screen reader hears it. */}
           <div className="sr-only" aria-live="polite">
             {draft.span ? formatSpan(draft.span.from, draft.span.to) : "Semua waktu"}

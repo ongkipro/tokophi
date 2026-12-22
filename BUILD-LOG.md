@@ -8,6 +8,11 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 10:54 UTC] — WIB clock in the date picker; failed deploy of `9281b91d` explained · Main Session
+- **Deploy:** the image build of the Panduan failed on the server (Pagefind's optional binary was not installed, npm says nothing) and cancelled the other builds. Production stayed on `a91623ff`, healthy; migration 0150 had not run. The same commit builds all 7 images locally. `apps/docs/Dockerfile` now installs again when the binary is missing.
+- **Date picker (owner):** the footer shows the running WIB time, 24-hour, then "WIB · GMT+7" (`packages/ui/src/components/admin/date-range-picker.tsx`).
+- **Proof:** 393 files / 3467 tests; lint 0 errors; Chromium at 1366 and 390 px: right WIB time, no overflow, 0 console errors.
+
 ### [2026-12-22 10:19 UTC] — Review fixes for SECURITY-1222 and SELLER-SESSIONS, date picker footer · Main Session
 - **Independent review (Claude CLI via `ai-ask`):** CHANGES REQUIRED on both diffs. Fixed: own-row check ignores letter case (2FA and password reset of an operator); dashboard sign-up feed follows `customers:read`; menu check ignores a query string; landing `PORT`/`HOST` empty values; a store switch keeps the token's `iat`; sign-out ends the row even for a session already refused; live devices are listed first; "Keluarkan yang lain" is offered with one listed device; a revoked row is never renewed.
 - **Not changed, with reason:** dashboard totals stay visible to every role (owner told); `sendMail` already catches every failure; `getSession` already returns the current email; page gates and the journal entry exist and were only left out of the packet. The fixes were not reviewed again.
