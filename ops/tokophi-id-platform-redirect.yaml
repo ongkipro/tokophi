@@ -58,4 +58,5 @@ http:
         # deep link a seller pasted with the wrong TLD still lands where they meant.
         regex: '^https?://([a-z0-9-]+)\.tokophi\.id/(.*)'
         replacement: 'https://${1}.tokophi.com/${2}'
-        permanent: true
+        # Temporary, so no browser keeps it: with a cached .com -> .id it would loop (2026-12-22).
+        permanent: false

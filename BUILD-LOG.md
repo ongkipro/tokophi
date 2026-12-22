@@ -8,6 +8,12 @@
 
 ## Log History & Execution Entries
 
+### [2026-12-22 11:25 UTC] — app.tokophi.com sent to .tokophi.id during a deploy; `a0f5a51d` live · Main Session
+- **Reported by the owner.** Cause: the Traefik rule `<slug>.tokophi.com` → `.tokophi.id` also matched the platform hosts and relied on losing by priority. During a container swap nothing outranked it, so it answered a PERMANENT redirect, and the `.id` platform rule sent the browser back: a loop the browser remembered.
+- **Fix (installed on the server 11:24 UTC, old files kept outside the watched directory):** `ops/tokophi-com-to-id-redirect.yaml` excludes the platform hosts and gives them an uncached 503 fallback; `ops/tokophi-id-platform-redirect.yaml` is temporary now.
+- **Proof:** real Traefik v3.7 locally with no `app` router: 503 `no-store`, merchant hosts still 301; `test/edge-redirects.test.ts` (red on the old rule); live: 12 hosts checked.
+- **Deploy:** `a0f5a51d` (#653, #654, #655) finished about 11:25 UTC, all containers healthy, migration 0150 applied, local copy synced.
+
 ### [2026-12-22 11:11 UTC] — MCP-6: Seller and Super Admin can end AI connections · Main Session
 - **Seller:** `Pengaturan → Asisten AI` (`assistants-card.tsx`, `lib/actions/assistants.ts`, `lib/mcp/assistants-store.ts`). Hidden while `MCP_ISSUER` is empty, which is the case in production.
 - **Super Admin:** count on the store page and "Cabut semua" (owner rank, behind a confirm, audited in the same transaction).
